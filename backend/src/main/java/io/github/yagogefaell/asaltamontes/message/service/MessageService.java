@@ -111,7 +111,13 @@ public class MessageService {
         eventChat.requireCanWrite(conversationId, senderId);
         // A block closes the private chat in both directions; groups keep working (T13)
         participantRepository.findOtherUserIdInPrivateChat(conversationId, senderId)
-                .ifPresent(otherId -> blockService.requireNotBlocked(senderId, otherId));
+                .ifPresent(otherId -> {
+                    blockService.requireNotBlocked(senderId, otherId);
+                    // The other account asked to be deleted (or is gone): nobody would read it
+                    if (userService.loadUserById(otherId).isDeactivated()) {
+                        throw new NotFoundException("Esta usuaria ya no está disponible");
+                    }
+                });
 
         UserAccount sender = userService.loadUserById(senderId);
 
@@ -229,6 +235,9 @@ public class MessageService {
 
         UserAccount me = (UserAccount) userService.loadUserByUsername(currentUsername);
         UserAccount other = (UserAccount) userService.loadUserByUsername(recipientUsername);
+        if (other.isDeactivated()) {
+            throw new UserNotFoundException(recipientUsername);
+        }
 
         // Whoever blocked her looks like an unknown user, as in her profile
         if (blockService.hasBlocked(other.getId(), me.getId())) {
@@ -286,6 +295,11 @@ public class MessageService {
 
         List<UserAccount> members = normalizedUsernames.stream()
                 .map(username -> (UserAccount) userService.loadUserByUsername(username))
+                .peek(member -> {
+                    if (member.isDeactivated()) {
+                        throw new UserNotFoundException(member.getUsername());
+                    }
+                })
                 .toList();
 
         List<Long> memberIds = members.stream().map(UserAccount::getId).toList();

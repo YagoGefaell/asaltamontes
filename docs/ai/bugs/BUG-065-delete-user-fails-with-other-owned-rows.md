@@ -1,6 +1,6 @@
 # BUG-065 — Borrar una cuenta sigue fallando si tiene seguidores, membresías, mensajes, eventos o comunidades
 
-- **Estado:** abierto
+- **Estado:** resuelto (T24c: la purga definitiva anonimiza la cuenta en lugar de borrar la fila, aplica las reglas de grupos/comunidades/eventos y anonimiza los mensajes)
 - **Severidad:** baja (ningún endpoint llama hoy a `UserService.deleteUser`; bloquea el borrado de cuenta de T23)
 - **Confianza:** probable (lectura de las migraciones: FK a `users` sin `ON DELETE`)
 - **Área:** backend/user

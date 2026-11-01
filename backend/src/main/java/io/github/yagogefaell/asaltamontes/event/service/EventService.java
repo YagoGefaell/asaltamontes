@@ -153,7 +153,7 @@ public class EventService {
     @Transactional(readOnly = true)
     public Page<EventSummaryDto> searchByOrganizer(String username, UserAccount user, Instant from, Instant to,
             Pageable pageable) {
-        Long organizerId = userAccountRepository.findByUsernameIgnoreCase(username)
+        Long organizerId = userAccountRepository.findVisibleByUsernameIgnoreCase(username)
                 .filter(u -> !blockService.isBlockedEitherWay(user.getId(), u.getId()))
                 .orElseThrow(() -> new UserNotFoundException(username)).getId();
         if (!profileAccess.canViewContent(user.getId(), organizerId)) {
@@ -322,13 +322,44 @@ public class EventService {
      */
     @Transactional
     public boolean cancelForModeration(Long eventId) {
+        return cancelBySystem(eventId, "Retirada por la moderación");
+    }
+
+    /**
+     * Account deletion (T24c), inside the purge transaction: the events she organizes that are not over are cancelled (the
+     * attendees are told, as with any cancellation) and she leaves the ones she attends, which frees her place for the
+     * waitlist. Finished events keep their history.
+     */
+    @Transactional
+    public void closeEventsOfDeletedAccount(Long userId) {
+        Instant now = Instant.now();
+        Instant defaultEndCutoff = now.minus(DEFAULT_DURATION);
+        for (Long eventId : eventRepository.findOpenIdsOrganizedBy(userId, now, defaultEndCutoff)) {
+            cancelBySystem(eventId, "La organizadora ha eliminado su cuenta");
+        }
+        for (Long eventId : attendeeRepository.findOpenEventIdsOf(userId, now, defaultEndCutoff)) {
+            eventRepository.lockById(eventId);
+            Event event = eventRepository.findById(eventId).orElse(null);
+            if (event == null) {
+                continue;
+            }
+            entityManager.refresh(event);
+            EventAttendee attendee = attendeeRepository.findByEventIdAndUserId(eventId, userId)
+                    .filter(a -> a.getStatus() != AttendeeStatus.CANCELLED).orElse(null);
+            if (attendee != null && statusAt(event, Instant.now()) == EventStatus.SCHEDULED) {
+                cancelAttendance(event, attendee, "LEFT");
+            }
+        }
+    }
+
+    private boolean cancelBySystem(Long eventId, String reason) {
         Event event = eventRepository.findById(eventId).orElse(null);
         if (event == null || event.getStatus() == EventStatus.CANCELLED) {
             return false;
         }
         event.setStatus(EventStatus.CANCELLED);
         event.setCancelledAt(Instant.now());
-        event.setCancelReason("Retirada por la moderación");
+        event.setCancelReason(reason);
         eventRepository.saveAndFlush(event);
         // The organizer figures as the actor: the identity of the moderation never reaches the attendees
         Long organizerId = event.getOrganizer().getId();
@@ -517,6 +548,9 @@ public class EventService {
     }
 
     private boolean canView(Event event, UserAccount user) {
+        if (event.getOrganizer().getDeletionRequestedAt() != null) {
+            return false; // T24c: her organizer asked to delete the account
+        }
         if (event.getVisibility() == EventVisibility.PUBLIC
                 || (event.getCommunity() == null && event.getOrganizer().getId().equals(user.getId()))) {
             return true;

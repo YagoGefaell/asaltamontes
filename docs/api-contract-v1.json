@@ -373,6 +373,34 @@
         }
       }
     },
+    "/api/users/me/deletion": {
+      "post": {
+        "summary": "Ask to delete the account (T24c, D-025). Confirm with the current password; accounts that only use Google send a fresh Google authorization code (googleCode, obtained just now with prompt=login) instead. The account is deactivated and hidden at once (not found in profiles, searches or lists), her sessions are revoked and the refresh cookie cleared; 14 days later (asaltamontes.account-deletion.grace-period) a scheduled job anonymises it for good. Logging in with her credentials before scheduledFor (password or Google) cancels the deletion",
+        "tags": ["Users"],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "password": { "type": "string" }, "googleCode": { "type": "string", "maxLength": 2048 } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Deletion scheduled (a second request answers the same date). The access token used stops working immediately",
+            "content": { "application/json": { "schema": { "type": "object", "properties": { "scheduledFor": { "type": "string", "format": "date-time" } } } } }
+          },
+          "401": { "description": "Not authenticated" },
+          "403": { "description": "The confirmation failed (wrong or missing password, Google code invalid, stale or of another account): same answer for every cause" },
+          "409": { "description": "She is the only administrator: name another one first" },
+          "429": { "description": "More than 5 requests per hour (every attempt counts, also wrong passwords); see Retry-After" }
+        }
+      }
+    },
     "/auth/confirm-email-change": {
       "post": {
         "summary": "Apply an email change with the token sent to the new address (T24b). Public: the token is the proof. The new email counts as verified and the old address is notified",

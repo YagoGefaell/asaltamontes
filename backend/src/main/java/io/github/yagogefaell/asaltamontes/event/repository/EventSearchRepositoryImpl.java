@@ -114,7 +114,7 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                     JOIN events e ON e.id = a.event_id
                     JOIN users u ON u.id = a.user_id
                     LEFT JOIN user_profiles p ON p.user_id = u.id
-                    WHERE e.public_id IN (:ids) AND a.status = 'GOING'
+                    WHERE e.public_id IN (:ids) AND a.status = 'GOING' AND u.deletion_requested_at IS NULL
                       AND (u.id = :me OR NOT EXISTS (
                           SELECT 1 FROM user_blocks bl
                           WHERE (bl.blocker_id = :me AND bl.blocked_id = u.id)
@@ -154,6 +154,9 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 cb.equal(e.get("visibility"), EventVisibility.PUBLIC),
                 cb.and(cb.equal(e.get("organizer").get("id"), userId), cb.isNull(e.get("community"))),
                 cb.exists(member)));
+
+        // T24c: the events of an account that asked to be deleted are hidden until she recovers it (or they are cancelled by the purge)
+        where.add(cb.isNull(e.get("organizer").get("deletionRequestedAt")));
 
         // D-022: no events of users blocked in either direction (one NOT EXISTS on the PK-indexed user_blocks)
         Subquery<Integer> blocked = query.subquery(Integer.class);

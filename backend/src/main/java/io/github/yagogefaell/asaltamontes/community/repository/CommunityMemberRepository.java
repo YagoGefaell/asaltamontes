@@ -113,6 +113,26 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
 
     Optional<CommunityMember> findByCommunityIdAndUserAccountId(Long communityId, Long userId);
 
+    /** Every community she has a row in, banned ones included (T24c). */
+    @Query("SELECT m.community.id FROM CommunityMember m WHERE m.userAccount.id = :userId ORDER BY m.community.id")
+    List<Long> findCommunityIdsOf(@Param("userId") Long userId);
+
+    /** Who takes over a community whose owner is leaving for good: moderators first, then the oldest member; never banned. */
+    @Query("""
+        SELECT m FROM CommunityMember m
+        WHERE m.community.id = :communityId AND m.userAccount.id <> :excludedUserId
+          AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
+        ORDER BY CASE WHEN m.role = io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.MODERATOR THEN 0 ELSE 1 END,
+                 m.joinedAt, m.id
+        """)
+    List<CommunityMember> findSuccessors(@Param("communityId") Long communityId, @Param("excludedUserId") Long excludedUserId,
+                                         org.springframework.data.domain.Limit limit);
+
+    /** Her ban record: a ban of an account that no longer exists has no purpose. */
+    @Modifying
+    @Query("DELETE FROM CommunityMember cm WHERE cm.community.id = :communityId AND cm.userAccount.id = :userId")
+    int deleteRow(@Param("communityId") Long communityId, @Param("userId") Long userId);
+
     /** The member's row with a write lock: moderation actions on the same member run one after the other. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""

@@ -53,6 +53,7 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
         LEFT JOIN UserFollow f ON f.following = u AND f.follower.id = :currentUserId
         WHERE cm.community.id = :communityId
           AND u.id <> :currentUserId
+          AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL
           AND cm.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
           AND NOT EXISTS (
               SELECT 1 FROM UserBlock bl

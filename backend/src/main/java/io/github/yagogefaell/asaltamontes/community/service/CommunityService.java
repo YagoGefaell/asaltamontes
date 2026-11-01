@@ -58,6 +58,8 @@ public class CommunityService {
     private final CommunityChatService communityChat;
     private final EventService eventService;
     private final VerifiedGuard verifiedGuard;
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
 
     /** What joining did: she is a member now, or her request waits for the moderation (private communities). */
     public enum JoinResult { JOINED, REQUESTED }
@@ -266,6 +268,46 @@ public class CommunityService {
         communityChat.deleteChat(communityId);
         communityMemberRepository.deleteAllByCommunityId(communityId);
         communityRepository.deleteById(communityId);
+    }
+
+    /**
+     * Account deletion (T24c), inside the purge transaction: she leaves every community. A community she owns goes to a
+     * moderator (else the oldest member); if nobody else is left it is deleted with its chat. Her ban records go too.
+     */
+    @Transactional
+    public void withdrawAccount(Long userId) {
+        for (Long communityId : communityMemberRepository.findCommunityIdsOf(userId)) {
+            if (communityRepository.lockById(communityId).isEmpty()) {
+                continue;
+            }
+            CommunityMember member = communityMemberRepository.findByCommunityIdAndUserAccountId(communityId, userId).orElse(null);
+            if (member == null) {
+                continue;
+            }
+            if (member.getStatus() == MemberStatus.BANNED) {
+                communityMemberRepository.deleteRow(communityId, userId);
+                continue;
+            }
+            if (member.getRole() == CommunityRole.OWNER) {
+                var successors = communityMemberRepository.findSuccessors(communityId, userId, org.springframework.data.domain.Limit.of(1));
+                if (successors.isEmpty()) {
+                    // Her row is managed and points at the community that is about to be removed: it must not reach the flush
+                    entityManager.detach(member);
+                    removeForModeration(communityId);
+                    continue;
+                }
+                CommunityMember next = successors.get(0);
+                next.setRole(CommunityRole.OWNER);
+                next.setStatus(MemberStatus.ACTIVE);
+                communityMemberRepository.removeMute(communityId, next.getUserAccount().getId());
+                moderationLogRepository.save(new io.github.yagogefaell.asaltamontes.community.domain.CommunityModerationLog(communityId, userId, next.getUserAccount().getId(),
+                        io.github.yagogefaell.asaltamontes.community.domain.ModerationAction.TRANSFER_OWNERSHIP, "Cuenta eliminada"));
+                communityMemberRepository.saveAndFlush(next);
+            }
+            communityMemberRepository.deleteRow(communityId, userId);
+            communityRepository.decrementMemberCount(communityId);
+            communityChat.removeMember(communityId, userId, "LEFT");
+        }
     }
 
     /** Removal by the moderation panel (T23c), after its permission check; the same steps as the owner deleting it. False if it is gone. */

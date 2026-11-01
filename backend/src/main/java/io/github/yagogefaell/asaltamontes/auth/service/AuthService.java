@@ -35,6 +35,7 @@ public class AuthService {
     private final JwtUtil jwtUtil;
     private final JwtProperties jwtProperties;
     private final RefreshSessionRepository refreshSessionRepository;
+    private final AccountDeletionService accountDeletionService;
 
     public TokenPairs login(String username, String password) {
         try {
@@ -43,6 +44,10 @@ public class AuthService {
             );
             
             UserAccount user = (UserAccount) authentication.getPrincipal();
+            // Logging in during the grace period of a deletion recovers the account (T24c); too late or purged: like a wrong password
+            if (!accountDeletionService.recoverIfPending(user)) {
+                throw new InvalidUsernameOrPasswordException();
+            }
             return generateTokens(user);
 
         } catch (Exception e) {
@@ -66,7 +71,7 @@ public class AuthService {
                 (String) payload.get("picture"),
                 (String) payload.get("given_name")
         );
-        if (user.isSuspended()) {
+        if (user.isSuspended() || !accountDeletionService.recoverIfPending(user)) {
             throw new InvalidTokenException("No se ha podido iniciar sesión");
         }
 
@@ -92,7 +97,8 @@ public class AuthService {
         Long id = jwtUtil.extractId(claims);
 
         // A suspended account cannot get new access tokens; her sessions are also revoked when she is suspended
-        if (userService.loadUserById(id).isSuspended()) {
+        UserAccount account = userService.loadUserById(id);
+        if (account.isSuspended() || account.isDeactivated()) {
             throw new InvalidTokenException("Sesión cerrada o caducada");
         }
 
@@ -110,7 +116,7 @@ public class AuthService {
         Long id = jwtUtil.extractId(claims);
 
         UserAccount user = loadUserById(id);
-        if (user.isSuspended()) {
+        if (user.isSuspended() || user.isDeactivated()) {
             throw new InvalidTokenException("Token inválido");
         }
         return user;

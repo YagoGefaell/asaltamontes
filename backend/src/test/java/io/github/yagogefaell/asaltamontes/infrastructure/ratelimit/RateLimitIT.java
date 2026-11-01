@@ -34,6 +34,7 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
         "asaltamontes.rate-limit.post-likes-per-hour=3",
         "asaltamontes.rate-limit.post-comments-per-hour=2",
         "asaltamontes.rate-limit.reports-per-day=2",
+        "asaltamontes.rate-limit.account-deletion-requests-per-hour=2",
         "asaltamontes.rate-limit.verify-email-per-minute=3"})
 class RateLimitIT extends AbstractIntegrationTest {
 
@@ -41,6 +42,21 @@ class RateLimitIT extends AbstractIntegrationTest {
     private io.github.yagogefaell.asaltamontes.message.service.MessageService messageService;
     @org.springframework.beans.factory.annotation.Autowired
     private io.github.yagogefaell.asaltamontes.event.service.EventService eventService;
+
+    @Test
+    void accountDeletionRequests_areLimitedPerUser_andWrongPasswordsCount() throws Exception {
+        UserAccount user = testData.createUser();
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(post("/api/users/me/deletion").with(auth.bearer(user)).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"password\":\"wrong-password\"}")).andExpect(status().isForbidden());
+        }
+
+        // The right password does not get through either: the password cannot be guessed here
+        mockMvc.perform(post("/api/users/me/deletion").with(auth.bearer(user)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"password\":\"" + TestDataFactory.DEFAULT_PASSWORD + "\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string(HttpHeaders.RETRY_AFTER, matchesPattern("\\d+")));
+    }
 
     @Test
     void sixthLoginInAMinuteFromTheSameIp_isRejectedWith429() throws Exception {

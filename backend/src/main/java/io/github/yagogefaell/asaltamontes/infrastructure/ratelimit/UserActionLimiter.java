@@ -68,6 +68,11 @@ public class UserActionLimiter {
         check("data-export", userId, properties.getDataExportsPerDay(), DAY);
     }
 
+    /** "Delete my account" (T24c): it checks the password, so it must not allow guessing it; every attempt counts. */
+    public void accountDeletion(Long userId) {
+        check("account-deletion", userId, properties.getAccountDeletionRequestsPerHour(), HOUR);
+    }
+
     /** Verification emails: one per minute (cooldown of the "Resend" button) and a cap per hour. */
     public void verificationEmail(Long userId) {
         check("verification-email-cooldown", userId, 1, MINUTE);

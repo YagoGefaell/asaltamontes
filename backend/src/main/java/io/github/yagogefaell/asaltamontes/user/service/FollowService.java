@@ -82,7 +82,7 @@ public class FollowService {
     /** Unfollows and, if there is only a pending request, cancels it. Both are idempotent. */
     @Transactional
     public void unfollowUser(Long followerId, String usernameToUnfollow) {
-        Long followingId = userAccountRepository.findByUsernameIgnoreCase(usernameToUnfollow)
+        Long followingId = userAccountRepository.findVisibleByUsernameIgnoreCase(usernameToUnfollow)
                 .orElseThrow(() -> new UserNotFoundException(usernameToUnfollow))
                 .getId();
 
@@ -145,13 +145,13 @@ public class FollowService {
 
     /** An unknown user and one with a block either way look the same: no such request. */
     private UserAccount findRequester(Long ownerId, String username) {
-        return userAccountRepository.findByUsernameIgnoreCase(username)
+        return userAccountRepository.findVisibleByUsernameIgnoreCase(username)
                 .filter(u -> !blockService.isBlockedEitherWay(ownerId, u.getId()))
                 .orElseThrow(() -> new NotFoundException(REQUEST_NOT_FOUND));
     }
 
     private UserAccount getUserToFollowOrThrow(Long followerId, String username) {
-        UserAccount user = userAccountRepository.findByUsernameIgnoreCase(username)
+        UserAccount user = userAccountRepository.findVisibleByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new UserNotFoundException(username));
 
         if (followerId.equals(user.getId())) {
@@ -175,7 +175,7 @@ public class FollowService {
 
     /** The lists of someone who blocked the requester are not visible to her (404). */
     private void requireVisible(String username, Long currentUserId) {
-        userAccountRepository.findByUsernameIgnoreCase(username)
+        userAccountRepository.findVisibleByUsernameIgnoreCase(username)
                 .filter(u -> blockService.hasBlocked(u.getId(), currentUserId))
                 .ifPresent(u -> {
                     throw new UserNotFoundException(username);
@@ -184,7 +184,7 @@ public class FollowService {
 
     /** The lists of a private profile are for herself and her accepted followers (T23a); the rest get an empty page. */
     private boolean canViewLists(String username, Long currentUserId) {
-        return userAccountRepository.findByUsernameIgnoreCase(username)
+        return userAccountRepository.findVisibleByUsernameIgnoreCase(username)
                 .map(u -> profileAccess.canViewContent(currentUserId, u.getId()))
                 .orElse(true);
     }
