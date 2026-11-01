@@ -29,3 +29,12 @@ export function dismissReportRequest(id, resolution) {
 export function removeReportedContentRequest(id, resolution) {
   return apiClient.post(`/api/admin/reports/${encodeURIComponent(id)}/remove-content`, { resolution: resolution || null })
 }
+
+/** Suspends the reported account (or the author of the reported content) and closes the report. `days` 1-3650 or `permanent`. */
+export function suspendReportedUserRequest(id, { days, permanent }, resolution) {
+  return apiClient.post(`/api/admin/reports/${encodeURIComponent(id)}/suspend-user`, {
+    days: permanent ? null : days,
+    permanent: Boolean(permanent),
+    resolution: resolution || null,
+  })
+}

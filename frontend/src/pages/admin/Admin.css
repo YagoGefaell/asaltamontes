@@ -135,3 +135,11 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+
+/* Suspension length shortcuts inside the confirmation sheet: wrap instead of scrolling so none is cut off */
+.admin-duration {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
