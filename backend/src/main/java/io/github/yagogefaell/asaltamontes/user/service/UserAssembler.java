@@ -15,6 +15,7 @@ public class UserAssembler {
                 user.getUsername(),
                 user.getEmail(),
                 user.getIsVerified(),
+                user.getPassword() != null,
                 safe(profile.getFullName()),
                 safe(profile.getBio()),
                 safe(profile.getCity()),
