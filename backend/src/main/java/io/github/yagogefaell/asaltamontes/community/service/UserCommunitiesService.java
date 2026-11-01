@@ -38,7 +38,7 @@ public class UserCommunitiesService {
      */
     @Transactional(readOnly = true)
     public Page<CommunitySearchDto> publicCommunitiesOf(String username, UserAccount viewer, Pageable pageable) {
-        Long targetId = userAccountRepository.findByUsernameIgnoreCase(username)
+        Long targetId = userAccountRepository.findVisibleByUsernameIgnoreCase(username)
                 .filter(u -> !blockService.isBlockedEitherWay(viewer.getId(), u.getId()))
                 .orElseThrow(() -> new UserNotFoundException(username)).getId();
         if (!profileAccess.canViewContent(viewer.getId(), targetId)) {

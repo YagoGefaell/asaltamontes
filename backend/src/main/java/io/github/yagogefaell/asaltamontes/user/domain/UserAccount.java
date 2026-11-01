@@ -67,6 +67,14 @@ public class UserAccount implements UserDetails {
     @Column(name = "suspended_permanently", nullable = false)
     private boolean suspendedPermanently;
 
+    /** She asked to delete her account (T24c): hidden and without sessions until the grace period ends; logging in again clears it. */
+    @Column(name = "deletion_requested_at")
+    private LocalDateTime deletionRequestedAt;
+
+    /** The purge ran: the row is an anonymous tombstone that only keeps other people's content consistent. */
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private UserProfile profile;
 
@@ -103,6 +111,11 @@ public class UserAccount implements UserDetails {
     /** Suspended now: forever, or until a date that has not passed yet. A temporary suspension ends by itself. */
     public boolean isSuspended() {
         return suspendedPermanently || (suspendedUntil != null && suspendedUntil.isAfter(LocalDateTime.now()));
+    }
+
+    /** Waiting for the purge, or already purged: out of sessions and of every listing. */
+    public boolean isDeactivated() {
+        return deletionRequestedAt != null || deletedAt != null;
     }
 
     @Override

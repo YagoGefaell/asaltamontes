@@ -154,18 +154,6 @@ public class UserService implements UserDetailsService {
         return assembler.toUserMe(user, profile);
     }
 
-    @Transactional
-    public void deleteUser(long id) {
-        if (!userAccountRepository.existsById(id)) {
-            throw new UserNotFoundException(id);
-        }
-
-        // Images first (rows and, after the commit, files): fk_media_owner would block the account otherwise
-        mediaCleanup.deleteAllOwnedBy(id);
-        userProfileRepository.deleteById(id);
-        userAccountRepository.deleteById(id);
-    }
-
     public Page<UserSearchDto> searchUsersByUsername(String query, Long excludeId, Pageable pageable) {
         if (query == null || query.isBlank()) {
             return Page.empty(pageable);
@@ -185,7 +173,7 @@ public class UserService implements UserDetailsService {
     }
 
     public UserProfileDto getUserByUsername(String username, Long requesterId) {
-        UserAccount user = userAccountRepository.findByUsernameIgnoreCase(username)
+        UserAccount user = userAccountRepository.findVisibleByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new UserNotFoundException(username));
 
         UserProfile profile = userProfileRepository.findById(user.getId())

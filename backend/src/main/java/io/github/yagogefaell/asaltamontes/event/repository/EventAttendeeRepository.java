@@ -51,7 +51,7 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
             u.username, p.fullName, p.profilePictureUrl, a.status, a.waitlistPosition, a.joinedAt
         )
         FROM EventAttendee a JOIN a.user u LEFT JOIN u.profile p
-        WHERE a.event.id = :eventId AND a.status = :status
+        WHERE a.event.id = :eventId AND a.status = :status AND u.deletionRequestedAt IS NULL
           AND (u.id = :currentUserId OR NOT EXISTS (
               SELECT 1 FROM UserBlock bl
               WHERE (bl.blocker.id = :currentUserId AND bl.blocked.id = u.id)
@@ -61,7 +61,7 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
         """,
         countQuery = """
         SELECT COUNT(a) FROM EventAttendee a
-        WHERE a.event.id = :eventId AND a.status = :status
+        WHERE a.event.id = :eventId AND a.status = :status AND a.user.deletionRequestedAt IS NULL
           AND (a.user.id = :currentUserId OR NOT EXISTS (
               SELECT 1 FROM UserBlock bl
               WHERE (bl.blocker.id = :currentUserId AND bl.blocked.id = a.user.id)
@@ -70,6 +70,18 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
         """)
     Page<EventAttendeeDto> findAttendees(@Param("eventId") Long eventId, @Param("status") AttendeeStatus status,
                                          @Param("currentUserId") Long currentUserId, Pageable pageable);
+
+    /** Events not over that she attends or waits for, not organized by her (T24c). Same date rule as {@code EventRepository#findOpenIdsOrganizedBy}. */
+    @Query("""
+        SELECT a.event.id FROM EventAttendee a
+        WHERE a.user.id = :userId AND a.status <> io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.CANCELLED
+          AND a.event.status = io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED
+          AND a.event.organizer.id <> :userId
+          AND ((a.event.endsAt IS NOT NULL AND a.event.endsAt >= :now) OR (a.event.endsAt IS NULL AND a.event.startsAt >= :defaultEndCutoff))
+        ORDER BY a.event.id
+        """)
+    List<Long> findOpenEventIdsOf(@Param("userId") Long userId, @Param("now") java.time.Instant now,
+                                  @Param("defaultEndCutoff") java.time.Instant defaultEndCutoff);
 
     // Members-only events of a community that she attends (going or waiting), not organized by her and not cancelled
     @Query("""

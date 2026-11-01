@@ -45,7 +45,7 @@ public class BlockService {
     /** Blocks {@code username} (idempotent) and removes the follows between both, fixing the counters. */
     @Transactional
     public void block(Long blockerId, String username) {
-        UserAccount blocked = userAccountRepository.findByUsernameIgnoreCase(username)
+        UserAccount blocked = userAccountRepository.findVisibleByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new UserNotFoundException(username));
         if (blocked.getId().equals(blockerId)) {
             throw new BadRequestException("No puedes bloquearte a ti misma");

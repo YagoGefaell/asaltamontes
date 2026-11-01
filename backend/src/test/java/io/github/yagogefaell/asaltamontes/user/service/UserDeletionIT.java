@@ -20,20 +20,21 @@ import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.media.ImageFixtures;
 import io.github.yagogefaell.asaltamontes.media.MediaProperties;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
+import io.github.yagogefaell.asaltamontes.user.deletion.AccountPurgeService;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 
-/** BUG-064: deleting an account removes its uploaded images (rows and files). */
+/** BUG-064: the definitive deletion of an account (T24c purge) removes its uploaded images (rows and files). */
 class UserDeletionIT extends AbstractIntegrationTest {
 
     @Autowired
-    private UserService userService;
+    private AccountPurgeService purgeService;
     @Autowired
     private MediaProperties properties;
     @Autowired
     private JdbcTemplate jdbc;
 
     @Test
-    void deleteUser_removesTheMediaRowsAndFiles() throws Exception {
+    void purge_removesTheMediaRowsAndFiles() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();
         UUID avatar = upload(ana, "AVATAR");
@@ -44,9 +45,9 @@ class UserDeletionIT extends AbstractIntegrationTest {
         assertThat(filesExist(avatar)).isTrue();
         assertThat(filesExist(unlinked)).isTrue();
 
-        userService.deleteUser(ana.getId());
+        purge(ana);
 
-        assertThat(count("SELECT count(*) FROM users WHERE id = ?", ana.getId())).isZero();
+        assertThat(count("SELECT count(*) FROM users WHERE id = ? AND deleted_at IS NOT NULL", ana.getId())).isEqualTo(1);
         assertThat(count("SELECT count(*) FROM media WHERE owner_id = ?", ana.getId())).isZero();
         assertThat(filesExist(avatar)).isFalse();
         assertThat(filesExist(unlinked)).isFalse();
@@ -56,7 +57,7 @@ class UserDeletionIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void deleteUser_detachesTheirMediaFromResourcesThatSurvive() throws Exception {
+    void purge_detachesTheirMediaFromResourcesThatSurvive() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();
         Community community = testData.createCommunity(bea);
@@ -65,7 +66,7 @@ class UserDeletionIT extends AbstractIntegrationTest {
         jdbc.update("UPDATE communities SET cover_media_id = ?, image_url = ? WHERE id = ?", cover,
                 "/media/community-cover/" + cover + "/medium.jpg", community.getId());
 
-        userService.deleteUser(ana.getId());
+        purge(ana);
 
         assertThat(count("SELECT count(*) FROM media WHERE id = ?", cover)).isZero();
         assertThat(jdbc.queryForObject("SELECT cover_media_id FROM communities WHERE id = ?", UUID.class,
@@ -73,6 +74,12 @@ class UserDeletionIT extends AbstractIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT image_url FROM communities WHERE id = ?", String.class,
                 community.getId())).isNull();
         assertThat(filesExist(cover)).isFalse();
+    }
+
+    /** As if she had asked for the deletion and the grace period had passed. */
+    private void purge(UserAccount user) {
+        jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", user.getId());
+        assertThat(purgeService.purge(user.getId())).isTrue();
     }
 
     private long count(String sql, Object arg) {

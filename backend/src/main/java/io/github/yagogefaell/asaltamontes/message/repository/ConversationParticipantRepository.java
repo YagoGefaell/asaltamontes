@@ -43,6 +43,15 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
 
     long countByConversationId(Long conversationId);
 
+    /** Public ids of the manual groups she is in, to apply the rules of leaving a group when her account is deleted (T24c). */
+    @Query("""
+        SELECT p.conversation.publicId FROM ConversationParticipant p
+        WHERE p.user.id = :userId
+          AND p.conversation.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.GROUP
+          AND p.conversation.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.NONE
+    """)
+    List<java.util.UUID> findManualGroupPublicIdsOf(@Param("userId") Long userId);
+
     // The other member of a private chat (empty for groups), to apply blocks when sending (T13)
     @Query("""
         SELECT p.user.id FROM ConversationParticipant p
@@ -56,7 +65,7 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
         SELECT new io.github.yagogefaell.asaltamontes.message.dto.ParticipantDto(
             u.username, pr.fullName, pr.profilePictureUrl, p.role, p.joinedAt)
         FROM ConversationParticipant p JOIN p.user u LEFT JOIN u.profile pr
-        WHERE p.conversation.id = :conversationId
+        WHERE p.conversation.id = :conversationId AND u.deletionRequestedAt IS NULL
         ORDER BY CASE WHEN p.role = io.github.yagogefaell.asaltamontes.message.domain.ParticipantRole.ADMIN THEN 0 ELSE 1 END,
                  p.joinedAt, p.id
     """, countQuery = "SELECT COUNT(p) FROM ConversationParticipant p WHERE p.conversation.id = :conversationId")

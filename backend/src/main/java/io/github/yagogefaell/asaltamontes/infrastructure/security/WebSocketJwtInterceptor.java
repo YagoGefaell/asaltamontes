@@ -49,7 +49,7 @@ public class WebSocketJwtInterceptor implements ChannelInterceptor {
 
                 Long id = jwtUtil.extractId(claims);
                 var userDetails = userService.loadUserById(id);
-                if (userDetails.isSuspended()) {
+                if (userDetails.isSuspended() || userDetails.isDeactivated()) {
                     throw new InvalidTokenException("Token inválido");
                 }
 
@@ -73,7 +73,8 @@ public class WebSocketJwtInterceptor implements ChannelInterceptor {
             }
             // An open connection does not outlive her suspension (T23c2): the principal's name is her id
             try {
-                if (userService.loadUserById(Long.parseLong(accessor.getUser().getName())).isSuspended()) {
+                var current = userService.loadUserById(Long.parseLong(accessor.getUser().getName()));
+                if (current.isSuspended() || current.isDeactivated()) {
                     throw new InvalidTokenException("Token inválido");
                 }
             } catch (NumberFormatException e) {

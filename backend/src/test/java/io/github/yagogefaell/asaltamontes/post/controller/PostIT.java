@@ -41,6 +41,8 @@ class PostIT extends AbstractIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MediaCleanupService mediaCleanup;
     @Autowired private UserService userService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private io.github.yagogefaell.asaltamontes.user.deletion.AccountPurgeService purgeService;
     @Autowired private EntityManagerFactory entityManagerFactory;
 
     // ---------------------------------------------------------------- create
@@ -453,7 +455,8 @@ class PostIT extends AbstractIntegrationTest {
         String id = body(create(ana, null, "adiós", List.of(photo))).get("id").asText();
         getPost(ana, id).andExpect(status().isOk());
 
-        userService.deleteUser(ana.getId());
+        jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", ana.getId());
+        purgeService.purge(ana.getId());
 
         getPost(bea, id).andExpect(status().isNotFound());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM posts WHERE public_id = ?::uuid", Integer.class, id)).isZero();
