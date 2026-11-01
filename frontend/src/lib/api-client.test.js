@@ -139,4 +139,14 @@ describe('ApiClient', () => {
     }))
     await expect(client.post('/api/x', {})).rejects.toMatchObject({ status: 429, retryAfter: 3600, message: 'Espera' })
   })
+
+  it('returns a Blob with the token and without leaking responseType to fetch when asked for a blob', async () => {
+    setAccessToken('tok')
+    fetchMock.mockResolvedValue(new Response('{"a":1}', { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    const blob = await client.get('/api/users/me/export', { responseType: 'blob' })
+    expect(blob).toBeInstanceOf(Blob)
+    const config = fetchMock.mock.calls[0][1]
+    expect(config.headers.Authorization).toBe('Bearer tok')
+    expect(config.responseType).toBeUndefined()
+  })
 })

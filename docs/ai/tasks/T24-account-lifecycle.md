@@ -1,6 +1,6 @@
 # T24 — Verificación de email, reset de contraseña y borrar/exportar cuenta
 
-- **Estado:** en curso — T24a (backend), T24a2 (front de la verificación) y T24b (backend) y T24b2 (front del reset y del cambio de email) hechos en sus PRs; pendiente T24c; T24d hecho (backend), falta T24d2 (front)
+- **Estado:** en curso — T24a (backend), T24a2 (front de la verificación) y T24b (backend) y T24b2 (front del reset y del cambio de email) hechos en sus PRs; pendiente T24c; T24d hecho (backend), T24d2 (front) hecho
 - **Fase:** 4 — Seguridad y cuentas
 - **Depende de:** T06
 - **Rama sugerida:** `feat/T24-account-lifecycle`
@@ -29,7 +29,7 @@ El ciclo de vida completo de una cuenta, con lo que exige el RGPD: verificar el 
 | **T24b2** | Front de T24b: páginas públicas `/forgot-password` (+ enlace en el login), `/reset-password?token=` y `/confirm-email-change?token=`; en Ajustes, «Cambiar email» (nuevo email + contraseña actual; aviso «te hemos enviado un enlace al nuevo email»). Errores: 400 enlace inválido, 403 contraseña incorrecta, 409 en uso/Google, 429 con `Retry-After`. Con `/ui-review` | T24b |
 | **T24c** | Borrar cuenta (confirmación con contraseña; Google: reautenticación reciente) y resolución de BUG-065/068 | T23c (destino de datos) |
 | **T24d** (hecho, backend) | Exportar datos (JSON) | T22a |
-| **T24d2** | Front: Ajustes → Seguridad → «Descargar mis datos» (`GET /api/users/me/export` con el token, guardar el blob como archivo; errores 401/429 con `Retry-After`; texto que explique qué incluye). Con `/ui-review` | T24d |
+| **T24d2** (hecho) | Front: Ajustes → Seguridad → «Descargar mis datos» (`GET /api/users/me/export` con el token, guardar el blob como archivo; errores 401/429 con `Retry-After`; texto que explique qué incluye). Con `/ui-review` | T24d |
 
 | **T24a2** | Front de la verificación: pantalla «Verifica tu email» a la que redirige el 403, con «Reenviar» (cooldown; también en Ajustes, `POST /api/users/me/verification-email`), página pública `/verify-email?token=` (`POST /auth/verify-email`) y mensaje del error `403 code=EMAIL_NOT_VERIFIED`. Con `/ui-review` | T24a |
 

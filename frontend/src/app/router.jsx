@@ -15,6 +15,7 @@ import ForgotPassword from "../pages/access/ForgotPassword.jsx";
 import ResetPassword from "../pages/access/ResetPassword.jsx";
 import ConfirmEmailChange from "../pages/access/ConfirmEmailChange.jsx";
 import ChangeEmail from "../pages/settings/ChangeEmail.jsx";
+import ExportData from "../pages/settings/ExportData.jsx";
 import VerifyEmailRequired from "../pages/access/VerifyEmailRequired.jsx";
 import VerifyEmailSettings from "../pages/settings/VerifyEmailSettings.jsx";
 import EmailVerificationRedirect from "./EmailVerificationRedirect.jsx";
@@ -149,6 +150,15 @@ export function AppRouter() {
           element={
             <SettingsPage title="Cambiar email" backTo="/settings/security">
               <ChangeEmail />
+            </SettingsPage>
+          }
+        />
+
+        <Route
+          path="/settings/export"
+          element={
+            <SettingsPage title="Descargar mis datos" backTo="/settings/security">
+              <ExportData />
             </SettingsPage>
           }
         />
