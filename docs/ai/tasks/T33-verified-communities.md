@@ -1,6 +1,6 @@
 # T33 — Comunidades verificadas
 
-- **Estado:** pendiente (spec refinada 2026-11-01; **pendiente de las respuestas de Yago** a las preguntas del final antes de implementar)
+- **Estado:** pendiente (T33a hecho en su PR, con las recomendaciones de las preguntas abiertas; T33b front pendiente). Spec refinada 2026-11-01
 - **Fase:** después de T23 (confianza)
 - **Depende de:** T23c (panel de moderación, hecho: `/api/admin/*`, `pages/admin`, `admin_audit_log`, V24)
 - **Rama sugerida:** `feat/T33a-verified-backend`, `feat/T33b-verified-front`
@@ -63,7 +63,7 @@ CREATE INDEX idx_cvr_community_created ON community_verification_requests (commu
 3. **Cooldown tras un rechazo** (`asaltamontes.verification.request-cooldown-days`, por defecto 30, pregunta 1): 409 con la fecha en `canRequestAgainAt`. Mismo patrón que el cooldown de unión (T19).
 4. **Enlace y motivo:** el enlace solo `http://` o `https://` (validado en el DTO), ≤ 300; el motivo ≤ 1000. Ambos son texto plano: el panel no los interpreta (ya muestra texto plano) y el enlace no se abre sin acción de la admin (`rel="noopener noreferrer"`).
 5. **Pérdida automática**, en la misma transacción y con **un único método** `CommunityVerificationService.revokeIfVerified(community)` llamado desde los tres caminos: renombrar (cualquier cambio de `name`, también solo de mayúsculas), `transferOwnership` y el cambio de propietaria que pueda provocar el borrado de cuenta (T24c). Pone `verified_at = null`, pasa a `CANCELLED` la solicitud pendiente y deja una fila en `admin_audit_log` (`COMMUNITY_UNVERIFIED_AUTO`, actor = quien hizo el cambio, `target_type = COMMUNITY`, `target_public_id`). Editar descripción, ciudad, imagen o visibilidad **no** la quita.
-6. **Aprobar/rechazar:** solo admin (pregunta 3). Aprobar pone `verified_at = now()`; rechazar exige `note` (≤ 500). Resolver una solicitud que ya no está `PENDING`: 409. Ambas dejan fila en `admin_audit_log` (`COMMUNITY_VERIFIED`, `COMMUNITY_VERIFICATION_REJECTED`).
+6. **Aprobar/rechazar:** solo admin (pregunta 3). Aprobar pone `verified_at = now()`; rechazar exige `note` (≤ 500). Resolver una solicitud que ya no está `PENDING`: 409. Ambas dejan fila en `admin_audit_log` (`COMMUNITY_VERIFIED`, `COMMUNITY_VERIFY_REJECTED`).
 7. **Retirar el sello a mano** (admin): `COMMUNITY_UNVERIFIED` (pregunta 4). Sin esto, un sello concedido por error no se puede corregir.
 8. **Privacidad:** motivo, enlace y solicitante solo los ven la propietaria y las admins; los DTO públicos llevan solo `verified`. Una comunidad borrada se lleva sus solicitudes (CASCADE); el log de auditoría queda.
 

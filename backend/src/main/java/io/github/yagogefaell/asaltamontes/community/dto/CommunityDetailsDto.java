@@ -20,5 +20,6 @@ public record CommunityDetailsDto(
     CommunityVisibility visibility,
     String city,
     String province,
-    boolean joinRequested
+    boolean joinRequested,
+    boolean verified
 ) {}

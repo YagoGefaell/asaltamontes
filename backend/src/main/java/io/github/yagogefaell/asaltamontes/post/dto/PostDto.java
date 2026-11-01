@@ -22,6 +22,6 @@ public record PostDto(
     public record Author(String username, String fullName, String profilePictureUrl) {
     }
 
-    public record Community(String slug, String name) {
+    public record Community(String slug, String name, boolean verified) {
     }
 }

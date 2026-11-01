@@ -2392,6 +2392,86 @@
         }
       }
     },
+    "/api/communities/{slug}/verification-request": {
+      "post": {
+        "summary": "Owner asks for the Verificada seal (T33)",
+        "description": "Only the owner (not banned). Body: reason (required, max 1000) and link (optional, max 300, only http:// or https://), both plain text. One pending request at a time; after a rejection she must wait asaltamontes.verification.request-cooldown-days (30) and the answer is a 409 whose message gives the date. A verified community cannot ask again. 403 for anyone who sees the community and is not its owner, 404 for who cannot see it. Limit per user: asaltamontes.rate-limit.verification-requests-per-day (3), every attempt counts (429 with Retry-After). Requires a verified email when verification is enforced (T24a). The seal is lost (and a pending request cancelled) when the community is renamed (any change of name) or changes owner.",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["reason"], "properties": { "reason": { "type": "string", "maxLength": 1000 }, "link": { "type": "string", "maxLength": 300, "nullable": true } } } } } },
+        "responses": {
+          "201": { "description": "The request", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/VerificationRequest" } } } },
+          "400": { "description": "Invalid data" },
+          "403": { "description": "Not the owner, or email not verified" },
+          "404": { "description": "Unknown community or not visible" },
+          "409": { "description": "Already pending, already verified or in cooldown" },
+          "429": { "description": "Too many requests" }
+        }
+      },
+      "get": {
+        "summary": "Her last request for the seal (T33)",
+        "description": "Owner only. 204 if she never asked. canRequestAgainAt is only set after a rejection.",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "The last request", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/VerificationRequest" } } } },
+          "204": { "description": "No request yet" },
+          "403": { "description": "Not the owner" },
+          "404": { "description": "Unknown community or not visible" }
+        }
+      }
+    },
+    "/api/admin/verification-requests": {
+      "get": {
+        "summary": "Queue of requests for the seal (T33). ADMIN only",
+        "description": "Pending requests, oldest first, cursor paginated (limit default 20, max 50). reason and link are free text written by a user: show them as plain text and do not open the link without an action of the admin.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "before", "in": "query", "schema": { "type": "string" }, "description": "Opaque cursor (nextBefore of the previous page)" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Page of requests", "content": { "application/json": { "schema": { "type": "object", "properties": {
+            "items": { "type": "array", "items": { "type": "object", "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "community": { "type": "object", "properties": { "slug": { "type": "string" }, "name": { "type": "string" }, "city": { "type": "string", "nullable": true }, "memberCount": { "type": "integer" } } },
+              "requesterUsername": { "type": "string", "nullable": true },
+              "reason": { "type": "string" },
+              "link": { "type": "string", "nullable": true },
+              "createdAt": { "type": "string", "format": "date-time" } } } },
+            "nextBefore": { "type": "string", "nullable": true } } } } } },
+          "400": { "description": "Invalid cursor" },
+          "403": { "description": "Not an admin" }
+        }
+      }
+    },
+    "/api/admin/verification-requests/{id}/approve": {
+      "post": {
+        "summary": "Approve a request: the community becomes verified (T33). ADMIN only",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "204": { "description": "Approved" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown request" }, "409": { "description": "Already resolved" } }
+      }
+    },
+    "/api/admin/verification-requests/{id}/reject": {
+      "post": {
+        "summary": "Reject a request (T33). ADMIN only",
+        "description": "note (required, max 500) is shown to the owner and starts her cooldown.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["note"], "properties": { "note": { "type": "string", "maxLength": 500 } } } } } },
+        "responses": { "204": { "description": "Rejected" }, "400": { "description": "Missing note" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown request" }, "409": { "description": "Already resolved" } }
+      }
+    },
+    "/api/admin/communities/{slug}/unverify": {
+      "post": {
+        "summary": "Take the seal away by hand (T33). ADMIN only",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "204": { "description": "Seal removed" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown community" }, "409": { "description": "Not verified" } }
+      }
+    },
     "/api/admin/reports": {
       "get": {
         "summary": "Moderation queue (T23c1). ADMIN or MODERATOR only",
@@ -2659,7 +2739,7 @@
           "body": { "type": "string", "description": "Plain text, render it as text" },
           "createdAt": { "type": "string", "format": "date-time" },
           "author": { "type": "object", "properties": { "username": { "type": "string" }, "fullName": { "type": "string", "nullable": true }, "profilePictureUrl": { "type": "string", "nullable": true } } },
-          "community": { "type": "object", "nullable": true, "description": "null for a post on a profile", "properties": { "slug": { "type": "string" }, "name": { "type": "string" } } },
+          "community": { "type": "object", "nullable": true, "description": "null for a post on a profile", "properties": { "slug": { "type": "string" }, "name": { "type": "string" }, "verified": { "type": "boolean", "description": "Community has the Verificada seal (T33)" } } },
           "media": { "type": "array", "maxItems": 4, "items": { "type": "object", "properties": { "thumb": { "type": "string" }, "medium": { "type": "string" }, "large": { "type": "string" } } } },
           "likeCount": { "type": "integer" },
           "commentCount": { "type": "integer" },
@@ -2682,6 +2762,19 @@
         "type": "object",
         "properties": { "likedByMe": { "type": "boolean" }, "likeCount": { "type": "integer" } }
       },
+      "VerificationRequest": {
+        "type": "object",
+        "description": "The owner's request for the Verificada seal (T33)",
+        "properties": {
+          "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED", "CANCELLED"] },
+          "reason": { "type": "string" },
+          "link": { "type": "string", "nullable": true },
+          "resolutionNote": { "type": "string", "nullable": true, "description": "Why it was rejected" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "resolvedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "canRequestAgainAt": { "type": "string", "format": "date-time", "nullable": true }
+        }
+      },
       "MyCommunity": {
       "type": "object",
       "description": "CommunitySearch fields plus chat and nextEvent",
@@ -2695,6 +2788,7 @@
         "visibility": { "type": "string", "enum": ["PUBLIC", "PRIVATE"] },
         "city": { "type": "string", "nullable": true },
         "province": { "type": "string", "nullable": true },
+        "verified": { "type": "boolean", "description": "Verificada seal (T33). The same flag is on CommunitySearch and CommunityDetails, and communityVerified on event summaries and details" },
         "chat": {
           "type": "object",
           "properties": {

@@ -11,5 +11,12 @@ public enum AdminAction {
     /** T24c: she logged in during the grace period and kept the account (actor = herself). */
     ACCOUNT_RECOVERED,
     /** T24c: the purge job anonymised the account (no actor). */
-    ACCOUNT_PURGED
+    ACCOUNT_PURGED,
+    /** T33: an admin approved the request for the community seal. */
+    COMMUNITY_VERIFIED,
+    COMMUNITY_VERIFY_REJECTED,
+    /** T33: an admin took the seal away by hand. */
+    COMMUNITY_UNVERIFIED,
+    /** T33: the seal was lost because the name or the owner changed (actor = who made the change). */
+    COMMUNITY_UNVERIFIED_AUTO
 }

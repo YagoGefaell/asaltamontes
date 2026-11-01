@@ -58,6 +58,7 @@ public class CommunityService {
     private final CommunityChatService communityChat;
     private final EventService eventService;
     private final VerifiedGuard verifiedGuard;
+    private final CommunityVerificationService verification;
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
@@ -69,7 +70,7 @@ public class CommunityService {
                             ApplicationEventPublisher eventPublisher,
                             CommunityModerationLogRepository moderationLogRepository,
                             CommunityChatService communityChat, EventService eventService,
-                            VerifiedGuard verifiedGuard,
+                            VerifiedGuard verifiedGuard, CommunityVerificationService verification,
                             @Value("${asaltamontes.community.join-request-cooldown:7d}") Duration joinRequestCooldown) {
         this.communityRepository = communityRepository;
         this.communityMemberRepository = communityMemberRepository;
@@ -80,6 +81,7 @@ public class CommunityService {
         this.communityChat = communityChat;
         this.eventService = eventService;
         this.verifiedGuard = verifiedGuard;
+        this.verification = verification;
         this.joinRequestCooldown = joinRequestCooldown;
     }
     
@@ -277,7 +279,8 @@ public class CommunityService {
     @Transactional
     public void withdrawAccount(Long userId) {
         for (Long communityId : communityMemberRepository.findCommunityIdsOf(userId)) {
-            if (communityRepository.lockById(communityId).isEmpty()) {
+            Community locked = communityRepository.lockById(communityId).orElse(null);
+            if (locked == null) {
                 continue;
             }
             CommunityMember member = communityMemberRepository.findByCommunityIdAndUserAccountId(communityId, userId).orElse(null);
@@ -297,6 +300,7 @@ public class CommunityService {
                     continue;
                 }
                 CommunityMember next = successors.get(0);
+                verification.revokeIfVerified(locked, userId);
                 next.setRole(CommunityRole.OWNER);
                 next.setStatus(MemberStatus.ACTIVE);
                 communityMemberRepository.removeMute(communityId, next.getUserAccount().getId());
