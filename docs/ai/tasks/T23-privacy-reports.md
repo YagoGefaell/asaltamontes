@@ -1,6 +1,6 @@
 # T23 — Privacidad de perfil, denuncias y panel de moderación
 
-- **Estado:** pendiente (spec refinada; se divide en T23a–T23d). **T23a hecho** (cierra BUG-034); **T23b hecho** (backend; el front de «Denunciar» el front de «Denunciar» es la sub-tarea **T23b2**, **hecha**); **T23c1 hecho** (cola, detalle, descartar, borrar contenido); **T23c2 hecho** (suspensión de cuentas); **T23c3 hecho** (front del panel; falta añadirle la acción de suspender de T23c2); queda T23d.
+- **Estado:** pendiente (spec refinada; se divide en T23a–T23d). **T23a hecho** (cierra BUG-034); **T23b hecho** (backend; el front de «Denunciar» es la sub-tarea **T23b2**, **hecha**); **T23c1 hecho** (cola, detalle, descartar, borrar contenido); **T23c2 hecho** (suspensión de cuentas); **T23c3 hecho** (front del panel; falta añadirle la acción de suspender de T23c2); queda T23d.
 - **Fase:** 4 — Seguridad y cuentas
 - **Depende de:** T13, T18
 - **Rama sugerida:** `feat/T23-privacy-reports`
