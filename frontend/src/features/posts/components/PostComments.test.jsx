@@ -4,6 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PostComments from './PostComments.jsx'
 import { createCommentRequest, deleteCommentRequest, getCommentsRequest } from '../services/posts.service'
 
+const navigate = vi.hoisted(() => vi.fn())
+vi.mock('react-router-dom', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigate }))
+const auth = vi.hoisted(() => ({ currentUser: { username: 'yo' } }))
+vi.mock('../../auth/hooks/useAuth', () => ({ useAuth: () => auth }))
 vi.mock('../services/posts.service', () => ({
   COMMENT_BODY_MAX: 1000,
   getCommentsRequest: vi.fn(),
@@ -69,12 +73,28 @@ describe('PostComments', () => {
     const onCountChange = vi.fn()
     renderComments(onCountChange)
     await screen.findByText('texto c1')
-    expect(screen.getAllByRole('button', { name: 'Eliminar comentario' })).toHaveLength(1)
+    // One ⋯ per comment of somebody else; «Eliminar» only inside the menu of the one with canDelete
+    expect(screen.getAllByRole('button', { name: 'Más opciones del comentario' })).toHaveLength(2)
+    fireEvent.click(screen.getAllByRole('button', { name: 'Más opciones del comentario' })[0])
     fireEvent.click(screen.getByRole('button', { name: 'Eliminar comentario' }))
     expect(deleteCommentRequest).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
     await waitFor(() => expect(screen.queryByText('texto c1')).toBeNull())
     expect(deleteCommentRequest).toHaveBeenCalledWith('p1', 'c1')
     expect(onCountChange).toHaveBeenCalledWith(-1)
+  })
+
+  it('has a ⋯ only on other people\'s comments, and «Denunciar comentario» opens the report screen', async () => {
+    getCommentsRequest.mockResolvedValue({
+      items: [comment('c1'), comment('c2', { author: author('yo') })],
+      nextBefore: null,
+    })
+    renderComments()
+    await screen.findByText('texto c1')
+    expect(screen.getAllByRole('button', { name: 'Más opciones del comentario' })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones del comentario' }))
+    expect(screen.queryByRole('button', { name: 'Eliminar comentario' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Denunciar comentario' }))
+    expect(navigate).toHaveBeenCalledWith('/report?type=COMMENT&target=c1')
   })
 })

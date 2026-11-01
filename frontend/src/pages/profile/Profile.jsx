@@ -13,6 +13,7 @@ import Tabs from "../../shared/ui/Tabs";
 import BottomSheet from "../../shared/ui/BottomSheet";
 import { ProfilePosts, ProfileEvents, ProfileCommunities } from "./ProfileTabs";
 import FormError from "../../shared/forms/FormError";
+import { reportPath } from "../../features/reports/utils/reportPath";
 import { blockUserRequest, unblockUserRequest } from "../../features/users/services/users.service";
 
 function Profile({ 
@@ -243,6 +244,9 @@ function Profile({
         <FormError message={blockError} />
         <button type="button" className="pf-sheet-action pf-sheet-action--danger" onClick={() => handleToggleBlock(isBlockedByMe)}>
           {isBlockedByMe ? "Desbloquear" : "Bloquear"}
+        </button>
+        <button type="button" className="pf-sheet-action pf-sheet-action--danger" onClick={() => navigate(reportPath("USER", username))}>
+          Denunciar
         </button>
       </BottomSheet>
     </div>
