@@ -77,7 +77,7 @@
   color: var(--text-muted);
 }
 
-.post-comment__delete {
+.post-comment__more {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -134,4 +134,21 @@
   margin: var(--space-2) 0 0;
   font-size: var(--text-sm);
   color: var(--error-text);
+}
+
+.post-comment__sheet-action {
+  width: 100%;
+  min-height: var(--touch-min);
+  border: 0;
+  background: transparent;
+  color: var(--error-text);
+  font: inherit;
+  font-size: var(--text-base);
+  text-align: left;
+  cursor: pointer;
+}
+
+.post-comment__sheet-action:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: -2px;
 }
