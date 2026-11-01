@@ -314,6 +314,30 @@ class CommunityVerificationIT extends AbstractIntegrationTest {
                 .isEqualTo("CANCELLED");
     }
 
+    @Test
+    void approvingWhileTheCommunityIsRenamed_neitherDeadlocksNorLeavesTheSeal() throws Exception {
+        UserAccount admin = staff("ADMIN");
+        UserAccount owner = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        ask(owner, community, "{\"reason\":\"club\"}").andExpect(status().isCreated());
+        String id = pendingId(community);
+        String newName = testData.uniqueName("renombrada");
+        var pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var tasks = java.util.List.<java.util.concurrent.Callable<Integer>>of(
+                    () -> approve(admin, id).andReturn().getResponse().getStatus(),
+                    () -> patchCommunity(owner, community, "{\"name\":\"" + newName + "\"}").andReturn().getResponse().getStatus());
+            for (var f : pool.invokeAll(tasks, 20, java.util.concurrent.TimeUnit.SECONDS)) {
+                assertThat(f.isCancelled()).isFalse();
+                assertThat(f.get()).isIn(200, 204, 409);
+            }
+        } finally {
+            pool.shutdown();
+        }
+        // Whichever went first, a renamed community does not keep (or get) the seal
+        assertThat(verified(community)).isFalse();
+    }
+
     // ---------------------------------------------------------------- privacy
 
     @Test

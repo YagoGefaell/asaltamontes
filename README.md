@@ -136,6 +136,8 @@ Setting up [Resend](https://resend.com) (free plan, sends through SMTP):
 
 `VERIFICATION_ENFORCE` (default `false`): when `true`, accounts with an unverified email cannot create communities or events, publish, or open new chats (they get `403` with `code: EMAIL_NOT_VERIFIED`). Turn it on only once emails really arrive, or nobody could verify. Google accounts are verified on creation. Existing accounts stay unverified until they use the link ("Resend" in the banner / `POST /api/users/me/verification-email`).
 
+`VERIFICATION_REQUEST_COOLDOWN_DAYS` (default `30`): days an owner must wait to ask again for the community "Verificada" seal after a rejection (T33). The daily limit of requests per user (`asaltamontes.rate-limit.verification-requests-per-day`, 3) is a property, like the other per-user limits.
+
 ### Demo data (seed)
 
 Fictional data for local work, the test stack or a demo (T02b): 24 users, 6 communities with members, follows, private chats and a group chat. No real personal data.

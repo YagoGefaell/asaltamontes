@@ -148,8 +148,11 @@ public class CommunityVerificationService {
     @Transactional
     public void approve(UserAccount actor, UUID requestId) {
         requireAdmin(actor);
+        // Same lock order as rename/transfer (community first, then the request), so they cannot deadlock
+        Long communityId = requestRepository.findCommunityIdByPublicId(requestId)
+                .orElseThrow(() -> new NotFoundException("Solicitud no encontrada"));
+        Community community = communityRepository.lockById(communityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         CommunityVerificationRequest request = lockPending(requestId);
-        Community community = communityRepository.lockById(request.getCommunityId()).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         close(request, VerificationStatus.APPROVED, actor, null);
         community.setVerifiedAt(Instant.now());
         communityRepository.save(community);

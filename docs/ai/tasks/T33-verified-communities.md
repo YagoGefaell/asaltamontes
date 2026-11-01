@@ -106,6 +106,7 @@ Sin pop-ups ni tooltips ([`DESIGN.md`](../DESIGN.md), «Diálogos y avisos»); p
 - **Orden global recomendado: T33a antes de T32a**, para que la puntuación lea `verified_at` desde el principio. Si T33 se retrasa, T32 sale sin esa señal y se añade después. Los números de migración los toma cada PR al implementar; la que se mergee después renumera (nunca se edita una migración ya mergeada).
 
 ## Riesgos
+- **Riesgo aceptado (security-review de #175):** una solicitud `CANCELLED` (cambio de nombre o propietaria) no activa el cooldown, así que quien renombra y vuelve a pedir en bucle solo está acotada por el límite de 3 solicitudes/día por usuaria.
 - **Rendimiento:** despreciable. Cola y cooldown con índice parcial; `verified_at` viaja en filas que ya se leen. El riesgo real es olvidar `verified` en una proyección (no compila) o no revocar en un camino nuevo (mitigación: un único método y un test por camino).
 - **Suplantación:** el sello vale lo que valga la revisión; no hay verificación automática (fuera de alcance). Por eso existe retirarlo (regla 7).
 - **Spam de solicitudes:** una pendiente, cooldown y límite diario.

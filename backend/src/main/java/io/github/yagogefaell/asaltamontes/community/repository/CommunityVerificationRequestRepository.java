@@ -38,6 +38,10 @@ public interface CommunityVerificationRequestRepository extends JpaRepository<Co
     """)
     boolean existsPending(@Param("communityId") Long communityId);
 
+    /** Community of a request, read without locking (the caller locks the community first, then the request). */
+    @Query("SELECT r.communityId FROM CommunityVerificationRequest r WHERE r.publicId = :publicId")
+    Optional<Long> findCommunityIdByPublicId(@Param("publicId") UUID publicId);
+
     /** Row lock so two admins resolving the same request cannot both succeed. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT r FROM CommunityVerificationRequest r WHERE r.publicId = :publicId")
