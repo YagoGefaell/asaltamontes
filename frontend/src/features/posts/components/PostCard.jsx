@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { FaEllipsisH, FaHeart, FaRegComment, FaRegHeart } from "react-icons/fa";
 import Avatar from "../../../shared/ui/Avatar";
 import BottomSheet from "../../../shared/ui/BottomSheet";
 import ConfirmSheet from "../../../shared/ui/ConfirmSheet";
-import ReportSheet from "../../reports/components/ReportSheet";
+import { reportPath } from "../../reports/utils/reportPath";
 import { useAuth } from "../../auth/hooks/useAuth";
 import PostComments from "./PostComments";
 import { communityPath } from "../../communities/utils/communityPath";
@@ -25,7 +25,7 @@ export default function PostCard({ post, openComments = false, onDeleted }) {
   const [liking, setLiking] = useState(false);
   const { currentUser } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
+  const navigate = useNavigate();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -136,12 +136,11 @@ export default function PostCard({ post, openComments = false, onDeleted }) {
           </button>
         )}
         {canReport && (
-          <button type="button" className="post-card__sheet-action" onClick={() => { setMenuOpen(false); setReportOpen(true); }}>
+          <button type="button" className="post-card__sheet-action" onClick={() => navigate(reportPath("POST", post.id))}>
             Denunciar publicación
           </button>
         )}
       </BottomSheet>
-      <ReportSheet open={reportOpen} title="Denunciar publicación" targetType="POST" target={post.id} onClose={() => setReportOpen(false)} />
       <ConfirmSheet
         open={confirmOpen}
         title="Eliminar publicación"

@@ -176,7 +176,7 @@ export default function EventDetail() {
               </button>
             )}
             {!isOrganizer && (
-              <ReportMenu menuTitle="Quedada" reportTitle="Denunciar quedada" actionLabel="Denunciar quedada" targetType="EVENT" target={event.id} />
+              <ReportMenu menuTitle="Quedada" actionLabel="Denunciar quedada" targetType="EVENT" target={event.id} />
             )}
           </>
         )}

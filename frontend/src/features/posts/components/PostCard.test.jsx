@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PostCard from './PostCard.jsx'
 import { deletePostRequest, likePostRequest, unlikePostRequest } from '../services/posts.service'
 
+const navigate = vi.hoisted(() => vi.fn())
+vi.mock('react-router-dom', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigate }))
 const auth = vi.hoisted(() => ({ currentUser: { username: 'yo' } }))
 vi.mock('../../auth/hooks/useAuth', () => ({ useAuth: () => auth }))
 vi.mock('./PostComments', () => ({ default: ({ postId }) => <div>comentarios de {postId}</div> }))
@@ -92,7 +94,8 @@ describe('PostCard', () => {
   it('offers «Denunciar publicación» on another author\'s post and not on her own', () => {
     renderCard()
     fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
-    expect(screen.getByRole('button', { name: 'Denunciar publicación' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Denunciar publicación' }))
+    expect(navigate).toHaveBeenCalledWith('/report?type=POST&target=p1')
     expect(screen.queryByRole('button', { name: 'Eliminar publicación' })).toBeNull()
   })
 })

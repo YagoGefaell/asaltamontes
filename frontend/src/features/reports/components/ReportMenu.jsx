@@ -1,16 +1,17 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { FaEllipsisH } from "react-icons/fa";
 import BottomSheet from "../../../shared/ui/BottomSheet";
-import ReportSheet from "./ReportSheet";
-import "./ReportSheet.css";
+import { reportPath } from "../utils/reportPath";
+import "./ReportForm.css";
 
 /**
- * «⋯» button whose sheet has the single action «Denunciar» (T23b2), for screens without a menu of their own.
- * `className` styles the trigger like the neighbouring buttons.
+ * «⋯» button of a detail screen whose menu has «Denunciar» (T23b2). The report opens on its own screen
+ * (`/report`), never on top of the menu. `className` styles the trigger like the neighbouring buttons.
  */
-export default function ReportMenu({ menuTitle, reportTitle, actionLabel = "Denunciar", targetType, target, className }) {
+export default function ReportMenu({ menuTitle, actionLabel = "Denunciar", targetType, target, className }) {
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
 
   return (
     <>
@@ -18,11 +19,10 @@ export default function ReportMenu({ menuTitle, reportTitle, actionLabel = "Denu
         <FaEllipsisH aria-hidden="true" />
       </button>
       <BottomSheet open={menuOpen} title={menuTitle} onClose={() => setMenuOpen(false)}>
-        <button type="button" className="report-menu__action" onClick={() => { setMenuOpen(false); setReportOpen(true); }}>
+        <button type="button" className="report-menu__action" onClick={() => navigate(reportPath(targetType, target))}>
           {actionLabel}
         </button>
       </BottomSheet>
-      <ReportSheet open={reportOpen} title={reportTitle} targetType={targetType} target={target} onClose={() => setReportOpen(false)} />
     </>
   );
 }

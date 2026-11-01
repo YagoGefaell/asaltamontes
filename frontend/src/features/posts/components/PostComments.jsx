@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react";
-import { Link } from "react-router-dom";
-import { FaFlag, FaPaperPlane, FaTimes } from "react-icons/fa";
+import { Link, useNavigate } from "react-router-dom";
+import { FaEllipsisH, FaPaperPlane } from "react-icons/fa";
 import Button from "../../../shared/forms/Button";
 import Avatar from "../../../shared/ui/Avatar";
-import ReportSheet from "../../reports/components/ReportSheet";
+import BottomSheet from "../../../shared/ui/BottomSheet";
+import { reportPath } from "../../reports/utils/reportPath";
 import { useAuth } from "../../auth/hooks/useAuth";
 import ConfirmSheet from "../../../shared/ui/ConfirmSheet";
 import Skeleton from "../../../shared/ui/Skeleton";
@@ -27,7 +28,8 @@ export default function PostComments({ postId, onCountChange }) {
   const fetchPage = useCallback((after) => getCommentsRequest(postId, after), [postId]);
   const { items, setItems, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(fetchPage);
   const { currentUser } = useAuth();
-  const [toReport, setToReport] = useState(null);
+  const navigate = useNavigate();
+  const [menuFor, setMenuFor] = useState(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [formError, setFormError] = useState("");
@@ -100,14 +102,9 @@ export default function PostComments({ postId, onCountChange }) {
                   </p>
                   <span className="post-comment__age">{formatAge(comment.createdAt)}</span>
                 </div>
-                {Boolean(currentUser) && comment.author.username !== currentUser.username && (
-                  <button type="button" className="post-comment__delete" onClick={() => setToReport(comment)} aria-label="Denunciar comentario" aria-haspopup="dialog">
-                    <FaFlag aria-hidden="true" />
-                  </button>
-                )}
-                {comment.canDelete && (
-                  <button type="button" className="post-comment__delete" onClick={() => { setDeleteError(""); setToDelete(comment); }} aria-label="Eliminar comentario">
-                    <FaTimes aria-hidden="true" />
+                {(comment.canDelete || (Boolean(currentUser) && comment.author.username !== currentUser.username)) && (
+                  <button type="button" className="post-comment__more" onClick={() => setMenuFor(comment)} aria-label="Más opciones del comentario" aria-haspopup="dialog">
+                    <FaEllipsisH aria-hidden="true" />
                   </button>
                 )}
               </li>
@@ -136,7 +133,18 @@ export default function PostComments({ postId, onCountChange }) {
       </form>
       {formError && <p className="post-comments__form-error" role="alert">{formError}</p>}
 
-      <ReportSheet open={Boolean(toReport)} title="Denunciar comentario" targetType="COMMENT" target={toReport?.id} onClose={() => setToReport(null)} />
+      <BottomSheet open={Boolean(menuFor)} title="Comentario" onClose={() => setMenuFor(null)}>
+        {menuFor?.canDelete && (
+          <button type="button" className="post-comment__sheet-action" onClick={() => { setDeleteError(""); setToDelete(menuFor); setMenuFor(null); }}>
+            Eliminar comentario
+          </button>
+        )}
+        {menuFor && Boolean(currentUser) && menuFor.author.username !== currentUser.username && (
+          <button type="button" className="post-comment__sheet-action" onClick={() => navigate(reportPath("COMMENT", menuFor.id))}>
+            Denunciar comentario
+          </button>
+        )}
+      </BottomSheet>
       <ConfirmSheet
         open={Boolean(toDelete)}
         title="Eliminar comentario"

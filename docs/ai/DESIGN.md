@@ -85,7 +85,7 @@ Principios, por orden:
 ### Chat
 - Burbujas: las mías a la derecha en el color principal; las de otras a la izquierda.
 - En grupos, los mensajes seguidos de la misma autora (< 5 min, sin separador de día ni mensaje del sistema por medio) forman un bloque con un **avatar pequeño a la izquierda de la primera burbuja, sin nombre ni @**. Al tocar el avatar se abre el perfil. Sin etiquetas de rol en el chat.
-- Denunciar y bloquear (Yago, 2026-10-30): solo donde ya hay una pantalla de info, nunca en la cabecera del chat ni por mensaje. Chat privado: tocar la cabecera abre el perfil, cuyo ⋯ tiene «Bloquear» y «Denunciar». Grupo: en la info del grupo, la hoja de cada participante tiene «Denunciar». Comunidad y quedada: el ⋯ de su pantalla de detalle. Si un sitio no tiene pantalla de info, no se añade nada.
+- Denunciar: nunca en la cabecera del chat ni por mensaje; ver «Denunciar» en Diálogos y avisos. Chat privado: tocar la cabecera abre el perfil, cuyo ⋯ tiene «Bloquear» y «Denunciar». La hoja de una participante en la info del grupo no lleva «Denunciar» (se va a su perfil).
 - Enviar: botón redondo con la flecha de enviar, apagado sin texto. El campo crece con el texto.
 - Cabecera: avatar + nombre; debajo, `@usuaria` (privado) o los participantes (grupo). Tocar la cabecera abre el perfil o la info. Nunca estados falsos («En línea» sin presencia real).
 - Info del grupo como WhatsApp: foto y nombre centrados y editables en el sitio, ajustes en filas, participantes con acciones en una hoja inferior al tocar la fila.
@@ -111,6 +111,7 @@ Principios, por orden:
 - **Errores: en el sitio**, junto a lo que falló. En formularios, `FormError` encima del botón o el error del campo. En listas y botones sueltos, un texto rojo pequeño junto al control, que desaparece al reintentar. Sin conexión: el aviso inline que ya tiene el chat.
 - **Confirmar solo lo que no se puede deshacer** (borrar comunidad, transferir la propiedad, expulsar, salir de un grupo sin poder volver, borrar la cuenta). Se pregunta en una **hoja inferior** (`BottomSheet`), nunca en una ventana centrada. Lo reversible se hace al momento, sin preguntar: silenciar, bloquear o desbloquear, dejar de seguir, cerrar sesión.
 - Menús de "más opciones" (⋯): hoja inferior con la lista de acciones; la destructiva en rojo y al final.
+- **Denunciar** (Yago, 2026-11-01): siempre es una opción **dentro de un menú ⋯**, nunca un botón suelto al lado de otra acción (como «me gusta») ni un icono por elemento. Una usuaria se denuncia solo desde el ⋯ de su perfil; un comentario, desde el ⋯ de ese comentario (junto a «Eliminar» si puede); publicación, comunidad y quedada, desde su ⋯. Sin mensajes sueltos. El formulario **no se abre como segunda hoja** encima de otra hoja o menú: «Denunciar» navega a su propia pantalla (`/report?type=…&target=…`, cabecera «Denunciar…» con «Volver») y al terminar o volver regresa al sitio de origen.
 
 ### Táctil y accesibilidad
 - Objetivo táctil ≥ 44×44 px (`--touch-min`), también iconos.

@@ -101,7 +101,6 @@ function CommunityProfile() {
             {community.role !== "OWNER" && (
               <ReportMenu
                 menuTitle={community.name}
-                reportTitle="Denunciar comunidad"
                 actionLabel="Denunciar comunidad"
                 targetType="COMMUNITY"
                 target={community.slug || community.name}
