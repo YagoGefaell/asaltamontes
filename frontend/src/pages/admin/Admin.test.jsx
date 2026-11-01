@@ -11,6 +11,7 @@ vi.mock('../../features/admin/services/admin.service.js', () => ({
   getAdminReportRequest: vi.fn(),
   dismissReportRequest: vi.fn(),
   removeReportedContentRequest: vi.fn(),
+  suspendReportedUserRequest: vi.fn(),
 }))
 
 const report = (over = {}) => ({
@@ -141,6 +142,56 @@ describe('Admin report detail', () => {
 
     expect(await screen.findByText('No tienes permiso para hacer esto.')).toBeTruthy()
     expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('suspends the account for the chosen days and shows the resolved report', async () => {
+    service.getAdminReportRequest.mockResolvedValue(report())
+    service.suspendReportedUserRequest.mockResolvedValue(report({ status: 'ACTIONED', handledByUsername: 'mod', handledAt: '2026-10-29T11:00:00Z' }))
+    renderDetail()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Suspender cuenta' }))
+    fireEvent.click(screen.getByRole('button', { name: '30 días' }))
+    fireEvent.change(screen.getByLabelText('Nota (opcional)'), { target: { value: ' acoso ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Suspender' }))
+
+    await waitFor(() => expect(service.suspendReportedUserRequest).toHaveBeenCalledWith('r1', { days: 30, permanent: false }, 'acoso'))
+    expect(await screen.findByText('Resolución')).toBeTruthy()
+  })
+
+  it('suspends permanently and rejects invalid days without calling the API', async () => {
+    service.getAdminReportRequest.mockResolvedValue(report())
+    service.suspendReportedUserRequest.mockResolvedValue(report({ status: 'ACTIONED', handledByUsername: 'mod' }))
+    renderDetail()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Suspender cuenta' }))
+    fireEvent.change(screen.getByLabelText('Días'), { target: { value: '0' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Suspender' }))
+    expect(await screen.findByText(/entre 1 y 3650/)).toBeTruthy()
+    expect(service.suspendReportedUserRequest).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Permanente' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Suspender' }))
+    await waitFor(() => expect(service.suspendReportedUserRequest).toHaveBeenCalledWith('r1', { days: 0, permanent: true }, ''))
+  })
+
+  it.each([[403, 'No puedes suspender a esta cuenta.'], [409, 'Esta cuenta ya está suspendida.']])(
+    'shows the %i error inline and keeps the sheet open', async (status, text) => {
+      service.getAdminReportRequest.mockResolvedValue(report())
+      service.suspendReportedUserRequest.mockRejectedValue(Object.assign(new Error('x'), { status }))
+      renderDetail()
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Suspender cuenta' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Suspender' }))
+
+      expect(await screen.findByText(text)).toBeTruthy()
+      expect(screen.getByRole('dialog')).toBeTruthy()
+    })
+
+  it('offers no suspension when the report has no account behind it', async () => {
+    service.getAdminReportRequest.mockResolvedValue(report({ reportedUsername: null }))
+    renderDetail()
+    expect(await screen.findByRole('button', { name: 'Descartar denuncia' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Suspender cuenta' })).toBeNull()
   })
 
   it('offers no content removal for a user report', async () => {

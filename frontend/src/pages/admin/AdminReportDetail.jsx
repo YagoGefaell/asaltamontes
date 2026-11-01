@@ -4,6 +4,7 @@ import {
   dismissReportRequest,
   getAdminReportRequest,
   removeReportedContentRequest,
+  suspendReportedUserRequest,
 } from '../../features/admin/services/admin.service.js'
 import {
   REASON_LABELS,
@@ -14,12 +15,16 @@ import {
 } from '../../features/admin/utils/reportLabels.js'
 import Button from '../../shared/forms/Button.jsx'
 import Input from '../../shared/forms/Input.jsx'
+import { Chip } from '../../shared/ui/Chip.jsx'
 import ConfirmSheet from '../../shared/ui/ConfirmSheet.jsx'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import './Admin.css'
 
 const NOTE_MAX = 1000
+const MAX_DAYS = 3650
+const DAY_SHORTCUTS = [1, 7, 30]
+const SHEET_TITLES = { remove: 'Borrar contenido', suspend: 'Suspender cuenta', dismiss: 'Descartar denuncia' }
 
 // details, contentSnapshot and the note are user-written free text: always rendered as React text nodes
 // (escaped, with line breaks kept by CSS), never as HTML.
@@ -37,10 +42,12 @@ function AdminReportDetail() {
   const navigate = useNavigate()
   const [report, setReport] = useState(null)
   const [loadError, setLoadError] = useState('')
-  const [sheet, setSheet] = useState(null) // 'dismiss' | 'remove' | null
+  const [sheet, setSheet] = useState(null) // 'dismiss' | 'remove' | 'suspend' | null
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState('')
+  const [days, setDays] = useState('7')
+  const [permanent, setPermanent] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -57,24 +64,41 @@ function AdminReportDetail() {
   const openSheet = (which) => {
     setNote('')
     setActionError('')
+    setDays('7')
+    setPermanent(false)
     setSheet(which)
   }
 
+  const daysNumber = Number(days)
+  const daysValid = Number.isInteger(daysNumber) && daysNumber >= 1 && daysNumber <= MAX_DAYS
+
   const run = async () => {
+    if (sheet === 'suspend' && !permanent && !daysValid) {
+      setActionError(`Indica un número de días entre 1 y ${MAX_DAYS}.`)
+      return
+    }
     setBusy(true)
     setActionError('')
     try {
-      const request = sheet === 'dismiss' ? dismissReportRequest : removeReportedContentRequest
-      setReport(await request(id, note.trim()))
+      if (sheet === 'suspend') {
+        setReport(await suspendReportedUserRequest(id, { days: daysNumber, permanent }, note.trim()))
+      } else {
+        const request = sheet === 'dismiss' ? dismissReportRequest : removeReportedContentRequest
+        setReport(await request(id, note.trim()))
+      }
       setSheet(null)
     } catch (err) {
-      setActionError(err.status === 403 ? 'No tienes permiso para hacer esto.' : err.message || 'No se ha podido completar la acción.')
+      setActionError(err.status === 403
+        ? (sheet === 'suspend' ? 'No puedes suspender a esta cuenta.' : 'No tienes permiso para hacer esto.')
+        : err.status === 409 && sheet === 'suspend' ? 'Esta cuenta ya está suspendida.'
+          : err.message || 'No se ha podido completar la acción.')
     } finally {
       setBusy(false)
     }
   }
 
   const isOpen = report?.status === 'OPEN'
+  const canSuspend = isOpen && Boolean(report.reportedUsername)
   const canRemove = isOpen && report.targetType !== 'USER' && report.contentAvailable !== false
 
   return (
@@ -137,7 +161,10 @@ function AdminReportDetail() {
                 {canRemove && (
                   <Button variant="danger" onClick={() => openSheet('remove')}>Borrar contenido</Button>
                 )}
-                <Button variant="secondary" onClick={() => openSheet('dismiss')}>Descartar denuncia</Button>
+                {canSuspend && (
+                  <Button variant="secondary" onClick={() => openSheet('suspend')}>Suspender cuenta</Button>
+                )}
+                <Button variant="ghost" onClick={() => openSheet('dismiss')}>Descartar denuncia</Button>
               </div>
             )}
           </>
@@ -146,17 +173,47 @@ function AdminReportDetail() {
 
       <ConfirmSheet
         open={sheet !== null}
-        title={sheet === 'remove' ? 'Borrar contenido' : 'Descartar denuncia'}
+        title={SHEET_TITLES[sheet] ?? 'Descartar denuncia'}
         message={sheet === 'remove'
           ? `${REMOVE_EFFECT[report?.targetType] ?? ''} Se cerrarán todas las denuncias abiertas sobre ello. No se puede deshacer.`
-          : 'Solo se cierra esta denuncia. La misma usuaria no podrá volver a denunciar lo mismo durante 7 días.'}
-        confirmLabel={sheet === 'remove' ? 'Borrar contenido' : 'Descartar'}
-        destructive={sheet === 'remove'}
+          : sheet === 'suspend'
+            ? `@${report?.reportedUsername} no podrá iniciar sesión y se cerrarán sus sesiones. Esta denuncia se cierra como resuelta.`
+            : 'Solo se cierra esta denuncia. La misma usuaria no podrá volver a denunciar lo mismo durante 7 días.'}
+        confirmLabel={sheet === 'remove' ? 'Borrar contenido' : sheet === 'suspend' ? 'Suspender' : 'Descartar'}
+        destructive={sheet !== 'dismiss'}
         loading={busy}
         error={actionError}
         onConfirm={run}
         onCancel={() => setSheet(null)}
       >
+        {sheet === 'suspend' && (
+          <>
+            <div className="admin-duration" role="group" aria-label="Duración de la suspensión">
+              {DAY_SHORTCUTS.map((value) => (
+                <Chip
+                  key={value}
+                  selected={!permanent && days === String(value)}
+                  onClick={() => { setActionError(''); setPermanent(false); setDays(String(value)) }}
+                >
+                  {value === 1 ? '1 día' : `${value} días`}
+                </Chip>
+              ))}
+              <Chip selected={permanent} onClick={() => { setActionError(''); setPermanent(true) }}>Permanente</Chip>
+            </div>
+            {!permanent && (
+              <Input
+                id="admin-suspend-days"
+                label="Días"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_DAYS}
+                value={days}
+                onChange={(event) => setDays(event.target.value)}
+              />
+            )}
+          </>
+        )}
         <Input
           as="textarea"
           id="admin-resolution-note"
