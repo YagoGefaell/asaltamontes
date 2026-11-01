@@ -162,6 +162,8 @@ public class AccountPurgeService {
     private void rewriteUsernameInSystemMessages(Long id, String oldUsername, String ghost, Long[] conversationIds) {
         String escaped = oldUsername.replaceAll("[^A-Za-z0-9_]", "\\\\$0");
         String pattern = "(?<![A-Za-z0-9._])" + escaped + "(?![A-Za-z0-9._])";
+        // In the JSON payload only whole string values are replaced, so the result is always valid JSON (a username like "true" or "role")
+        String jsonPattern = "(?<=\")" + escaped + "(?=\")";
         jdbc.update(con -> {
             var ps = con.prepareStatement("""
                     UPDATE messages SET content = regexp_replace(content, ?, ?, 'gi'),
@@ -171,7 +173,7 @@ public class AccountPurgeService {
                     """);
             ps.setString(1, pattern);
             ps.setString(2, ghost);
-            ps.setString(3, pattern);
+            ps.setString(3, jsonPattern);
             ps.setString(4, ghost);
             ps.setLong(5, id);
             ps.setArray(6, con.createArrayOf("bigint", conversationIds));
