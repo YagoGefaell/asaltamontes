@@ -1,6 +1,7 @@
 package io.github.yagogefaell.asaltamontes.user.deletion;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -15,6 +16,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -41,6 +44,7 @@ import jakarta.servlet.http.Cookie;
 class AccountDeletionIT extends AbstractIntegrationTest {
 
     @Autowired private JdbcTemplate jdbc;
+    @Autowired @Qualifier("notificationExecutor") private ThreadPoolTaskExecutor notificationExecutor;
     @Autowired private AccountPurgeJob job;
     @Autowired private AccountPurgeService purgeService;
     @Autowired private PostService postService;
@@ -242,6 +246,7 @@ class AccountDeletionIT extends AbstractIntegrationTest {
 
         deletion(ana, Map.of("password", TestDataFactory.DEFAULT_PASSWORD)).andExpect(status().isAccepted());
         jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", ana.getId());
+        awaitNotificationsDrained(); // BUG-90: late async notifications would insert rows after the purge
         assertThat(job.purgeDue()).isGreaterThanOrEqualTo(1);
 
         // Tombstone: nothing personal left in the row or the profile
@@ -367,6 +372,12 @@ class AccountDeletionIT extends AbstractIntegrationTest {
     private java.util.List<Long> counters(UUID post) {
         return jdbc.query("SELECT like_count, comment_count FROM posts WHERE public_id = ?",
                 (rs, i) -> java.util.List.of(rs.getLong(1), rs.getLong(2)), post).get(0);
+    }
+
+    /** The notification listeners are async + AFTER_COMMIT: wait until none is queued or running. */
+    private void awaitNotificationsDrained() {
+        await().atMost(java.time.Duration.ofSeconds(10)).until(() ->
+                notificationExecutor.getThreadPoolExecutor().getQueue().isEmpty() && notificationExecutor.getActiveCount() == 0);
     }
 
     private long followers(UserAccount user) {
