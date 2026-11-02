@@ -20,6 +20,7 @@ import PageHeader from '../../shared/ui/PageHeader.jsx'
 import FormError from '../../shared/forms/FormError.jsx'
 import ReportMenu from '../../features/reports/components/ReportMenu.jsx'
 import { communityPath } from '../../features/communities/utils/communityPath.js'
+import { VerifiedBadge } from '../../shared/ui/VerifiedBadge.jsx'
 import '../../features/events/components/EventActions.css'
 import './EventDetail.css'
 
@@ -253,6 +254,7 @@ export default function EventDetail() {
             <p>
               Comunidad:{' '}
               <Link to={communityPath({ slug: event.communitySlug, name: event.communityName })}>{event.communityName}</Link>
+              {event.communityVerified && <> <VerifiedBadge /></>}
             </p>
           )}
         </section>

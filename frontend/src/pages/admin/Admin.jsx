@@ -13,6 +13,7 @@ import PageHeader from '../../shared/ui/PageHeader.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import Tabs from '../../shared/ui/Tabs.jsx'
 import AdminInvites from './AdminInvites.jsx'
+import AdminVerifications from './AdminVerifications.jsx'
 import './Admin.css'
 
 const STATUSES = ['OPEN', 'DISMISSED', 'ACTIONED']
@@ -80,7 +81,8 @@ function Admin() {
   const [searchParams, setSearchParams] = useSearchParams()
   const isAdmin = useIsAdmin() === 'admin'
   // Invitations are for ADMIN only: a moderator (or a link typed by hand) stays on the reports
-  const tab = isAdmin && searchParams.get('tab') === 'invites' ? 'invites' : 'reports'
+  const requested = searchParams.get('tab')
+  const tab = isAdmin && (requested === 'invites' || requested === 'verifications') ? requested : 'reports'
   const [creatingInvite, setCreatingInvite] = useState(false)
   const [status, setStatus] = useState('OPEN')
   const [type, setType] = useState('')
@@ -113,13 +115,19 @@ function Admin() {
           label="Secciones de moderación"
           idPrefix="admin"
           value={tab}
-          onChange={(id) => setSearchParams(id === 'invites' ? { tab: 'invites' } : {}, { replace: true })}
-          tabs={[{ id: 'reports', label: 'Denuncias' }, { id: 'invites', label: 'Invitaciones' }]}
+          onChange={(id) => setSearchParams(id === 'reports' ? {} : { tab: id }, { replace: true })}
+          tabs={[
+            { id: 'reports', label: 'Denuncias' },
+            { id: 'verifications', label: 'Verificaciones' },
+            { id: 'invites', label: 'Invitaciones' },
+          ]}
         />
       )}
 
       {tab === 'invites' ? (
         <AdminInvites creating={creatingInvite} onCloseCreator={() => setCreatingInvite(false)} />
+      ) : tab === 'verifications' ? (
+        <AdminVerifications />
       ) : (
         <>
       <ChipRow label="Filtrar denuncias">

@@ -1,0 +1,27 @@
+import { apiClient } from '../../../lib/api-client.js'
+
+// Queue of requests for the seal «Verificada» (T33b). ADMIN only: the backend answers 403 to anyone else.
+
+export const VERIFICATIONS_PAGE_SIZE = 20
+
+/** One page of pending requests, oldest first. `before` is the opaque nextBefore of the previous page. */
+export async function getVerificationRequestsRequest({ before, limit = VERIFICATIONS_PAGE_SIZE } = {}) {
+  const params = new URLSearchParams({ limit: String(limit) })
+  if (before) params.set('before', before)
+  const page = await apiClient.get(`/api/admin/verification-requests?${params}`)
+  return {
+    items: Array.isArray(page?.items) ? page.items : [],
+    hasMore: page?.hasMore === true,
+    nextBefore: page?.nextBefore ?? null,
+  }
+}
+
+export const approveVerificationRequest = (id) =>
+  apiClient.post(`/api/admin/verification-requests/${encodeURIComponent(id)}/approve`, {})
+
+export const rejectVerificationRequest = (id, note) =>
+  apiClient.post(`/api/admin/verification-requests/${encodeURIComponent(id)}/reject`, { note: note.trim() })
+
+/** Removes the seal by hand (a mistaken approval). */
+export const unverifyCommunityRequest = (slug) =>
+  apiClient.post(`/api/admin/communities/${encodeURIComponent(slug)}/unverify`, {})

@@ -227,7 +227,7 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
       <ConfirmSheet
         open={!!transferTarget}
         title="Transferir la propiedad"
-        message={`@${transferTarget?.username} pasará a ser la propietaria de la comunidad y tú serás moderadora. Solo ella podrá devolvértela.`}
+        message={`@${transferTarget?.username} pasará a ser la propietaria de la comunidad y tú serás moderadora. Solo ella podrá devolvértela.${community.verified ? " La comunidad dejará de estar verificada." : ""}`}
         confirmLabel="Transferir"
         destructive
         loading={!!busy}

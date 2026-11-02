@@ -8,6 +8,7 @@ import Loading from "../../shared/components/Loading";
 import FormError from "../../shared/forms/FormError";
 import PageHeader from "../../shared/ui/PageHeader";
 import Avatar from "../../shared/ui/Avatar";
+import { VerifiedBadge } from "../../shared/ui/VerifiedBadge";
 import Tabs from "../../shared/ui/Tabs";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import { getCommunityEventsRequest } from "../../features/events/services/events.service";
@@ -125,7 +126,11 @@ function CommunityProfile() {
       </section>
 
       <div className="pf-info">
-        <p className="pf-name">{community.name}</p>
+        <p className="pf-name">
+          {community.name}
+          {community.verified && <VerifiedBadge />}
+        </p>
+        {community.verified && <p className="pf-verified-note">Comunidad verificada por Asaltamontes</p>}
         {community.description && <p className="pf-bio">{community.description}</p>}
         {(community.visibility === "PRIVATE" || location) && (
           <p className="pf-meta">
