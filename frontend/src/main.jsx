@@ -6,6 +6,11 @@ import App from './app/App';
 import { Providers } from './app/providers';
 import { storage } from './utils/helpers.js';
 
+// Inter autoalojada (T26b): no se piden fuentes a Google
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
 import './styles/global.css';
 
 // Clean any potentially stale localStorage data on app start

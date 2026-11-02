@@ -137,6 +137,8 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+        VITE_PWA_DISABLED: ${PWA_DISABLED:-}
+        VITE_PWA_KILL_SWITCH: ${PWA_KILL_SWITCH:-}
     container_name: frontend_app
     restart: unless-stopped
     ports:

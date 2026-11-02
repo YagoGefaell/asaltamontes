@@ -1,6 +1,6 @@
 # T26 — PWA instalable
 
-- **Estado:** en curso (T26a hecha; T26b, T26c, T26d pendientes)
+- **Estado:** en curso (T26a y T26b hechas; T26c, T26d pendientes)
 - **Fase:** 4 — Demo privada
 - **Depende de:** T07c (HTTPS con Tailscale, lo hace Yago) solo para **probar la instalación y el service worker fuera de `localhost`**; el código no depende de T07 (T07a/T07b ya están hechas)
 - **Rama sugerida:** `feat/T26a-pwa-manifest` (y `T26b`, `T26c`, `T26d`)
@@ -44,6 +44,7 @@ Que las testers (50–100 en la demo) instalen la app en el móvil como si fuera
 **Tests**: Vitest que valida la config/manifest (campos obligatorios, iconos existentes en `public/`); `npm run build` genera los ficheros en `dist/`; comprobación manual con DevTools.
 
 ### T26b — Service worker prudente y aviso de actualización (frontend + nginx) · código independiente; verificación real tras T07c
+**Estado: hecho** (código; la prueba en modo avión/instalación real queda para T26d, con HTTPS). Desviaciones: el manifest se queda estático en `public/` (`manifest: false`; migrarlo no simplificaba nada); la config del plugin vive en `frontend/pwa.config.js` (testeable); sin pantalla «Sin conexión» propia: al ser SPA, el shell abre y una franja informa; añadido `VITE_PWA_KILL_SWITCH` (`selfDestroying`) y build args `PWA_DISABLED`/`PWA_KILL_SWITCH` en compose. Aviso y franja sobre la barra inferior (no son toast). Respuestas a las preguntas abiertas: se siguieron las recomendaciones 2 (Inter autoalojada), 4 (aviso con botón) y 5 (shell + «Sin conexión»).
 **Alcance**
 - `vite-plugin-pwa` con `generateSW`, `registerType: 'prompt'`, `workbox.globPatterns` limitado a `**/*.{js,css,html,svg,png,woff2}`, `navigateFallback: '/index.html'` con `navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/ws-asaltamontes/, /^\/actuator\//, /^\/media\//]`, `cleanupOutdatedCaches` y **sin `runtimeCaching`**. Desactivable con `VITE_PWA_DISABLED=true` y desactivado en `dev`.
 - Hook `usePwaUpdate` + aviso "Nueva versión disponible" con los componentes de T29 (sin pantalla nueva); banner "Sin conexión" sencillo (`navigator.onLine`).
