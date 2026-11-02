@@ -40,7 +40,7 @@ import lombok.RequiredArgsConstructor;
  *   the events she organizes that are not over are cancelled and the attendees told, she gives up her places in the others.</li>
  *   <li>Kept, anonymised: the messages she wrote (their sender is the tombstone) and the usernames in system messages
  *   ("ana salió del grupo") are rewritten to the tombstone name.</li>
- *   <li>Kept on purpose: reports she filed or that are about her and the audit log (moderation and legal records, with
+ *   <li>Kept on purpose: the version of the terms she accepted and its date ({@code terms_version}, {@code terms_accepted_at}): proof of consent that identifies nobody once the account is a tombstone (T25c); reports she filed or that are about her and the audit log (moderation and legal records, with
  *   their own retention) and her place in finished events.</li>
  * </ul>
  * Everything happens in one transaction: either the whole account is purged or nothing is.

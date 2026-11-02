@@ -66,6 +66,15 @@ class LegalAcceptanceIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void frontAndBackendAgreeOnTheTermsVersion() throws Exception {
+        // maven runs from backend/; the front keeps its copy in legalDocuments.js (see the comment there)
+        String js = java.nio.file.Files.readString(java.nio.file.Path.of("../frontend/src/features/legal/legalDocuments.js"));
+        var m = java.util.regex.Pattern.compile("TERMS_VERSION = \"([^\"]+)\"").matcher(js);
+        assertThat(m.find()).isTrue();
+        assertThat(m.group(1)).isEqualTo(legal.getTermsVersion());
+    }
+
+    @Test
     void versions_isPublic_andOnlyTellsTheVersion() throws Exception {
         mockMvc.perform(get("/api/legal/versions")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.termsVersion").value(legal.getTermsVersion()))

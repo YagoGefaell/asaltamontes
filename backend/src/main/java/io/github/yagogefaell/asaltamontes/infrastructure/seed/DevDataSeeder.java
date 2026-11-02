@@ -20,6 +20,7 @@ import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
 import io.github.yagogefaell.asaltamontes.user.repository.UserProfileRepository;
 import io.github.yagogefaell.asaltamontes.user.service.FollowService;
 import io.github.yagogefaell.asaltamontes.user.service.UserService;
+import io.github.yagogefaell.asaltamontes.legal.LegalService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -70,6 +71,7 @@ public class DevDataSeeder implements CommandLineRunner {
     private final FollowService followService;
     private final CommunityService communityService;
     private final MessageService messageService;
+    private final LegalService legal;
 
     @Value("${asaltamontes.seed.force:false}")
     private boolean force;
@@ -89,7 +91,8 @@ public class DevDataSeeder implements CommandLineRunner {
         List<UserAccount> users = new ArrayList<>();
         for (String[] person : PEOPLE) {
             UserAccount user = userService.registerUserWithProfile(
-                    person[1], person[0], person[0].replace('.', '_') + "@ejemplo.test", PASSWORD, PASSWORD);
+                    person[1], person[0], person[0].replace('.', '_') + "@ejemplo.test", PASSWORD, PASSWORD,
+                    legal.currentVersion());
             // Public, so the demo follows below are immediate and not requests (T23a)
             userProfileRepository.findByUserId(user.getId()).ifPresent(profile -> {
                 profile.setIsPublicProfile(true);

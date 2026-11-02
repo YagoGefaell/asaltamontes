@@ -30,13 +30,21 @@ class DevDataSeederIT extends AbstractIntegrationTest {
     @Autowired private FollowService followService;
     @Autowired private CommunityService communityService;
     @Autowired private MessageService messageService;
+    @Autowired private io.github.yagogefaell.asaltamontes.legal.LegalService legalService;
+    @Autowired private io.github.yagogefaell.asaltamontes.legal.LegalProperties legalProperties;
 
     @Test
     void seedsADemoYouCanLogInto_andIsIdempotent() throws Exception {
-        DevDataSeeder seeder = new DevDataSeeder(userAccountRepository, userService, userProfileRepository, followService, communityService, messageService);
+        DevDataSeeder seeder = new DevDataSeeder(userAccountRepository, userService, userProfileRepository, followService, communityService, messageService, legalService);
         ReflectionTestUtils.setField(seeder, "force", true);
 
-        seeder.run();
+        // Production default: the seed profile must start with the terms required (T25c)
+        legalProperties.setRequireAcceptance(true);
+        try {
+            seeder.run();
+        } finally {
+            legalProperties.setRequireAcceptance(false);
+        }
         long usersAfterFirstRun = userAccountRepository.count();
         seeder.run();
 
