@@ -1,0 +1,3 @@
+[390-light] http://localhost:5173/settings Failed to load resource: the server responded with a status of 404 (Not Found)
+[390-dark] http://localhost:5173/settings Failed to load resource: the server responded with a status of 404 (Not Found)
+[360-light] http://localhost:5173/settings Failed to load resource: the server responded with a status of 404 (Not Found)
