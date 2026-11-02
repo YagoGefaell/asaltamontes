@@ -84,6 +84,7 @@ export default function DeleteAccount() {
     if (working) return;
     setConfirming(false);
     setError("");
+    setPassword(""); // do not keep it in memory once she backs out
   };
 
   return (
