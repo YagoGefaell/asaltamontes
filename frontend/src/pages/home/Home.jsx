@@ -13,9 +13,8 @@ import { useCursorList } from "../../features/communities/hooks/useCursorList";
 import Avatar from "../../shared/ui/Avatar";
 import CommunityName from "../../shared/ui/VerifiedBadge";
 import CommunityJoinButton from "../../shared/components/CommunityJoinButton";
-import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import FollowUserButton from "../../shared/components/FollowUserButton";
-import { getSuggestionsRequest } from "../../features/users/services/users.service";
+import { getRecommendedUsersRequest } from "../../features/users/services/users.service";
 import { getRecommendedCommunitiesRequest } from "../../features/communities/services/communities.service";
 import { communityPath } from "../../features/communities/utils/communityPath";
 import { ConversationsContext } from "../../features/messages/hooks/conversations.context";
@@ -97,7 +96,9 @@ const Home = () => {
   const { totalUnreadCount } = useContext(ConversationsContext);
   const { unreadCount: unreadNotifications } = useNotifications();
 
-  const people = useSearchSection(() => getSuggestionsRequest({ size: SUGGESTED_USERS }).then((r) => ({ ...r, hasMore: false })), "people");
+  // Scored by the server (T32b): no one she follows, blocked or inactive, so no client-side filtering either
+  const fetchPeople = useCallback((cursor) => getRecommendedUsersRequest({ cursor, limit: SUGGESTED_USERS }), []);
+  const people = useCursorList(fetchPeople, (user) => user.username);
   // Scored by the server (T32a): only public communities she is not in, so no client-side filtering
   const fetchRecommended = useCallback((cursor) => getRecommendedCommunitiesRequest({ cursor, limit: SUGGESTED_COMMUNITIES }), []);
   const suggested = useCursorList(fetchRecommended);
