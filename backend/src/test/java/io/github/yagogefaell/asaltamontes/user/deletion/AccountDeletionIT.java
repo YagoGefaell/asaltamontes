@@ -248,6 +248,8 @@ class AccountDeletionIT extends AbstractIntegrationTest {
         jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", ana.getId());
         awaitNotificationsDrained(); // BUG-90: late async notifications would insert rows after the purge
         assertThat(job.purgeDue()).isGreaterThanOrEqualTo(1);
+        // The purge itself cancels her events (EventCancelled, async after commit): let those land before looking
+        awaitNotificationsDrained();
 
         // Tombstone: nothing personal left in the row or the profile
         Map<String, Object> user = jdbc.queryForMap("SELECT username, email, password_hash, is_verified, deleted_at FROM users WHERE id = ?", ana.getId());

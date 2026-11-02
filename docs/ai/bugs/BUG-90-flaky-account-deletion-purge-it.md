@@ -14,3 +14,11 @@ Arreglo: en el test, esperar a que el ejecutor de notificaciones se vacíe antes
 
 - El test espera (Awaitility) a que `notificationExecutor` no tenga cola ni tareas activas antes de lanzar la purga.
 - Producción: no se cambia el listener. La purga ocurre tras el periodo de gracia (días después de pedir el borrado) y las notificaciones asíncronas se insertan en milisegundos tras el commit, así que la carrera solo es alcanzable en tests que purgan al instante. Descartado por no compensar su coste.
+
+## Reapertura (segunda causa, la real)
+
+El arreglo anterior (esperar antes de purgar) no bastaba. La purga llama a `EventService.closeEventsOfDeletedAccount`, que cancela los eventos que organiza la cuenta publicando `EventCancelled` con **ella como actor**. El listener es `@Async` + `AFTER_COMMIT`, así que inserta la notificación (`actor_id` = la cuenta) **después** del commit de la purga, que ya había borrado sus notificaciones. Es una carrera real también en producción: quedaba una fila con `actor_id` de una cuenta anonimizada.
+
+Arreglo: `NotificationListener.liveActor` pone el actor a `null` en `EVENT_CANCELLED`/`EVENT_UPDATED` si la cuenta está desactivada o anonimizada (las asistentes siguen avisadas, la fila no apunta a ella). El IT además espera a drenar el ejecutor después de purgar. Test unitario en `NotificationListenerTest`.
+
+Segundo detalle: la organizadora figura también como asistente de su propio evento, así que con `actor_id = null` el filtro "el actor no se notifica a sí mismo" no la excluía y recibía su propia cancelación (`recipient_id` = la cuenta). El listener quita ahora al actor original de los destinatarios de `EVENT_CANCELLED`.
