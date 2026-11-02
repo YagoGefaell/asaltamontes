@@ -1,6 +1,6 @@
 # T33 — Comunidades verificadas
 
-- **Estado:** pendiente (T33a hecho en su PR, con las recomendaciones de las preguntas abiertas; T33b front pendiente). Spec refinada 2026-11-01
+- **Estado:** hecho (T33a y T33b). Spec refinada 2026-11-01
 - **Fase:** después de T23 (confianza)
 - **Depende de:** T23c (panel de moderación, hecho: `/api/admin/*`, `pages/admin`, `admin_audit_log`, V24)
 - **Rama sugerida:** `feat/T33a-verified-backend`, `feat/T33b-verified-front`

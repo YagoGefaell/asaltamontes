@@ -9,6 +9,9 @@ import FormError from "../../shared/forms/FormError";
 import { isStaff } from "../../features/communities/utils/communityErrors";
 import Loading from "../../shared/components/Loading";
 import { useAuth } from "../../features/auth/hooks/useAuth";
+import { useVerificationRequest, verificationState } from "../../features/communities/hooks/useVerificationRequest";
+
+const VERIFICATION_LABEL = { verified: "Verificada", pending: "En revisión", rejected: "Rechazada", none: "Sin solicitar" };
 
 export default function CommunitySettingsMenu() {
   const { slug } = useParams();
@@ -42,6 +45,8 @@ export default function CommunitySettingsMenu() {
   };
 
   const isOwner = community?.role === 'OWNER';
+  const { request: verification, loading: verificationLoading } = useVerificationRequest(slug, isOwner);
+  const verificationDetail = verificationLoading ? "" : VERIFICATION_LABEL[verificationState(community?.verified, verification)];
 
   // Owner and moderators manage the community (T19b); anyone else goes back to its page
   useEffect(() => {
@@ -83,7 +88,13 @@ export default function CommunitySettingsMenu() {
   ];
 
   const sections = [
-    { title: "Información", items: [{ label: "Editar comunidad", action: go("edit"), isAction: true }] },
+    {
+      title: "Información",
+      items: [
+        { label: "Editar comunidad", action: go("edit"), isAction: true },
+        ...(isOwner ? [{ label: "Verificación", detail: verificationDetail, action: go("verification"), isAction: true }] : []),
+      ],
+    },
     { title: "Gestión", items: management },
     ...(isOwner
       ? [{
@@ -113,6 +124,7 @@ export default function CommunitySettingsMenu() {
                 tabIndex={0}
               >
                 <span>{item.label}</span>
+                {item.detail && <span className="settings-item__detail">{item.detail}</span>}
                 <span className="arrow">›</span>
               </li>
             ))}

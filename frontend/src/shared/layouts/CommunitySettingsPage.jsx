@@ -2,12 +2,13 @@ import { useParams } from "react-router-dom";
 import SettingsLayout from "./SettingsLayout.jsx";
 
 function CommunitySettingsPage({ children }) {
-  const { slug } = useParams();
+  const { slug, section } = useParams();
+  const base = `/communities/${encodeURIComponent(slug)}`;
   
   return (
     <SettingsLayout 
       title="Ajustes de Comunidad" 
-      backTo={`/communities/${encodeURIComponent(slug)}`}
+      backTo={section ? `${base}/settings` : base}
     >
       {children}
     </SettingsLayout>
