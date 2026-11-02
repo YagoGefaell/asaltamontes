@@ -19,8 +19,8 @@ export default function PwaStatus() {
       )}
       {needRefresh && (
         <div className="pwa-status__row" role="status">
-          <span className="pwa-status__text">Hay una versión nueva</span>
-          <Button size="small" onClick={update}>Actualizar</Button>
+          <span className="pwa-status__text">Versión nueva</span>
+          <Button size="small" variant="ghost" onClick={update}>Actualizar</Button>
           <Button size="small" variant="ghost" onClick={dismiss}>Más tarde</Button>
         </div>
       )}

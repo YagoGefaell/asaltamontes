@@ -21,8 +21,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--touch-min);
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   background: var(--surface);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
@@ -38,8 +37,12 @@
 .pwa-status__row .btn {
   flex-shrink: 0;
   white-space: nowrap;
-  padding-left: var(--space-3);
-  padding-right: var(--space-3);
+  min-height: var(--touch-min);
+  margin: calc(-1 * var(--space-2)) 0;
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  border-radius: var(--radius-sm);
 }
 
 .pwa-status__text {

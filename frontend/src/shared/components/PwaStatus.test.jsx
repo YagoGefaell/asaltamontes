@@ -32,19 +32,19 @@ describe('PwaStatus', () => {
   it('shows the update notice, and only reloads when the user accepts', () => {
     render(<PwaStatus />)
     act(() => onNeedRefresh())
-    expect(screen.getByText('Hay una versión nueva')).toBeInTheDocument()
+    expect(screen.getByText('Versión nueva')).toBeInTheDocument()
     expect(updateSW).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Actualizar' }))
     expect(updateSW).toHaveBeenCalledWith(true)
-    expect(screen.queryByText('Hay una versión nueva')).not.toBeInTheDocument()
+    expect(screen.queryByText('Versión nueva')).not.toBeInTheDocument()
   })
 
   it('"Más tarde" hides the notice without updating', () => {
     render(<PwaStatus />)
     act(() => onNeedRefresh())
     fireEvent.click(screen.getByRole('button', { name: 'Más tarde' }))
-    expect(screen.queryByText('Hay una versión nueva')).not.toBeInTheDocument()
+    expect(screen.queryByText('Versión nueva')).not.toBeInTheDocument()
     expect(updateSW).not.toHaveBeenCalled()
   })
 
