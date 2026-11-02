@@ -373,6 +373,34 @@
         }
       }
     },
+    "/api/users/me/deletion": {
+      "post": {
+        "summary": "Ask to delete the account (T24c, D-025). Confirm with the current password; accounts that only use Google send a fresh Google authorization code (googleCode, obtained just now with prompt=login) instead. The account is deactivated and hidden at once (not found in profiles, searches or lists), her sessions are revoked and the refresh cookie cleared; 14 days later (asaltamontes.account-deletion.grace-period) a scheduled job anonymises it for good. Logging in with her credentials before scheduledFor (password or Google) cancels the deletion",
+        "tags": ["Users"],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "password": { "type": "string" }, "googleCode": { "type": "string", "maxLength": 2048 } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Deletion scheduled (a second request answers the same date). The access token used stops working immediately",
+            "content": { "application/json": { "schema": { "type": "object", "properties": { "scheduledFor": { "type": "string", "format": "date-time" } } } } }
+          },
+          "401": { "description": "Not authenticated" },
+          "403": { "description": "The confirmation failed (wrong or missing password, Google code invalid, stale or of another account): same answer for every cause" },
+          "409": { "description": "She is the only administrator: name another one first" },
+          "429": { "description": "More than 5 requests per hour (every attempt counts, also wrong passwords); see Retry-After" }
+        }
+      }
+    },
     "/auth/confirm-email-change": {
       "post": {
         "summary": "Apply an email change with the token sent to the new address (T24b). Public: the token is the proof. The new email counts as verified and the old address is notified",
@@ -442,6 +470,7 @@
                     "username": { "type": "string", "example": "runner123" },
                     "email": { "type": "string", "example": "runner@example.com" },
                     "isVerified": { "type": "boolean", "example": true },
+                    "hasPassword": { "type": "boolean", "example": true, "description": "false en cuentas solo-Google" },
                     "fullName": { "type": "string", "example": "María Runner" },
                     "bio": { "type": "string", "example": "Passionate runner" },
                     "city": { "type": "string", "example": "Madrid" },
@@ -574,6 +603,23 @@
           "401": {
             "description": "Not authenticated"
           }
+        }
+      }
+    },
+    "/api/recommendations/communities": {
+      "get": {
+        "summary": "Recommended communities (T32a)",
+        "description": "Public communities the caller could join, best first. Never ones she belongs to in any state (member, banned) or has asked to join, private ones, or ones owned by a blocked (either direction), suspended or deleted account. The score and the reason are not exposed. `role` is always null. Cursor is opaque; a page may repeat or miss a row if the data changes between calls, so deduplicate by id. Limited to 30 requests per minute (429 + Retry-After).",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10, "minimum": 1, "maximum": 30 } },
+          { "name": "cursor", "in": "query", "description": "`nextBefore` of the previous page", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "CursorPage of CommunitySearch: { items, nextBefore }" },
+          "400": { "description": "Malformed cursor" },
+          "429": { "description": "Too many requests" }
         }
       }
     },

@@ -66,7 +66,7 @@ public class ReportTargetResolver {
     }
 
     private ResolvedTarget user(UserAccount reporter, String username) {
-        UserAccount reported = userRepository.findByUsernameIgnoreCase(username).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        UserAccount reported = userRepository.findVisibleByUsernameIgnoreCase(username).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         // Whoever blocked her does not exist for her (as in her profile): no oracle on who blocked whom
         if (blockService.hasBlocked(reported.getId(), reporter.getId())) {
             throw new NotFoundException(NOT_FOUND);

@@ -87,6 +87,27 @@ final class AccountEmails {
         return new OutgoingEmail(to, "El email de tu cuenta ha cambiado", text, html);
     }
 
+    /** To her own address when she asks to delete the account: when it happens and how to cancel it. */
+    static OutgoingEmail accountDeletionRequested(String to, String date, long graceDays) {
+        String text = "Hola,\n\nHemos recibido tu petición de eliminar tu cuenta de Asaltamontes Female. Mientras tanto tu cuenta está desactivada y oculta. "
+                + "Si no cambias de idea, el " + date + " (" + graceDays + " días) se eliminará de forma definitiva.\n"
+                + "Para conservarla, solo tienes que iniciar sesión antes de esa fecha.\n"
+                + "Si no has sido tú, inicia sesión ahora para cancelarlo y cambia tu contraseña.\n";
+        String html = WRAP + "<h2>Tu cuenta se eliminará el " + date + "</h2><p>Mientras tanto está desactivada y oculta.</p>"
+                + "<p>Para conservarla, solo tienes que <b>iniciar sesión</b> antes de esa fecha.</p>"
+                + "<p style=\"font-size:13px;color:#666\">Si no has sido tú, inicia sesión ahora para cancelarlo y cambia tu contraseña.</p></div>";
+        return new OutgoingEmail(to, "Tu cuenta de Asaltamontes Female se eliminará", text, html);
+    }
+
+    /** She logged in during the grace period: the deletion is cancelled. */
+    static OutgoingEmail accountRecovered(String to) {
+        String text = "Hola,\n\nHas iniciado sesión y tu cuenta de Asaltamontes Female ya no se va a eliminar: vuelve a estar activa.\n"
+                + "Si no has sido tú, cambia tu contraseña cuanto antes.\n";
+        String html = WRAP + "<h2>Tu cuenta vuelve a estar activa</h2><p>La eliminación se ha cancelado porque has iniciado sesión.</p>"
+                + "<p style=\"font-size:13px;color:#666\">Si no has sido tú, cambia tu contraseña cuanto antes.</p></div>";
+        return new OutgoingEmail(to, "Tu cuenta de Asaltamontes Female sigue activa", text, html);
+    }
+
     /** "ana@example.com" -> "a**@example.com": enough to recognise it, not enough to reveal it. */
     static String mask(String email) {
         int at = email.indexOf('@');

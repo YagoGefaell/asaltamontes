@@ -29,6 +29,10 @@ public class AuthenticationProviderImpl implements AuthenticationProvider {
         String password = authentication.getCredentials().toString();
 
         UserAccount user = (UserAccount) userService.loadUserByUsername(username);
+        if (user.getDeletedAt() != null) {
+            // A purged account is an anonymous tombstone: nobody logs in to it
+            throw new BadCredentialsException("Invalid username or password");
+        }
 
         if (passwordEncoder.matches(password, user.getPassword())) {
             // AuthService.login answers the same neutral message as for a wrong password (T23c2)

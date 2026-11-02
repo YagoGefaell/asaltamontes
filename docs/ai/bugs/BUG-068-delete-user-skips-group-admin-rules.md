@@ -1,6 +1,6 @@
 # BUG-068 — Borrar una cuenta no aplica las reglas de los grupos (última administradora, grupo vacío)
 
-- **Estado:** abierto
+- **Estado:** resuelto (T24c: la purga definitiva anonimiza la cuenta en lugar de borrar la fila, aplica las reglas de grupos/comunidades/eventos y anonimiza los mensajes)
 - **Severidad:** baja (hoy ningún endpoint llama a `UserService.deleteUser`; se manifestará con T23)
 - **Confianza:** probable (lectura de código)
 - **Área:** backend/user + backend/message

@@ -57,4 +57,8 @@ public class RateLimitProperties {
     private int postCommentsPerHour = 60;
     /** Per user: downloads of her own data (T24d); every attempt counts. */
     private int dataExportsPerDay = 2;
+    /** Per user: account-deletion requests, each one checking the password or Google (T24c); every attempt counts. */
+    private int accountDeletionRequestsPerHour = 5;
+    /** Per user: reads of recommendations (T32), the most expensive queries of the API. */
+    private int recommendationsPerMinute = 30;
 }

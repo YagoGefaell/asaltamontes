@@ -23,6 +23,8 @@ class NotificationRetentionIT extends AbstractIntegrationTest {
     @Autowired private NotificationRetentionService retention;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private UserService userService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private io.github.yagogefaell.asaltamontes.user.deletion.AccountPurgeService purgeService;
 
     @Test
     void purge_deletesOldReadAndOldUnread_butKeepsWhatIsStillWithinItsLimit() {
@@ -67,7 +69,8 @@ class NotificationRetentionIT extends AbstractIntegrationTest {
         UUID unrelated = insert(bea, cris, Instant.now(), null);
         jdbc.update("INSERT INTO notification_preferences (user_id, type, enabled) VALUES (?, 'NEW_FOLLOWER', false)", ana.getId());
 
-        userService.deleteUser(ana.getId());
+        jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", ana.getId());
+        purgeService.purge(ana.getId());
 
         assertThat(exists(received)).isFalse();
         assertThat(exists(caused)).isFalse();

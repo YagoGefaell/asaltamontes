@@ -63,9 +63,19 @@ public class UserActionLimiter {
         check("report-create", userId, properties.getReportsPerDay(), DAY);
     }
 
+    /** Recommendations (T32): the heaviest reads of the API, so they have their own limit per minute. */
+    public void recommendations(Long userId) {
+        check("recommendations", userId, properties.getRecommendationsPerMinute(), MINUTE);
+    }
+
     /** "Download my data" (T24d): heavy to build and full of personal data, so a couple per day. */
     public void dataExport(Long userId) {
         check("data-export", userId, properties.getDataExportsPerDay(), DAY);
+    }
+
+    /** "Delete my account" (T24c): it checks the password, so it must not allow guessing it; every attempt counts. */
+    public void accountDeletion(Long userId) {
+        check("account-deletion", userId, properties.getAccountDeletionRequestsPerHour(), HOUR);
     }
 
     /** Verification emails: one per minute (cooldown of the "Resend" button) and a cap per hour. */

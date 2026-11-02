@@ -88,7 +88,7 @@ public class PostQueryRepository {
             JOIN UserAccount u ON u.id = p.authorId
             LEFT JOIN u.profile pr
             LEFT JOIN Community c ON c.id = p.communityId
-            WHERE p.deletedAt IS NULL
+            WHERE p.deletedAt IS NULL AND u.deletionRequestedAt IS NULL
               AND (NOT EXISTS (
                   SELECT 1 FROM UserBlock b
                   WHERE (b.blocker.id = :viewer AND b.blocked.id = p.authorId)
@@ -186,7 +186,7 @@ public class PostQueryRepository {
                 FROM PostComment cm
                 JOIN UserAccount u ON u.id = cm.authorId
                 LEFT JOIN u.profile pr
-                WHERE cm.postId = :postId AND cm.deletedAt IS NULL
+                WHERE cm.postId = :postId AND cm.deletedAt IS NULL AND u.deletionRequestedAt IS NULL
                   AND (:staff = true OR NOT EXISTS (
                       SELECT 1 FROM UserBlock b
                       WHERE (b.blocker.id = :viewer AND b.blocked.id = cm.authorId)

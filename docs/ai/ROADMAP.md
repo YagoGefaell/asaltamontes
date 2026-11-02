@@ -111,8 +111,10 @@ T29b+ (una PR por pantalla, ver [T29](tasks/T29-design-system.md)): se hacen cua
 
 | # | Tarea | Depende de | Paralelizable con | Cierra bugs |
 |---|---|---|---|---|
-| T32 | 🔍 [Recomendaciones con puntuación (comunidades, quedadas, usuarias, publicaciones)](tasks/T32-recommendations.md) | T22, T29l | T33 | — |
+| T32 | 🔍 [Recomendaciones con puntuación (comunidades, quedadas, usuarias, publicaciones)](tasks/T32-recommendations.md) | T22, T23a, T13 (T29l descartada) | T33 | — |
 | T33 | 🔍 [Comunidades verificadas](tasks/T33-verified-communities.md) | T23 (panel de moderación) | T32 | — |
+
+Specs refinadas (2026-11-01), pendientes de las preguntas de Yago. Orden recomendado: T33a → T32a ∥ T32b → T33b → T32c → T32d (T32e solo si Yago decide dónde se ven las quedadas recomendadas).
 
 ## Bugs sueltos (no cubiertos por ninguna tarea)
 

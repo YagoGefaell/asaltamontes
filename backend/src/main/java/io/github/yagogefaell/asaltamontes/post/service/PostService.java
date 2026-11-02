@@ -151,7 +151,7 @@ public class PostService {
     /** Posts on the profile of {@code username}; who may see them is decided in {@link PostQueryRepository} (D-025). */
     @Transactional(readOnly = true)
     public CursorPageDto<PostDto> ofUser(UserAccount viewer, String username, String before, Integer limit) {
-        UserAccount author = userAccountRepository.findByUsernameIgnoreCase(username)
+        UserAccount author = userAccountRepository.findVisibleByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new NotFoundException(USER_NOT_FOUND));
         if (!author.getId().equals(viewer.getId()) && blockRepository.existsEitherWay(viewer.getId(), author.getId())) {
             throw new NotFoundException(USER_NOT_FOUND);

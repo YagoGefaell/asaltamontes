@@ -40,6 +40,9 @@ export default function SecuritySettings() {
         </li>
       </ul>
       <FormError message={error} />
+      <button type="button" className="logout-button" onClick={() => navigate("/settings/delete-account")}>
+        Eliminar cuenta
+      </button>
     </div>
   );
 }
