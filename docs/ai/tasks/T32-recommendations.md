@@ -1,6 +1,6 @@
 # T32 — Recomendaciones con puntuación
 
-- **Estado:** en curso. **T32a (comunidades) hecha** en la PR `feat(community): scored community recommendations`; T32b, T32c, T32d pendientes. T32a sigue las recomendaciones de las preguntas abiertas (1, 3, 4, 8) a la espera de la confirmación de Yago. Sin T33 todavía: el peso «verificada» (10) no se aplica y se añadirá con T33a
+- **Estado:** en curso. **T32a (comunidades) hecha** en la PR `feat(community): scored community recommendations`; T32b (front de comunidades en Inicio, sin filtrado en cliente) hecha en la PR `feat(front): home consumes scored community recommendations`; T32c (usuarias), T32d pendientes. T32a sigue las recomendaciones de las preguntas abiertas (1, 3, 4, 8) a la espera de la confirmación de Yago. Sin T33 todavía: el peso «verificada» (10) no se aplica y se añadirá con T33a
 - **Fase:** después de T22 (descubrimiento)
 - **Depende de:** T22 (hecha: publicaciones y Explorar), T23a (perfiles privados, hecha), T13 (bloqueos, hecha). Usa T33 si ya existe (señal «verificada»). **T29l (fila «Sugeridas para ti» en Comunidades) fue descartada por Yago**: ya no es dependencia ni consumidor.
 - **Rama sugerida:** `feat/T32a-recommendation-stats` … (ver partición)
