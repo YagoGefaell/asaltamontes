@@ -81,6 +81,17 @@ public class UserService implements UserDetailsService {
         return userAccountRepository.findByEmailIgnoreCase(email);
     }
 
+    /**
+     * Waits for any other transaction creating an account with this email, then looks again. Two simultaneous first
+     * logins of one new Google email must not both redeem an invitation, and the second must not fail on the unique
+     * email: after the lock she finds the account the first one created and just logs in.
+     */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public java.util.Optional<UserAccount> lockAndFindByEmail(String email) {
+        userAccountRepository.lockEmailForCreation(email);
+        return userAccountRepository.findByEmailIgnoreCase(email);
+    }
+
     @Transactional
     public UserAccount findOrCreateGoogleUser(String email, String fullName, String picture, String givenName) {
         return userAccountRepository.findByEmailIgnoreCase(email)

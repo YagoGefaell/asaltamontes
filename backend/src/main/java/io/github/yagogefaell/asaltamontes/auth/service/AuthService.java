@@ -77,6 +77,10 @@ public class AuthService {
 
         UserAccount user = userService.findByEmail(payload.getEmail()).orElse(null);
         if (user == null) {
+            // Serialise per email, then look again: a concurrent first login may have just created it (no double redeem)
+            user = userService.lockAndFindByEmail(payload.getEmail()).orElse(null);
+        }
+        if (user == null) {
             Long inviteId = inviteService.redeemForGoogle(inviteCode);
             user = userService.findOrCreateGoogleUser(
                     payload.getEmail(),

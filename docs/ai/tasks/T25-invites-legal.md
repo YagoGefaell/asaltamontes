@@ -63,7 +63,7 @@ Orden recomendado: a → b → c; d y e son independientes y se pueden hacer en 
 - `Register.jsx`: campo «Código de invitación» visible si `registration-mode` es `INVITE_ONLY`; admite `?invite=XXXX` en la URL (enlace de invitación que Yago manda por mensaje) que lo rellena y lo quita de la barra de direcciones. Registro con Google: ver riesgo del código OAuth abajo. Mensajes en español.
 - Panel admin: pestaña «Invitaciones» en `pages/admin` (solo ADMIN): crear (usos, caducidad, nota), copiar código y enlace, lista con estado/usos, revocar. Seguir `DESIGN.md` y pasar `/ui-review`.
 
-**Criterios:** [ ] se puede registrar con enlace de invitación en móvil (390 y 360 px, claro/oscuro); [ ] el código recién creado se muestra una vez con botón «Copiar enlace»; [ ] errores en español sin revelar el motivo exacto; [ ] la entrada de admin no aparece a una usuaria normal.
+**Criterios:** [ ] se puede registrar con enlace de invitación en móvil (390 y 360 px, claro/oscuro); [ ] el código recién creado se muestra una vez con botón «Copiar enlace»; [ ] errores en español sin revelar el motivo exacto; [ ] la entrada de admin no aparece a una usuaria normal; [ ] **poner `REGISTRATION_MODE=INVITE_ONLY` por defecto en `docker-compose.yml` y `.env.example`** (T25a lo dejó en `OPEN` temporalmente); [ ] **pedir el código antes del botón de Google** (el `code` OAuth ya está canjeado cuando el backend detecta la falta de invitación).
 
 **Tests:** Vitest de Register (con/sin modo, con `?invite=`, error neutro) y de la pestaña admin.
 

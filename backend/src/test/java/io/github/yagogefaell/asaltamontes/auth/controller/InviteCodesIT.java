@@ -354,6 +354,34 @@ class InviteCodesIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void google_twoSimultaneousFirstLoginsOfTheSameEmail_createOneAccount_andBurnOneUse() throws Exception {
+        JsonNode invite = createInvite(2, null, null);
+        String code = invite.get("code").asText();
+        String email = testData.uniqueName("g") + "@gmail.test";
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch go = new CountDownLatch(1);
+        try {
+            List<Future<Object>> results = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                results.add(pool.submit(() -> {
+                    go.await();
+                    return inTx(() -> googleAuthService(email).googleLogin("oauth-code", code));
+                }));
+            }
+            go.countDown();
+            for (Future<Object> f : results) {
+                assertThat(f.get()).isNotNull(); // neither fails with a 500
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE lower(email) = ?", Integer.class, email)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT used_count FROM invite_codes WHERE public_id = ?::uuid", Integer.class,
+                invite.get("id").asText())).isEqualTo(1);
+    }
+
+    @Test
     void google_inOpenMode_needsNoCode() {
         registration.setMode(RegistrationMode.OPEN);
         String email = testData.uniqueName("g") + "@gmail.test";
