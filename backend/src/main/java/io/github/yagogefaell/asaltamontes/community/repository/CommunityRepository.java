@@ -1,6 +1,7 @@
 package io.github.yagogefaell.asaltamontes.community.repository;
 
 import org.springframework.data.domain.Page;
+import io.github.yagogefaell.asaltamontes.user.repository.ActiveAccount;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -53,7 +54,7 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
         LEFT JOIN UserFollow f ON f.following = u AND f.follower.id = :currentUserId
         WHERE cm.community.id = :communityId
           AND u.id <> :currentUserId
-          AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL
+          AND """ + ActiveAccount.U + """
           AND cm.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
           AND NOT EXISTS (
               SELECT 1 FROM UserBlock bl

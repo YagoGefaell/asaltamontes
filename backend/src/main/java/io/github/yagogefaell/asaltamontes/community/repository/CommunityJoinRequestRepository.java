@@ -1,6 +1,7 @@
 package io.github.yagogefaell.asaltamontes.community.repository;
 
 import java.time.Instant;
+import io.github.yagogefaell.asaltamontes.user.repository.ActiveAccount;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,6 +41,7 @@ public interface CommunityJoinRequestRepository extends JpaRepository<CommunityJ
         FROM CommunityJoinRequest r
         JOIN UserAccount u ON u.id = r.userId
         WHERE r.communityId = :communityId
+          AND """ + ActiveAccount.U + """
           AND NOT EXISTS (
               SELECT 1 FROM UserBlock bl
               WHERE (bl.blocker.id = :viewerId AND bl.blocked.id = r.userId)
@@ -70,9 +72,11 @@ public interface CommunityJoinRequestRepository extends JpaRepository<CommunityJ
         FROM CommunityJoinRequest r
         JOIN Community c ON c.id = r.communityId
         JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId
+        JOIN UserAccount u ON u.id = r.userId
         WHERE m.role IN (io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.OWNER,
                          io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.MODERATOR)
           AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
+          AND """ + ActiveAccount.U + """
           AND NOT EXISTS (
               SELECT 1 FROM UserBlock bl
               WHERE (bl.blocker.id = :userId AND bl.blocked.id = r.userId)

@@ -43,9 +43,14 @@ public interface FollowRequestRepository extends JpaRepository<FollowRequest, Lo
             JOIN r.follower u
             LEFT JOIN u.profile p
             WHERE r.followed.id = :ownerId
+              AND """ + ActiveAccount.U + """
             ORDER BY r.createdAt DESC, r.id DESC
             """,
-            countQuery = "SELECT count(r) FROM FollowRequest r WHERE r.followed.id = :ownerId")
+            countQuery = """
+            SELECT count(r) FROM FollowRequest r JOIN r.follower u
+            WHERE r.followed.id = :ownerId
+              AND """ + ActiveAccount.U + """
+            """)
     Page<FollowRequestDto> findInbox(@Param("ownerId") Long ownerId, Pageable pageable);
 
     /** Deletes every pending request to {@code ownerId} and returns who made them (her profile turned public). */

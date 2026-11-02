@@ -27,7 +27,7 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
         LEFT JOIN u.profile p
         LEFT JOIN UserFollow f ON f.following = u AND f.follower.id = :userId
         WHERE u.id <> :userId
-        AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL
+        AND """ + ActiveAccount.U + """
         AND NOT EXISTS (
             SELECT 1 FROM UserBlock bl
             WHERE (bl.blocker.id = :userId AND bl.blocked.id = u.id) OR (bl.blocked.id = :userId AND bl.blocker.id = u.id)
@@ -51,7 +51,7 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
         LEFT JOIN u.profile p
         LEFT JOIN UserFollow f ON f.following = u AND f.follower.id = :userId
         WHERE u.id <> :userId
-        AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL
+        AND """ + ActiveAccount.U + """
         AND NOT EXISTS (
             SELECT 1 FROM UserBlock bl
             WHERE (bl.blocker.id = :userId AND bl.blocked.id = u.id) OR (bl.blocked.id = :userId AND bl.blocker.id = u.id)
@@ -73,7 +73,7 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
         FROM UserAccount u
         LEFT JOIN u.profile p
         WHERE u.id <> :userId
-        AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL
+        AND """ + ActiveAccount.U + """
         AND NOT EXISTS (SELECT 1 FROM UserFollow own WHERE own.follower.id = :userId AND own.following.id = u.id)
         AND NOT EXISTS (
             SELECT 1 FROM UserBlock bl
@@ -96,7 +96,7 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
         SELECT COUNT(u)
         FROM UserAccount u
         WHERE u.id <> :userId
-        AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL
+        AND """ + ActiveAccount.U + """
         AND NOT EXISTS (SELECT 1 FROM UserFollow own WHERE own.follower.id = :userId AND own.following.id = u.id)
         AND NOT EXISTS (
             SELECT 1 FROM UserBlock bl
