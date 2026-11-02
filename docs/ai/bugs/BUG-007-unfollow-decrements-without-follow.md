@@ -1,6 +1,6 @@
 # BUG-007 — Dejar de seguir decrementa contadores aunque no se siguiera
 
-- **Estado:** abierto
+- **Estado:** resuelto (ya corregido antes en 1b324e5, BUG-070: el DELETE devuelve int y solo decrementa si borró fila; cubierto por UserFollowCountersIT)
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código)
 - **Área:** backend/user
