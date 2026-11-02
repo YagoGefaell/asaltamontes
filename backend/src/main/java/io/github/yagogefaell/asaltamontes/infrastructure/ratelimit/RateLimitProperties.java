@@ -64,6 +64,9 @@ public class RateLimitProperties {
     /** Per user: requests for the community seal (T33); every attempt counts. */
     private int verificationRequestsPerDay = 3;
 
+    /** Per user: feedback sent from the app (T25d); every attempt counts. */
+    private int feedbackPerDay = 10;
+
     /** Per user: reads of recommendations (T32), the most expensive queries of the API. */
     private int recommendationsPerMinute = 30;
 }
