@@ -1,6 +1,7 @@
 package io.github.yagogefaell.asaltamontes.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -260,6 +261,17 @@ class PasswordResetAndEmailChangeIT extends AbstractIntegrationTest {
         UserAccount google = userServiceGoogle(email);
 
         requestChange(google, "otro@test.local", "whatever-pass").andExpect(status().isConflict());
+    }
+
+    @Test
+    void meReportsWhetherTheAccountHasAPassword() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount google = userServiceGoogle(testData.uniqueName("g2") + "@gmail.test");
+
+        mockMvc.perform(get("/api/users/me").with(auth.bearer(ana)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.hasPassword").value(true));
+        mockMvc.perform(get("/api/users/me").with(auth.bearer(google)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.hasPassword").value(false));
     }
 
     @Test
