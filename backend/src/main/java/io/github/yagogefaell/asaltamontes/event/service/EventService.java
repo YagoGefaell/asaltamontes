@@ -618,6 +618,7 @@ public class EventService {
             community != null ? community.getPublicId() : null,
             community != null ? community.getSlug() : null,
             community != null ? community.getName() : null,
+            community != null && community.getVerifiedAt() != null,
             organizer.getUsername(),
             profile != null ? profile.getFullName() : null,
             profile != null ? profile.getProfilePictureUrl() : null,

@@ -78,6 +78,7 @@ public class CommunityModerationService {
     private final ApplicationEventPublisher eventPublisher;
     private final CommunityChatService communityChat;
     private final EventService eventService;
+    private final CommunityVerificationService verification;
 
     // ---- Edit the community ----
 
@@ -106,6 +107,8 @@ public class CommunityModerationService {
             }
             if (!name.equals(community.getName())) {
                 community.setName(name);
+                // Any change of name, also of case, costs the seal (T33)
+                verification.revokeIfVerified(community, user.getId());
                 changed.add("name");
             }
         }
@@ -183,7 +186,7 @@ public class CommunityModerationService {
 
     private CommunityDetailsDto details(Community c, CommunityMember actor) {
         return new CommunityDetailsDto(c.getPublicId(), c.getName(), c.getSlug(), c.getDescription(), c.getImageUrl(),
-                actor.getRole(), c.getMemberCount(), c.getVisibility(), c.getCity(), c.getProvince(), false);
+                actor.getRole(), c.getMemberCount(), c.getVisibility(), c.getCity(), c.getProvince(), false, c.getVerifiedAt() != null);
     }
 
     // ---- Roles, mute, ban, ownership ----
@@ -308,6 +311,8 @@ public class CommunityModerationService {
         CommunityMember target = acting.target();
         rejectSelfOrOwner(target, user, "Ya eres la propietaria");
         requireNotBanned(target);
+        // The seal belongs to the owner it was granted to (T33)
+        verification.revokeIfVerified(communityRepository.lockById(communityId).orElseThrow(() -> new NotFoundException(NOT_FOUND)), user.getId());
         target.setRole(CommunityRole.OWNER);
         target.setStatus(MemberStatus.ACTIVE);
         memberRepository.removeMute(communityId, target.getUserAccount().getId());

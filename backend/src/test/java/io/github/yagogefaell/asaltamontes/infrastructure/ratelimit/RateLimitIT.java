@@ -35,6 +35,7 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
         "asaltamontes.rate-limit.post-comments-per-hour=2",
         "asaltamontes.rate-limit.reports-per-day=2",
         "asaltamontes.rate-limit.account-deletion-requests-per-hour=2",
+        "asaltamontes.rate-limit.verification-requests-per-day=2",
         "asaltamontes.rate-limit.verify-email-per-minute=3"})
 class RateLimitIT extends AbstractIntegrationTest {
 
@@ -42,6 +43,21 @@ class RateLimitIT extends AbstractIntegrationTest {
     private io.github.yagogefaell.asaltamontes.message.service.MessageService messageService;
     @org.springframework.beans.factory.annotation.Autowired
     private io.github.yagogefaell.asaltamontes.event.service.EventService eventService;
+
+    @Test
+    void communityVerificationRequests_everyAttemptCounts_andGoingOverIs429WithRetryAfter() throws Exception {
+        UserAccount owner = testData.createUser();
+        var community = testData.createCommunity(owner);
+        String path = "/api/communities/" + community.getSlug() + "/verification-request";
+        mockMvc.perform(post(path).with(auth.bearer(owner)).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"club\"}"))
+                .andExpect(status().isCreated());
+        // Ends in a 409, and still counts
+        mockMvc.perform(post(path).with(auth.bearer(owner)).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"club\"}"))
+                .andExpect(status().isConflict());
+        mockMvc.perform(post(path).with(auth.bearer(owner)).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"club\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string(HttpHeaders.RETRY_AFTER, matchesPattern("\\d+")));
+    }
 
     @Test
     void accountDeletionRequests_areLimitedPerUser_andWrongPasswordsCount() throws Exception {

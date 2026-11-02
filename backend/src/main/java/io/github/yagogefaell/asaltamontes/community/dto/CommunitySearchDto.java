@@ -14,5 +14,6 @@ public record CommunitySearchDto(
     Long memberCount,
     CommunityVisibility visibility,
     String city,
-    String province
+    String province,
+    boolean verified
 ) {}

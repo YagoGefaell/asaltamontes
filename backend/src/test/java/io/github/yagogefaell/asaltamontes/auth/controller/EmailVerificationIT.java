@@ -236,4 +236,23 @@ class EmailVerificationIT extends AbstractIntegrationTest {
     private boolean isVerified(String username) {
         return users.findByUsernameIgnoreCase(username).orElseThrow().getIsVerified();
     }
+
+    @Test
+    void requestingTheCommunitySeal_needsAVerifiedEmail_whenEnforced() throws Exception {
+        UserAccount owner = testData.createUser();
+        jdbc.update("UPDATE users SET is_verified = true WHERE id = ?", owner.getId());
+        var community = userCommunity(users.findById(owner.getId()).orElseThrow());
+        jdbc.update("UPDATE users SET is_verified = false WHERE id = ?", owner.getId());
+
+        mockMvc.perform(post("/api/communities/" + community.getSlug() + "/verification-request").with(auth.bearer(owner))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"club\"}"))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("EMAIL_NOT_VERIFIED"));
+    }
+
+    @Autowired private io.github.yagogefaell.asaltamontes.community.service.CommunityService communityService;
+
+    private io.github.yagogefaell.asaltamontes.community.domain.Community userCommunity(UserAccount owner) {
+        return communityService.create(new io.github.yagogefaell.asaltamontes.community.dto.CreateCommunityDto(
+                testData.uniqueName("club"), "x", null, null), owner);
+    }
 }

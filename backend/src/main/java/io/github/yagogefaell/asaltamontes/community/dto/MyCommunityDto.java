@@ -21,6 +21,7 @@ public record MyCommunityDto(
     CommunityVisibility visibility,
     String city,
     String province,
+    boolean verified,
     Chat chat,
     NextEvent nextEvent
 ) {

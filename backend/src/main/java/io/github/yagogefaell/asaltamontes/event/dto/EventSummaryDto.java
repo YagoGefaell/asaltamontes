@@ -24,6 +24,7 @@ public record EventSummaryDto(
     int attendeeCount,
     String communitySlug,
     String communityName,
+    boolean communityVerified,
     String organizerUsername,
     String imageUrl,
     // Meeting point; null when the event has none (BUG-062)
@@ -36,15 +37,15 @@ public record EventSummaryDto(
     /** Without preview: the projection of the listing query, which adds it afterwards in one extra query. */
     public EventSummaryDto(UUID id, String title, EventType type, Instant startsAt, String timezone,
             String meetingPointName, String city, BigDecimal distanceKm, Integer elevationGainM, RunningLevel level,
-            Integer capacity, int attendeeCount, String communitySlug, String communityName,
+            Integer capacity, int attendeeCount, String communitySlug, String communityName, boolean communityVerified,
             String organizerUsername, String imageUrl, Double latitude, Double longitude) {
         this(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm, elevationGainM, level, capacity,
-                attendeeCount, communitySlug, communityName, organizerUsername, imageUrl, latitude, longitude, List.of());
+                attendeeCount, communitySlug, communityName, communityVerified, organizerUsername, imageUrl, latitude, longitude, List.of());
     }
 
     public EventSummaryDto withAttendeePreview(List<EventAttendeePreviewDto> preview) {
         return new EventSummaryDto(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm,
-                elevationGainM, level, capacity, attendeeCount, communitySlug, communityName, organizerUsername,
+                elevationGainM, level, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
                 imageUrl, latitude, longitude, preview);
     }
 }

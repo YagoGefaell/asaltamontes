@@ -22,4 +22,6 @@ public class VerificationProperties {
     private boolean enforce = false;
     /** How long the link of the verification email works. */
     private Duration tokenTtl = Duration.ofHours(24);
+    /** Days an owner must wait to ask again for the community seal after a rejection (T33; asaltamontes.verification.request-cooldown-days). */
+    private int requestCooldownDays = 30;
 }

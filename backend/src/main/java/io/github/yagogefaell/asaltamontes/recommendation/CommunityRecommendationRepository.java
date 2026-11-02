@@ -41,6 +41,7 @@ public class CommunityRecommendationRepository {
         ),
         eligible AS (
             SELECT c.id, c.public_id, c.name, c.slug, c.image_url, c.member_count, c.visibility, c.city, c.province,
+                   (c.verified_at IS NOT NULL) AS verified,
                    COALESCE(s.posts_7d, 0) * 2 + COALESCE(s.events_30d, 0) * 3 + COALESCE(s.messages_7d, 0) / 20.0 AS raw_activity,
                    CASE
                        WHEN me.city <> '' AND lower(c.city) = me.city THEN 1.0
@@ -86,7 +87,7 @@ public class CommunityRecommendationRepository {
                    ) * 100)::int AS score
             FROM candidates k
         )
-        SELECT public_id, name, slug, image_url, member_count, visibility, city, province, score
+        SELECT public_id, name, slug, image_url, member_count, visibility, city, province, verified, score
         FROM scored
         WHERE (NOT :hasCursor OR score < :cursorScore OR (score = :cursorScore AND public_id < :cursorId))
         ORDER BY score DESC, public_id DESC
@@ -124,7 +125,8 @@ public class CommunityRecommendationRepository {
                         rs.getLong("member_count"),
                         CommunityVisibility.valueOf(rs.getString("visibility")),
                         rs.getString("city"),
-                        rs.getString("province")),
+                        rs.getString("province"),
+                        rs.getBoolean("verified")),
                 rs.getInt("score")));
     }
 }

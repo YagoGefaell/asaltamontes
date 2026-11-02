@@ -399,7 +399,7 @@ public class PostService {
         return rows.stream().map(r -> new PostDto(
                 r.publicId(), r.body(), r.createdAt(),
                 new PostDto.Author(r.authorUsername(), r.authorFullName(), r.authorPicture()),
-                r.communitySlug() == null ? null : new PostDto.Community(r.communitySlug(), r.communityName()),
+                r.communitySlug() == null ? null : new PostDto.Community(r.communitySlug(), r.communityName(), r.communityVerified()),
                 mediaByPost.getOrDefault(r.postId(), List.of()),
                 r.likeCount(), r.commentCount(), r.likedByMe(), r.canDelete())).toList();
     }

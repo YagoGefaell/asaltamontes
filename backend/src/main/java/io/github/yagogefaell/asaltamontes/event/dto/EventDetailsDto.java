@@ -33,6 +33,7 @@ public record EventDetailsDto(
     UUID communityId,
     String communitySlug,
     String communityName,
+    boolean communityVerified,
     String organizerUsername,
     String organizerFullName,
     String organizerPictureUrl,

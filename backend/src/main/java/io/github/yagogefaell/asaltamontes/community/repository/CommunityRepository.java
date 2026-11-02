@@ -75,7 +75,8 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
             c.memberCount,
             c.visibility,
             c.city,
-            c.province
+            c.province,
+            (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END)
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :user AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
@@ -103,7 +104,8 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
             c.city,
             c.province,
             (CASE WHEN EXISTS (SELECT 1 FROM CommunityJoinRequest r WHERE r.communityId = c.id AND r.userId = :userId)
-                  THEN true ELSE false END)
+                  THEN true ELSE false END),
+            (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END)
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
@@ -125,7 +127,8 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
             c.city,
             c.province,
             (CASE WHEN EXISTS (SELECT 1 FROM CommunityJoinRequest r WHERE r.communityId = c.id AND r.userId = :userId)
-                  THEN true ELSE false END)
+                  THEN true ELSE false END),
+            (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END)
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED

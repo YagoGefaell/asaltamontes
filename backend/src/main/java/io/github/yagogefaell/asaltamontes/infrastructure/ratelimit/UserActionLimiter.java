@@ -78,6 +78,11 @@ public class UserActionLimiter {
         check("account-deletion", userId, properties.getAccountDeletionRequestsPerHour(), HOUR);
     }
 
+    /** Requests for the "Verificada" seal of a community (T33); every attempt counts. */
+    public void verificationRequest(Long userId) {
+        check("verification-request", userId, properties.getVerificationRequestsPerDay(), DAY);
+    }
+
     /** Verification emails: one per minute (cooldown of the "Resend" button) and a cap per hour. */
     public void verificationEmail(Long userId) {
         check("verification-email-cooldown", userId, 1, MINUTE);

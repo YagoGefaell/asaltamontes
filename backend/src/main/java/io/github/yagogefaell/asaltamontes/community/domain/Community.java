@@ -76,6 +76,10 @@ public class Community extends PublicIdEntity {
     @Column(name = "chat_enabled", nullable = false)
     private boolean chatEnabled = true;
 
+    /** Set by an admin when she approves the request for the seal (T33); null = not verified. Never leaves the API as a date. */
+    @Column(name = "verified_at")
+    private java.time.Instant verifiedAt;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by_id", nullable = false)
     private UserAccount createdBy;
