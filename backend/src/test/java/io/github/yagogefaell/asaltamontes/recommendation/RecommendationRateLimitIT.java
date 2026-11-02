@@ -28,4 +28,15 @@ class RecommendationRateLimitIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/recommendations/communities").with(auth.bearer(testData.createUser())))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void users_shareTheLimitWithCommunities() throws Exception {
+        UserAccount me = testData.createUser();
+        mockMvc.perform(get("/api/recommendations/users").with(auth.bearer(me))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/recommendations/communities").with(auth.bearer(me))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/recommendations/users").with(auth.bearer(me))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/recommendations/users").with(auth.bearer(me)))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists("Retry-After"));
+    }
 }

@@ -623,6 +623,23 @@
         }
       }
     },
+    "/api/recommendations/users": {
+      "get": {
+        "summary": "Recommended users to follow (T32b)",
+        "description": "People the caller could follow, best first (followed by people she follows, shared communities, same city and level, popularity). Never herself, anyone she follows or has asked to follow, anyone with a block with her in either direction, suspended, deleted or deleting accounts, nor (with verification enforced) unverified ones. Private profiles may appear as a card (username, name, avatar); never anything else of theirs. `isFollowing` is always false. The score and the reason are not exposed. Cursor is opaque; a page may repeat or miss a row if the data changes between calls, so deduplicate by username. Shares the 30 requests per minute limit of the other recommendations (429 + Retry-After). Replaces GET /api/users/suggestions, which is removed when the front migrates (T32c).",
+        "tags": ["Users"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10, "minimum": 1, "maximum": 30 } },
+          { "name": "cursor", "in": "query", "description": "`nextBefore` of the previous page", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "CursorPage of UserSearch: { items, nextBefore }" },
+          "400": { "description": "Malformed cursor" },
+          "429": { "description": "Too many requests" }
+        }
+      }
+    },
     "/api/users/suggestions": {
       "get": {
         "summary": "Users to follow (T31b)",

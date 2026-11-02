@@ -1,6 +1,6 @@
 # T32 — Recomendaciones con puntuación
 
-- **Estado:** en curso. **T32a (comunidades) hecha** en la PR `feat(community): scored community recommendations`; T32b (front de comunidades en Inicio, sin filtrado en cliente) hecha en la PR `feat(front): home consumes scored community recommendations`; T32c (usuarias), T32d pendientes. T32a sigue las recomendaciones de las preguntas abiertas (1, 3, 4, 8) a la espera de la confirmación de Yago. Sin T33 todavía: el peso «verificada» (10) no se aplica y se añadirá con T33a
+- **Estado:** en curso. **T32a (comunidades) hecha** (`feat(community): scored community recommendations`). **T32b (usuarias) hecha** (`feat(user): scored user recommendations`, `GET /api/recommendations/users`, sin migración, componente compartido `ActiveAccountSql`). De **T32c** (front de Inicio) ya está en main la parte de comunidades (PR `feat(front): home consumes scored community recommendations`, que la llamó «T32b» por error); falta la de usuarias y retirar `/api/users/suggestions`. T32d pendiente. T32a/T32b siguen las recomendaciones de las preguntas abiertas (1, 3, 4, 5, 8) a la espera de la confirmación de Yago. Sin T33 todavía: el peso «verificada» (10) no se aplica y se añadirá con T33a
 - **Fase:** después de T22 (descubrimiento)
 - **Depende de:** T22 (hecha: publicaciones y Explorar), T23a (perfiles privados, hecha), T13 (bloqueos, hecha). Usa T33 si ya existe (señal «verificada»). **T29l (fila «Sugeridas para ti» en Comunidades) fue descartada por Yago**: ya no es dependencia ni consumidor.
 - **Rama sugerida:** `feat/T32a-recommendation-stats` … (ver partición)
@@ -155,3 +155,10 @@ Backend primero, luego front. Cada una ≤ 30 min de revisión.
 - Aprendizaje automático, ranking personalizado por clics, geolocalización por GPS (solo con «Cerca de mí», más adelante).
 - Explicar por qué se recomienda algo («2 personas que sigues»), «ocultar» (pregunta 6), tipos de deporte (no existen en el modelo), notificaciones de recomendaciones.
 - Caché distribuida o Redis (después de la demo).
+
+## Notas de implementación de T32b
+- Sin migración. `GET /api/recommendations/users` (`UserRecommendationRepository`, SQL nativo): mismos campos que `/api/users/suggestions` (`UserSearchDto`, `isFollowing` false). Cursor `(score, username)`: las usuarias no tienen `public_id`, se identifican por `username` (D-021).
+- Pesos: círculo 35, comunidades compartidas 25, ciudad 20, mismo nivel 10, seguidoras (ln) 10; configurables (`asaltamontes.recommendations.user-*`).
+- Candidatas: seguidas de mis seguidas (tope 5.000 aristas), top 20 por comunidad compartida, top 100 de su ciudad y top N (200) globales por seguidoras, para que sin señales salga algo razonable.
+- Excluye: ella, ya seguidas, solicitud de seguimiento pendiente, bloqueos en ambas direcciones, cuentas no activas (`ActiveAccountSql`, compartido con la consulta de comunidades) y, con `verification.enforce`, sin correo verificado. Los perfiles privados salen como tarjeta.
+

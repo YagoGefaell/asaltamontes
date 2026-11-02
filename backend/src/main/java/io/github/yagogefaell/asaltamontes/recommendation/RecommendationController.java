@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunitySearchDto;
 import io.github.yagogefaell.asaltamontes.community.dto.CursorPageDto;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
+import io.github.yagogefaell.asaltamontes.user.dto.UserSearchDto;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -27,5 +28,14 @@ public class RecommendationController {
             @RequestParam(required = false) Integer limit,
             @RequestParam(required = false) String cursor) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.communities(currentUser, limit, cursor));
+    }
+
+    /** People she could follow, best first (T32b). {@code isFollowing} is always false: she follows none of them. */
+    @GetMapping("/users")
+    public ResponseEntity<CursorPageDto<UserSearchDto>> users(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @RequestParam(required = false) Integer limit,
+            @RequestParam(required = false) String cursor) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.users(currentUser, limit, cursor));
     }
 }
