@@ -4,6 +4,7 @@
   margin: 0 auto;
   box-sizing: border-box;
   min-height: 100vh;
+  min-height: 100dvh;
   padding-bottom: calc(var(--space-8) + var(--space-8));
   background: var(--background);
   color: var(--text-color);

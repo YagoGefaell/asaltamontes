@@ -4,12 +4,16 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useIsStaff } from "../../features/admin/hooks/useIsStaff";
 import FormError from "../../shared/forms/FormError";
+import InstallAppSheet from "../../features/pwa/InstallAppSheet";
+import { useInstallApp } from "../../features/pwa/useInstallApp";
 
 export default function SettingsMenu() {
   const navigate = useNavigate();
   const { logout } = useAuth();
   const [error, setError] = useState("");
   const isStaff = useIsStaff();
+  const { standalone } = useInstallApp();
+  const [installOpen, setInstallOpen] = useState(false);
 
   const handleLogout = async () => {
     setError("");
@@ -57,10 +61,27 @@ export default function SettingsMenu() {
           </ul>
         </div>
       ))}
+      {!standalone && (
+        <div className="settings-section">
+          <ul className="section-list">
+            <li
+              className="settings-item"
+              role="button"
+              tabIndex={0}
+              onClick={() => setInstallOpen(true)}
+              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setInstallOpen(true)}
+            >
+              <span>Instalar app</span>
+              <span className="arrow">›</span>
+            </li>
+          </ul>
+        </div>
+      )}
       <button type="button" className="logout-button" onClick={handleLogout}>
         Cerrar sesión
       </button>
       <FormError message={error} />
+      <InstallAppSheet open={installOpen} onClose={() => setInstallOpen(false)} />
     </div>
   );
 }

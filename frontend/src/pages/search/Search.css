@@ -1,6 +1,7 @@
 .search-page {
   background-color: var(--background);
   min-height: 100vh;
+  min-height: 100dvh;
   color: var(--text-color);
   box-sizing: border-box;
 }

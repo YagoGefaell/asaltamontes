@@ -2,6 +2,7 @@ import "./Messages.css";
 import { useEffect, useRef, useState, useContext, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
+import { useVisualViewport } from "../../hooks/useVisualViewport";
 import { formatters } from "../../utils/helpers";
 import { formatMessageTime } from "../../features/messages/utils/messageDates";
 import ConfirmSheet from "../../shared/ui/ConfirmSheet";
@@ -241,6 +242,9 @@ const Messages = () => {
     }
     clearRemovedChat();
   }, [removedChat, selectedChat?.id, clearRemovedChat, navigate]);
+
+  // Con el teclado abierto la hoja del chat mide lo que se ve, para que el compositor no quede tapado.
+  useVisualViewport(Boolean(selectedChat));
 
   useEffect(() => {
     const className = "chat-open";

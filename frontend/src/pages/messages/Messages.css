@@ -3,6 +3,7 @@
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
+  height: var(--vv-height, 100dvh);
   width: 100%;
   max-width: 100%;
   overflow-x: hidden;
@@ -11,6 +12,11 @@
 
 body.chat-open .bottom-nav {
   display: none;
+}
+
+/* Con el teclado abierto ya no está la barra de inicio de iOS: sin hueco extra bajo el compositor */
+:root[data-keyboard="open"] .message-input {
+  padding-bottom: 0.75rem;
 }
 
 .group-creator-page {
@@ -361,6 +367,7 @@ body.chat-open .bottom-nav {
   gap: 0.6rem;
   background: var(--background);
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain; /* el scroll de los mensajes no arrastra la página */
 }
 
 .message {
@@ -405,6 +412,8 @@ body.chat-open .bottom-nav {
   gap: 8px;
   padding: 0.75rem;
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
