@@ -47,6 +47,10 @@ describe('pwaOptions', () => {
     expect(options.disable).toBe(false)
     expect(pwaOptions({ VITE_PWA_KILL_SWITCH: 'true' }).selfDestroying).toBe(true)
     expect(options.selfDestroying).toBe(false)
+    // kill switch wins over disabled
+    const both = pwaOptions({ VITE_PWA_DISABLED: 'true', VITE_PWA_KILL_SWITCH: 'true' })
+    expect(both.disable).toBe(false)
+    expect(both.selfDestroying).toBe(true)
   })
 })
 

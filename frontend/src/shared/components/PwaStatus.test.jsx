@@ -68,4 +68,30 @@ describe('PwaStatus', () => {
     })
     expect(screen.getByText(/Sin conexión/)).toBeInTheDocument()
   })
+
+  it('checks for a new service worker every hour and when the tab comes back', () => {
+    vi.useFakeTimers()
+    try {
+      let opts
+      registerSW.mockImplementation((o) => {
+        opts = o
+        return updateSW
+      })
+      render(<PwaStatus />)
+      const registration = { update: vi.fn().mockResolvedValue(undefined) }
+      opts.onRegisteredSW('/sw.js', registration)
+
+      vi.advanceTimersByTime(60 * 60 * 1000)
+      expect(registration.update).toHaveBeenCalledTimes(1)
+
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(registration.update).toHaveBeenCalledTimes(2)
+
+      setOnline(false)
+      vi.advanceTimersByTime(60 * 60 * 1000)
+      expect(registration.update).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

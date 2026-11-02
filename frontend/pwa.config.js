@@ -7,8 +7,9 @@ export const NEVER_CACHED = [/^\/api\//, /^\/auth\//, /^\/ws-asaltamontes/, /^\/
 
 export function pwaOptions(env = {}) {
   return {
-    // VITE_PWA_DISABLED=true: la build no emite sw.js ni registra nada
-    disable: env.VITE_PWA_DISABLED === 'true',
+    // VITE_PWA_DISABLED=true: la build no emite sw.js ni registra nada. El kill switch tiene prioridad:
+    // con ambos a true se emite el sw.js autodestructivo (si no, los dispositivos conservarían el worker)
+    disable: env.VITE_PWA_DISABLED === 'true' && env.VITE_PWA_KILL_SWITCH !== 'true',
     // VITE_PWA_KILL_SWITCH=true: emite un sw.js que se desregistra y borra sus cachés (ver README)
     selfDestroying: env.VITE_PWA_KILL_SWITCH === 'true',
     strategies: 'generateSW',
