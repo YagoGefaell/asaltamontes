@@ -12,6 +12,7 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.community.dto.CursorPageDto;
@@ -34,6 +35,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class FeedbackService {
 
+    private static final java.util.regex.Pattern CONTROL = java.util.regex.Pattern.compile("\\p{Cntrl}");
+    private static final java.util.regex.Pattern CONTROL_KEEP_NEWLINES = java.util.regex.Pattern.compile("[\\p{Cntrl}&&[^\\n\\t]]");
     static final int MAX_URL = 200;
     static final int MAX_AGENT = 200;
     private static final int DEFAULT_LIMIT = 20;
@@ -49,9 +52,13 @@ public class FeedbackService {
         Feedback feedback = new Feedback();
         feedback.setUserId(author.getId());
         feedback.setCategory(dto.category());
-        feedback.setMessage(dto.message().strip());
+        String message = CONTROL_KEEP_NEWLINES.matcher(dto.message()).replaceAll("").strip();
+        if (message.isEmpty()) {
+            throw new BadRequestException("Cuéntanos algo");
+        }
+        feedback.setMessage(message);
         feedback.setPageUrl(pathOnly(dto.pageUrl()));
-        feedback.setUserAgent(truncate(userAgent, MAX_AGENT));
+        feedback.setUserAgent(userAgent == null ? null : truncate(CONTROL.matcher(userAgent).replaceAll(""), MAX_AGENT));
         repository.saveAndFlush(feedback);
         return new FeedbackReceivedDto(feedback.getPublicId());
     }
@@ -88,7 +95,8 @@ public class FeedbackService {
         }
         try {
             String path = URI.create(raw.strip()).getPath();
-            if (path == null || !path.startsWith("/")) {
+            // Decoded: %00, %0a or %2e%2e must not get through
+            if (path == null || !path.startsWith("/") || CONTROL.matcher(path).find() || path.contains("..")) {
                 return null;
             }
             return truncate(path, MAX_URL);

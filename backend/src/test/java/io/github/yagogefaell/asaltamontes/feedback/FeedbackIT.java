@@ -111,6 +111,22 @@ class FeedbackIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void controlCharacters_neverCauseA500_andPathsWithThemOrDotsAreDropped() throws Exception {
+        UserAccount ana = testData.createUser();
+        String id = send(ana, "BUG", "hola\u0000 mundo\u0007\nlinea", "/a%00b");
+        assertThat(jdbc.queryForObject("SELECT message FROM feedback WHERE public_id = ?::uuid", String.class, id)).isEqualTo("hola mundo\nlinea");
+        assertThat(jdbc.queryForObject("SELECT page_url FROM feedback WHERE public_id = ?::uuid", String.class, id)).isNull();
+        for (String url : new String[] {"/x/%2e%2e/y", "/x/../y", "/a%0ab", "/a b\u0001"}) {
+            String other = send(ana, "BUG", "ok", url);
+            assertThat(jdbc.queryForObject("SELECT page_url FROM feedback WHERE public_id = ?::uuid", String.class, other)).isNull();
+        }
+        // Only control characters: blank after cleaning, a 400
+        mockMvc.perform(post("/api/feedback").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
+                .content(json(Map.of("category", "BUG", "message", "\u0000\u0000")))).andExpect(status().isBadRequest());
+        // A User-Agent with control characters never reaches the service: the Spring Security firewall rejects the header
+    }
+
+    @Test
     void dailyLimit_answers429() throws Exception {
         rateLimit.setEnabled(true);
         UserAccount ana = testData.createUser();
