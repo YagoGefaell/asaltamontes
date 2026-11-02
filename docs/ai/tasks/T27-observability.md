@@ -2,19 +2,133 @@
 
 - **Estado:** pendiente
 - **Fase:** 4 — Demo privada
-- **Depende de:** T03
-- **Rama sugerida:** `chore/T27-observability`
+- **Depende de:** T03 (hecha: perfiles, Actuator `health`/`info`, `X-Request-Id` en MDC). T07c (HTTPS/Tailscale, de Yago) solo afecta a **cómo se vigila desde fuera** (T27d) y a la CSP; el resto no depende de ello
+- **Rama sugerida:** `chore/T27a-metrics-logs` (y `T27b`…`T27e`)
 - **Cierra bugs:** —
-- **Tamaño:** M
-- **Spec:** 🔍 alto nivel — **refinar antes de implementar** (completar con la plantilla `docs/ai/templates/TASK.md` mirando el código de ese momento).
-
-> Raspberry Pi 5 (D-016): cualquier imagen nueva (Prometheus, Grafana, Uptime Kuma…) debe existir para `linux/arm64`, y hay que vigilar la RAM; si no cabe, preferir servicios externos gratuitos.
+- **Tamaño:** M → se divide en 5 sub-PRs (ver abajo)
+- **Spec:** refinada (2026-11-02)
 
 ## Objetivo
-Durante la demo hay que enterarse de los errores antes de que las testers los cuenten.
+Durante la demo (50–100 usuarias, Raspberry Pi 5 de 4 GB) hay que enterarse de los errores y de las caídas antes de que las testers lo cuenten, **sin quitarle memoria a la app**. Principio rector: lo mínimo que da señal útil; todo lo pesado, fuera de la Pi o apagado por defecto.
 
-## Enfoque
-- Sentry (plan gratuito) en el backend (`sentry-spring-boot-starter-jakarta`) y el frontend (`@sentry/react`), con DSN por entorno, `release` = versión del tag y sin datos personales (`sendDefaultPii=false`, filtrar emails y mensajes).
-- Actuator + Micrometer Prometheus (`/actuator/prometheus`, accesible solo desde la red interna) y, opcionalmente, Grafana y Prometheus en el compose con un panel básico: RPS, latencia p95, errores 5xx, pool de Hikari, sesiones WS activas y JVM.
-- Uptime: Uptime Kuma en el compose o un servicio externo gratuito que vigile `/actuator/health`.
-- Logs en JSON en `prod` (logback encoder) con rotación (opciones de logging de Docker).
+## Contexto (estado actual, `main` a 2026-11-02)
+- Actuator: `spring-boot-starter-actuator` presente; `management.endpoints.access.default=none` y solo `health` (con probes) e `info` expuestos (`application.properties`); `SecurityConfig` permite `/actuator/health/**` y `/actuator/info`. nginx proxifica solo `/actuator/health`; el resto de `/actuator` devuelve 404. El backend no publica puertos en el host.
+- `application-prod.properties`: sin SQL logs, shutdown graceful, compresión. Logs en texto, sin JSON ni rotación configurada en `docker-compose.yml` (sin `logging:`).
+- Sin Sentry, Micrometer-Prometheus ni logback-encoder en `pom.xml`/`package.json`.
+- Memoria (medida 2026-11-02, Pi con la app, runner y agentes): ~1.9 GB usados de 4 GB, swap ~1.2 GB en uso. Backend `-Xmx512m`, db `mem_limit` 768m (el cgroup de memoria está desactivado en la Pi, D-016/T07a: los `mem_limit` no se aplican, hay que contar con la RAM real). **No hay margen para un stack de observabilidad completo.**
+- La app solo es accesible desde la LAN/Tailscale (D-013): **un servicio externo de uptime no puede alcanzarla**; solo sirven comprobaciones desde dentro o "latidos" salientes.
+
+## Comparativa de opciones (decisión recomendada en negrita)
+
+| Necesidad | Opción | RAM en la Pi | Pros | Contras |
+|---|---|---|---|---|
+| Errores | **Sentry cloud (plan gratuito, región UE)** | 0 (solo SDK: ~10–30 MB de heap, un hilo de envío) | Cero mantenimiento, alertas por email, agrupación | Cuota baja (~5 000 errores/mes), datos fuera: hay que filtrar PII; el navegador necesita salida a internet |
+| Errores | Sentry autoalojado | ≥ 8–16 GB recomendados (Kafka, ClickHouse, Redis, Postgres…) | Datos propios | **Inviable en 4 GB** |
+| Errores | GlitchTip autoalojado (API compatible con Sentry) | ~300–500 MB (web + worker + Postgres + Redis) | Datos propios, ligero respecto a Sentry | Sigue compitiendo por RAM; mantenimiento extra. Alternativa de segunda opción si Yago rechaza enviar errores a un tercero (el SDK es el mismo, solo cambia el DSN) |
+| Métricas | **Actuator + Micrometer Prometheus, endpoint en puerto de gestión no publicado** | ~10–20 MB | Casi gratis; se puede consultar con `curl` desde la Pi | Sin histórico si no hay Prometheus |
+| Métricas | Prometheus (opcional, perfil `monitoring`) | ~100–200 MB con retención de 7 días y scrape cada 30 s | Histórico para T28 y para la demo | RAM; apagado por defecto |
+| Métricas | Grafana en la Pi | ~150–250 MB | Paneles | **Descartado por defecto**: paneles en el portátil (T27e) o Grafana solo bajo demanda |
+| Uptime | **Latido saliente a healthchecks.io (plan gratuito) desde un contenedor mínimo + email/Telegram al fallar** | ~5 MB (script `curl` en bucle, estilo `backup-loop.sh`) | Funciona con la Pi solo en LAN/Tailscale; avisa también si **toda la Pi** se cae (deja de llegar el latido) | Solo dice "arriba/abajo", no latencia |
+| Uptime | Uptime Kuma local | ~100–150 MB (Node) | Panel agradable, latencia | No avisa si la Pi se cae (está en la misma Pi); otra imagen más |
+| Uptime | UptimeRobot/Better Stack hacia la URL | 0 | Ping externo real | **Imposible** mientras el servidor no sea público (D-013) |
+
+## Principios
+1. **PII nunca a Sentry** (`sendDefaultPii=false`): ni email, ni nombre, ni IP, ni cuerpos de petición, ni cabeceras `Authorization`/`Cookie`, ni contenido de mensajes. La única identidad enviada es el `public_id` de la usuaria (UUID, D-021), nunca el id interno ni el email. Se filtra en `beforeSend`/`beforeBreadcrumb` (backend y frontend) y hay test.
+2. **Todo apagado por defecto y por configuración**: sin DSN no se inicializa Sentry; sin perfil `monitoring` no arranca Prometheus. Cumple "Nada de secretos en el repo": DSN y tokens por variable de entorno (`.env.example`, `docker-compose.yml`, README).
+3. **`/actuator/prometheus` nunca por el puerto público** ni por nginx. Se expone en un **puerto de gestión separado** (`management.server.port`, p. ej. 8081) que el compose no publica; así no hace falta tocar `SecurityConfig` ni la autenticación (D-012). Debe verificarse que nginx sigue devolviendo 404 a `/actuator/*` salvo `health`.
+4. Toda imagen nueva existe para `linux/arm64` (D-016): `prom/prometheus` y `grafana/grafana` sí; verificar antes de fijar la etiqueta.
+5. Cardinalidad baja en métricas: nada de `username`/`public_id` como etiqueta; rutas por plantilla (`/api/users/{username}`), no por URL real.
+
+## División en sub-PRs
+
+### T27a — Actuator/Micrometer, logs JSON y rotación (backend + compose) · independiente de T07c
+**Alcance**
+- `micrometer-registry-prometheus`. `management.server.port=8081` (solo en `prod`; en `dev` mismo puerto), exposición de `health,info,prometheus` **solo en el puerto de gestión**. El healthcheck del compose y nginx siguen usando `/actuator/health` en el puerto 8080 (sin cambios).
+- Métricas de negocio mínimas: gauge de sesiones WebSocket activas (eventos `SessionConnectedEvent`/`SessionDisconnectEvent`), contador de mensajes enviados, tiempo de petición HTTP con histograma p95 (`management.metrics.distribution.percentiles-histogram.http.server.requests=true` solo para el servidor, no para clientes), pool Hikari y JVM (ya incluidos). Etiqueta común `application`/`env`.
+- Logs JSON en `prod` con `logstash-logback-encoder` (`logback-spring.xml` con perfil: texto en `dev`), incluyendo `requestId` del MDC de T03 y sin datos personales (no loguear emails, cuerpos ni tokens; revisar los `log.*` existentes y registrar como BUG-xxx lo que se encuentre, sin arreglarlo en esta PR si es ajeno).
+- `docker-compose.yml`: `logging: driver: json-file, options: {max-size: 10m, max-file: "3"}` en todos los servicios.
+**Criterios de aceptación**
+- [ ] Desde el contenedor backend, `curl localhost:8081/actuator/prometheus` devuelve métricas; desde el host/LAN, `:8081` no es accesible y `/actuator/prometheus` por nginx da 404.
+- [ ] Las métricas incluyen `http_server_requests_seconds_bucket`, `hikaricp_connections_active`, `jvm_memory_used_bytes` y el gauge de WS (sube y baja al conectar/desconectar).
+- [ ] En `prod` cada línea de log es JSON válido con `requestId`; en `dev` sigue siendo texto legible.
+- [ ] El consumo extra de RAM del backend es < 30 MB (medido con y sin la PR, mismo escenario) y el arranque no se ralentiza > 3 s.
+**Tests**: IT (`@SpringBootTest` con puerto de gestión aleatorio) que comprueba que `/actuator/prometheus` responde en el puerto de gestión y **no** en el principal, y que `/actuator/env`/`/actuator/heapdump` siguen sin existir; test unitario del gauge de WS; test de que el JSON de log contiene `requestId` y no el cuerpo de una petición de login.
+
+### T27b — Sentry en el backend (backend) · independiente de T07c · requiere decisión 1
+**Alcance**
+- `sentry-spring-boot-starter-jakarta` (versión compatible con Spring Boot 3.5). `SENTRY_DSN` vacío = desactivado. `release` = versión/commit inyectado en el build (`SENTRY_RELEASE` desde el tag o `git rev-parse --short HEAD` como build arg), `environment` = perfil.
+- `send-default-pii=false`, sin `breadcrumbs` de SQL con parámetros ni de cuerpos HTTP, `traces-sample-rate=0` (sin tracing: ahorra cuota y CPU), `max-request-body-size=never`. `BeforeSendCallback` que borra `request.headers`, `request.cookies`, `request.data`, `user.email`, `user.ip_address` y deja solo `user.id = public_id`.
+- No enviar errores esperados (4xx, `AccessDenied`, validación, excepciones de dominio de `common/exceptions` que mapean a 4xx): solo 5xx/inesperados. Comprobar que el manejador global de T04 sigue dando `ProblemDetail` igual.
+- Alertas: regla en Sentry "nuevo error" → email a Yago (se configura en la web de Sentry; se documenta en el README, no es código).
+**Criterios de aceptación**
+- [ ] Sin `SENTRY_DSN`, no hay hilo ni cliente de Sentry (verificable en test de contexto).
+- [ ] Un 500 provocado en el entorno de pruebas aparece en Sentry con `release` y `environment`, sin cabeceras, cookies, cuerpo ni email.
+- [ ] Un 404/403/422 no genera evento.
+- [ ] Heap extra medido < 30 MB.
+**Tests**: test unitario del `BeforeSendCallback` con un evento cargado de PII (comprobar que sale limpio); IT con un `Transport` falso que captura eventos (500 → 1 evento sin PII; 4xx → 0); test de contexto con DSN vacío.
+
+### T27c — Sentry en el frontend (frontend + nginx + CI) · independiente de T07c · requiere decisión 1
+**Alcance**
+- `@sentry/react` cargado solo si hay `VITE_SENTRY_DSN` (sin DSN no entra en el bundle activo; valorar `import()` dinámico para no engordar el bundle principal ~25 KB gz). `ErrorBoundary` en la raíz con pantalla amable en español (con `DESIGN.md`). `sendDefaultPii: false`, sin `replaysSessionSampleRate` ni Replay (graba pantalla: privacidad y peso), `tracesSampleRate: 0`, sin integración de breadcrumbs de `console`/`fetch` con URL completas (las URLs pueden llevar `username`/`slug`; se sanean a plantilla) ni de DOM con texto (los clics pueden incluir contenido de mensajes). `beforeSend` borra `user`, cookies, cabeceras y query strings (URLs firmadas de fotos con `?e=&s=`, T23d1).
+- Identidad: `Sentry.setUser({id: publicId})` al iniciar sesión, `setUser(null)` al cerrar.
+- `release`/`environment` por `VITE_*` desde el build (build arg en `frontend/Dockerfile` + compose + `.env.example`).
+- Opcional dentro de la PR: túnel a través de nginx (`/monitoring` → ingest de Sentry) para evitar bloqueadores de anuncios y fijar `connect-src` de CSP a un único origen; si Yago no lo quiere, `connect-src` incluye el host de ingest de Sentry.
+- Source maps: `build.sourcemap: 'hidden'` y subida con `sentry-cli` en el paso de despliegue **solo si** se define `SENTRY_AUTH_TOKEN` como secreto de GitHub; si no, los stacks quedan minificados (aceptable para la demo). No se sirven los `.map` públicamente (nginx los excluye o se borran tras la subida).
+**Criterios de aceptación**
+- [ ] Sin DSN la app funciona igual y no hace peticiones a Sentry.
+- [ ] Un error de render provocado muestra el `ErrorBoundary` y llega a Sentry sin URL con query, sin email ni texto de mensajes.
+- [ ] El tamaño del bundle inicial crece < 30 KB gz (informe de `vite build` en la PR).
+- [ ] Los `.map` no son descargables desde nginx.
+**Tests**: Vitest del `beforeSend` (evento con PII, URL firmada y breadcrumb de clic → limpio), del `ErrorBoundary` (render de fallback) y de que sin DSN no se llama a `Sentry.init`; `/ui-review` de la pantalla de error.
+
+### T27d — Uptime y alertas (compose + scripts + docs) · el latido saliente no depende de T07c; una comprobación desde fuera sí
+**Alcance**
+- Servicio `heartbeat` en el compose (imagen mínima, p. ej. `alpine` + `curl`, estilo `scripts/backup/backup-loop.sh`): cada 60 s consulta `http://frontend/actuator/health` (el camino real que usan las usuarias, vía nginx) y, si responde `UP`, hace `curl` a `HEALTHCHECKS_PING_URL`; si no, al `/fail`. Sin la variable, el servicio no arranca (perfil o `command` que sale). Sin puertos publicados, `restart: unless-stopped`, RAM ~5 MB.
+- Alertas en healthchecks.io (email; Telegram opcional) con periodo 1 min y gracia 3 min: avisan tanto si la app falla como si la Pi/Docker deja de enviar latidos.
+- Segundo latido para el contenedor `backup` (hoy el healthcheck por antigüedad solo lo ve Docker): ping tras cada dump correcto (`HEALTHCHECKS_BACKUP_URL`, opcional). Pequeña edición en `scripts/backup/backup-loop.sh`.
+- README: qué se vigila, cómo recibir avisos, qué hacer si salta.
+- Alternativa documentada (no instalada): Uptime Kuma como perfil `monitoring` (~100–150 MB) si Yago quiere panel de latencia.
+**Criterios de aceptación**
+- [ ] Parando el contenedor backend, en ≤ 5 min llega el aviso; al recuperarlo, llega la recuperación.
+- [ ] Apagando el servicio `heartbeat` (simula caída de la Pi), también salta la alerta.
+- [ ] Sin `HEALTHCHECKS_PING_URL` el despliegue no cambia y no hay errores en logs.
+**Tests**: prueba manual descrita en la PR (parar backend, observar aviso); `shellcheck` del script; test sencillo del script contra un servidor HTTP falso (`nc`/`python -m http.server`) en CI si es barato.
+
+### T27e — Prometheus y paneles opcionales (compose, perfil `monitoring`) · independiente de T07c · **opcional, solo si hay RAM y Yago lo quiere**
+**Alcance**
+- Perfil `monitoring` del compose con **solo Prometheus** (`prom/prometheus`, arm64): scrape cada 30 s de `backend:8081`, `--storage.tsdb.retention.time=7d`, `--storage.tsdb.retention.size=500MB`, puerto solo en `127.0.0.1`, `mem_limit` 256m. Se levanta a mano (`--profile monitoring`), no en el deploy automático.
+- Panel: JSON de Grafana versionado (`ops/grafana/asaltamontes.json`) con RPS, p95, 5xx, pool Hikari, sesiones WS y JVM, para importarlo en un Grafana **del portátil de Yago** apuntando a Prometheus por túnel SSH/Tailscale (Grafana en la Pi solo bajo demanda). Útil sobre todo para T28 (k6).
+- Documentar el coste de RAM medido con y sin el perfil.
+**Criterios de aceptación**
+- [ ] `docker compose --profile monitoring up -d prometheus` arranca y muestra el target del backend `UP`.
+- [ ] El panel importado muestra las seis series con datos reales tras generar tráfico.
+- [ ] Sin el perfil, `docker compose up` no cambia respecto a hoy.
+- [ ] RAM de Prometheus < 200 MB tras 24 h (se anota en la PR).
+**Tests**: `docker compose config` válido con y sin perfil (paso de CI barato); prueba manual descrita. No se testean los paneles.
+
+## Orden y dependencias
+T27a primero (base de métricas y logs). T27b y T27c son independientes entre sí y de T27a (pueden ir en paralelo, ambas necesitan la decisión 1 y la cuenta de Sentry de Yago). T27d independiente (necesita cuenta en healthchecks.io). T27e al final y opcional. **Ninguna es bloqueada por T07c**; con HTTPS (T07c) hay que revisar `connect-src` de la CSP si se añade, y el `heartbeat` apuntará al mismo origen interno.
+
+## Fuera de alcance
+- Tracing distribuido/APM y Session Replay (coste, privacidad).
+- Alertas de negocio (picos de denuncias, etc.) y logs centralizados (Loki/ELK): demasiado pesado para la Pi.
+- Pruebas de carga (T28), aunque T27e las ayuda.
+- Monitorización del host (CPU, disco, temperatura de la Pi): `node_exporter` es una posible mejora posterior; mientras tanto basta `docker stats`/`vcgencmd`.
+
+## Riesgos
+- **RAM**: la Pi ya usa swap. Cada pieza declara su coste y se mide en su PR; si el backend con Sentry+Micrometer sube > 60 MB en total, se revisa. Prometheus nunca arranca en el deploy automático.
+- **Fuga de PII a un tercero** (Sentry): mitigado con `sendDefaultPii=false`, `beforeSend` con tests, sin Replay, y región UE. Revisar con el agente `security-reviewer` T27b/T27c (datos personales).
+- **Cuota gratuita de Sentry**: una excepción en bucle puede agotarla en minutos. Mitigar con `sample-rate`/`ignoreErrors`, deduplicación y regla de "spam protection" de Sentry; tras la demo, evaluar.
+- **Puerto de gestión expuesto por error**: si alguien publica `8081` en el compose o lo proxifica por nginx, las métricas quedan abiertas en la LAN. Cubierto por el IT y por un comentario en el compose.
+- **URLs con datos** en breadcrumbs/eventos (`username`, `slug`, `?e=&s=` firmados): se sanean (T27c).
+- **Salida a internet**: los contenedores de la Pi y el navegador de las testers necesitan alcanzar Sentry/healthchecks.io; si la red de casa o Tailscale limitan salida, fallan en silencio (el SDK no debe bloquear ni lanzar).
+- **Logs JSON**: más bytes por línea; la rotación 10m×3 por servicio acota el disco (microSD).
+
+## Preguntas abiertas para Yago
+1. **¿Errores a Sentry cloud (UE) o prefieres que no salgan datos de la Pi?** *Recomendación*: Sentry cloud con región UE y PII filtrada: autoalojar Sentry es inviable en 4 GB; si no, GlitchTip (~300–500 MB) cambiando solo el DSN. Necesito que crees la cuenta/proyectos (backend y frontend) y me pases los DSN como variables (nunca en el repo).
+2. **¿Vigilancia de uptime con latido saliente (healthchecks.io) en vez de ping externo?** *Recomendación*: sí, porque la app no es pública (D-013); Uptime Kuma solo si quieres panel de latencia y aceptas ~100–150 MB. Necesito cuenta y la URL de ping; ¿email o Telegram?
+3. **¿Hace falta Prometheus en la Pi para la demo?** *Recomendación*: no; basta T27a (métricas disponibles con `curl`) y activar T27e solo durante las pruebas de T28. Grafana en tu portátil, no en la Pi.
+4. **Source maps en Sentry**: ¿añadimos `SENTRY_AUTH_TOKEN` como secreto de GitHub para subirlos en el deploy? *Recomendación*: sí si Sentry cloud; si no, stacks minificados aceptables en la demo.
+5. **¿Túnel de Sentry por nginx (`/monitoring`)?** *Recomendación*: no en la demo (más superficie y configuración); abrir `connect-src` al host de ingest.
+6. **Activar el cgroup de memoria de la Pi** (pendiente de T07a): sin él los `mem_limit` no se aplican y un servicio de monitorización descontrolado podría tumbar la app. *Recomendación*: activarlo antes de T27e.
+7. **Retención y avisos**: ¿alertas a tu email personal o a un alias de la comunidad? *Recomendación*: tu email, hasta que haya más de una persona de guardia.

@@ -85,7 +85,7 @@
 | T24 | 🔍 [Verificación de email, reset de contraseña, borrar/exportar cuenta](tasks/T24-account-lifecycle.md) | T06 | T23 | BUG-025 |
 | T25 | 🔍 [Invitaciones para la demo y páginas legales](tasks/T25-invites-legal.md) | T24 | T26 | — |
 | T26 | 🔍 [PWA instalable](tasks/T26-pwa.md) | T07 | T25, T27 | — |
-| T27 | 🔍 [Observabilidad (Sentry, métricas, uptime)](tasks/T27-observability.md) | T03 | T26 | — |
+| T27 | [Observabilidad (Sentry, métricas, uptime)](tasks/T27-observability.md) (T27a–e; ninguna bloqueada por T07c) | T03 | T26 | — |
 | T28 | 🔍 [Pruebas de carga con k6 y tuning](tasks/T28-load-testing.md) | T10, T15, T07 | — | — |
 
 **🏁 Hito: Demo privada** = T01–T28 hechas + checklist de `tasks/T28` cumplido + Yago da el OK.
