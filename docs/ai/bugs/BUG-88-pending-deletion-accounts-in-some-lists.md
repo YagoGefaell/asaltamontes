@@ -1,6 +1,6 @@
 # BUG-88 — Cuentas con borrado pendiente aparecen en listados que T24c no filtra
 
-- **Estado:** abierto
+- **Estado:** parcialmente resuelto (listados públicos; quedan chats, bloqueadas, notificaciones, log de moderación y contadores)
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** backend/account
@@ -11,3 +11,19 @@ Solicitudes de unión a comunidad (`CommunityJoinRequestRepository`), solicitude
 
 ## Arreglo propuesto
 `deletionRequestedAt IS NULL` en esos JPQL, o proyectar «Usuaria eliminada» en los chats y mensajes que se conservan.
+
+## Cuentas suspendidas (hallazgo del security-reviewer de #180)
+Las cuentas **suspendidas** (permanente o con `suspended_until` futuro) tampoco deben aparecer en listados públicos: búsqueda de usuarias (`searchUsersByUsername`/`searchAllUsers`), sugerencias, miembros de comunidad, seguidoras/seguidos, asistentes de quedadas, solicitudes de seguimiento y de unión.
+
+## Resolución parcial
+Constante `ActiveAccount.U` (`user/repository`), criterio único de «cuenta activa» en JPQL (alias `u`): sin borrado pedido, sin purgar y sin suspensión vigente. Aplicada en los listados anteriores. Test: `InactiveAccountsInListsIT`.
+Pendiente (otra PR): chats y remitente de mensajes (proyectar «Usuaria eliminada»), lista de bloqueadas propia, actor de notificaciones, log de moderación, contadores ajenos.
+
+## Pendientes fuera de alcance (revisión de seguridad de #186)
+- Autores de posts (`PostQueryRepository` ~92) y de comentarios (~190), y participantes de conversación (`ConversationParticipantRepository` ~68): solo filtran `deletionRequestedAt` (ni `deletedAt` ni suspensión).
+- Dueño del perfil en `findFollowersByUsername`/`findFollowingByUsername` (`UserFollowRepository` 65, 91): solo se filtra por borrado. El perfil de una suspendida (`findVisibleByUsernameIgnoreCase`, solo filtra borrado) sigue devolviendo 200.
+
+## Decisiones para Yago
+- Contadores denormalizados (`followersCount`, `followingCount`, `memberCount`) ya no cuadran con las listas: aceptar y documentar, o calcular con `ActiveAccount.U`.
+- Moderación sin visibilidad de miembros suspendidas (`findMembersExcept`).
+- Zona horaria: `CURRENT_TIMESTAMP` (BD) vs `LocalDateTime.now()` (JVM); mejora opcional pasar `:now`.

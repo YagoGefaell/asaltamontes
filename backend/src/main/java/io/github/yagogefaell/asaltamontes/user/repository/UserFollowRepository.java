@@ -63,7 +63,7 @@ public interface UserFollowRepository extends JpaRepository<UserFollow, Long> {
         JOIN f.following u
         WHERE LOWER(f.follower.username) = LOWER(:username)
         AND f.follower.deletionRequestedAt IS NULL AND f.follower.deletedAt IS NULL
-        AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL
+        AND """ + ActiveAccount.U + """
         AND NOT EXISTS (
             SELECT 1 FROM UserBlock bl
             WHERE (bl.blocker.id = :currentUserId AND bl.blocked.id = u.id) OR (bl.blocked.id = :currentUserId AND bl.blocker.id = u.id)
@@ -89,7 +89,7 @@ public interface UserFollowRepository extends JpaRepository<UserFollow, Long> {
         JOIN f.follower u
         WHERE LOWER(f.following.username) = LOWER(:username)
         AND f.following.deletionRequestedAt IS NULL AND f.following.deletedAt IS NULL
-        AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL
+        AND """ + ActiveAccount.U + """
         AND NOT EXISTS (
             SELECT 1 FROM UserBlock bl
             WHERE (bl.blocker.id = :currentUserId AND bl.blocked.id = u.id) OR (bl.blocked.id = :currentUserId AND bl.blocker.id = u.id)
