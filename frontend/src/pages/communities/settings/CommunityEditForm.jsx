@@ -84,6 +84,9 @@ export default function CommunityEditForm({ community, onSaved }) {
           onChange={(e) => setName(e.target.value)}
           disabled={saving}
         />
+        {community.verified && (
+          <p className="moderation-note">Si cambias el nombre, la comunidad dejará de estar verificada.</p>
+        )}
         <Input
           as="textarea"
           id="community-edit-description"

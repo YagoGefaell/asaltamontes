@@ -17,6 +17,7 @@ import Button from "../../shared/forms/Button";
 import PageHeader from "../../shared/ui/PageHeader";
 import EmptyState from "../../shared/ui/EmptyState";
 import Avatar from "../../shared/ui/Avatar";
+import CommunityName from "../../shared/ui/VerifiedBadge";
 import Skeleton from "../../shared/ui/Skeleton";
 
 const SKELETON_ROWS = 4;
@@ -55,7 +56,7 @@ function PendingSection({ pending }) {
             <Link to={communityPath(community, "/settings/requests")} className="communities-pending__row">
               <Avatar src={community.imageUrl} name={community.name} size="md" />
               <span className="communities-pending__text">
-                <span className="community-row__name">{community.name}</span>
+                <CommunityName name={community.name} verified={community.verified} className="community-row__name" />
                 <span className="community-members">
                   {pendingCount === 1 ? "1 solicitud por aprobar" : `${pendingCount} solicitudes por aprobar`}
                 </span>
@@ -69,7 +70,7 @@ function PendingSection({ pending }) {
             <Link to={communityPath(community)} className="communities-pending__row">
               <Avatar src={community.imageUrl} name={community.name} size="md" />
               <span className="communities-pending__text">
-                <span className="community-row__name">{community.name}</span>
+                <CommunityName name={community.name} verified={community.verified} className="community-row__name" />
                 <span className="community-members">Tu solicitud está esperando respuesta</span>
               </span>
               <FaChevronRight aria-hidden="true" className="communities-pending__chevron" />
@@ -90,7 +91,7 @@ function MyCommunityRow({ community, onOpenChat }) {
         <Avatar src={community.imageUrl} name={community.name} size="lg" />
         <span className="my-community__text">
           <span className="my-community__top">
-            <span className="community-row__name">{community.name}</span>
+            <CommunityName name={community.name} verified={community.verified} className="community-row__name" />
             <span className="my-community__time">{formatActivity(chat?.lastMessageAt)}</span>
           </span>
           <span className={`my-community__preview${unread > 0 ? " my-community__preview--unread" : ""}`}>
@@ -132,7 +133,7 @@ function Suggestions({ city }) {
             <Link to={communityPath(community)} className="community-row__link">
               <Avatar src={community.imageUrl} name={community.name} size="lg" />
               <span className="community-row__text">
-                <span className="community-row__name">{community.name}</span>
+                <CommunityName name={community.name} verified={community.verified} className="community-row__name" />
                 <span className="community-members">
                   {[community.city, `${community.memberCount} ${community.memberCount === 1 ? "miembro" : "miembros"}`].filter(Boolean).join(" · ")}
                 </span>

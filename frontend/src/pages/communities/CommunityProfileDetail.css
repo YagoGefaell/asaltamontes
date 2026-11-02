@@ -2,3 +2,9 @@
 .community-profile-page .pf-meta {
   gap: var(--space-3);
 }
+
+.pf-verified-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

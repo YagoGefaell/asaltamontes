@@ -50,6 +50,15 @@
   color: var(--on-primary);
 }
 
+/* Estado a la derecha de la fila (p. ej. «En revisión») */
+.settings-item__detail {
+  margin-left: auto;
+  margin-right: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  opacity: 0.75;
+}
+
 /* Flecha */
 .arrow {
   font-size: var(--text-xl);

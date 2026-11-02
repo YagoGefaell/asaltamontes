@@ -11,6 +11,7 @@ import { getFeedRequest } from "../../features/posts/services/posts.service";
 import { useLoadMoreOnView } from "../../features/posts/hooks/useLoadMoreOnView";
 import { useCursorList } from "../../features/communities/hooks/useCursorList";
 import Avatar from "../../shared/ui/Avatar";
+import CommunityName from "../../shared/ui/VerifiedBadge";
 import CommunityJoinButton from "../../shared/components/CommunityJoinButton";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import FollowUserButton from "../../shared/components/FollowUserButton";
@@ -59,7 +60,7 @@ function RecommendedCommunities({ items }) {
           <li key={community.id} className="home-rail__item home-rail__item--community">
             <Link to={communityPath(community)} className="home-rail__link">
               <Avatar src={community.imageUrl} name={community.name} size={SUGGESTION_AVATAR} />
-              <span className="home-rail__name">{community.name}</span>
+              <CommunityName name={community.name} verified={community.verified} className="home-rail__name" />
               <span className="home-rail__meta">{community.city || `${community.memberCount} miembros`}</span>
             </Link>
             <CommunityJoinButton communityId={community.id} role={community.role} joinLabel="Unirse" memberLabel="Miembro" />

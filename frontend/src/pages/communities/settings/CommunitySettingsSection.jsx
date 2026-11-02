@@ -6,6 +6,7 @@ import { useCommunityDetail } from "../../../features/communities/hooks/useCommu
 import { communityPath } from "../../../features/communities/utils/communityPath";
 import { isStaff } from "../../../features/communities/utils/communityErrors";
 import CommunityEditForm from "./CommunityEditForm";
+import CommunityVerification from "./CommunityVerification";
 import MemberAdminList from "./MemberAdminList";
 import ModerationLog from "./ModerationLog";
 import { BannedList, JoinRequestList } from "./PersonRequestList";
@@ -17,6 +18,7 @@ const SECTIONS = {
   requests: { title: "Solicitudes de unión", privateOnly: true },
   banned: { title: "Expulsadas" },
   log: { title: "Registro de moderación" },
+  verification: { title: "Verificación", ownerOnly: true },
 };
 
 /** One screen of the moderation area: /communities/:slug/settings/:section (owner and moderators). */
@@ -36,7 +38,7 @@ export default function CommunitySettingsSection() {
   if (!allowed) return null;
 
   const settingsPath = communityPath(community, "/settings");
-  if (!definition || (definition.privateOnly && community.visibility !== "PRIVATE")) {
+  if (!definition || (definition.privateOnly && community.visibility !== "PRIVATE") || (definition.ownerOnly && community.role !== "OWNER")) {
     return <FormError message="Esta sección no existe." />;
   }
 
@@ -57,6 +59,7 @@ export default function CommunitySettingsSection() {
       {section === "requests" && <JoinRequestList community={community} />}
       {section === "banned" && <BannedList community={community} />}
       {section === "log" && <ModerationLog community={community} />}
+      {section === "verification" && <CommunityVerification community={community} />}
     </div>
   );
 }
