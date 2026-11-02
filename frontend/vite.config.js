@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react-swc'
+import { VitePWA } from 'vite-plugin-pwa'
+import { pwaOptions } from './pwa.config.js'
 
 // https://vite.dev/config/
 // Backend for `npm run dev`; same paths as the nginx proxy in production
@@ -17,7 +19,7 @@ const sameOrigin = (target, options = {}) => ({
 })
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), VitePWA(pwaOptions(process.env))],
   server: {
     proxy: {
       '/api': sameOrigin(backend),
