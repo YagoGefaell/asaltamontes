@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import Loading from "../../../shared/components/Loading";
 import FormError from "../../../shared/forms/FormError";
 import { useCommunityDetail } from "../../../features/communities/hooks/useCommunityDetail";
@@ -44,7 +44,6 @@ export default function CommunitySettingsSection() {
 
   return (
     <div className="community-settings-section">
-      <Link to={settingsPath} className="moderation-back">‹ Ajustes de la comunidad</Link>
       <h2 className="moderation-section-title">{definition.title}</h2>
       {section === "edit" && (
         <CommunityEditForm
