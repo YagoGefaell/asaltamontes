@@ -33,6 +33,13 @@ describe('SettingsMenu', () => {
     expect(screen.getByText('Cerrar sesión').closest('button')).toHaveClass('logout-button')
   })
 
+  it('opens the feedback sheet from «Enviar feedback»', () => {
+    render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
+    fireEvent.click(screen.getByText('Enviar feedback'))
+    expect(screen.getByRole('dialog', { name: 'Enviar feedback' })).toBeInTheDocument()
+    expect(navigate).not.toHaveBeenCalled()
+  })
+
   it('only lists entries that lead to an existing screen', () => {
     render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
     for (const label of ['Perfil', 'Notificaciones', 'Ajustes de privacidad', 'Seguridad', 'Verificar email']) {
