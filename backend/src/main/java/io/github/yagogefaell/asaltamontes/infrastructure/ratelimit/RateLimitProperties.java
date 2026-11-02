@@ -20,6 +20,8 @@ public class RateLimitProperties {
     private int registerPerMinute = 3;
     /** Per IP. */
     private int refreshPerMinute = 30;
+    /** Per IP: POST /auth/google, where a new email needs an invitation code that could be guessed (T25a). */
+    private int googlePerMinute = 10;
     /** Per user (not per IP: behind the proxy every IP looks the same), for POST /api/notifications/read. */
     private int notificationsReadPerMinute = 60;
     /** Per user: PATCH of events (T18). */
