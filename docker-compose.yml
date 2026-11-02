@@ -87,6 +87,9 @@ services:
       JAVA_TOOL_OPTIONS: ${BACKEND_JAVA_OPTS:--Xms128m -Xmx512m}
       # Uploaded images (T17a): written here, served by nginx from the same volume
       MEDIA_DIR: ${MEDIA_DIR:-/data/media}
+      # Signed URLs of private images (T23d); empty = derived from JWT_SECRET
+      MEDIA_SIGNING_SECRET: ${MEDIA_SIGNING_SECRET:-}
+      MEDIA_SIGNED_URL_WINDOW: ${MEDIA_SIGNED_URL_WINDOW:-2h}
       # Email (T24a): empty MAIL_HOST = emails go to the log
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}

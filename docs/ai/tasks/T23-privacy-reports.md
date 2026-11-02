@@ -1,6 +1,6 @@
 # T23 — Privacidad de perfil, denuncias y panel de moderación
 
-- **Estado:** pendiente (spec refinada; se divide en T23a–T23d). **T23a hecho** (cierra BUG-034); **T23b hecho** (backend; el front de «Denunciar» es la sub-tarea **T23b2**, **hecha**); **T23c1 hecho** (cola, detalle, descartar, borrar contenido); **T23c2 hecho** (suspensión de cuentas); **T23c3 hecho** (front del panel); **T23c4 hecho** (acción «Suspender cuenta» en el detalle); queda T23d.
+- **Estado:** pendiente (spec refinada; se divide en T23a–T23d; **T23d1 hecho**: fotos de publicaciones, queda T23d2). **T23a hecho** (cierra BUG-034); **T23b hecho** (backend; el front de «Denunciar» es la sub-tarea **T23b2**, **hecha**); **T23c1 hecho** (cola, detalle, descartar, borrar contenido); **T23c2 hecho** (suspensión de cuentas); **T23c3 hecho** (front del panel); **T23c4 hecho** (acción «Suspender cuenta» en el detalle); queda T23d.
 - **Fase:** 4 — Seguridad y cuentas
 - **Depende de:** T13, T18
 - **Rama sugerida:** `feat/T23-privacy-reports`
@@ -65,6 +65,12 @@ Cumplir la promesa de espacio seguro: los perfiles privados lo son de verdad, cu
 ### T23d — Imágenes privadas
 - Decisión técnica a tomar al implementar, con medición en la Pi: `auth_request` de nginx contra un endpoint interno del backend (un salto por imagen, cacheable unos segundos) frente a URLs firmadas HMAC con caducidad (sin salto, pero cambia los DTO y la caché del navegador). Recomendación inicial: URLs firmadas solo para imágenes de contenido privado (comunidades privadas, perfiles privados, fotos de publicaciones privadas); avatares públicos siguen igual.
 - La retirada de una imagen denunciada debe surtir efecto: sin `immutable` en su caché.
+
+**División (2026-11-02):** **T23d1 (esta PR, backend + nginx)**: fotos de publicaciones (`POST_IMAGE`). **T23d2 (pendiente, a decidir con Yago)**: portadas de comunidades privadas y avatares.
+
+**Implementación (T23d1):** se elige URLs firmadas + `auth_request` de nginx. `auth_request` a secas no vale: los `<img>` no llevan el JWT (va en cabecera), así que el permiso es la propia firma. `MediaUrlSigner`: `?e=<caducidad>&s=<HMAC-SHA256(post-image/<uuid> + "\n" + e)>`; la firma cubre la carpeta de la imagen (las 3 variantes la comparten). La caducidad se redondea a una ventana fija (`MEDIA_SIGNED_URL_WINDOW`, 2 h): la URL es válida entre 1 y 2 ventanas y es idéntica para todas durante la ventana, así el navegador puede cachearla. Clave: derivada de `JWT_SECRET` salvo que se defina `MEDIA_SIGNING_SECRET` (así sobrevive a reinicios). `GET /internal/media-auth` (público en Spring, sin BD; nginx no proxifica `/internal/`) devuelve 204/403 mirando `X-Original-URI`. nginx: `location /media/post-image/` con `auth_request` y `Cache-Control: private, max-age=300` (sin `immutable`: una foto retirada deja de servirse en minutos). Se firman las URLs de `PostDto.media` y las de `POST /api/media` con `purpose=POST_IMAGE`. No cambia el front (usa las URLs tal cual). Límite conocido: una URL ya emitida sigue valiendo hasta 4 h para quien la tenga (p. ej. tras un bloqueo o un cambio a privado); es el compromiso de las capabilities con caducidad. **Tras la revisión de seguridad:** la URL es una credencial al portador (privacidad hasta ~4 h tras perder acceso; acortar `MEDIA_SIGNED_URL_WINDOW` si no es aceptable); en producción conviene un `MEDIA_SIGNING_SECRET` propio, y rotar `JWT_SECRET` invalida las URLs firmadas si la clave deriva de él; nginx no registra la query de esas peticiones (`log_format media_private` con `$uri`, subpetición sin log) y aplica `limit_req` por IP (30 r/s, burst 60).
+
+**Preguntas para Yago (T23d2):** el avatar y la portada de comunidad privada se muestran a cualquiera por D-025/listados; ¿se quiere ocultar la portada de una comunidad privada a quien no es miembro (firmar y emitir solo a miembros)? Medir con la Pi si el salto de `auth_request` por foto es aceptable (no medido aquí: sin stack levantado).
 
 ## Criterios de aceptación
 - [ ] Un perfil privado no filtra seguidores, seguidos, quedadas, comunidades ni publicaciones a quien no está aprobada; los tests lo prueban por cada endpoint.
