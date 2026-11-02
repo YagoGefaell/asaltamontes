@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useIsAdmin } from "../../features/admin/hooks/useIsAdmin";
 import { useIsStaff } from "../../features/admin/hooks/useIsStaff";
+import { LEGAL_DOCUMENTS, LEGAL_ORDER } from "../../features/legal/legalDocuments";
 import FormError from "../../shared/forms/FormError";
 
 export default function SettingsMenu() {
@@ -34,6 +35,10 @@ export default function SettingsMenu() {
         { label: "Seguridad", path: "/settings/security" },
         { label: "Verificar email", path: "/settings/verify-email" },
       ],
+    },
+    {
+      title: "Legal",
+      items: LEGAL_ORDER.map((slug) => ({ label: LEGAL_DOCUMENTS[slug].title, path: `/legal/${slug}` })),
     },
     ...(isStaff === "staff"
       ? [{ title: "Moderación", items: [

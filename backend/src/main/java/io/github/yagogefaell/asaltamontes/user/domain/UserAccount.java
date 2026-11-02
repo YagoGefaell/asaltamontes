@@ -75,6 +75,13 @@ public class UserAccount implements UserDetails {
     @Column(name = "deleted_at")
     private LocalDateTime deletedAt;
 
+    /** Version of the legal texts she accepted when she created the account (T25c); null for older accounts. */
+    @Column(name = "terms_version", length = 32)
+    private String termsVersion;
+
+    @Column(name = "terms_accepted_at")
+    private LocalDateTime termsAcceptedAt;
+
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
     private UserProfile profile;
 

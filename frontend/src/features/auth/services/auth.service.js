@@ -34,9 +34,14 @@ export async function loginRequest({ username, password }) {
 // Invitation errors (T25) keep their machine-readable code: INVITE_INVALID (400) / INVITE_REQUIRED (403).
 export const isInviteError = (error) => error?.code === 'INVITE_INVALID' || error?.code === 'INVITE_REQUIRED'
 
-export async function loginWithGoogleRequest(code, inviteCode) {
+// Sign-up without accepting the terms in force (T25c): 400 TERMS_REQUIRED
+export const isTermsError = (error) => error?.code === 'TERMS_REQUIRED'
+
+export async function loginWithGoogleRequest(code, inviteCode, acceptedTermsVersion) {
   try {
-    const body = inviteCode ? { code, inviteCode } : { code }
+    const body = { code }
+    if (inviteCode) body.inviteCode = inviteCode
+    if (acceptedTermsVersion) body.acceptedTermsVersion = acceptedTermsVersion
     const response = await authApiClient.post('/auth/google', body, {
       headers: {
         'Content-Type': 'application/json'
@@ -49,7 +54,7 @@ export async function loginWithGoogleRequest(code, inviteCode) {
     }
     return response;
   } catch (error) {
-    if (isInviteError(error)) throw error
+    if (isInviteError(error) || isTermsError(error)) throw error
     throw new Error("Error al redirigir a Google " + (error.message || "Inténtalo de nuevo"));
   }
 }
@@ -64,10 +69,11 @@ export async function getRegistrationModeRequest() {
   }
 }
 
-export async function registerRequest({ fullName, username, email, password, confirmPassword, inviteCode }) {
+export async function registerRequest({ fullName, username, email, password, confirmPassword, inviteCode, acceptedTermsVersion }) {
   try {
     const body = { fullName, username, email, password, confirmPassword }
     if (inviteCode) body.inviteCode = inviteCode
+    if (acceptedTermsVersion) body.acceptedTermsVersion = acceptedTermsVersion
     const response = await authApiClient.post('/auth/register', body)
     const accessToken = extractAccessToken(response)
     if (accessToken) {
@@ -75,7 +81,7 @@ export async function registerRequest({ fullName, username, email, password, con
     }
     return response;
   } catch (error) {
-    if (error.errors || isInviteError(error)) {
+    if (error.errors || isInviteError(error) || isTermsError(error)) {
       throw error;
     }
     throw new Error("Error al registrarse");

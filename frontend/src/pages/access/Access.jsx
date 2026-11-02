@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
-import { isInviteError } from "../../features/auth/services/auth.service.js";
+import { isInviteError, isTermsError } from "../../features/auth/services/auth.service.js";
 import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx';
 import logo from "../../assets/logo01.png";
+import LegalLinks from "../../features/legal/LegalLinks.jsx";
+import CookieNotice from "../../features/legal/CookieNotice.jsx";
 import "./Access.css";
 
 const Access = () => {
@@ -13,8 +15,8 @@ const Access = () => {
 
   // A new email cannot sign up with Google without an invitation (T25): send her to the form with the code field
   const handleGoogleError = (err) => {
-    setGoogleError(isInviteError(err)
-      ? "No hay ninguna cuenta con ese email. Si tienes una invitación, crea tu cuenta con tu código."
+    setGoogleError(isInviteError(err) || isTermsError(err)
+      ? "No hay ninguna cuenta con ese email. Créala desde «Crear cuenta» (con tu código de invitación, si te hace falta)."
       : err.message);
   };
 
@@ -56,6 +58,8 @@ const Access = () => {
         <GoogleLoginButton onLoginSuccess={loginWithGoogle} onError={handleGoogleError} />
       </div>
       {googleError && <p className="access-google-error" role="alert">{googleError}</p>}
+      <LegalLinks />
+      <CookieNotice />
     </div>
   );
 };

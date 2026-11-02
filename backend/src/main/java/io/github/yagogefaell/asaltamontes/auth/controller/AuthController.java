@@ -116,7 +116,7 @@ public class AuthController {
 
     @PostMapping("/google")
     public ResponseEntity<?> googleLogin(@Valid @RequestBody GoogleLoginRequest request) {
-        TokenPairs tokens = authService.googleLogin(request.code(), request.inviteCode());
+        TokenPairs tokens = authService.googleLogin(request.code(), request.inviteCode(), request.acceptedTermsVersion());
 
         return ResponseEntity.ok()
             .header(HttpHeaders.SET_COOKIE, CookieUtil.refreshToken(tokens.refreshToken(), cookieProperties).toString())

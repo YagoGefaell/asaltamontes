@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { isInviteError } from "../../features/auth/services/auth.service.js";
+import { isInviteError, isTermsError } from "../../features/auth/services/auth.service.js";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import LoginForm from "../../features/auth/components/LoginForm.jsx";
 import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx';
+import LegalLinks from "../../features/legal/LegalLinks.jsx";
+import CookieNotice from "../../features/legal/CookieNotice.jsx";
 import "./Login.css";
 
 function Login() {
@@ -23,8 +25,8 @@ function Login() {
 
   // A new email cannot sign up with Google without an invitation (T25)
   const handleGoogleError = (err) => {
-    setErrorMessage(isInviteError(err)
-      ? "No hay ninguna cuenta con ese email. Si tienes una invitación, crea tu cuenta con tu código."
+    setErrorMessage(isInviteError(err) || isTermsError(err)
+      ? "No hay ninguna cuenta con ese email. Créala desde «Crear cuenta» (con tu código de invitación, si te hace falta)."
       : err.message);
   };
 
@@ -60,6 +62,8 @@ function Login() {
           Crear cuenta
         </span>
       </p>
+      <LegalLinks />
+      <CookieNotice />
     </div>
   );
 };

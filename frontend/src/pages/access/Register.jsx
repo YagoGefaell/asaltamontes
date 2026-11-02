@@ -5,13 +5,18 @@ import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx
 import Input from "../../shared/forms/Input.jsx";
 import { useEffect, useState } from "react";
 import { useRegistrationMode } from "../../features/auth/hooks/useRegistrationMode.js";
-import { isInviteError } from "../../features/auth/services/auth.service.js";
+import { isInviteError, isTermsError } from "../../features/auth/services/auth.service.js";
 import { REGISTER_RULES, validateForm } from "../../utils/validation.js";
+import TermsCheckbox from "../../features/legal/TermsCheckbox.jsx";
+import LegalLinks from "../../features/legal/LegalLinks.jsx";
+import CookieNotice from "../../features/legal/CookieNotice.jsx";
+import { TERMS_VERSION } from "../../features/legal/legalDocuments.js";
 import "./Register.css";
 
 // One neutral message for every cause (missing, expired, used up, revoked): it must not reveal which
 const INVITE_INVALID_MESSAGE = "Código no válido o caducado";
 const INVITE_REQUIRED_MESSAGE = "Escribe tu código de invitación para crear la cuenta.";
+const TERMS_MESSAGE = "Para crear la cuenta tienes que aceptar los términos y la política de privacidad.";
 
 const Register = () => {
   const navigate = useNavigate();
@@ -23,6 +28,9 @@ const Register = () => {
   const [inviteCode, setInviteCode] = useState(() => searchParams.get("invite") ?? "");
   const [inviteError, setInviteError] = useState("");
   const [googleError, setGoogleError] = useState("");
+  // Unticked on purpose: it is her explicit acceptance, for the form and for Google
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsError, setTermsError] = useState("");
   const showInvite = mode === "INVITE_ONLY" || inviteCode !== "";
 
   useEffect(() => {
@@ -43,6 +51,15 @@ const Register = () => {
     return true;
   };
 
+  // Returns false (and says why) while the terms are not ticked
+  const checkTerms = () => {
+    if (!termsAccepted) {
+      setTermsError(TERMS_MESSAGE);
+      return false;
+    }
+    return true;
+  };
+
   // Un solo objeto para todos los errores de campo
   const [fieldErrors, setFieldErrors] = useState({});
 
@@ -51,14 +68,17 @@ const Register = () => {
     const { isValid, errors } = validateForm({ fullName, username, email, password, confirmPassword }, REGISTER_RULES);
     setFieldErrors(errors);
     const hasInvite = checkInvite();
-    if (!isValid || !hasInvite) return;
+    const hasTerms = checkTerms();
+    if (!isValid || !hasInvite || !hasTerms) return;
 
     try {
-      await register(fullName, username, email, password, confirmPassword, cleanCode());
+      await register(fullName, username, email, password, confirmPassword, cleanCode(), TERMS_VERSION);
       navigate("/home");
     } catch (err) {
       if (isInviteError(err)) {
         setInviteError(err.code === "INVITE_REQUIRED" ? INVITE_REQUIRED_MESSAGE : INVITE_INVALID_MESSAGE);
+      } else if (isTermsError(err)) {
+        setTermsError(err.message || TERMS_MESSAGE);
       } else if (err.errors) {
         setFieldErrors({
           fullName: err.errors.fullName || "",
@@ -84,11 +104,19 @@ const Register = () => {
   const handleGoogleSignup = async (code) => {
     setGoogleError("");
     try {
-      await loginWithGoogle(code, cleanCode());
+      await loginWithGoogle(code, cleanCode(), TERMS_VERSION);
     } catch (err) {
       if (isInviteError(err)) setInviteError(err.code === "INVITE_REQUIRED" ? INVITE_REQUIRED_MESSAGE : INVITE_INVALID_MESSAGE);
+      else if (isTermsError(err)) setTermsError(err.message || TERMS_MESSAGE);
       else setGoogleError(err.message);
     }
+  };
+
+  // Both ways of creating an account need the invitation and the terms before anything is sent
+  const checkBeforeGoogle = () => {
+    const hasInvite = checkInvite();
+    const hasTerms = checkTerms();
+    return hasInvite && hasTerms;
   };
 
   const handleLoginRedirect = async () => {
@@ -125,6 +153,13 @@ const Register = () => {
         emailErrorMessage={fieldErrors.email}
         passwordErrorMessage={fieldErrors.password}
         confirmPasswordErrorMessage={fieldErrors.confirmPassword}
+        beforeSubmit={
+          <TermsCheckbox
+            checked={termsAccepted}
+            onChange={(value) => { setTermsAccepted(value); setTermsError(""); }}
+            error={termsError}
+          />
+        }
       />
 
       <div className="login-divider">
@@ -132,7 +167,7 @@ const Register = () => {
       </div>
 
       <div className="google-login-wrapper">
-        <GoogleLoginButton onLoginSuccess={handleGoogleSignup} onBeforeLogin={checkInvite} />
+        <GoogleLoginButton onLoginSuccess={handleGoogleSignup} onBeforeLogin={checkBeforeGoogle} />
       </div>
       {googleError && <p className="register-google-error" role="alert">{googleError}</p>}
       <p className="register-login">
@@ -144,6 +179,8 @@ const Register = () => {
           Iniciar sesión
         </span>
       </p>
+      <LegalLinks />
+      <CookieNotice />
     </div>
   );
 };

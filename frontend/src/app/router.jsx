@@ -21,6 +21,7 @@ import ExportData from "../pages/settings/ExportData.jsx";
 import VerifyEmailRequired from "../pages/access/VerifyEmailRequired.jsx";
 import VerifyEmailSettings from "../pages/settings/VerifyEmailSettings.jsx";
 import EmailVerificationRedirect from "./EmailVerificationRedirect.jsx";
+import LegalPage from "../pages/legal/LegalPage.jsx";
 import Access from "../pages/access/Access.jsx";
 import Profile from "../pages/profile/Profile.jsx";
 import UserProfile from "../pages/profile/UserProfile.jsx";
@@ -65,6 +66,8 @@ export function AppRouter() {
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/confirm-email-change" element={<ConfirmEmailChange />} />
+      {/* Textos legales (T25c): públicos, se leen con o sin sesión y desde el registro */}
+      <Route path="/legal/:doc" element={<LegalPage />} />
       {/* Despedida tras pedir el borrado: ya no hay sesión */}
       <Route path="/account-deleted" element={<AccountDeleted />} />
 
