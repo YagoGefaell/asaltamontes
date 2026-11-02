@@ -45,6 +45,9 @@ public class SecurityConfig {
                         .requestMatchers("/ws-asaltamontes/**").permitAll()
                         .requestMatchers("/internal/media-auth").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+                        // Metrics (T27a): the endpoint is only exposed on the management port (not published by
+                        // docker-compose, never proxied by nginx); on the public port it does not exist.
+                        .requestMatchers("/actuator/prometheus").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(securityProblemHandler)

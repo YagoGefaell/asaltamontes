@@ -1,6 +1,6 @@
 # T27 — Observabilidad: Sentry, métricas y uptime
 
-- **Estado:** pendiente
+- **Estado:** pendiente (T27a hecha; T27b-e pendientes)
 - **Fase:** 4 — Demo privada
 - **Depende de:** T03 (hecha: perfiles, Actuator `health`/`info`, `X-Request-Id` en MDC). T07c (HTTPS/Tailscale, de Yago) solo afecta a **cómo se vigila desde fuera** (T27d) y a la CSP; el resto no depende de ello
 - **Rama sugerida:** `chore/T27a-metrics-logs` (y `T27b`…`T27e`)
@@ -41,7 +41,8 @@ Durante la demo (50–100 usuarias, Raspberry Pi 5 de 4 GB) hay que enterarse de
 
 ## División en sub-PRs
 
-### T27a — Actuator/Micrometer, logs JSON y rotación (backend + compose) · independiente de T07c
+### T27a — Actuator/Micrometer, logs JSON y rotación (backend + compose) · independiente de T07c · **hecha**
+> Nota de implementación: con `management.server.port`, Actuator deja de servirse en el 8080, así que el healthcheck del compose y el proxy `/actuator/health` de nginx pasan a apuntar a `:8081` (el acceso externo a `/actuator/health` por nginx no cambia). El perfil `test` también usa un puerto de gestión aleatorio para reutilizar el contexto único de los IT.
 **Alcance**
 - `micrometer-registry-prometheus`. `management.server.port=8081` (solo en `prod`; en `dev` mismo puerto), exposición de `health,info,prometheus` **solo en el puerto de gestión**. El healthcheck del compose y nginx siguen usando `/actuator/health` en el puerto 8080 (sin cambios).
 - Métricas de negocio mínimas: gauge de sesiones WebSocket activas (eventos `SessionConnectedEvent`/`SessionDisconnectEvent`), contador de mensajes enviados, tiempo de petición HTTP con histograma p95 (`management.metrics.distribution.percentiles-histogram.http.server.requests=true` solo para el servidor, no para clientes), pool Hikari y JVM (ya incluidos). Etiqueta común `application`/`env`.

@@ -120,6 +120,11 @@ Every push to `main` runs `.github/workflows/deploy.yml` on the server: it build
 - **PostgreSQL 17** (since T08) on the `postgres17_data` volume. The 13 → 17 move is a manual, guided step done once before deploying T08: `ENV_FILE=/etc/github-runner.env scripts/db/upgrade-13-to-17.sh` copies the data into the new volume and compares row counts table by table. The old `postgres_data` volume stays untouched for rollback (point `db` back to `postgres:13` + `postgres_data`).
 - Test stack on the same server, never touching production: `docker compose -p asaltamontes-dev -f docker-compose.yml -f docker-compose.dev.yml --env-file <file> up -d --build` (app on `:8081`, backend `127.0.0.1:8091`, DB `127.0.0.1:5434`).
 
+### Metrics and logs (T27a)
+
+- **Metrics:** the backend exposes Prometheus metrics on a separate **management port 8081** (`prod` profile), which docker-compose does **not** publish and nginx never proxies (`/actuator/prometheus` through nginx is a 404). Read them from the server: `docker exec backend_app curl -s localhost:8081/actuator/prometheus | head`. Included: HTTP server latency histogram (`http_server_requests_seconds_bucket`), Hikari pool, JVM, `asaltamontes_websocket_sessions_active` (open WebSockets) and `asaltamontes_messages_sent_total`; every series has the tags `application` and `env`. The liveness/readiness probes live on that port too (`/actuator/health` is still reachable from outside through nginx). Never add `8081` to `ports:`.
+- **Logs:** in `prod` every line is a JSON object (with `requestId`); with `dev` or no profile they stay readable text. Docker rotates each service's logs (3 files x 10 MB).
+
 ### Deleting an account (T24c)
 
 `POST /api/users/me/deletion` (password, or a fresh Google code for Google-only accounts) deactivates and hides the account at once and revokes its sessions. **14 days later** the hourly job `AccountPurgeJob` anonymises it for good (the grace period is `asaltamontes.account-deletion.grace-period`, default `14d`; `purge-batch-size`, default 20 accounts per run). Logging in before that date cancels the deletion. The purge keeps an anonymous row in `users` so that the messages, events and communities of other people stay consistent; see `docs/ai/tasks/T24-account-lifecycle.md`.

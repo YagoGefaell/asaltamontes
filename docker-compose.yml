@@ -1,3 +1,10 @@
+# Rotate container logs (T27a): 3 x 10 MB per service, so JSON logs cannot fill the microSD
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:17
@@ -21,6 +28,7 @@ services:
       start_period: 30s
     # Applied only when the kernel has the memory cgroup enabled (see README, "Memory limits")
     mem_limit: 512m
+    logging: *default-logging
     networks:
       - asaltamontes-net
 
@@ -57,6 +65,7 @@ services:
       retries: 1
       start_period: 10m
     mem_limit: 128m
+    logging: *default-logging
     networks:
       - asaltamontes-net
 
@@ -106,12 +115,15 @@ services:
     ports:
       - "127.0.0.1:8080:8080"
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health/readiness"]
+      # Actuator (health, Prometheus metrics) listens on the management port 8081 (T27a). NEVER publish it in `ports`
+      # nor proxy /actuator/prometheus in nginx: the metrics are for the container network / `docker exec` only.
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health/readiness"]
       interval: 15s
       timeout: 5s
       retries: 5
       start_period: 120s
     mem_limit: 768m
+    logging: *default-logging
     networks:
       - asaltamontes-net
 
@@ -137,6 +149,7 @@ services:
       timeout: 5s
       retries: 3
     mem_limit: 64m
+    logging: *default-logging
     networks:
       - asaltamontes-net
 
