@@ -112,7 +112,7 @@ public class NotificationListener {
         safely("EVENT_UPDATED", () -> eventSource.find(event.eventId()).ifPresent(info -> {
             Map<String, Object> payload = eventPayload(info);
             payload.put("changed", event.changedFields());
-            deliver(new NewNotification(NotificationType.EVENT_UPDATED, event.actorId(), NotificationTargetType.EVENT,
+            deliver(new NewNotification(NotificationType.EVENT_UPDATED, liveActor(event.actorId()), NotificationTargetType.EVENT,
                     info.publicId().toString(), payload), eventSource.attendeeUserIds(event.eventId(), ACTIVE));
         }));
     }
@@ -123,8 +123,8 @@ public class NotificationListener {
         safely("EVENT_CANCELLED", () -> eventSource.find(event.eventId()).ifPresent(info -> {
             Map<String, Object> payload = eventPayload(info);
             payload.put("reason", event.reason());
-            deliver(new NewNotification(NotificationType.EVENT_CANCELLED, event.actorId(), NotificationTargetType.EVENT,
-                    info.publicId().toString(), payload), eventSource.attendeeUserIds(event.eventId(), ACTIVE));
+            deliver(new NewNotification(NotificationType.EVENT_CANCELLED, liveActor(event.actorId()), NotificationTargetType.EVENT,
+                    info.publicId().toString(), payload), withoutActor(eventSource.attendeeUserIds(event.eventId(), ACTIVE), event.actorId()));
         }));
     }
 
@@ -187,6 +187,21 @@ public class NotificationListener {
             deliver(new NewNotification(NotificationType.POST_COMMENT, event.commenterId(), NotificationTargetType.POST,
                     event.postPublicId().toString(), payload), List.of(event.postAuthorId()));
         });
+    }
+
+    /**
+     * The purge of an account cancels her events with her as the actor, and this listener runs after that commit: by
+     * then she is deactivated or anonymised. The attendees are still told, but the row must not point at her (BUG-90).
+     */
+    private static Collection<Long> withoutActor(Collection<Long> recipients, Long actorId) {
+        return recipients.stream().filter(id -> !id.equals(actorId)).toList();
+    }
+
+    private Long liveActor(Long actorId) {
+        if (actorId == null) {
+            return null;
+        }
+        return userAccountRepository.findById(actorId).filter(u -> !u.isDeactivated()).map(u -> actorId).orElse(null);
     }
 
     private static Map<String, Object> communityPayload(String communityName) {
