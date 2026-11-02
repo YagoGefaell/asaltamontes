@@ -470,6 +470,7 @@
                     "username": { "type": "string", "example": "runner123" },
                     "email": { "type": "string", "example": "runner@example.com" },
                     "isVerified": { "type": "boolean", "example": true },
+                    "hasPassword": { "type": "boolean", "example": true, "description": "false en cuentas solo-Google" },
                     "fullName": { "type": "string", "example": "María Runner" },
                     "bio": { "type": "string", "example": "Passionate runner" },
                     "city": { "type": "string", "example": "Madrid" },

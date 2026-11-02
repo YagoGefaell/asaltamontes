@@ -30,12 +30,19 @@ export default function SecuritySettings() {
           <span>Cambiar email</span>
           <span className="arrow">›</span>
         </li>
+        <li className="settings-item" onClick={() => navigate("/settings/export")}>
+          <span>Descargar mis datos</span>
+          <span className="arrow">›</span>
+        </li>
         <li className="settings-item" onClick={handleLogoutEverywhere}>
           <span>Cerrar sesión en todos los dispositivos</span>
           <span className="arrow">›</span>
         </li>
       </ul>
       <FormError message={error} />
+      <button type="button" className="logout-button" onClick={() => navigate("/settings/delete-account")}>
+        Eliminar cuenta
+      </button>
     </div>
   );
 }

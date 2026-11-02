@@ -1,5 +1,5 @@
 import "./Home.css";
-import { Fragment, useContext } from "react";
+import { Fragment, useCallback, useContext } from "react";
 import { Link } from "react-router-dom";
 import { FaBell, FaComment, FaPen, FaPlus } from "react-icons/fa";
 import PageHeader from "../../shared/ui/PageHeader";
@@ -12,11 +12,10 @@ import { useLoadMoreOnView } from "../../features/posts/hooks/useLoadMoreOnView"
 import { useCursorList } from "../../features/communities/hooks/useCursorList";
 import Avatar from "../../shared/ui/Avatar";
 import CommunityJoinButton from "../../shared/components/CommunityJoinButton";
-import CommunityRequestButton from "../../shared/components/CommunityRequestButton";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import FollowUserButton from "../../shared/components/FollowUserButton";
 import { getSuggestionsRequest } from "../../features/users/services/users.service";
-import { getCommunitiesRequest } from "../../features/communities/services/communities.service";
+import { getRecommendedCommunitiesRequest } from "../../features/communities/services/communities.service";
 import { communityPath } from "../../features/communities/utils/communityPath";
 import { ConversationsContext } from "../../features/messages/hooks/conversations.context";
 import { useNotifications } from "../../features/notifications/hooks/useNotifications";
@@ -63,11 +62,7 @@ function RecommendedCommunities({ items }) {
               <span className="home-rail__name">{community.name}</span>
               <span className="home-rail__meta">{community.city || `${community.memberCount} miembros`}</span>
             </Link>
-            {community.visibility === "PRIVATE" && !community.role ? (
-              <CommunityRequestButton communityId={community.id} />
-            ) : (
-              <CommunityJoinButton communityId={community.id} role={community.role} joinLabel="Unirse" memberLabel="Miembro" />
-            )}
+            <CommunityJoinButton communityId={community.id} role={community.role} joinLabel="Unirse" memberLabel="Miembro" />
           </li>
         ))}
       </ul>
@@ -102,13 +97,9 @@ const Home = () => {
   const { unreadCount: unreadNotifications } = useNotifications();
 
   const people = useSearchSection(() => getSuggestionsRequest({ size: SUGGESTED_USERS }).then((r) => ({ ...r, hasMore: false })), "people");
-  const suggested = useSearchSection(
-    async (page) => {
-      const result = await getCommunitiesRequest({ page });
-      return { items: result.items.filter((c) => !c.role).slice(0, SUGGESTED_COMMUNITIES), hasMore: false };
-    },
-    "suggested",
-  );
+  // Scored by the server (T32a): only public communities she is not in, so no client-side filtering
+  const fetchRecommended = useCallback((cursor) => getRecommendedCommunitiesRequest({ cursor, limit: SUGGESTED_COMMUNITIES }), []);
+  const suggested = useCursorList(fetchRecommended);
 
   const { items: posts, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(getFeedRequest);
   const sentinelRef = useLoadMoreOnView(loadMore, hasMore && !loadingMore);

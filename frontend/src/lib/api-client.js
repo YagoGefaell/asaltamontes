@@ -25,6 +25,9 @@ class ApiClient {
       ? { Authorization: `Bearer ${accessToken}` }
       : {}
 
+    // `responseType: 'blob'` hands back the raw body (file downloads); it is not a fetch option
+    const { responseType, ...fetchOptions } = options
+
     const config = {
       credentials: 'include',
       mode: 'cors',
@@ -35,7 +38,7 @@ class ApiClient {
         ...options.headers,
       },
       signal: controller.signal,
-      ...options,
+      ...fetchOptions,
     }
 
     try {
@@ -67,7 +70,7 @@ class ApiClient {
         }
       }
       
-      return await this.handleResponse(response)
+      return await this.handleResponse(response, responseType)
     } catch (error) {
       clearTimeout(timeoutId)
       throw this.handleError(error)
@@ -169,8 +172,10 @@ class ApiClient {
     console.groupEnd()
   }
 
-  async handleResponse(response) {
+  async handleResponse(response, responseType) {
     if (response.ok) {
+      if (responseType === 'blob') return await response.blob()
+
       const contentType = response.headers.get('content-type')
       
       if (contentType && contentType.includes('application/json')) {

@@ -2,6 +2,22 @@ import { apiClient } from '../../../lib/api-client.js'
 
 export const COMMUNITIES_PAGE_SIZE = 20
 
+// -------- RECOMMENDED COMMUNITIES (T32) --------
+// One page of public communities she could join, best first: { items, nextBefore } (opaque cursor)
+export async function getRecommendedCommunitiesRequest({ cursor = null, limit = 10 } = {}) {
+  const params = new URLSearchParams({ limit: String(limit) })
+  if (cursor) params.set('cursor', cursor)
+  try {
+    const response = await apiClient.get(`/api/recommendations/communities?${params}`)
+    return {
+      items: Array.isArray(response?.items) ? response.items : [],
+      nextBefore: response?.nextBefore ?? null,
+    }
+  } catch (error) {
+    throw new Error(error?.message || 'No se han podido cargar las comunidades recomendadas')
+  }
+}
+
 // -------- GET ALL COMMUNITIES --------
 // One page (Spring Page) of the communities, or of those whose name contains `query` (T14)
 export async function getCommunitiesRequest({ page = 0, query = '', city = '', province = '' } = {}) {

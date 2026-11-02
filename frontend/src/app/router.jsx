@@ -14,7 +14,10 @@ import VerifyEmail from "../pages/access/VerifyEmail.jsx";
 import ForgotPassword from "../pages/access/ForgotPassword.jsx";
 import ResetPassword from "../pages/access/ResetPassword.jsx";
 import ConfirmEmailChange from "../pages/access/ConfirmEmailChange.jsx";
+import DeleteAccount from "../pages/settings/DeleteAccount.jsx";
+import AccountDeleted from "../pages/access/AccountDeleted.jsx";
 import ChangeEmail from "../pages/settings/ChangeEmail.jsx";
+import ExportData from "../pages/settings/ExportData.jsx";
 import VerifyEmailRequired from "../pages/access/VerifyEmailRequired.jsx";
 import VerifyEmailSettings from "../pages/settings/VerifyEmailSettings.jsx";
 import EmailVerificationRedirect from "./EmailVerificationRedirect.jsx";
@@ -62,6 +65,8 @@ export function AppRouter() {
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/confirm-email-change" element={<ConfirmEmailChange />} />
+      {/* Despedida tras pedir el borrado: ya no hay sesión */}
+      <Route path="/account-deleted" element={<AccountDeleted />} />
 
       {/* -------------------- PRIVADAS -------------------- */}
       <Route
@@ -149,6 +154,24 @@ export function AppRouter() {
           element={
             <SettingsPage title="Cambiar email" backTo="/settings/security">
               <ChangeEmail />
+            </SettingsPage>
+          }
+        />
+
+        <Route
+          path="/settings/export"
+          element={
+            <SettingsPage title="Descargar mis datos" backTo="/settings/security">
+              <ExportData />
+            </SettingsPage>
+          }
+        />
+
+        <Route
+          path="/settings/delete-account"
+          element={
+            <SettingsPage title="Eliminar cuenta" backTo="/settings/security">
+              <DeleteAccount />
             </SettingsPage>
           }
         />

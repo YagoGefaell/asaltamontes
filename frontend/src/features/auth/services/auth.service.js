@@ -97,6 +97,13 @@ export async function confirmEmailChangeRequest(token) {
   await authApiClient.post('/auth/confirm-email-change', { token })
 }
 
+// ---------------- DELETE ACCOUNT (T24c2) ----------------
+// Confirm with { password } or, for Google-only accounts, { googleCode } (fresh code, prompt=login).
+// 202 { scheduledFor }; 403 = could not confirm it is her, 409 = only administrator, 429 = error.retryAfter.
+export async function deleteAccountRequest({ password, googleCode }) {
+  return apiClient.post('/api/users/me/deletion', password ? { password } : { googleCode })
+}
+
 // ---------------- LOGOUT EVERYWHERE ----------------
 // Revokes every session of the user (all devices). The caller then runs the normal logout.
 export async function logoutEverywhereRequest() {

@@ -156,3 +156,9 @@ export async function getBlockedUsersRequest(page = 0, size = 20) {
     throw new Error(error.message || "Error obteniendo las usuarias bloqueadas")
   }
 }
+
+// ---------------- EXPORT MY DATA (T24d2) ----------------
+/** Downloads the JSON with her own data (needs the access token, so no plain link). Returns a Blob. */
+export function exportMyDataRequest() {
+  return apiClient.get("/api/users/me/export", { responseType: "blob" })
+}
