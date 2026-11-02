@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import CommunityJoinButton from '../../../shared/components/CommunityJoinButton'
 import CommunityRequestButton from '../../../shared/components/CommunityRequestButton'
 import Avatar from '../../../shared/ui/Avatar'
+import CommunityName from '../../../shared/ui/VerifiedBadge'
 import { communityPath } from '../../communities/utils/communityPath.js'
 import './CommunityRow.css'
 
@@ -15,7 +16,7 @@ export default function CommunityRow({ community }) {
       <Link to={communityPath(community)} className="community-row__link">
         <Avatar src={community.imageUrl} name={community.name} size="lg" />
         <span className="community-row__text">
-          <span className="community-row__name">{community.name}</span>
+          <CommunityName name={community.name} verified={community.verified} className="community-row__name" />
           <span className="community-row__meta">{meta}</span>
         </span>
       </Link>

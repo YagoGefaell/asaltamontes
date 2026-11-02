@@ -3,6 +3,7 @@ main {
   background: var(--background);
   color: var(--text-color);
   min-height: calc(100vh - 70px); /* 70px = altura del navbar */
+  min-height: calc(100dvh - 70px);
   padding: 20px;
   box-sizing: border-box;
   overflow-y: auto;

@@ -1,7 +1,13 @@
 import { AppRouter } from './router';
+import PwaStatus from '../shared/components/PwaStatus';
 
 function App() {
-  return <AppRouter />;
+  return (
+    <>
+      <AppRouter />
+      <PwaStatus />
+    </>
+  );
 }
 
 export default App;

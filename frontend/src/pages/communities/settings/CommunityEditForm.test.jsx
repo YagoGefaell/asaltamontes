@@ -18,4 +18,11 @@ describe('CommunityEditForm', () => {
     expect(picture.closest('.image-uploader')).toHaveClass('image-uploader--round', 'image-uploader--tap')
     expect(screen.queryByRole('heading', { name: 'Imagen' })).toBeNull()
   })
+
+  it('warns about losing the seal under the name, only when the community is verified (T33b)', () => {
+    const { rerender } = render(<CommunityEditForm community={community} />)
+    expect(screen.queryByText(/dejará de estar verificada/)).toBeNull()
+    rerender(<CommunityEditForm community={{ ...community, verified: true }} />)
+    expect(screen.getByText('Si cambias el nombre, la comunidad dejará de estar verificada.')).toBeInTheDocument()
+  })
 })

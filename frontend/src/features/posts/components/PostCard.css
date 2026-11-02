@@ -13,6 +13,12 @@
 
 .post-card__author {
   display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Área táctil de 44 px alrededor del avatar de 32 px sin mover nada */
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  margin: calc((32px - var(--touch-min)) / 2);
   text-decoration: none;
   flex-shrink: 0;
 }
@@ -146,4 +152,9 @@
   color: var(--error-text);
   text-align: left;
   cursor: pointer;
+}
+
+.post-card__verified {
+  margin-left: var(--space-1);
+  vertical-align: -0.125em;
 }

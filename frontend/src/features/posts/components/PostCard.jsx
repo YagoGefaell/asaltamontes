@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { FaEllipsisH, FaHeart, FaRegComment, FaRegHeart } from "react-icons/fa";
 import Avatar from "../../../shared/ui/Avatar";
 import BottomSheet from "../../../shared/ui/BottomSheet";
+import { VerifiedBadge } from "../../../shared/ui/VerifiedBadge";
 import ConfirmSheet from "../../../shared/ui/ConfirmSheet";
 import { reportPath } from "../../reports/utils/reportPath";
 import { useAuth } from "../../auth/hooks/useAuth";
@@ -78,6 +79,7 @@ export default function PostCard({ post, openComments = false, onDeleted }) {
             {community && (
               <>
                 <Link to={communityPath(community)} className="post-card__community">{community.name}</Link>
+                {community.verified && <VerifiedBadge className="post-card__verified" />}
                 {" · "}
               </>
             )}
