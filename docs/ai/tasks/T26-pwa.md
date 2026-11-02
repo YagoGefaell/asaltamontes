@@ -1,6 +1,6 @@
 # T26 — PWA instalable
 
-- **Estado:** pendiente
+- **Estado:** en curso (T26a hecha; T26b, T26c, T26d pendientes)
 - **Fase:** 4 — Demo privada
 - **Depende de:** T07c (HTTPS con Tailscale, lo hace Yago) solo para **probar la instalación y el service worker fuera de `localhost`**; el código no depende de T07 (T07a/T07b ya están hechas)
 - **Rama sugerida:** `feat/T26a-pwa-manifest` (y `T26b`, `T26c`, `T26d`)
@@ -29,6 +29,7 @@ Que las testers (50–100 en la demo) instalen la app en el móvil como si fuera
 ## División en sub-PRs
 
 ### T26a — Manifest, iconos y metadatos (frontend + nginx) · independiente de T07c
+**Estado: hecho.** Desviación: manifest estático en `public/manifest.webmanifest` en vez de `vite-plugin-pwa` (sin SW no aporta nada; T26b puede migrarlo al plugin). Iconos con `sharp` (`npm run icons`), PROVISIONALES a partir de `logo01.png`.
 **Alcance**
 - `vite-plugin-pwa` instalado solo para generar el manifest (sin SW todavía; `injectRegister: false`). Manifest: `name` "Asaltamontes Female", `short_name` "Asaltamontes", `lang: es`, `start_url: /`, `scope: /`, `id: /`, `display: standalone`, `orientation: portrait`, `theme_color` y `background_color` salidos de los tokens de `DESIGN.md` (más `<meta name="theme-color" media="(prefers-color-scheme: dark)">`).
 - Iconos: 192 y 512 `any`, 512 `maskable` (zona segura 80 %), `apple-touch-icon` 180×180, favicon corregido (`/favicon.png`). Generados a partir del logo actual con un script reproducible (resultado versionado en `frontend/public/`).
