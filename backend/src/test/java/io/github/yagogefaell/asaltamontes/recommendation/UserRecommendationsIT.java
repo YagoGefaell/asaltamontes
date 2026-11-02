@@ -102,7 +102,7 @@ class UserRecommendationsIT extends AbstractIntegrationTest {
     // ---- order ----
 
     @Test
-    void circleBeforeSharedCommunityBeforeCity_andMoreSignalsFirst() throws Exception {
+    void moreWeightFirst_cityThenCircleThenSharedCommunity() throws Exception {
         String city = testData.uniqueName("Ciudad");
         UserAccount me = testData.createUser();
         jdbc.update("UPDATE user_profiles SET city = ? WHERE user_id = ?", city, me.getId());
@@ -129,12 +129,11 @@ class UserRecommendationsIT extends AbstractIntegrationTest {
 
         List<String> names = usernames(all(me, 30));
 
-        assertThat(names.indexOf(both.getUsername())).isGreaterThanOrEqualTo(0)
-                .isLessThan(names.indexOf(one.getUsername()));
-        assertThat(names.indexOf(one.getUsername())).isLessThan(names.indexOf(mate.getUsername()));
-        assertThat(names.indexOf(mate.getUsername())).isLessThan(names.indexOf(neighbour.getUsername()));
+        // default weights: city 20 > two followed-by-followed 14 > one shared community 8.3 > one followed-by-followed 7
+        List<String> expected = List.of(neighbour.getUsername(), both.getUsername(), mate.getUsername(), one.getUsername());
+        assertThat(names.stream().filter(expected::contains).toList()).isEqualTo(expected);
         if (names.contains(stranger.getUsername())) {
-            assertThat(names.indexOf(neighbour.getUsername())).isLessThan(names.indexOf(stranger.getUsername()));
+            assertThat(names.indexOf(one.getUsername())).isLessThan(names.indexOf(stranger.getUsername()));
         }
     }
 
