@@ -1,6 +1,6 @@
 # T32 — Recomendaciones con puntuación
 
-- **Estado:** pendiente (spec refinada 2026-11-01; **pendiente de las respuestas de Yago** a las preguntas del final antes de implementar)
+- **Estado:** en curso. **T32a (comunidades) hecha** en la PR `feat(community): scored community recommendations`; T32b, T32c, T32d pendientes. T32a sigue las recomendaciones de las preguntas abiertas (1, 3, 4, 8) a la espera de la confirmación de Yago. Sin T33 todavía: el peso «verificada» (10) no se aplica y se añadirá con T33a
 - **Fase:** después de T22 (descubrimiento)
 - **Depende de:** T22 (hecha: publicaciones y Explorar), T23a (perfiles privados, hecha), T13 (bloqueos, hecha). Usa T33 si ya existe (señal «verificada»). **T29l (fila «Sugeridas para ti» en Comunidades) fue descartada por Yago**: ya no es dependencia ni consumidor.
 - **Rama sugerida:** `feat/T32a-recommendation-stats` … (ver partición)
@@ -143,6 +143,13 @@ Backend primero, luego front. Cada una ≤ 30 min de revisión.
 6. **¿«Ocultar» una sugerencia?** *Recomiendo no en esta tarea* (añadiría un botón por tarjeta y una tabla de descartes; tu preferencia es menús limpios). Sin ocultar, una sugerencia que no le interesa sigue saliendo mientras no cambie su círculo; si se queda corto en la demo, se añade después (`recommendation_dismissals`, un ⋯ por tarjeta).
 7. **¿Eliminamos `/api/users/suggestions`** al migrar Inicio (T32c) para no tener dos criterios? *Recomiendo sí; solo lo usa Inicio.*
 8. **Confirmar que la fila «Sugeridas para ti» de Comunidades (T29l) queda descartada** y no hay que reservarle una consulta ni un endpoint.
+
+## Notas de implementación de T32a
+- Migración **V28** (después de V27 de T33a, #175). Incluye también `idx_messages_conversation_sent (conversation_id, sent_at)` para el job.
+- Pesos de comunidades sin «verificada» ni «afinidad»: cercanía 30, actividad 27,5, círculo 22,5, tamaño 10 (el 5 de afinidad se reparte entre actividad y círculo). Puntuación entera 0–10000 (×100) para el cursor.
+- «Misma provincia»: la usuaria no tiene provincia, así que cuenta si la provincia de la comunidad coincide con su ciudad o con la provincia de alguna comunidad suya. La comparación es `lower()` como la búsqueda actual (no quita tildes).
+- Candidatas: locales, con seguidas dentro, y top N (200) por actividad y por tamaño entre las comunidades públicas elegibles (acotado por nº de comunidades, no de usuarias).
+- Se excluye también a las comunidades con solicitud pendiente. Las rechazadas con cooldown solo existen en privadas, que nunca se recomiendan.
 
 ## Fuera de alcance
 - Aprendizaje automático, ranking personalizado por clics, geolocalización por GPS (solo con «Cerca de mí», más adelante).

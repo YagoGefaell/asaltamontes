@@ -61,4 +61,7 @@ public class RateLimitProperties {
     private int accountDeletionRequestsPerHour = 5;
     /** Per user: requests for the community seal (T33); every attempt counts. */
     private int verificationRequestsPerDay = 3;
+
+    /** Per user: reads of recommendations (T32), the most expensive queries of the API. */
+    private int recommendationsPerMinute = 30;
 }
