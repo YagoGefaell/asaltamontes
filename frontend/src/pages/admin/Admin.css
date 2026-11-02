@@ -1,6 +1,7 @@
 .admin-page {
   background: var(--background);
   min-height: 100vh;
+  min-height: 100dvh;
   box-sizing: border-box;
   max-width: 600px;
   margin: 0 auto;

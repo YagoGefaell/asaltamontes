@@ -5,12 +5,16 @@ import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useIsAdmin } from "../../features/admin/hooks/useIsAdmin";
 import { useIsStaff } from "../../features/admin/hooks/useIsStaff";
 import FormError from "../../shared/forms/FormError";
+import InstallAppSheet from "../../features/pwa/InstallAppSheet";
+import { useInstallApp } from "../../features/pwa/useInstallApp";
 
 export default function SettingsMenu() {
   const navigate = useNavigate();
   const { logout } = useAuth();
   const [error, setError] = useState("");
   const isStaff = useIsStaff();
+  const { standalone } = useInstallApp();
+  const [installOpen, setInstallOpen] = useState(false);
   const isAdmin = useIsAdmin(isStaff === "staff");
 
   const handleLogout = async () => {
@@ -35,6 +39,7 @@ export default function SettingsMenu() {
         { label: "Verificar email", path: "/settings/verify-email" },
       ],
     },
+    ...(standalone ? [] : [{ title: "Aplicación", items: [{ label: "Instalar app", onSelect: () => setInstallOpen(true) }] }]),
     ...(isStaff === "staff"
       ? [{ title: "Moderación", items: [
           { label: "Denuncias", path: "/admin" },
@@ -53,7 +58,10 @@ export default function SettingsMenu() {
               <li
                 key={item.label}
                 className="settings-item"
-                onClick={() => navigate(item.path)}
+                role={item.onSelect ? "button" : undefined}
+                tabIndex={item.onSelect ? 0 : undefined}
+                onClick={() => (item.onSelect ? item.onSelect() : navigate(item.path))}
+                onKeyDown={item.onSelect ? (e) => (e.key === "Enter" || e.key === " ") && item.onSelect() : undefined}
               >
                 <span>{item.label}</span>
                 <span className="arrow">›</span>
@@ -66,6 +74,7 @@ export default function SettingsMenu() {
         Cerrar sesión
       </button>
       <FormError message={error} />
+      <InstallAppSheet open={installOpen} onClose={() => setInstallOpen(false)} />
     </div>
   );
 }
