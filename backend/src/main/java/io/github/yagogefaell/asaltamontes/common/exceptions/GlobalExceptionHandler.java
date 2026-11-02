@@ -107,6 +107,20 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(InviteRequiredException.class)
+    public ProblemDetail handleInviteRequired(InviteRequiredException ex, HttpServletRequest req) {
+        ProblemDetail problem = buildProblem(HttpStatus.FORBIDDEN, "Forbidden", ex.getMessage(), req, null);
+        problem.setProperty("code", "INVITE_REQUIRED");
+        return problem;
+    }
+
+    @ExceptionHandler(InvalidInviteException.class)
+    public ProblemDetail handleInvalidInvite(InvalidInviteException ex, HttpServletRequest req) {
+        ProblemDetail problem = buildProblem(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage(), req, null);
+        problem.setProperty("code", "INVITE_INVALID");
+        return problem;
+    }
+
     @ExceptionHandler(ForbiddenException.class)
     public ProblemDetail handleForbidden(ForbiddenException ex, HttpServletRequest req) {
         return buildProblem(HttpStatus.FORBIDDEN, "Forbidden", ex.getMessage(), req, null);

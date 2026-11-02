@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yagogefaell.asaltamontes.auth.domain.RefreshSession;
 import io.github.yagogefaell.asaltamontes.auth.dto.RegisterRequest;
+import io.github.yagogefaell.asaltamontes.auth.invite.InviteService;
 import io.github.yagogefaell.asaltamontes.auth.dto.TokenPairs;
 import io.github.yagogefaell.asaltamontes.auth.repository.RefreshSessionRepository;
 import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidTokenException;
@@ -36,6 +37,7 @@ public class AuthService {
     private final JwtProperties jwtProperties;
     private final RefreshSessionRepository refreshSessionRepository;
     private final AccountDeletionService accountDeletionService;
+    private final InviteService inviteService;
 
     public TokenPairs login(String username, String password) {
         try {
@@ -55,8 +57,16 @@ public class AuthService {
         }
     }
 
-    @Transactional
     public TokenPairs googleLogin(String code) {
+        return googleLogin(code, null);
+    }
+
+    /**
+     * An existing account logs in as always. A new email needs an invitation while registration is INVITE_ONLY (T25a):
+     * the code is redeemed before the account exists and in the same transaction, so nothing is created without it.
+     */
+    @Transactional
+    public TokenPairs googleLogin(String code, String inviteCode) {
         String tokenId = googleAuthService.exchangeCodeForIdToken(code);
 
         var payload = googleTokenVerifier.verify(tokenId);
@@ -65,12 +75,17 @@ public class AuthService {
             throw new InvalidTokenException("El email de Google no está verificado");
         }
 
-        UserAccount user = userService.findOrCreateGoogleUser(
-                payload.getEmail(),
-                (String) payload.get("name"),
-                (String) payload.get("picture"),
-                (String) payload.get("given_name")
-        );
+        UserAccount user = userService.findByEmail(payload.getEmail()).orElse(null);
+        if (user == null) {
+            Long inviteId = inviteService.redeemForGoogle(inviteCode);
+            user = userService.findOrCreateGoogleUser(
+                    payload.getEmail(),
+                    (String) payload.get("name"),
+                    (String) payload.get("picture"),
+                    (String) payload.get("given_name")
+            );
+            inviteService.recordRedemption(inviteId, user.getId());
+        }
         if (user.isSuspended() || !accountDeletionService.recoverIfPending(user)) {
             throw new InvalidTokenException("No se ha podido iniciar sesión");
         }
@@ -144,13 +159,18 @@ public class AuthService {
 
     @Transactional
     public UserAccount register(RegisterRequest request) {
-        return userService.registerUserWithProfile(
+        // T25a: take the use of the code first, in this same transaction. If the account is not created (taken
+        // username, invalid fields...) the exception rolls the use back, and an invalid code never shows validation errors.
+        Long inviteId = inviteService.redeemIfRequired(request.inviteCode());
+        UserAccount user = userService.registerUserWithProfile(
                 request.fullName(),
                 request.username(),
                 request.email(),
                 request.password(),
                 request.confirmPassword()
         );
+        inviteService.recordRedemption(inviteId, user.getId());
+        return user;
     }
 
     public TokenPairs generateTokens(UserAccount user) {

@@ -6,6 +6,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -18,6 +19,7 @@ import io.github.yagogefaell.asaltamontes.auth.dto.LoginRequest;
 import io.github.yagogefaell.asaltamontes.auth.dto.RegisterRequest;
 import io.github.yagogefaell.asaltamontes.auth.dto.TokenPairs;
 import io.github.yagogefaell.asaltamontes.auth.dto.VerifyEmailRequest;
+import io.github.yagogefaell.asaltamontes.auth.invite.InviteService;
 import io.github.yagogefaell.asaltamontes.auth.service.AuthService;
 import io.github.yagogefaell.asaltamontes.auth.service.EmailChangeService;
 import io.github.yagogefaell.asaltamontes.auth.service.EmailVerificationService;
@@ -38,6 +40,7 @@ public class AuthController {
     private final EmailVerificationService verificationService;
     private final PasswordResetService passwordResetService;
     private final EmailChangeService emailChangeService;
+    private final InviteService inviteService;
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest request) {
@@ -77,6 +80,12 @@ public class AuthController {
             .body(Map.of("accessToken", tokens.accessToken()));
     }
 
+    /** Public: lets the front show the invitation field or not (T25a). Only the mode, nothing else. */
+    @GetMapping("/registration-mode")
+    public Map<String, String> registrationMode() {
+        return Map.of("mode", inviteService.mode().name());
+    }
+
     /** The link of the verification email. Public: the token is the proof, and the user may open it in another browser. */
     @PostMapping("/verify-email")
     public ResponseEntity<Void> verifyEmail(@Valid @RequestBody VerifyEmailRequest request) {
@@ -106,9 +115,8 @@ public class AuthController {
     }
 
     @PostMapping("/google")
-    public ResponseEntity<?> googleLogin(@RequestBody GoogleLoginRequest request) {
-        String code = request.code();
-        TokenPairs tokens = authService.googleLogin(code);
+    public ResponseEntity<?> googleLogin(@Valid @RequestBody GoogleLoginRequest request) {
+        TokenPairs tokens = authService.googleLogin(request.code(), request.inviteCode());
 
         return ResponseEntity.ok()
             .header(HttpHeaders.SET_COOKIE, CookieUtil.refreshToken(tokens.refreshToken(), cookieProperties).toString())

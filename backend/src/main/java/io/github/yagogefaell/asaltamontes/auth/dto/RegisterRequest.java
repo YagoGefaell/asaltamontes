@@ -26,5 +26,13 @@ public record RegisterRequest(
     @Size(min = PASSWORD_MIN, max = PASSWORD_MAX, message = PASSWORD_SIZE_MESSAGE)
     String password,
 
-    String confirmPassword
-) {}
+    String confirmPassword,
+
+    /** Required when registration is INVITE_ONLY (T25a); the check and its neutral error live in InviteService. */
+    @Size(max = 64, message = "Código no válido o caducado")
+    String inviteCode
+) {
+    public RegisterRequest(String fullName, String username, String email, String password, String confirmPassword) {
+        this(fullName, username, email, password, confirmPassword, null);
+    }
+}

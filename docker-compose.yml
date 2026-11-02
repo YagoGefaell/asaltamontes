@@ -100,6 +100,7 @@ services:
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost}
       VERIFICATION_ENFORCE: ${VERIFICATION_ENFORCE:-false}
       VERIFICATION_REQUEST_COOLDOWN_DAYS: ${VERIFICATION_REQUEST_COOLDOWN_DAYS:-30}
+      REGISTRATION_MODE: ${REGISTRATION_MODE:-INVITE_ONLY}
     volumes:
       - media_data:${MEDIA_DIR:-/data/media}
     # Not published on the LAN: browsers reach it through nginx (frontend). Localhost only, for debugging.

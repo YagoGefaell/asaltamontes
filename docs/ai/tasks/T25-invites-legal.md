@@ -33,6 +33,7 @@ Orden recomendado: a → b → c; d y e son independientes y se pueden hacer en 
 ---
 
 ### T25a — Backend: invitaciones y modo de registro
+**Estado de la sub-tarea: hecho** (migración V30; rutas reales sin prefijo `/api` para auth: `GET /auth/registration-mode`; `/api/admin/invites`). Decisiones aplicadas: Q1 (`max_uses` configurable), Q2 (`INVITE_ONLY` por defecto; `OPEN` en el perfil `dev` y en tests), Q8 (solo ADMIN), Q9 (cuentas existentes sin código). Registro sin código/inválido: 400 `INVITE_INVALID` con el mismo mensaje para toda causa; Google sin código para email nuevo: 403 `INVITE_REQUIRED`. Límite por IP en `/auth/google` (10/min, `googlePerMinute`) además del de registro (3/min). Pendiente para T25b: el `code` de OAuth de Google ya se ha canjeado cuando se detecta que falta la invitación, así que el front debe pedirla antes del botón.
 **Alcance**
 - Migración Flyway nueva (`/new-migration`): tabla `invite_codes` (`id` bigint, `public_id` uuid v7 (D-021), `code_hash` único, `created_by` FK users, `max_uses` int ≥ 1, `used_count` int, `expires_at` timestamptz nullable, `revoked_at` nullable, `note` text opcional (p. ej. «grupo de Madrid»), `created_at`) y tabla `invite_redemptions` (`invite_id`, `user_id` único, `redeemed_at`) para saber quién entró con qué código.
 - Configuración `asaltamontes.registration.mode = INVITE_ONLY | OPEN` (env `REGISTRATION_MODE`, por defecto `INVITE_ONLY`; `.env.example`, compose, README). `GET /api/auth/registration-mode` público, devuelve solo `{mode}` para que el front muestre o no el campo.

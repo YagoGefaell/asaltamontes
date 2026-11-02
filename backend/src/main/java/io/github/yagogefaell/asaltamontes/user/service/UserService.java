@@ -76,6 +76,11 @@ public class UserService implements UserDetailsService {
         return user;
     }
 
+    @Transactional(readOnly = true)
+    public java.util.Optional<UserAccount> findByEmail(String email) {
+        return userAccountRepository.findByEmailIgnoreCase(email);
+    }
+
     @Transactional
     public UserAccount findOrCreateGoogleUser(String email, String fullName, String picture, String givenName) {
         return userAccountRepository.findByEmailIgnoreCase(email)
