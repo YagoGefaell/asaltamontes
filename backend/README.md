@@ -104,7 +104,7 @@ Optional variables (defaults in brackets):
 | `COOKIE_SAME_SITE` [`Strict`] | `SameSite` attribute of the refresh token cookie. |
 | `DB_POOL_SIZE` [`10`] | Maximum connections in the Hikari pool. |
 
-Health checks (public, no token): `GET /actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness`. No other actuator endpoint is exposed.
+Health checks (public, no token): `GET /actuator/health`, `/actuator/health/liveness`, `/actuator/health/readiness`. In `prod` they are served on the management port `8081` (not published, see the root README "Metrics and logs"), where `/actuator/prometheus` is also available. No other actuator endpoint is exposed.
 
 Chat: messages are trimmed and limited to 2000 characters; groups to `asaltamontes.chat.max-group-size` participants (default 100). The STOMP `CONNECT` requires a valid access token.
 
