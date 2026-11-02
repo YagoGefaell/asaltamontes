@@ -1,6 +1,6 @@
 # BUG-92 — `UserFollowCountersIT.nightlyRecount_fixesDriftedCounters` es intermitente en la suite completa
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR fix/bug-92-follow-recount-keyset). Causa real: bug de producción, paginación OFFSET sin ORDER BY mientras cada lote actualiza (y mueve en el heap) las filas recorridas; se saltaban usuarias. Ahora keyset por id.
 - **Severidad:** baja (rompe el CI de forma esporádica)
 - **Confianza:** probable
 - **Área:** backend/tests, backend/user

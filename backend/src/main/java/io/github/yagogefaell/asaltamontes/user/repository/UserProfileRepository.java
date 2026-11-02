@@ -3,7 +3,6 @@ package io.github.yagogefaell.asaltamontes.user.repository;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -71,11 +70,14 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     """)
     void recountFollowersByIds(List<Long> ids);
     
+    /** Keyset page of profile owners, ordered by id: stable even while the batches update the rows being walked. */
     @Query("""
         select p.user.id
         from UserProfile p
+        where p.user.id > :afterId
+        order by p.user.id
     """)
-    Page<Long> findUserIds(Pageable pageable);
+    List<Long> findUserIdsAfter(@Param("afterId") Long afterId, Pageable pageable);
 
     @Query("select p.isPublicProfile from UserProfile p where p.user.id = :userId")
     Optional<Boolean> findIsPublicProfile(@Param("userId") Long userId);

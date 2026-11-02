@@ -85,7 +85,8 @@ class UserFollowCountersIT extends AbstractIntegrationTest {
         jdbc.update("UPDATE user_profiles SET following_count = 42, followers_count = 42 WHERE user_id IN (?, ?)",
                 ana.getId(), bea.getId());
 
-        maintenance.recountCountersInBatches();
+        // Tiny batches force many pages: every profile in the shared DB must be visited exactly once.
+        maintenance.recountCountersInBatches(2);
 
         assertThat(following(ana)).isEqualTo(1);
         assertThat(followers(ana)).isZero();
