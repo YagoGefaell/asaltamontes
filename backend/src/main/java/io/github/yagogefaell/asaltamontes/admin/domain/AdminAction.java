@@ -18,5 +18,8 @@ public enum AdminAction {
     /** T33: an admin took the seal away by hand. */
     COMMUNITY_UNVERIFIED,
     /** T33: the seal was lost because the name or the owner changed (actor = who made the change). */
-    COMMUNITY_UNVERIFIED_AUTO
+    COMMUNITY_UNVERIFIED_AUTO,
+    /** T25a: an admin created an invitation code (target = the code's public id; the code itself is never logged). */
+    INVITE_CREATED,
+    INVITE_REVOKED
 }

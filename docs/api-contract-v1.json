@@ -27,7 +27,8 @@
                   "username": { "type": "string", "example": "runner123" },
                   "email": { "type": "string", "example": "runner@example.com" },
                   "password": { "type": "string", "example": "SuperSecret123" },
-                  "fullName": { "type": "string", "example": "María Runner" }
+                  "fullName": { "type": "string", "example": "María Runner" },
+                  "inviteCode": { "type": "string", "maxLength": 64, "description": "Required while the registration mode is INVITE_ONLY (T25a); ignored in OPEN. Case, spaces and dashes do not matter." }
                 }
               }
             }
@@ -39,7 +40,7 @@
             "description": "User registered successfully"
           },
           "400": {
-            "description": "Invalid fields (Bean Validation, errors per field). A username/email already taken or a confirmPassword mismatch answers 409 with the same errors map",
+            "description": "Invalid fields (Bean Validation, errors per field). A username/email already taken or a confirmPassword mismatch answers 409 with the same errors map. In INVITE_ONLY, a missing, unknown, expired, used-up or revoked invitation code answers 400 ProblemDetail with code=INVITE_INVALID and the same detail for every cause (\"Código no válido o caducado\"); the account is not created and no use of the code is consumed",
             "content": {
               "application/json": {
                 "schema": {
@@ -2454,6 +2455,86 @@
           "403": { "description": "Not the owner" },
           "404": { "description": "Unknown community or not visible" }
         }
+      }
+    },
+    "/auth/registration-mode": {
+      "get": {
+        "summary": "Registration mode (T25a). Public",
+        "description": "INVITE_ONLY: creating an account needs an invitation code. OPEN: it does not. Existing accounts log in either way.",
+        "tags": ["Authentication"],
+        "responses": { "200": { "description": "The mode", "content": { "application/json": { "schema": { "type": "object", "properties": { "mode": { "type": "string", "enum": ["INVITE_ONLY", "OPEN"] } } } } } } }
+      }
+    },
+    "/auth/google": {
+      "post": {
+        "summary": "Log in or sign up with Google (code flow)",
+        "description": "An email that already has an account logs in; inviteCode is ignored. A new email in INVITE_ONLY mode needs a valid inviteCode: without one the answer is 403 with code=INVITE_REQUIRED (no account created); with an invalid one, 400 code=INVITE_INVALID. Note the Google OAuth code is single-use, so the front must restart the flow after either error.",
+        "tags": ["Authentication"],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["code"], "properties": {
+          "code": { "type": "string", "description": "Google OAuth authorization code" },
+          "inviteCode": { "type": "string", "maxLength": 64 } } } } } },
+        "responses": {
+          "200": { "description": "Logged in (access token in the body, refresh token in the cookie)" },
+          "400": { "description": "code=INVITE_INVALID" },
+          "401": { "description": "Google code or token invalid" },
+          "403": { "description": "code=INVITE_REQUIRED" },
+          "429": { "description": "Too many attempts (per IP)" }
+        }
+      }
+    },
+    "/api/admin/invites": {
+      "post": {
+        "summary": "Create an invitation code (T25a). ADMIN only (not MODERATOR)",
+        "description": "The plain code is in this response only; the server keeps its hash. maxUses defaults to 1; expiresInDays null = never. Audited in admin_audit_log (without the code).",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": false, "content": { "application/json": { "schema": { "type": "object", "properties": {
+          "maxUses": { "type": "integer", "minimum": 1, "maximum": 1000 },
+          "expiresInDays": { "type": "integer", "minimum": 1, "maximum": 365, "nullable": true },
+          "note": { "type": "string", "maxLength": 200, "nullable": true } } } } } },
+        "responses": {
+          "201": { "description": "Created", "content": { "application/json": { "schema": { "type": "object", "properties": {
+            "id": { "type": "string", "format": "uuid" },
+            "code": { "type": "string", "example": "K7MQ2XW9TH", "description": "10 characters, shown once" },
+            "maxUses": { "type": "integer" }, "expiresAt": { "type": "string", "format": "date-time", "nullable": true },
+            "note": { "type": "string", "nullable": true }, "createdAt": { "type": "string", "format": "date-time" } } } } } },
+          "400": { "description": "Invalid parameters" },
+          "403": { "description": "Not an admin" }
+        }
+      },
+      "get": {
+        "summary": "List invitation codes, newest first (T25a). ADMIN only",
+        "description": "Cursor paginated (limit default 20, max 50). Never contains the code.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "before", "in": "query", "schema": { "type": "string" }, "description": "Opaque cursor (nextBefore of the previous page)" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Page of invitations", "content": { "application/json": { "schema": { "type": "object", "properties": {
+            "items": { "type": "array", "items": { "type": "object", "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "status": { "type": "string", "enum": ["ACTIVE", "EXPIRED", "EXHAUSTED", "REVOKED"] },
+              "maxUses": { "type": "integer" }, "usedCount": { "type": "integer" },
+              "expiresAt": { "type": "string", "format": "date-time", "nullable": true },
+              "revokedAt": { "type": "string", "format": "date-time", "nullable": true },
+              "note": { "type": "string", "nullable": true },
+              "createdAt": { "type": "string", "format": "date-time" },
+              "createdBy": { "type": "string", "nullable": true, "description": "username of the admin" },
+              "redeemedBy": { "type": "array", "items": { "type": "object", "properties": { "username": { "type": "string" }, "redeemedAt": { "type": "string", "format": "date-time" } } } } } } },
+            "nextBefore": { "type": "string", "nullable": true } } } } } },
+          "400": { "description": "Invalid cursor" },
+          "403": { "description": "Not an admin" }
+        }
+      }
+    },
+    "/api/admin/invites/{id}/revoke": {
+      "post": {
+        "summary": "Revoke an invitation code (T25a). ADMIN only",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "204": { "description": "Revoked" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown invitation" }, "409": { "description": "Already revoked" } }
       }
     },
     "/api/admin/verification-requests": {

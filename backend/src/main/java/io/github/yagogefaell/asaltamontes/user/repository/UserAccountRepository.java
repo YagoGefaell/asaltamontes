@@ -169,4 +169,8 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     @Query("SELECT u FROM UserAccount u WHERE LOWER(u.username) IN :usernames AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL")
     java.util.List<UserAccount> findByLowerUsernameIn(@Param("usernames") java.util.Collection<String> usernames);
     Optional<UserAccount> findByEmailIgnoreCase(String email);
+
+    /** Transaction-scoped lock per email: serialises the creation of one account (T25a). Released at commit or rollback. */
+    @Query(value = "SELECT CAST(pg_advisory_xact_lock(hashtext(lower(:email))) AS text)", nativeQuery = true)
+    String lockEmailForCreation(@Param("email") String email);
 }
