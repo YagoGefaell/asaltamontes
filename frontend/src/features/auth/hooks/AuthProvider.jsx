@@ -83,9 +83,9 @@ function AuthProvider({ children }) {
   };
 
   // ---------------- GOOGLE LOGIN ----------------
-  const loginWithGoogle = async (code) => {
+  const loginWithGoogle = async (code, inviteCode) => {
     try {
-      await loginWithGoogleRequest(code);
+      await loginWithGoogleRequest(code, inviteCode);
       setIsAuthenticated(true);
     } catch (err) {
       setIsAuthenticated(false);
@@ -94,9 +94,9 @@ function AuthProvider({ children }) {
   };
 
   // ---------------- REGISTER ----------------
-  const register = async (fullName, username, email, password, confirmPassword) => {
+  const register = async (fullName, username, email, password, confirmPassword, inviteCode) => {
     try {
-      await registerRequest({ fullName, username, email, password, confirmPassword });
+      await registerRequest({ fullName, username, email, password, confirmPassword, inviteCode });
       setIsAuthenticated(true);
     } catch (err) {
       setIsAuthenticated(false);

@@ -12,6 +12,8 @@ vi.mock('../../features/admin/services/admin.service.js', () => ({
   dismissReportRequest: vi.fn(),
   removeReportedContentRequest: vi.fn(),
   suspendReportedUserRequest: vi.fn(),
+  // Not an admin by default: no invitations tab
+  getAdminInvitesRequest: vi.fn(() => Promise.reject(new Error('403'))),
 }))
 
 const report = (over = {}) => ({
