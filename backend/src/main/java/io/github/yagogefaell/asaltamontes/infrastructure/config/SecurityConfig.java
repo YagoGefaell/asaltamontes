@@ -45,8 +45,9 @@ public class SecurityConfig {
                         .requestMatchers("/ws-asaltamontes/**").permitAll()
                         .requestMatchers("/internal/media-auth").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
-                        // Metrics (T27a): the endpoint is only exposed on the management port (not published by
-                        // docker-compose, never proxied by nginx); on the public port it does not exist.
+                        // Metrics (T27a): safe because the endpoint is only exposed in prod on the management port
+                        // (8081, not published by docker-compose, never proxied by nginx); on the public port it does
+                        // not exist. The management context goes through this chain (ActuatorIT: 401 without this rule).
                         .requestMatchers("/actuator/prometheus").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex

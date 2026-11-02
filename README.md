@@ -123,7 +123,7 @@ Every push to `main` runs `.github/workflows/deploy.yml` on the server: it build
 ### Metrics and logs (T27a)
 
 - **Metrics:** the backend exposes Prometheus metrics on a separate **management port 8081** (`prod` profile), which docker-compose does **not** publish and nginx never proxies (`/actuator/prometheus` through nginx is a 404). Read them from the server: `docker exec backend_app curl -s localhost:8081/actuator/prometheus | head`. Included: HTTP server latency histogram (`http_server_requests_seconds_bucket`), Hikari pool, JVM, `asaltamontes_websocket_sessions_active` (open WebSockets) and `asaltamontes_messages_sent_total`; every series has the tags `application` and `env`. The liveness/readiness probes live on that port too (`/actuator/health` is still reachable from outside through nginx). Never add `8081` to `ports:`.
-- **Logs:** in `prod` every line is a JSON object (with `requestId`); with `dev` or no profile they stay readable text. Docker rotates each service's logs (3 files x 10 MB).
+- **Logs:** do not enable `MAIL_LOG_BODY` during the demo: the logs are stored (rotated, 3 x 10 MB) and would keep the links with tokens. In `prod` every line is a JSON object (with `requestId`); with `dev` or no profile they stay readable text. Docker rotates each service's logs (3 files x 10 MB).
 
 ### Deleting an account (T24c)
 
