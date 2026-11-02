@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunitySearchDto;
+import io.github.yagogefaell.asaltamontes.user.repository.ActiveAccountSql;
 
 /**
  * Scored candidate communities for one user (T32a). Everything, visibility included, is decided in the query (D-023),
@@ -60,8 +61,7 @@ public class CommunityRecommendationRepository {
               AND NOT EXISTS (
                   SELECT 1 FROM community_members om JOIN users o ON o.id = om.user_account_id
                   WHERE om.community_id = c.id AND om.role = 'OWNER'
-                    AND (o.suspended_permanently OR o.suspended_until > :now
-                         OR o.deletion_requested_at IS NOT NULL OR o.deleted_at IS NOT NULL
+                    AND (NOT {ownerActive}
                          OR EXISTS (SELECT 1 FROM user_blocks b
                                     WHERE (b.blocker_id = :user AND b.blocked_id = o.id)
                                        OR (b.blocker_id = o.id AND b.blocked_id = :user))))
@@ -92,7 +92,7 @@ public class CommunityRecommendationRepository {
         WHERE (NOT :hasCursor OR score < :cursorScore OR (score = :cursorScore AND public_id < :cursorId))
         ORDER BY score DESC, public_id DESC
         LIMIT :limit
-        """;
+        """.replace("{ownerActive}", ActiveAccountSql.isActive("o"));
 
     private final NamedParameterJdbcTemplate jdbc;
     private final RecommendationProperties properties;
@@ -113,7 +113,7 @@ public class CommunityRecommendationRepository {
                 .addValue("wSize", properties.getCommunitySizeWeight())
                 .addValue("hasCursor", cursor != null)
                 .addValue("cursorScore", cursor == null ? 0 : cursor.score())
-                .addValue("cursorId", cursor == null ? new UUID(0, 0) : cursor.publicId())
+                .addValue("cursorId", cursor == null ? new UUID(0, 0) : UUID.fromString(cursor.key()))
                 .addValue("limit", limit);
         return jdbc.query(SQL, params, (rs, i) -> new Scored(
                 new CommunitySearchDto(

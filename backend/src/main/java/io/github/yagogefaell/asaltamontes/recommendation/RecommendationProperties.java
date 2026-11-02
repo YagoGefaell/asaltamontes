@@ -32,4 +32,21 @@ public class RecommendationProperties {
     private double communityCircleWeight = 22.5;
     /** Communities: ln(1 + members); x0.2 when there is no activity (big and dead scores little). */
     private double communitySizeWeight = 10;
+
+    /** Users: people followed by people she follows (up to 5). */
+    private double userCircleWeight = 35;
+    /** Users: communities shared, neither banned (up to 3). */
+    private double userSharedCommunitiesWeight = 25;
+    /** Users: same city. */
+    private double userCityWeight = 20;
+    /** Users: same running level. */
+    private double userLevelWeight = 10;
+    /** Users: ln(1 + followers), relative to the most followed candidate. */
+    private double userFollowersWeight = 10;
+    /** Users: cap on the follower-of-follower edges read, so a very connected user cannot make the query heavy. */
+    private int userEdgeLimit = 5000;
+    /** Users: candidates taken per shared community (the most followed). */
+    private int userPerCommunityLimit = 20;
+    /** Users: candidates taken from her city (the most followed). */
+    private int userLocalLimit = 100;
 }

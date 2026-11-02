@@ -39,15 +39,17 @@ public class MediaService {
     private final MediaStorage storage;
     private final MediaRepository mediaRepository;
     private final RateLimiter rateLimiter;
+    private final MediaUrlSigner urlSigner;
     private final Semaphore processing;
 
     public MediaService(MediaProperties properties, ImageProcessor imageProcessor, MediaStorage storage,
-                        MediaRepository mediaRepository, RateLimiter rateLimiter) {
+                        MediaRepository mediaRepository, RateLimiter rateLimiter, MediaUrlSigner urlSigner) {
         this.properties = properties;
         this.imageProcessor = imageProcessor;
         this.storage = storage;
         this.mediaRepository = mediaRepository;
         this.rateLimiter = rateLimiter;
+        this.urlSigner = urlSigner;
         // Decoding a big photo takes a lot of heap: a few at a time, the others wait
         this.processing = new Semaphore(properties.getMaxConcurrentProcessing());
     }
@@ -95,8 +97,12 @@ public class MediaService {
             deleteQuietly(keys);
             throw e;
         }
-        return new MediaDto(id, new MediaUrlsDto(
-                storage.publicUrl(keys[0]), storage.publicUrl(keys[1]), storage.publicUrl(keys[2])));
+        return new MediaDto(id, new MediaUrlsDto(url(keys[0]), url(keys[1]), url(keys[2])));
+    }
+
+    /** Private images (post photos) come with a signed URL, the rest with the plain public one. */
+    private String url(String key) {
+        return MediaUrlSigner.isSignedKey(key) ? urlSigner.sign(storage.publicUrl(key), key) : storage.publicUrl(key);
     }
 
     private void checkQuota(long used, long adding) {

@@ -1,6 +1,7 @@
 package io.github.yagogefaell.asaltamontes.event.repository;
 
 import java.util.List;
+import io.github.yagogefaell.asaltamontes.user.repository.ActiveAccount;
 import java.util.Optional;
 
 import org.springframework.data.domain.Limit;
@@ -51,7 +52,8 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
             u.username, p.fullName, p.profilePictureUrl, a.status, a.waitlistPosition, a.joinedAt
         )
         FROM EventAttendee a JOIN a.user u LEFT JOIN u.profile p
-        WHERE a.event.id = :eventId AND a.status = :status AND u.deletionRequestedAt IS NULL
+        WHERE a.event.id = :eventId AND a.status = :status
+          AND """ + ActiveAccount.U + """
           AND (u.id = :currentUserId OR NOT EXISTS (
               SELECT 1 FROM UserBlock bl
               WHERE (bl.blocker.id = :currentUserId AND bl.blocked.id = u.id)
@@ -60,12 +62,13 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
         ORDER BY a.waitlistPosition ASC NULLS FIRST, a.joinedAt ASC, a.id ASC
         """,
         countQuery = """
-        SELECT COUNT(a) FROM EventAttendee a
-        WHERE a.event.id = :eventId AND a.status = :status AND a.user.deletionRequestedAt IS NULL
-          AND (a.user.id = :currentUserId OR NOT EXISTS (
+        SELECT COUNT(a) FROM EventAttendee a JOIN a.user u
+        WHERE a.event.id = :eventId AND a.status = :status
+          AND """ + ActiveAccount.U + """
+          AND (u.id = :currentUserId OR NOT EXISTS (
               SELECT 1 FROM UserBlock bl
-              WHERE (bl.blocker.id = :currentUserId AND bl.blocked.id = a.user.id)
-                 OR (bl.blocked.id = :currentUserId AND bl.blocker.id = a.user.id)
+              WHERE (bl.blocker.id = :currentUserId AND bl.blocked.id = u.id)
+                 OR (bl.blocked.id = :currentUserId AND bl.blocker.id = u.id)
           ))
         """)
     Page<EventAttendeeDto> findAttendees(@Param("eventId") Long eventId, @Param("status") AttendeeStatus status,

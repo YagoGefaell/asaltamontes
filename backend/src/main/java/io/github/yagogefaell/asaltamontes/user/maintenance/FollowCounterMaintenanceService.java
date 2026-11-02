@@ -6,7 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import io.github.yagogefaell.asaltamontes.user.repository.UserProfileRepository;
 
@@ -17,8 +17,11 @@ public class FollowCounterMaintenanceService {
 
     private final UserProfileRepository userProfileRepository;
 
-    public FollowCounterMaintenanceService(UserProfileRepository userProfileRepository) {
+    private final TransactionTemplate tx;
+
+    public FollowCounterMaintenanceService(UserProfileRepository userProfileRepository, TransactionTemplate tx) {
         this.userProfileRepository = userProfileRepository;
+        this.tx = tx;
     }
 
     @Scheduled(cron = "0 0 4 * * *")
@@ -37,9 +40,11 @@ public class FollowCounterMaintenanceService {
         } while (!ids.isEmpty());
     }
 
-    @Transactional
-    protected void recountBatch(List<Long> ids) {
-        userProfileRepository.recountFollowersByIds(ids);
-        userProfileRepository.recountFollowingByIds(ids);
+    /** One transaction per batch. Not {@code @Transactional}: it is called from this same bean, so the proxy would not apply (BUG-006). */
+    private void recountBatch(List<Long> ids) {
+        tx.executeWithoutResult(status -> {
+            userProfileRepository.recountFollowersByIds(ids);
+            userProfileRepository.recountFollowingByIds(ids);
+        });
     }
 }

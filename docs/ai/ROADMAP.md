@@ -83,9 +83,9 @@
 |---|---|---|---|---|
 | T23 | 🔍 [Privacidad de perfil, denuncias y panel de moderación](tasks/T23-privacy-reports.md) | T13, T18 | T24 | BUG-034 |
 | T24 | 🔍 [Verificación de email, reset de contraseña, borrar/exportar cuenta](tasks/T24-account-lifecycle.md) | T06 | T23 | BUG-025 |
-| T25 | 🔍 [Invitaciones para la demo y páginas legales](tasks/T25-invites-legal.md) | T24 | T26 | — |
+| T25 | [Invitaciones para la demo y páginas legales](tasks/T25-invites-legal.md) — spec refinada en 5 sub-PRs: **T25a** invitaciones (backend), **T25b** front + admin, **T25c** páginas legales y aceptación, **T25d** feedback, **T25e** copia externa de backups | T24 (T23c3 para T25d; T07b/T17c para T25e) | T26 | — |
 | T26 | [PWA instalable](tasks/T26-pwa.md) (T26a–d; T26d y las pruebas reales necesitan T07c) | T07c (solo verificación) | T25, T27 | — |
-| T27 | 🔍 [Observabilidad (Sentry, métricas, uptime)](tasks/T27-observability.md) | T03 | T26 | — |
+| T27 | [Observabilidad (Sentry, métricas, uptime)](tasks/T27-observability.md) (T27a–e; ninguna bloqueada por T07c) | T03 | T26 | — |
 | T28 | 🔍 [Pruebas de carga con k6 y tuning](tasks/T28-load-testing.md) | T10, T15, T07 | — | — |
 
 **🏁 Hito: Demo privada** = T01–T28 hechas + checklist de `tasks/T28` cumplido + Yago da el OK.
