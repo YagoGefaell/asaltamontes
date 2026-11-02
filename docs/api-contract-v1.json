@@ -606,6 +606,23 @@
         }
       }
     },
+    "/api/recommendations/communities": {
+      "get": {
+        "summary": "Recommended communities (T32a)",
+        "description": "Public communities the caller could join, best first. Never ones she belongs to in any state (member, banned) or has asked to join, private ones, or ones owned by a blocked (either direction), suspended or deleted account. The score and the reason are not exposed. `role` is always null. Cursor is opaque; a page may repeat or miss a row if the data changes between calls, so deduplicate by id. Limited to 30 requests per minute (429 + Retry-After).",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10, "minimum": 1, "maximum": 30 } },
+          { "name": "cursor", "in": "query", "description": "`nextBefore` of the previous page", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "CursorPage of CommunitySearch: { items, nextBefore }" },
+          "400": { "description": "Malformed cursor" },
+          "429": { "description": "Too many requests" }
+        }
+      }
+    },
     "/api/users/suggestions": {
       "get": {
         "summary": "Users to follow (T31b)",
