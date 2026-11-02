@@ -1,6 +1,6 @@
 # BUG-006 — El recálculo nocturno de contadores de follows se ejecuta sin transacción
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR fix/BUG-006-follow-recount-tx)
 - **Severidad:** media
 - **Confianza:** probable (verificar con test)
 - **Área:** backend/user
