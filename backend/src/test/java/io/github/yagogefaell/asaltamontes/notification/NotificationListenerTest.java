@@ -50,6 +50,23 @@ class NotificationListenerTest {
     }
 
     @Test
+    void eventCancelled_byADeactivatedAccount_isStillSent_butWithoutPointingAtHer() {
+        UUID id = UUID.randomUUID();
+        when(source.find(5L)).thenReturn(Optional.of(new EventInfo(id, "Trail", Instant.now(), "Europe/Madrid", 9L)));
+        when(source.attendeeUserIds(any(), any())).thenReturn(List.of(3L, 7L)); // the organizer is an attendee of her own event
+        var gone = mock(io.github.yagogefaell.asaltamontes.user.domain.UserAccount.class);
+        when(gone.isDeactivated()).thenReturn(true);
+        when(users.findById(3L)).thenReturn(Optional.of(gone));
+        when(service.create(any(), any())).thenReturn(List.of());
+
+        listener.onEventCancelled(new io.github.yagogefaell.asaltamontes.event.service.EventCancelled(5L, "x", 3L));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(NewNotification.class);
+        verify(service).create(captor.capture(), org.mockito.ArgumentMatchers.eq(List.of(7L)));
+        assertThat(captor.getValue().actorId()).isNull();
+    }
+
+    @Test
     void eventPayload_carriesTitle_utcInstant_andTheEventsIanaZone() {
         Instant start = Instant.parse("2026-11-01T22:30:00Z");
         UUID id = UUID.randomUUID();
