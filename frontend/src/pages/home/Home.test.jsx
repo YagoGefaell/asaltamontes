@@ -4,12 +4,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Home from './Home.jsx'
 import { NotificationsContext } from '../../features/notifications/hooks/notifications.context'
 import { ConversationsContext } from '../../features/messages/hooks/conversations.context'
-import { getCommunitiesRequest } from '../../features/communities/services/communities.service'
+import { getRecommendedCommunitiesRequest } from '../../features/communities/services/communities.service'
 import { getFeedRequest } from '../../features/posts/services/posts.service'
 import { getSuggestionsRequest } from '../../features/users/services/users.service'
 
 vi.mock('../../features/communities/services/communities.service', () => ({
-  getCommunitiesRequest: vi.fn(),
+  getRecommendedCommunitiesRequest: vi.fn(),
 }))
 vi.mock('../../features/users/services/users.service', () => ({ getSuggestionsRequest: vi.fn() }))
 vi.mock('../../features/posts/services/posts.service', () => ({ getFeedRequest: vi.fn() }))
@@ -22,7 +22,7 @@ const page = (items) => ({ items, hasMore: false, page: 0 })
 
 beforeEach(() => {
   vi.clearAllMocks()
-  getCommunitiesRequest.mockResolvedValue(page([]))
+  getRecommendedCommunitiesRequest.mockResolvedValue({ items: [], nextBefore: null })
   getSuggestionsRequest.mockResolvedValue(page([]))
   getFeedRequest.mockResolvedValue({ items: [], nextBefore: null })
 })
@@ -86,14 +86,12 @@ describe('Home content', () => {
 
   it('shows titled rows of users to follow and communities she is not in', async () => {
     getSuggestionsRequest.mockResolvedValue(page([{ username: 'cris', fullName: 'Cris Gil', isFollowing: false }]))
-    getCommunitiesRequest.mockResolvedValue(page([
-      { id: 'c1', name: 'Cabras', slug: 'cabras', role: 'MEMBER' },
+    getRecommendedCommunitiesRequest.mockResolvedValue({ items: [
       { id: 'c2', name: 'Valkirias', slug: 'valkirias', city: 'Madrid', role: null },
-    ]))
+    ], nextBefore: null })
     renderHome()
     expect(await screen.findByRole('link', { name: /Cris Gil/ })).toHaveAttribute('href', '/users/cris')
     expect(await screen.findByRole('link', { name: /Valkirias/ })).toHaveAttribute('href', '/communities/valkirias')
-    expect(screen.queryByText('Cabras')).toBeNull()
     expect(document.querySelectorAll('.home-rail')).toHaveLength(2)
     expect(screen.getByRole('heading', { name: 'Usuarias para seguir' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Comunidades recomendadas' })).toBeTruthy()
@@ -103,11 +101,19 @@ describe('Home content', () => {
 const posts = (from, to) => Array.from({ length: to - from }, (_, i) => ({ id: `p${from + i}`, body: `Post ${from + i}` }))
 
 describe('Home feed (T22c)', () => {
+  it('hides the communities row, without breaking the feed, when recommendations fail', async () => {
+    getRecommendedCommunitiesRequest.mockRejectedValue(new Error('429'))
+    getFeedRequest.mockResolvedValue({ items: [{ id: 'p1', body: 'Hola' }], nextBefore: null })
+    renderHome()
+    expect(await screen.findByText('Hola')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Comunidades recomendadas' })).toBeNull()
+  })
+
   const rows = () => [...document.querySelectorAll('.home-section__title')].map((t) => t.textContent)
 
   beforeEach(() => {
     getSuggestionsRequest.mockResolvedValue(page([{ username: 'cris', fullName: 'Cris Gil' }]))
-    getCommunitiesRequest.mockResolvedValue(page([{ id: 'c2', name: 'Valkirias', slug: 'valkirias', role: null }]))
+    getRecommendedCommunitiesRequest.mockResolvedValue({ items: [{ id: 'c2', name: 'Valkirias', slug: 'valkirias', role: null }], nextBefore: null })
   })
 
   it('shows the posts and puts a suggestions row after every 5, users first and then communities', async () => {

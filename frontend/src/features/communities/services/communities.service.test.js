@@ -45,3 +45,21 @@ describe("pending communities (T31c)", () => {
     expect(get).toHaveBeenCalledWith("/api/communities/me/pending")
   })
 })
+
+describe('recommended communities request (T32)', () => {
+  beforeEach(() => get.mockReset())
+
+  it('asks for one page with limit and opaque cursor and returns items and nextBefore', async () => {
+    const { getRecommendedCommunitiesRequest } = await import('./communities.service.js')
+    get.mockResolvedValue({ items: [{ id: 'c1' }], nextBefore: 'abc' })
+    await expect(getRecommendedCommunitiesRequest({ cursor: 'xyz', limit: 10 })).resolves.toEqual({ items: [{ id: 'c1' }], nextBefore: 'abc' })
+    expect(get).toHaveBeenCalledWith('/api/recommendations/communities?limit=10&cursor=xyz')
+  })
+
+  it('omits the cursor on the first page and tolerates an empty answer', async () => {
+    const { getRecommendedCommunitiesRequest } = await import('./communities.service.js')
+    get.mockResolvedValue({})
+    await expect(getRecommendedCommunitiesRequest()).resolves.toEqual({ items: [], nextBefore: null })
+    expect(get).toHaveBeenCalledWith('/api/recommendations/communities?limit=10')
+  })
+})
