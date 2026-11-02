@@ -18,3 +18,12 @@ Las cuentas **suspendidas** (permanente o con `suspended_until` futuro) tampoco 
 ## Resolución parcial
 Constante `ActiveAccount.U` (`user/repository`), criterio único de «cuenta activa» en JPQL (alias `u`): sin borrado pedido, sin purgar y sin suspensión vigente. Aplicada en los listados anteriores. Test: `InactiveAccountsInListsIT`.
 Pendiente (otra PR): chats y remitente de mensajes (proyectar «Usuaria eliminada»), lista de bloqueadas propia, actor de notificaciones, log de moderación, contadores ajenos.
+
+## Pendientes fuera de alcance (revisión de seguridad de #186)
+- Autores de posts (`PostQueryRepository` ~92) y de comentarios (~190), y participantes de conversación (`ConversationParticipantRepository` ~68): solo filtran `deletionRequestedAt` (ni `deletedAt` ni suspensión).
+- Dueño del perfil en `findFollowersByUsername`/`findFollowingByUsername` (`UserFollowRepository` 65, 91): solo se filtra por borrado. El perfil de una suspendida (`findVisibleByUsernameIgnoreCase`, solo filtra borrado) sigue devolviendo 200.
+
+## Decisiones para Yago
+- Contadores denormalizados (`followersCount`, `followingCount`, `memberCount`) ya no cuadran con las listas: aceptar y documentar, o calcular con `ActiveAccount.U`.
+- Moderación sin visibilidad de miembros suspendidas (`findMembersExcept`).
+- Zona horaria: `CURRENT_TIMESTAMP` (BD) vs `LocalDateTime.now()` (JVM); mejora opcional pasar `:now`.
