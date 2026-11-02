@@ -84,7 +84,7 @@
 | T23 | 🔍 [Privacidad de perfil, denuncias y panel de moderación](tasks/T23-privacy-reports.md) | T13, T18 | T24 | BUG-034 |
 | T24 | 🔍 [Verificación de email, reset de contraseña, borrar/exportar cuenta](tasks/T24-account-lifecycle.md) | T06 | T23 | BUG-025 |
 | T25 | 🔍 [Invitaciones para la demo y páginas legales](tasks/T25-invites-legal.md) | T24 | T26 | — |
-| T26 | 🔍 [PWA instalable](tasks/T26-pwa.md) | T07 | T25, T27 | — |
+| T26 | [PWA instalable](tasks/T26-pwa.md) (T26a–d; T26d y las pruebas reales necesitan T07c) | T07c (solo verificación) | T25, T27 | — |
 | T27 | 🔍 [Observabilidad (Sentry, métricas, uptime)](tasks/T27-observability.md) | T03 | T26 | — |
 | T28 | 🔍 [Pruebas de carga con k6 y tuning](tasks/T28-load-testing.md) | T10, T15, T07 | — | — |
 
