@@ -76,6 +76,29 @@ class PostIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void postPhotosComeWithSignedUrls_thatNginxCanCheckWithoutLoggingIn() throws Exception {
+        UserAccount ana = testData.createUser();
+        UUID photo = upload(ana, "POST_IMAGE");
+
+        JsonNode created = body(create(ana, null, "Con foto", List.of(photo)).andExpect(status().isCreated()));
+        for (String variant : List.of("thumb", "medium", "large")) {
+            String url = created.get("media").get(0).get(variant).asText();
+            assertThat(url).startsWith("/media/post-image/" + photo + "/" + variant + ".jpg?e=").contains("&s=");
+            // No Authorization header: the signature is the permission (nginx's auth_request has no token)
+            mockMvc.perform(get("/internal/media-auth").header("X-Original-URI", url)).andExpect(status().isNoContent());
+            mockMvc.perform(get("/internal/media-auth").header("X-Original-URI", url + "x")).andExpect(status().isForbidden());
+        }
+        String plain = created.get("media").get(0).get("medium").asText().replaceAll("\\?.*", "");
+        mockMvc.perform(get("/internal/media-auth").header("X-Original-URI", plain)).andExpect(status().isForbidden());
+        mockMvc.perform(get("/internal/media-auth")).andExpect(status().isForbidden());
+
+        // The wall and a single post carry fresh signed URLs too
+        String single = body(getPost(ana, created.get("id").asText()).andExpect(status().isOk()))
+                .get("media").get(0).get("large").asText();
+        mockMvc.perform(get("/internal/media-auth").header("X-Original-URI", single)).andExpect(status().isNoContent());
+    }
+
+    @Test
     void validations_blankTooLongTooManyOrRepeatedPhotos_andSomebodyElsesOrWrongPurposePhoto() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();

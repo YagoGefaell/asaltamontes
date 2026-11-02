@@ -29,6 +29,7 @@ import io.github.yagogefaell.asaltamontes.media.domain.MediaPurpose;
 import io.github.yagogefaell.asaltamontes.media.dto.MediaUrlsDto;
 import io.github.yagogefaell.asaltamontes.media.service.MediaCleanupService;
 import io.github.yagogefaell.asaltamontes.media.service.MediaReferenceService;
+import io.github.yagogefaell.asaltamontes.media.service.MediaUrlSigner;
 import io.github.yagogefaell.asaltamontes.media.storage.MediaStorage;
 import io.github.yagogefaell.asaltamontes.post.domain.Post;
 import io.github.yagogefaell.asaltamontes.post.domain.PostComment;
@@ -80,6 +81,7 @@ public class PostService {
     private final MediaReferenceService mediaReferences;
     private final MediaCleanupService mediaCleanup;
     private final MediaStorage storage;
+    private final MediaUrlSigner urlSigner;
     private final UserActionLimiter limiter;
     private final VerifiedGuard verifiedGuard;
     private final PostCommentRepository commentRepository;
@@ -393,8 +395,9 @@ public class PostService {
         for (MediaRow m : queries.media(rows.stream().map(PostRow::postId).toList())) {
             String prefix = MediaPurpose.POST_IMAGE.pathSegment() + "/" + m.mediaId() + "/";
             mediaByPost.computeIfAbsent(m.postId(), k -> new ArrayList<>()).add(new MediaUrlsDto(
-                    storage.publicUrl(prefix + "thumb.jpg"), storage.publicUrl(prefix + "medium.jpg"),
-                    storage.publicUrl(prefix + "large.jpg")));
+                    urlSigner.sign(storage.publicUrl(prefix + "thumb.jpg"), prefix + "thumb.jpg"),
+                    urlSigner.sign(storage.publicUrl(prefix + "medium.jpg"), prefix + "medium.jpg"),
+                    urlSigner.sign(storage.publicUrl(prefix + "large.jpg"), prefix + "large.jpg")));
         }
         return rows.stream().map(r -> new PostDto(
                 r.publicId(), r.body(), r.createdAt(),

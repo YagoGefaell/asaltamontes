@@ -17,6 +17,10 @@ public class MediaProperties {
     private String dir = "/data/media";
     /** Prefix of the public URLs; nginx serves it straight from the volume. */
     private String publicBaseUrl = "/media";
+    /** Key of the signed URLs of private images (T23d). Empty = derived from the JWT secret, so URLs survive restarts. */
+    private String signingSecret = "";
+    /** Signed URLs are valid between one and two of these windows and stay identical inside a window (browser cache). */
+    private java.time.Duration signedUrlWindow = java.time.Duration.ofHours(2);
     private long maxBytes = 10L * 1024 * 1024;
     private int minSide = 64;
     private int maxSide = 8000;

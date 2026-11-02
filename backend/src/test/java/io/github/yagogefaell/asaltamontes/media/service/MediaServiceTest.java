@@ -42,7 +42,7 @@ class MediaServiceTest {
             throw new InvalidImageException("stop here");
         });
         MediaService service = new MediaService(properties, processor, mock(MediaStorage.class),
-                mock(MediaRepository.class), new RateLimiter());
+                mock(MediaRepository.class), new RateLimiter(), mock(io.github.yagogefaell.asaltamontes.media.service.MediaUrlSigner.class));
         UserAccount user = mock(UserAccount.class);
         when(user.getId()).thenReturn(1L);
 
