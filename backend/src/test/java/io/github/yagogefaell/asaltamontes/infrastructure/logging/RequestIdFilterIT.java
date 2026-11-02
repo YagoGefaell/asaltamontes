@@ -12,19 +12,19 @@ class RequestIdFilterIT extends AbstractIntegrationTest {
 
     @Test
     void generatesRequestIdWhenMissing() throws Exception {
-        mockMvc.perform(get("/actuator/health"))
+        mockMvc.perform(get("/internal/media-auth"))
                 .andExpect(header().string(RequestIdFilter.HEADER, matchesPattern("[0-9a-f-]{36}")));
     }
 
     @Test
     void keepsValidIncomingRequestId() throws Exception {
-        mockMvc.perform(get("/actuator/health").header(RequestIdFilter.HEADER, "abc-123"))
+        mockMvc.perform(get("/internal/media-auth").header(RequestIdFilter.HEADER, "abc-123"))
                 .andExpect(header().string(RequestIdFilter.HEADER, "abc-123"));
     }
 
     @Test
     void replacesMalformedIncomingRequestId() throws Exception {
-        mockMvc.perform(get("/actuator/health").header(RequestIdFilter.HEADER, "bad id\nwith newline"))
+        mockMvc.perform(get("/internal/media-auth").header(RequestIdFilter.HEADER, "bad id\nwith newline"))
                 .andExpect(header().string(RequestIdFilter.HEADER, matchesPattern("[0-9a-f-]{36}")));
     }
 }

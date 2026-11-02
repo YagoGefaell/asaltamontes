@@ -9,6 +9,7 @@ import { useVisualViewport } from '../../hooks/useVisualViewport'
 
 vi.mock('../../features/auth/hooks/useAuth', () => ({ useAuth: () => ({ logout: vi.fn() }) }))
 vi.mock('../../features/admin/hooks/useIsStaff', () => ({ useIsStaff: () => 'user' }))
+vi.mock('../../features/admin/hooks/useIsAdmin', () => ({ useIsAdmin: () => 'user' }))
 
 const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1'
 const IPHONE_CHROME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/123.0 Mobile/15E148 Safari/604.1'
@@ -120,6 +121,12 @@ describe('Settings entry', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.click(screen.getByText('Instalar app'))
     expect(screen.getByRole('dialog', { name: 'Instalar app' })).toBeInTheDocument()
+  })
+
+  it('lives in its own Aplicación section, not under Moderación', () => {
+    render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
+    const section = screen.getByRole('heading', { name: 'Aplicación' }).parentElement
+    expect(section).toContainElement(screen.getByText('Instalar app'))
   })
 
   it('is hidden once the app runs standalone', () => {

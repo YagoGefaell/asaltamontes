@@ -2,6 +2,7 @@ import "./SettingsMenu.css";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
+import { useIsAdmin } from "../../features/admin/hooks/useIsAdmin";
 import { useIsStaff } from "../../features/admin/hooks/useIsStaff";
 import FormError from "../../shared/forms/FormError";
 import InstallAppSheet from "../../features/pwa/InstallAppSheet";
@@ -14,6 +15,7 @@ export default function SettingsMenu() {
   const isStaff = useIsStaff();
   const { standalone } = useInstallApp();
   const [installOpen, setInstallOpen] = useState(false);
+  const isAdmin = useIsAdmin(isStaff === "staff");
 
   const handleLogout = async () => {
     setError("");
@@ -37,8 +39,12 @@ export default function SettingsMenu() {
         { label: "Verificar email", path: "/settings/verify-email" },
       ],
     },
+    ...(standalone ? [] : [{ title: "Aplicación", items: [{ label: "Instalar app", onSelect: () => setInstallOpen(true) }] }]),
     ...(isStaff === "staff"
-      ? [{ title: "Moderación", items: [{ label: "Denuncias", path: "/admin" }] }]
+      ? [{ title: "Moderación", items: [
+          { label: "Denuncias", path: "/admin" },
+          ...(isAdmin === "admin" ? [{ label: "Invitaciones", path: "/admin?tab=invites" }] : []),
+        ] }]
       : []),
   ];
 
@@ -52,7 +58,10 @@ export default function SettingsMenu() {
               <li
                 key={item.label}
                 className="settings-item"
-                onClick={() => navigate(item.path)}
+                role={item.onSelect ? "button" : undefined}
+                tabIndex={item.onSelect ? 0 : undefined}
+                onClick={() => (item.onSelect ? item.onSelect() : navigate(item.path))}
+                onKeyDown={item.onSelect ? (e) => (e.key === "Enter" || e.key === " ") && item.onSelect() : undefined}
               >
                 <span>{item.label}</span>
                 <span className="arrow">›</span>
@@ -61,22 +70,6 @@ export default function SettingsMenu() {
           </ul>
         </div>
       ))}
-      {!standalone && (
-        <div className="settings-section">
-          <ul className="section-list">
-            <li
-              className="settings-item"
-              role="button"
-              tabIndex={0}
-              onClick={() => setInstallOpen(true)}
-              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && setInstallOpen(true)}
-            >
-              <span>Instalar app</span>
-              <span className="arrow">›</span>
-            </li>
-          </ul>
-        </div>
-      )}
       <button type="button" className="logout-button" onClick={handleLogout}>
         Cerrar sesión
       </button>

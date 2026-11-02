@@ -31,9 +31,13 @@ export async function loginRequest({ username, password }) {
   }
 }
 
-export async function loginWithGoogleRequest(code) {
+// Invitation errors (T25) keep their machine-readable code: INVITE_INVALID (400) / INVITE_REQUIRED (403).
+export const isInviteError = (error) => error?.code === 'INVITE_INVALID' || error?.code === 'INVITE_REQUIRED'
+
+export async function loginWithGoogleRequest(code, inviteCode) {
   try {
-    const response = await authApiClient.post('/auth/google', { code: code }, {
+    const body = inviteCode ? { code, inviteCode } : { code }
+    const response = await authApiClient.post('/auth/google', body, {
       headers: {
         'Content-Type': 'application/json'
       }
@@ -45,20 +49,33 @@ export async function loginWithGoogleRequest(code) {
     }
     return response;
   } catch (error) {
+    if (isInviteError(error)) throw error
     throw new Error("Error al redirigir a Google " + (error.message || "Inténtalo de nuevo"));
   }
 }
 
-export async function registerRequest({ fullName, username, email, password, confirmPassword }) {
+// 'INVITE_ONLY' | 'OPEN' (T25a). If it cannot be read, assume INVITE_ONLY: showing the field is harmless.
+export async function getRegistrationModeRequest() {
   try {
-    const response = await authApiClient.post('/auth/register', { fullName, username, email, password, confirmPassword })
+    const response = await authApiClient.get('/auth/registration-mode')
+    return response?.mode === 'OPEN' ? 'OPEN' : 'INVITE_ONLY'
+  } catch {
+    return 'INVITE_ONLY'
+  }
+}
+
+export async function registerRequest({ fullName, username, email, password, confirmPassword, inviteCode }) {
+  try {
+    const body = { fullName, username, email, password, confirmPassword }
+    if (inviteCode) body.inviteCode = inviteCode
+    const response = await authApiClient.post('/auth/register', body)
     const accessToken = extractAccessToken(response)
     if (accessToken) {
       setAccessToken(accessToken)
     }
     return response;
   } catch (error) {
-    if (error.errors) {
+    if (error.errors || isInviteError(error)) {
       throw error;
     }
     throw new Error("Error al registrarse");

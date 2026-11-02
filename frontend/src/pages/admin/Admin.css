@@ -144,3 +144,38 @@
   gap: var(--space-2);
   margin-bottom: var(--space-3);
 }
+
+/* --- Invitaciones (T25b) --- */
+.admin-invite__actions {
+  display: flex;
+  /* the ghost button has its own side padding: line its text up with the rest of the row */
+  margin: var(--space-1) 0 calc(var(--space-2) * -1) calc(var(--space-4) * -1);
+}
+
+.admin-invite__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.admin-invite__warning {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* The code is read aloud or typed by hand: big, monospaced, selectable in one tap */
+.admin-invite__code {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  background: var(--background);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  color: var(--text-color);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  user-select: all;
+}
