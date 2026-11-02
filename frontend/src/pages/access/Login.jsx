@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { isInviteError } from "../../features/auth/services/auth.service.js";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import LoginForm from "../../features/auth/components/LoginForm.jsx";
 import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx';
@@ -18,6 +19,13 @@ function Login() {
     } catch (err) {
       setErrorMessage(err.message);
     }
+  };
+
+  // A new email cannot sign up with Google without an invitation (T25)
+  const handleGoogleError = (err) => {
+    setErrorMessage(isInviteError(err)
+      ? "No hay ninguna cuenta con ese email. Si tienes una invitación, crea tu cuenta con tu código."
+      : err.message);
   };
 
   const handleRegisterRedirect = () => {
@@ -40,7 +48,7 @@ function Login() {
       </div>
 
       <div className="google-login-wrapper">
-        <GoogleLoginButton onLoginSuccess={loginWithGoogle} />
+        <GoogleLoginButton onLoginSuccess={loginWithGoogle} onError={handleGoogleError} />
       </div>
 
       <p className="login-register">

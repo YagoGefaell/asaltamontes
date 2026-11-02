@@ -77,3 +77,20 @@
   display: flex;
   justify-content: center;
 }
+/* --- CÓDIGO DE INVITACIÓN (T25b) --- */
+.register-invite {
+  margin-bottom: var(--space-4);
+}
+
+.register-invite__hint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.register-google-error {
+  margin: var(--space-3) 0 0;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--error-text);
+}

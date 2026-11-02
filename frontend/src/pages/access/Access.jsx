@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
+import { isInviteError } from "../../features/auth/services/auth.service.js";
 import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx';
 import logo from "../../assets/logo01.png";
 import "./Access.css";
@@ -7,6 +9,14 @@ import "./Access.css";
 const Access = () => {
   const { loginWithGoogle } = useAuth();
   const navigate = useNavigate();
+  const [googleError, setGoogleError] = useState("");
+
+  // A new email cannot sign up with Google without an invitation (T25): send her to the form with the code field
+  const handleGoogleError = (err) => {
+    setGoogleError(isInviteError(err)
+      ? "No hay ninguna cuenta con ese email. Si tienes una invitación, crea tu cuenta con tu código."
+      : err.message);
+  };
 
   return (
     <div className="access-container">
@@ -43,8 +53,9 @@ const Access = () => {
       </div>
 
       <div className="google-login-wrapper">
-        <GoogleLoginButton onLoginSuccess={loginWithGoogle} />
+        <GoogleLoginButton onLoginSuccess={loginWithGoogle} onError={handleGoogleError} />
       </div>
+      {googleError && <p className="access-google-error" role="alert">{googleError}</p>}
     </div>
   );
 };

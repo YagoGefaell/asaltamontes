@@ -2,6 +2,7 @@ import "./SettingsMenu.css";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
+import { useIsAdmin } from "../../features/admin/hooks/useIsAdmin";
 import { useIsStaff } from "../../features/admin/hooks/useIsStaff";
 import FormError from "../../shared/forms/FormError";
 
@@ -10,6 +11,7 @@ export default function SettingsMenu() {
   const { logout } = useAuth();
   const [error, setError] = useState("");
   const isStaff = useIsStaff();
+  const isAdmin = useIsAdmin(isStaff === "staff");
 
   const handleLogout = async () => {
     setError("");
@@ -34,7 +36,10 @@ export default function SettingsMenu() {
       ],
     },
     ...(isStaff === "staff"
-      ? [{ title: "Moderación", items: [{ label: "Denuncias", path: "/admin" }] }]
+      ? [{ title: "Moderación", items: [
+          { label: "Denuncias", path: "/admin" },
+          ...(isAdmin === "admin" ? [{ label: "Invitaciones", path: "/admin?tab=invites" }] : []),
+        ] }]
       : []),
   ];
 

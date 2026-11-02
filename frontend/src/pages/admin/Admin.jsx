@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { FaPlus } from 'react-icons/fa'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useIsAdmin } from '../../features/admin/hooks/useIsAdmin.js'
 import { useAdminReports } from '../../features/admin/hooks/useAdminReports.js'
 import { REASON_LABELS, STATUS_LABELS, TYPE_LABELS, formatDateTime } from '../../features/admin/utils/reportLabels.js'
 import Button from '../../shared/forms/Button.jsx'
@@ -9,6 +11,8 @@ import { Chip, ChipRow } from '../../shared/ui/Chip.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
+import Tabs from '../../shared/ui/Tabs.jsx'
+import AdminInvites from './AdminInvites.jsx'
 import './Admin.css'
 
 const STATUSES = ['OPEN', 'DISMISSED', 'ACTIONED']
@@ -73,6 +77,11 @@ function ReportQueue({ status, type }) {
 
 function Admin() {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const isAdmin = useIsAdmin() === 'admin'
+  // Invitations are for ADMIN only: a moderator (or a link typed by hand) stays on the reports
+  const tab = isAdmin && searchParams.get('tab') === 'invites' ? 'invites' : 'reports'
+  const [creatingInvite, setCreatingInvite] = useState(false)
   const [status, setStatus] = useState('OPEN')
   const [type, setType] = useState('')
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -89,8 +98,30 @@ function Admin() {
 
   return (
     <div className="admin-page">
-      <PageHeader title="Moderación" onBack={() => navigate('/settings')} />
+      <PageHeader
+        title="Moderación"
+        onBack={() => navigate('/settings')}
+        actions={tab === 'invites' ? (
+          <button type="button" onClick={() => setCreatingInvite(true)} aria-label="Crear invitación" title="Crear invitación">
+            <FaPlus aria-hidden="true" />
+          </button>
+        ) : null}
+      />
 
+      {isAdmin && (
+        <Tabs
+          label="Secciones de moderación"
+          idPrefix="admin"
+          value={tab}
+          onChange={(id) => setSearchParams(id === 'invites' ? { tab: 'invites' } : {}, { replace: true })}
+          tabs={[{ id: 'reports', label: 'Denuncias' }, { id: 'invites', label: 'Invitaciones' }]}
+        />
+      )}
+
+      {tab === 'invites' ? (
+        <AdminInvites creating={creatingInvite} onCloseCreator={() => setCreatingInvite(false)} />
+      ) : (
+        <>
       <ChipRow label="Filtrar denuncias">
         {STATUSES.map((value) => (
           <Chip key={value} selected={status === value} onClick={() => setStatus(value)}>
@@ -101,6 +132,8 @@ function Admin() {
       </ChipRow>
 
       <ReportQueue key={`${status}|${type}`} status={status} type={type || undefined} />
+        </>
+      )}
 
       <BottomSheet
         open={sheetOpen}

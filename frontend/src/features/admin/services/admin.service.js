@@ -38,3 +38,29 @@ export function suspendReportedUserRequest(id, { days, permanent }, resolution) 
     resolution: resolution || null,
   })
 }
+
+// ---------------- INVITATIONS (T25a/b, ADMIN only) ----------------
+/** One page of invitation codes, newest first. Never contains the code itself. */
+export async function getAdminInvitesRequest({ before, limit = 20 } = {}) {
+  const params = new URLSearchParams({ limit: String(limit) })
+  if (before) params.set('before', before)
+  const page = await apiClient.get(`/api/admin/invites?${params}`)
+  return {
+    items: Array.isArray(page?.items) ? page.items : [],
+    hasMore: Boolean(page?.nextBefore),
+    nextBefore: page?.nextBefore ?? null,
+  }
+}
+
+/** Creates a code. The answer is the only time the plain `code` is ever returned. */
+export function createInviteRequest({ maxUses, expiresInDays, note }) {
+  return apiClient.post('/api/admin/invites', {
+    maxUses,
+    expiresInDays: expiresInDays || null,
+    note: note?.trim() || null,
+  })
+}
+
+export function revokeInviteRequest(id) {
+  return apiClient.post(`/api/admin/invites/${encodeURIComponent(id)}/revoke`)
+}
