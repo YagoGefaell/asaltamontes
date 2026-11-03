@@ -5,16 +5,16 @@
 // It must equal `asaltamontes.legal.terms-version` in backend/src/main/resources/application.properties.
 // Whenever ANY text below changes, raise TERMS_VERSION and UPDATED_AT here and in the backend, in the same PR.
 
-export const TERMS_VERSION = "2026-11-02";
-export const UPDATED_AT = "2 de noviembre de 2026";
+export const TERMS_VERSION = "2026-11-03";
+export const UPDATED_AT = "3 de noviembre de 2026";
 
-// Pending data of the data controller: shown as-is on purpose so nobody mistakes the draft for final text.
-export const CONTACT_EMAIL_PENDING = "[correo de contacto pendiente de definir]";
+// Data controller: the association that runs the app (D-028). Yago develops and hosts it on its behalf (data processor).
+export const CONTACT_EMAIL = "asaltamontesfemaleclub@gmail.com";
 export const MIN_AGE = 16;
 
 const CONTROLLER =
-  "Durante la demo privada, la persona responsable es Yago Gefaell, como persona física " +
-  `(sin actividad comercial todavía). Contacto: ${CONTACT_EMAIL_PENDING}.`;
+  "Asaltamontes Female, asociación sin ánimo de lucro con CIF G13821590 y domicilio en C/ Combro 11 bajo, " +
+  `Coruxo, 36331 Vigo (Pontevedra). Contacto: ${CONTACT_EMAIL}.`;
 
 /** slug -> document. Each section: { title, paragraphs?: string[], items?: string[] } */
 export const LEGAL_DOCUMENTS = {
@@ -26,7 +26,7 @@ export const LEGAL_DOCUMENTS = {
       {
         title: "Qué es esto",
         paragraphs: [
-          "Asaltamontes Female es una red social para mujeres que corren y hacen deporte de montaña: perfiles, publicaciones, comunidades, quedadas y mensajes.",
+          "Asaltamontes Female es la red social de la asociación del mismo nombre, para mujeres que corren y hacen deporte de montaña: perfiles, publicaciones, comunidades, quedadas y mensajes.",
           "Ahora mismo es una demo privada, solo con invitación. Puede cambiar, tener fallos o borrarse por completo: no la uses como única copia de nada que te importe.",
         ],
       },
@@ -82,7 +82,10 @@ export const LEGAL_DOCUMENTS = {
     sections: [
       {
         title: "Quién es responsable",
-        paragraphs: [CONTROLLER, "Servidor propio de la persona responsable, en España."],
+        paragraphs: [
+          CONTROLLER,
+          "La app la desarrolla y la aloja Yago Gefaell por encargo de la asociación, en un servidor situado en España. Solo trata tus datos para prestar este servicio y siguiendo las instrucciones de la asociación.",
+        ],
       },
       {
         title: "Qué datos tratamos y para qué",
@@ -111,7 +114,7 @@ export const LEGAL_DOCUMENTS = {
         ],
         items: [
           "Otras usuarias: lo que publicas, según la privacidad de tu perfil y de cada comunidad.",
-          "Google (inicio de sesión con Google, tipografías Inter de Google Fonts y el enlace «Cómo llegar» de Google Maps, que solo se abre si lo pulsas): reciben tu dirección IP y los datos propios de cada servicio.",
+          "Google (inicio de sesión con Google y el enlace «Cómo llegar» de Google Maps, que solo se abre si lo pulsas): reciben tu dirección IP y los datos propios de cada servicio.",
           "OpenStreetMap (mapas) y Photon de Komoot (buscador de lugares): reciben tu IP, la zona del mapa que ves y el texto del lugar que buscas.",
           "ui-avatars.com: si no tienes foto, dibuja tu avatar y recibe la inicial de tu nombre y tu IP.",
           "Resend (envío de correos de verificación y avisos): recibe tu email y el contenido del correo, solo cuando el envío de correo está activado.",
@@ -138,7 +141,7 @@ export const LEGAL_DOCUMENTS = {
           "Descargar tus datos: Ajustes → Seguridad → Descargar mis datos.",
           "Borrar tu cuenta: Ajustes → Seguridad → Eliminar cuenta.",
           "Corregir el perfil: Ajustes → Perfil.",
-          `Para lo demás, escribe a ${CONTACT_EMAIL_PENDING}. Si no te contestamos bien, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).`,
+          `Para lo demás, escribe a ${CONTACT_EMAIL}. Si no te contestamos bien, puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).`,
         ],
       },
       {
@@ -166,7 +169,7 @@ export const LEGAL_DOCUMENTS = {
       {
         title: "Servicios de terceros",
         paragraphs: [
-          "Al cargar la tipografía (Google Fonts), el mapa (OpenStreetMap) o el inicio de sesión de Google, esos servicios reciben tu dirección IP. Más detalle en la política de privacidad.",
+          "Al cargar el mapa (OpenStreetMap) o el inicio de sesión de Google, esos servicios reciben tu dirección IP. La tipografía se sirve desde nuestro propio servidor. Más detalle en la política de privacidad.",
         ],
       },
       {
@@ -197,6 +200,7 @@ export const LEGAL_DOCUMENTS = {
           "Contenido ilegal, violento, sexual o que incite al odio o a hacerse daño.",
           "Fotos o datos de otras personas (cara, teléfono, ubicación) sin su permiso.",
           "Spam, publicidad o venta sin permiso de la moderación, y cuentas falsas o que suplanten a otra persona.",
+          "Colaboraciones pagadas: no se puede publicar contenido de una marca a cambio de dinero, producto o cualquier otra ventaja.",
         ],
       },
       {
