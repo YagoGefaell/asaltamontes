@@ -1,6 +1,6 @@
 # T32 — Recomendaciones con puntuación
 
-- **Estado:** en curso. **T32a (comunidades) hecha** (`feat(community): scored community recommendations`). **T32b (usuarias) hecha** (`feat(user): scored user recommendations`, `GET /api/recommendations/users`, sin migración, componente compartido `ActiveAccountSql`). De **T32c** (front de Inicio) ya está en main la parte de comunidades (PR `feat(front): home consumes scored community recommendations`, que la llamó «T32b» por error); falta la de usuarias y retirar `/api/users/suggestions`. T32d pendiente. T32a/T32b siguen las recomendaciones de las preguntas abiertas (1, 3, 4, 5, 8) a la espera de la confirmación de Yago. Sin T33 todavía: el peso «verificada» (10) no se aplica y se añadirá con T33a
+- **Estado:** en curso. **T32a (comunidades) hecha** (`feat(community): scored community recommendations`). **T32b (usuarias) hecha** (`feat(user): scored user recommendations`, `GET /api/recommendations/users`, sin migración, componente compartido `ActiveAccountSql`). **T32c (front de Inicio) hecha**: comunidades (PR `feat(front): home consumes scored community recommendations`, que la llamó «T32b» por error) y usuarias (`getRecommendedUsersRequest` + `useCursorList`); `/api/users/suggestions` y `getSuggestionsRequest` retirados. T32d pendiente. T32a/T32b siguen las recomendaciones de las preguntas abiertas (1, 3, 4, 5, 8) a la espera de la confirmación de Yago. Sin T33 todavía: el peso «verificada» (10) no se aplica y se añadirá con T33a
 - **Fase:** después de T22 (descubrimiento)
 - **Depende de:** T22 (hecha: publicaciones y Explorar), T23a (perfiles privados, hecha), T13 (bloqueos, hecha). Usa T33 si ya existe (señal «verificada»). **T29l (fila «Sugeridas para ti» en Comunidades) fue descartada por Yago**: ya no es dependencia ni consumidor.
 - **Rama sugerida:** `feat/T32a-recommendation-stats` … (ver partición)
@@ -162,3 +162,7 @@ Backend primero, luego front. Cada una ≤ 30 min de revisión.
 - Candidatas: seguidas de mis seguidas (tope 5.000 aristas), top 20 por comunidad compartida, top 100 de su ciudad y top N (200) globales por seguidoras, para que sin señales salga algo razonable.
 - Excluye: ella, ya seguidas, solicitud de seguimiento pendiente, bloqueos en ambas direcciones, cuentas no activas (`ActiveAccountSql`, compartido con la consulta de comunidades) y, con `verification.enforce`, sin correo verificado. Los perfiles privados salen como tarjeta.
 
+
+## Notas de implementación de T32c
+- Home pide `GET /api/recommendations/users?limit=10` con `useCursorList` (clave `username`) igual que comunidades; sin filtrado en cliente. Se retira `/api/users/suggestions` (controlador, servicio, `findSuggestions`, contrato, test); sus ITs de exclusión de cuentas inactivas y de N+1 pasan a usar el endpoint nuevo.
+- Preguntas abiertas 3, 5 y 7 resueltas según la recomendación (pesos iniciales; perfiles privados como tarjeta; endpoint eliminado), pendientes de confirmación de Yago.

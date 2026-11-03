@@ -635,7 +635,7 @@
     "/api/recommendations/users": {
       "get": {
         "summary": "Recommended users to follow (T32b)",
-        "description": "People the caller could follow, best first (followed by people she follows, shared communities, same city and level, popularity). Never herself, anyone she follows or has asked to follow, anyone with a block with her in either direction, suspended, deleted or deleting accounts, nor (with verification enforced) unverified ones. Private profiles may appear as a card (username, name, avatar); never anything else of theirs. `isFollowing` is always false. The score and the reason are not exposed. Cursor is opaque; a page may repeat or miss a row if the data changes between calls, so deduplicate by username. Shares the 30 requests per minute limit of the other recommendations (429 + Retry-After). Replaces GET /api/users/suggestions, which is removed when the front migrates (T32c).",
+        "description": "People the caller could follow, best first (followed by people she follows, shared communities, same city and level, popularity). Never herself, anyone she follows or has asked to follow, anyone with a block with her in either direction, suspended, deleted or deleting accounts, nor (with verification enforced) unverified ones. Private profiles may appear as a card (username, name, avatar); never anything else of theirs. `isFollowing` is always false. The score and the reason are not exposed. Cursor is opaque; a page may repeat or miss a row if the data changes between calls, so deduplicate by username. Shares the 30 requests per minute limit of the other recommendations (429 + Retry-After). Replaced GET /api/users/suggestions (removed in T32c).",
         "tags": ["Users"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -647,19 +647,6 @@
           "400": { "description": "Malformed cursor" },
           "429": { "description": "Too many requests" }
         }
-      }
-    },
-    "/api/users/suggestions": {
-      "get": {
-        "summary": "Users to follow (T31b)",
-        "description": "Users followed by people the caller follows, or who share a community with her (not banned). Never herself, anyone she already follows, or anyone with a block with her in either direction. Most followed first; ?sort= is ignored. Profile privacy (isPublicProfile) is not a filter, as in GET /api/users/search.",
-        "tags": ["Users"],
-        "security": [{ "bearerAuth": [] }],
-        "parameters": [
-          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 0 } },
-          { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
-        ],
-        "responses": { "200": { "description": "Spring Page of UserSearch (isFollowing is always false)" } }
       }
     },
     "/api/users/{username}/events": {

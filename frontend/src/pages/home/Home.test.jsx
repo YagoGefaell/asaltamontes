@@ -6,24 +6,22 @@ import { NotificationsContext } from '../../features/notifications/hooks/notific
 import { ConversationsContext } from '../../features/messages/hooks/conversations.context'
 import { getRecommendedCommunitiesRequest } from '../../features/communities/services/communities.service'
 import { getFeedRequest } from '../../features/posts/services/posts.service'
-import { getSuggestionsRequest } from '../../features/users/services/users.service'
+import { getRecommendedUsersRequest } from '../../features/users/services/users.service'
 
 vi.mock('../../features/communities/services/communities.service', () => ({
   getRecommendedCommunitiesRequest: vi.fn(),
 }))
-vi.mock('../../features/users/services/users.service', () => ({ getSuggestionsRequest: vi.fn() }))
+vi.mock('../../features/users/services/users.service', () => ({ getRecommendedUsersRequest: vi.fn() }))
 vi.mock('../../features/posts/services/posts.service', () => ({ getFeedRequest: vi.fn() }))
 vi.mock('../../features/posts/components/PostCard', () => ({ default: ({ post }) => <article data-testid="post">{post.body}</article> }))
 vi.mock('../../shared/components/FollowUserButton', () => ({ default: () => <button>Seguir</button> }))
 vi.mock('../../shared/components/CommunityJoinButton', () => ({ default: () => <button>Unirse</button> }))
 vi.mock('../../shared/components/CommunityRequestButton', () => ({ default: () => <button>Solicitar</button> }))
 
-const page = (items) => ({ items, hasMore: false, page: 0 })
-
 beforeEach(() => {
   vi.clearAllMocks()
   getRecommendedCommunitiesRequest.mockResolvedValue({ items: [], nextBefore: null })
-  getSuggestionsRequest.mockResolvedValue(page([]))
+  getRecommendedUsersRequest.mockResolvedValue({ items: [], nextBefore: null })
   getFeedRequest.mockResolvedValue({ items: [], nextBefore: null })
 })
 
@@ -85,7 +83,7 @@ describe('Home content', () => {
   })
 
   it('shows titled rows of users to follow and communities she is not in', async () => {
-    getSuggestionsRequest.mockResolvedValue(page([{ username: 'cris', fullName: 'Cris Gil', isFollowing: false }]))
+    getRecommendedUsersRequest.mockResolvedValue({ items: [{ username: 'cris', fullName: 'Cris Gil', isFollowing: false }], nextBefore: null })
     getRecommendedCommunitiesRequest.mockResolvedValue({ items: [
       { id: 'c2', name: 'Valkirias', slug: 'valkirias', city: 'Madrid', role: null },
     ], nextBefore: null })
@@ -109,10 +107,27 @@ describe('Home feed (T22c)', () => {
     expect(screen.queryByRole('heading', { name: 'Comunidades recomendadas' })).toBeNull()
   })
 
+  it('hides the users row, without breaking the feed, when recommendations fail', async () => {
+    getRecommendedUsersRequest.mockRejectedValue(new Error('429'))
+    getFeedRequest.mockResolvedValue({ items: [{ id: 'p1', body: 'Hola' }], nextBefore: null })
+    renderHome()
+    expect(await screen.findByText('Hola')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Comunidades recomendadas' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Usuarias para seguir' })).toBeNull()
+  })
+
+  it('shows no users row when there are no recommendations', async () => {
+    getRecommendedUsersRequest.mockResolvedValue({ items: [], nextBefore: null })
+    getFeedRequest.mockResolvedValue({ items: [{ id: 'p1', body: 'Hola' }], nextBefore: null })
+    renderHome()
+    expect(await screen.findByRole('heading', { name: 'Comunidades recomendadas' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Usuarias para seguir' })).toBeNull()
+  })
+
   const rows = () => [...document.querySelectorAll('.home-section__title')].map((t) => t.textContent)
 
   beforeEach(() => {
-    getSuggestionsRequest.mockResolvedValue(page([{ username: 'cris', fullName: 'Cris Gil' }]))
+    getRecommendedUsersRequest.mockResolvedValue({ items: [{ username: 'cris', fullName: 'Cris Gil' }], nextBefore: null })
     getRecommendedCommunitiesRequest.mockResolvedValue({ items: [{ id: 'c2', name: 'Valkirias', slug: 'valkirias', role: null }], nextBefore: null })
   })
 

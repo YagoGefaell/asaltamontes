@@ -59,16 +59,19 @@ export async function getUserByUsername(username) {
   }
 }
 
-// ---------------- USERS TO FOLLOW (T31b) ----------------
-export async function getSuggestionsRequest({ page = 0, size = 10 } = {}) {
+// ---------------- RECOMMENDED USERS TO FOLLOW (T32) ----------------
+// One page of users she could follow, best first: { items, nextBefore } (opaque cursor)
+export async function getRecommendedUsersRequest({ cursor = null, limit = 10 } = {}) {
+  const params = new URLSearchParams({ limit: String(limit) })
+  if (cursor) params.set('cursor', cursor)
   try {
-    const response = await apiClient.get(`/api/users/suggestions?page=${page}&size=${size}`)
+    const response = await apiClient.get(`/api/recommendations/users?${params}`)
     return {
-      items: Array.isArray(response?.content) ? response.content : [],
-      hasMore: response?.last === false,
+      items: Array.isArray(response?.items) ? response.items : [],
+      nextBefore: response?.nextBefore ?? null,
     }
   } catch (error) {
-    throw new Error(error.message || "Error obteniendo sugerencias")
+    throw new Error(error?.message || 'No se han podido cargar las usuarias recomendadas')
   }
 }
 

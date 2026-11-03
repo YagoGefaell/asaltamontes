@@ -25,7 +25,7 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
 
 /**
- * BUG-88: accounts pending deletion or suspended right now do not show up in the public listings (search, suggestions,
+ * BUG-88: accounts pending deletion or suspended right now do not show up in the public listings (search, recommendations,
  * community members, followers/following, event attendees, follow requests). A suspension that already ended does not hide anyone.
  */
 class InactiveAccountsInListsIT extends AbstractIntegrationTest {
@@ -85,12 +85,12 @@ class InactiveAccountsInListsIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.content[?(@.username=='" + suspended.getUsername() + "')]").isEmpty())
                 .andExpect(jsonPath("$.content[?(@.username=='" + tempSuspended.getUsername() + "')]").isEmpty());
 
-        mockMvc.perform(get("/api/users/suggestions").param("size", "50").with(auth.bearer(ana)))
+        mockMvc.perform(get("/api/recommendations/users").param("limit", "30").with(auth.bearer(ana)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[?(@.username=='" + pending.getUsername() + "')]").isEmpty())
-                .andExpect(jsonPath("$.content[?(@.username=='" + suspended.getUsername() + "')]").isEmpty())
-                .andExpect(jsonPath("$.content[?(@.username=='" + tempSuspended.getUsername() + "')]").isEmpty())
-                .andExpect(jsonPath("$.content[?(@.username=='" + visible + "')]").isNotEmpty());
+                .andExpect(jsonPath("$.items[?(@.username=='" + pending.getUsername() + "')]").isEmpty())
+                .andExpect(jsonPath("$.items[?(@.username=='" + suspended.getUsername() + "')]").isEmpty())
+                .andExpect(jsonPath("$.items[?(@.username=='" + tempSuspended.getUsername() + "')]").isEmpty())
+                .andExpect(jsonPath("$.items[?(@.username=='" + visible + "')]").isNotEmpty());
 
         mockMvc.perform(get("/api/communities/" + community.getPublicId() + "/members").param("size", "50").with(auth.bearer(ana)))
                 .andExpect(jsonPath("$.content[*].username", contains(visible)))
