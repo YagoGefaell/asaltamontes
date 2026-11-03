@@ -4,7 +4,7 @@
 - **Severidad:** alta (cuando se active T07c; hoy no ocurre)
 - **Confianza:** probable (lectura de la configuración; se reproduce con cualquier proxy delante de nginx)
 - **Área:** infra
-- **Tarea que lo resuelve:** T07c (HTTPS con Tailscale)
+- **Tarea que lo resuelve:** T07c1 (Caddy delante de nginx en el VPS, D-029; el problema es el mismo con cualquier proxy)
 - **Detectado:** 2026-10-21, Claude al revisar T06b + T07a
 
 ## Dónde

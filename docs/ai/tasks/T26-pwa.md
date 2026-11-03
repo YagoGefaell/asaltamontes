@@ -2,7 +2,7 @@
 
 - **Estado:** en curso (T26a, T26b y T26c hechas; T26d pendiente, depende de T07c)
 - **Fase:** 4 — Demo privada
-- **Depende de:** T07c (HTTPS con Tailscale, lo hace Yago) solo para **probar la instalación y el service worker fuera de `localhost`**; el código no depende de T07 (T07a/T07b ya están hechas)
+- **Depende de:** T07c (demo pública en el VPS con HTTPS, D-029) solo para **probar la instalación y el service worker fuera de `localhost`**; el código no depende de T07 (T07a/T07b ya están hechas)
 - **Rama sugerida:** `feat/T26a-pwa-manifest` (y `T26b`, `T26c`, `T26d`)
 - **Cierra bugs:** —
 - **Tamaño:** M → se divide en 4 sub-PRs (ver abajo)

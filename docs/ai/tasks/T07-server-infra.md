@@ -12,7 +12,7 @@
   - Medido en la Pi: al recrear el backend, la API cae unos 15 s (el SPA sigue sirviéndose). Cero cortes necesitaría dos instancias (después de la demo).
   - La Pi arranca con `cgroup_disable=memory`: Docker ignora `mem_limit`. Por eso el heap va con `-Xmx512m`. Activar el cgroup es decisión de Yago (README).
 - **T07b — backups** (hecho): servicio `backup` (imagen `postgres:13`, igual que la BD) con `scripts/backup/backup-loop.sh` (dump diario, 7 diarios + 4 semanales, healthcheck por antigüedad) y `restore.sh`. Restauración probada en una BD temporal. Los dumps viven en la misma microSD: copia externa obligatoria antes de la demo (T25).
-- **T07c — HTTPS con Tailscale** (pendiente, antes "T07b"): ver "Fuera de alcance". Debe resolver **BUG-041** (IP real detrás de `tailscale serve`, módulo `realip` de nginx).
+- **T07c — Demo pública en un VPS con dominio y HTTPS** (pendiente): spec propia en [T07c-public-vps.md](T07c-public-vps.md) (D-029). Sustituye al plan de HTTPS con Tailscale. Resuelve **BUG-041**.
 
 ## Objetivo
 Que la app funcione de forma estable en el servidor privado: un único origen (sin CORS ni problemas de cookies), BD no expuesta, healthchecks, despliegues sin caída larga y backups automáticos.

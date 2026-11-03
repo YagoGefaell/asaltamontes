@@ -91,6 +91,8 @@ Orden recomendado: a → b → c; d y e son independientes y se pueden hacer en 
 **Tests:** integración (crear, límite, permisos admin, borrado de cuenta); Vitest del formulario.
 
 ### T25e — Copia externa de los backups (coordinada con T07 y T28)
+> **Sustituida por [T07c3](T07c-public-vps.md) (D-029, 2026-11-03):** con la demo en un VPS, la copia va cifrada con restic a un almacenamiento externo, no a un USB en la Pi. Lo de abajo queda como referencia.
+
 **Principio:** esta sub-PR **no toca el servidor en vivo**: solo aporta scripts, documentación y checklist; Yago ejecuta los pasos en el host. Hasta que se cumpla, **no se invita a ninguna tester** (los datos dejan de ser desechables, D-014).
 
 **Alcance**
