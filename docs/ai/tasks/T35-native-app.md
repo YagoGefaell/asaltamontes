@@ -16,7 +16,7 @@ Publicar Asaltamontes en App Store y Google Play reutilizando el frontend React 
 - Orden: Tailscale o dominio con HTTPS → T26 (PWA) → demo → backend en internet → T34 → TestFlight y prueba interna de Play → publicación.
 
 ## Requisitos previos (fuera del código)
-- **Backend en internet** con dominio y HTTPS: la app de una usuaria no llega a la LAN (D-013). VPS/cloud o el VPS de la demo (D-029).
+- **Backend en internet** con dominio y HTTPS: la app de una usuaria no llega a la LAN. Sirve el VPS de la demo (D-029).
 - **Cuentas de desarrollador**: Apple Developer (99 $/año) y Google Play Console (25 $, pago único).
 - **Compilación iOS**: un Mac con Xcode o un servicio en la nube (Codemagic, Ionic Appflow, GitHub Actions con runner macOS). Android compila en Linux.
 - **Requisitos de las tiendas** (Apple es la más estricta):
