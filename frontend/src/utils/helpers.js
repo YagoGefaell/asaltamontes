@@ -34,6 +34,8 @@ export const formatters = {
 // Device choices that are not data of the user: clearAppData (on start and on logout) never removes them.
 // Without this, the "asaltamontes" match below wiped the cookie notice decision on every reload (BUG-95).
 const DEVICE_KEYS = ['asaltamontes.cookieNoticeSeen']
+// Data of a user that should survive a reload but not a logout, by key prefix (one key per user, BUG-96)
+const USER_DATA_PREFIXES = ['asaltamontes.recentSearches.']
 
 export const storage = {
   set: (key, value) => {
@@ -76,7 +78,8 @@ export const storage = {
     }
   },
 
-  clearAppData: () => {
+  // On start ({ keepUserData: true }) the user's own data survives the reload; on logout everything but DEVICE_KEYS goes
+  clearAppData: ({ keepUserData = false } = {}) => {
     try {
       const appKeys = [
         'user', 'auth', 'token', 'session', 'profile',
@@ -92,6 +95,7 @@ export const storage = {
 
       Object.keys(localStorage).forEach(key => {
         if (DEVICE_KEYS.includes(key)) return
+        if (keepUserData && USER_DATA_PREFIXES.some(prefix => key.startsWith(prefix))) return
         if (key.toLowerCase().includes('asaltamontes') || 
             key.toLowerCase().includes('auth') ||
             key.toLowerCase().includes('user')) {

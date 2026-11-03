@@ -22,7 +22,9 @@ import { getAllUsersRequest } from '../../features/users/services/users.service'
 import { getCommunitiesRequest } from '../../features/communities/services/communities.service'
 import { getEventsRequest } from '../../features/events/services/events.service'
 import { getExplorePostsRequest } from '../../features/posts/services/posts.service'
-import { RECENT_KEY } from '../../features/search/hooks/useRecentSearches.js'
+import { recentKey } from '../../features/search/hooks/useRecentSearches.js'
+
+const RECENT_KEY = recentKey('yo')
 
 const users = (n) => ({ content: Array.from({ length: n }, (_, i) => ({ username: `ana${i}` })), last: true })
 const communities = (n) => ({ items: Array.from({ length: n }, (_, i) => ({ id: `c${i}`, name: `Club ${i}` })), hasMore: false, page: 0 })
