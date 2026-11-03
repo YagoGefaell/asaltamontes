@@ -1,0 +1,29 @@
+# Override for scripts/public-proxy/test/test-public-proxy.sh. Used LAST:
+#   docker compose -p <test project> -f docker-compose.yml -f docker-compose.public.yml -f this-file ...
+# Own container names and no host ports except Caddy's (alternative ones), so it never collides with the deployed
+# stack or with another test stack on the same server (WORKFLOW section 10).
+services:
+  db:
+    container_name: t07c1-db
+    ports: !reset []
+
+  backup:
+    container_name: t07c1-backup
+
+  backend:
+    container_name: t07c1-backend
+    ports: !reset []
+
+  frontend:
+    container_name: t07c1-frontend
+
+  caddy:
+    container_name: t07c1-caddy
+    volumes:
+      # Local CA certificate instead of Let's Encrypt (no domain, no internet needed)
+      - ./scripts/public-proxy/test/tls-internal.caddy:/etc/caddy/extra/tls.caddy:ro
+    networks:
+      asaltamontes-net:
+        # Clients (containers of the same network) reach Caddy by the "public" name
+        aliases:
+          - ${APP_DOMAIN}

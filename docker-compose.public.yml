@@ -1,0 +1,42 @@
+# Public server (VPS, T07c1, D-029): Caddy terminates HTTPS in front of nginx.
+#   docker compose -f docker-compose.yml -f docker-compose.public.yml --env-file <env> up -d --build
+# Requires APP_DOMAIN (DNS pointing to this machine) and ACME_EMAIL. Without this file the stack is the same as always
+# (home server / local dev: nginx is published directly and is the first hop).
+services:
+  caddy:
+    image: caddy:2-alpine # official multi-arch image (linux/amd64 and linux/arm64)
+    restart: unless-stopped
+    ports:
+      - "${CADDY_HTTP_PORT:-80}:80"
+      - "${CADDY_HTTPS_PORT:-443}:443"
+      - "${CADDY_HTTPS_PORT:-443}:443/udp" # HTTP/3
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN is required (public domain of the app)}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL is required (Let's Encrypt contact)}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # certificates and ACME account: keep it, or Let's Encrypt limits will bite
+      - caddy_config:/config
+    depends_on:
+      frontend:
+        condition: service_healthy
+    mem_limit: 128m
+    # Same rotation as docker-compose.yml (a YAML anchor cannot be shared between files)
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - asaltamontes-net
+
+  frontend:
+    # Only Caddy publishes ports on the host
+    ports: !reset []
+    volumes:
+      # nginx trusts X-Forwarded-For from the compose network only when Caddy is in front (BUG-041)
+      - ./frontend/realip-proxy.inc:/etc/nginx/conf.d/realip.inc:ro
+
+volumes:
+  caddy_data:
+  caddy_config:
