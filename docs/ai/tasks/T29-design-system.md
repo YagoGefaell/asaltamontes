@@ -111,3 +111,4 @@ Por ahora se hacen **sin GPS**: se sugieren quedadas y comunidades de la ciudad 
 | Sub-PR | Qué | Notas |
 |---|---|---|
 | **T29t — pie legal** | En Acceso, Iniciar sesión y Crear cuenta, los enlaces legales pasan a un **pie al final de la pantalla** (`<footer>`), no detrás del último bloque. La pantalla ocupa al menos el alto de la ventana y el pie queda anclado abajo sin cambiar el espaciado de lo de arriba | **Hecha.** `.has-legal-footer` en el contenedor de cada pantalla |
+| **T29u — barra de cookies** | El aviso de cookies deja de ir en línea y pasa a ser una **barra fija abajo, por encima de todo** (también del pie legal). Al pulsar «Entendido» desaparece y se recuerda (sin cambios en la lógica). Excepción anotada en `DESIGN.md` «Diálogos y avisos» | **Hecha.** Apilada sobre T29t |
