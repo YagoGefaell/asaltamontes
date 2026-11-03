@@ -120,6 +120,23 @@ Every push to `main` runs `.github/workflows/deploy.yml` on the server: it build
 - **PostgreSQL 17** (since T08) on the `postgres17_data` volume. The 13 → 17 move is a manual, guided step done once before deploying T08: `ENV_FILE=/etc/github-runner.env scripts/db/upgrade-13-to-17.sh` copies the data into the new volume and compares row counts table by table. The old `postgres_data` volume stays untouched for rollback (point `db` back to `postgres:13` + `postgres_data`).
 - Test stack on the same server, never touching production: `docker compose -p asaltamontes-dev -f docker-compose.yml -f docker-compose.dev.yml --env-file <file> up -d --build` (app on `:8081`, backend `127.0.0.1:8091`, DB `127.0.0.1:5434`).
 
+### Public server (VPS)
+
+For the public demo (D-029) the stack runs on a VPS with a domain and HTTPS. `docker-compose.public.yml` adds **Caddy** (official image, `linux/arm64` too) in front of nginx: it gets and renews the Let's Encrypt certificate for `APP_DOMAIN`, redirects HTTP to HTTPS, proxies everything (SPA, API, WebSocket) to `frontend:80` and sends a short HSTS (`max-age=86400`; raise it once HTTPS is confirmed). With this file only Caddy publishes ports on the host (`80`, `443`, `443/udp`); `frontend` publishes none.
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.public.yml --env-file <env> up -d --build
+```
+
+Without that file nothing changes (home server, local development: nginx is the first hop).
+
+- **New variables** (`.env.example`): `APP_DOMAIN` (public domain, its DNS A/AAAA record must point to the VPS before the first start) and `ACME_EMAIL` (Let's Encrypt contact); both are required by the public compose file. Optional: `CADDY_HTTP_PORT`, `CADDY_HTTPS_PORT` (only for tests).
+- **Values of the existing variables in production**: `COOKIE_SECURE=true`, `APP_BASE_URL=https://<APP_DOMAIN>`, `CORS_ALLOWED_ORIGINS` empty or `https://<APP_DOMAIN>` (the browser is same-origin), `REGISTRATION_MODE=INVITE_ONLY`, `VERIFICATION_ENFORCE` (`true` only once emails really arrive), `MAIL_*` of a real SMTP provider.
+- **Client IP and rate limits (BUG-041)**: Caddy replaces `X-Forwarded-For` with the address it sees (what the client sends is discarded) and nginx, only with this compose file (it mounts `frontend/realip-proxy.inc`), takes the client IP from that header when it comes from a private network (the compose network; nginx is not published). The backend therefore limits logins, registrations and refreshes per real IP, and a fake `X-Forwarded-For` has no effect. Without Caddy nginx keeps overwriting the header with the address it sees.
+- **Certificates** live in the `caddy_data` volume: do not delete it (Let's Encrypt limits repeated issuance). To try a new domain first, add `acme_ca https://acme-staging-v02.api.letsencrypt.org/directory` to the global block of `caddy/Caddyfile`, then remove it.
+- **Check the file**: `APP_DOMAIN=x.example ACME_EMAIL=a@b.c docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.public.yml config -q` (also run in CI).
+- **Test** (builds a throwaway stack with Caddy in `tls internal`, project `asaltamontes-dev-proxy`, never touches the deployed one): `bash scripts/public-proxy/test/test-public-proxy.sh`. It checks redirect and HSTS, login, refresh with a `Secure` cookie, STOMP over `wss`, photo upload and, from two client IPs, independent rate limits and an ignored fake `X-Forwarded-For`.
+
 ### PWA service worker (T26b)
 
 The app is installable (manifest, T26a) and ships a deliberately small service worker (`vite-plugin-pwa`, `frontend/pwa.config.js`): it **only precaches the static shell** (HTML, hashed JS/CSS, icons, Inter font) so the app opens fast and shows "Sin conexión" when there is no network. There is **no runtime caching**: `/api`, `/auth`, `/ws-asaltamontes`, `/actuator` and `/media` (including signed photo URLs) always go to the network, so nothing private ends up in Cache Storage. It only registers on HTTPS or `localhost` (T07c).
@@ -145,7 +162,7 @@ Setting up [Resend](https://resend.com) (free plan, sends through SMTP):
 
 1. Create an account and add your domain in *Domains*. Resend shows the DNS records to create at your registrar (SPF `TXT`, DKIM `TXT`/`CNAME` and optionally DMARC); wait until the domain shows *Verified*. Without a verified domain Resend only delivers to your own address.
 2. In *API Keys* create a key with the *Sending access* permission for that domain.
-3. In the `.env` (and `/etc/github-runner.env` on the server): `MAIL_HOST=smtp.resend.com`, `MAIL_PORT=587`, `MAIL_USER=resend`, `MAIL_PASSWORD=<the API key>`, `MAIL_FROM=Asaltamontes Female <hola@yourdomain.com>` (an address of the verified domain) and `APP_BASE_URL=<the public URL of the app>` (e.g. the Tailscale URL), which the links use.
+3. In the `.env` (and `/etc/github-runner.env` on the server): `MAIL_HOST=smtp.resend.com`, `MAIL_PORT=587`, `MAIL_USER=resend`, `MAIL_PASSWORD=<the API key>`, `MAIL_FROM=Asaltamontes Female <hola@yourdomain.com>` (an address of the verified domain) and `APP_BASE_URL=<the public URL of the app>` (e.g. `https://app.example.com`), which the links use.
 4. Redeploy. Registering a user should now deliver the email.
 
 `VERIFICATION_ENFORCE` (default `false`): when `true`, accounts with an unverified email cannot create communities or events, publish, or open new chats (they get `403` with `code: EMAIL_NOT_VERIFIED`). Turn it on only once emails really arrive, or nobody could verify. Google accounts are verified on creation. Existing accounts stay unverified until they use the link ("Resend" in the banner / `POST /api/users/me/verification-email`).

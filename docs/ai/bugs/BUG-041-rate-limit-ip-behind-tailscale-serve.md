@@ -1,6 +1,6 @@
 # BUG-041 — Detrás de `tailscale serve`, todas las usuarias compartirían el rate limit por IP
 
-- **Estado:** abierto
+- **Estado:** resuelto (T07c1: nginx con realip solo con Caddy delante; Caddy sobrescribe X-Forwarded-For)
 - **Severidad:** alta (cuando se active T07c; hoy no ocurre)
 - **Confianza:** probable (lectura de la configuración; se reproduce con cualquier proxy delante de nginx)
 - **Área:** infra

@@ -1,0 +1,20 @@
+# Public HTTPS entry point (T07c1, D-029). Only used with docker-compose.public.yml.
+# Caddy gets and renews the Let's Encrypt certificate for APP_DOMAIN, redirects HTTP to HTTPS (automatic)
+# and proxies everything (SPA, API, WebSocket) to nginx.
+{
+	email {$ACME_EMAIL}
+}
+
+{$APP_DOMAIN} {
+	# Optional extra directives (the test script mounts `tls internal` here). No match = nothing imported.
+	import /etc/caddy/extra/*.caddy
+
+	# Short HSTS at first (1 day); raise it once HTTPS is confirmed working. nginx does not set HSTS.
+	header Strict-Transport-Security "max-age=86400"
+
+	reverse_proxy frontend:80 {
+		# Overwrite, never append: what the client sent in X-Forwarded-For must not reach the backend
+		header_up X-Forwarded-For {remote_host}
+		header_up -X-Real-IP
+	}
+}
