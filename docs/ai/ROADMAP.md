@@ -96,6 +96,7 @@
 - Redis: caché, rate limiting distribuido, relay de STOMP para varias instancias del backend.
 - Migración a hosting (VPS público/gestionado), CDN para imágenes (Cloudflare R2). Intención de Yago (2026-11-03): un VPS para la beta, en un subdominio del dominio ya comprado (p. ej. `app.<dominio>`).
 - Push notifications (Web Push / FCM).
+- App nativa iOS y Android con Capacitor (reutiliza el frontend), tras T26 y con el backend ya en internet (T07c): [T35](tasks/T35-native-app.md).
 - Monetización: perfiles de marca, posts y eventos patrocinados, ventajas para usuarias y cifras agregadas para marcas, según los principios de D-028. Primero el marco legal: [T34](tasks/T34-monetization-legal.md).
 - GPX de rutas, integración con Strava.
 
