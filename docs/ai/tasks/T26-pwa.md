@@ -1,6 +1,6 @@
 # T26 — PWA instalable
 
-- **Estado:** en curso (T26a y T26b hechas; T26c, T26d pendientes)
+- **Estado:** en curso (T26a, T26b y T26c hechas; T26d pendiente, depende de T07c)
 - **Fase:** 4 — Demo privada
 - **Depende de:** T07c (HTTPS con Tailscale, lo hace Yago) solo para **probar la instalación y el service worker fuera de `localhost`**; el código no depende de T07 (T07a/T07b ya están hechas)
 - **Rama sugerida:** `feat/T26a-pwa-manifest` (y `T26b`, `T26c`, `T26d`)
@@ -61,6 +61,8 @@ Que las testers (50–100 en la demo) instalen la app en el móvil como si fuera
 **Tests**: Vitest del hook de actualización (mock de `virtual:pwa-register`) y del banner offline; test que inspecciona `dist/sw.js` o la config y falla si aparece `runtimeCaching` o reglas de caché para `/api`, `/auth`, `/media` (red de seguridad frente a regresiones); prueba manual en dos pasos (instalar, desplegar, actualizar) descrita en la PR.
 
 ### T26c — Revisión mobile e instalación guiada (frontend) · independiente de T07c
+**Estado: hecho** (código, commit `7d7d35a`: safe areas, `useVisualViewport` para el chat, hoja «Instalar app» con detección de plataforma y tests en `features/pwa/pwa.test.jsx`). La comprobación con teclado y en iPhone/Android reales queda para T26d, con HTTPS.
+
 **Alcance**
 - Safe areas iOS (`env(safe-area-inset-*)`) en barra inferior, cabecera y compositor del chat; `100dvh` en lugar de `100vh`; teclado sobre el input del chat (`visualViewport`) sin saltos de layout; objetivos táctiles ≥ 44×44 px; `overscroll-behavior` en el chat. Respeta `DESIGN.md` y pasa `/ui-review` (390 y 360 px, claro y oscuro).
 - Hoja "Instalar app" en Ajustes con detección de plataforma: Android/Chrome usa `beforeinstallprompt` (botón "Instalar"); iOS Safari muestra pasos ("Compartir > Añadir a pantalla de inicio", debe ser Safari); escritorio indica el icono de instalar. Se oculta en `display-mode: standalone`.
