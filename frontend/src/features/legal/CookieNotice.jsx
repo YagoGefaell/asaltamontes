@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Button from "../../shared/forms/Button.jsx";
 import "./Legal.css";
 
+// Kept by storage.clearAppData (DEVICE_KEYS in utils/helpers.js): rename it in both places
 const KEY = "asaltamontes.cookieNoticeSeen";
 
 // Storage can throw (private window, blocked site data): the notice then simply shows again next time

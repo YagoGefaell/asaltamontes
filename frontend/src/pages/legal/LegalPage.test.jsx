@@ -5,6 +5,7 @@ import LegalPage from './LegalPage.jsx'
 import CookieNotice from '../../features/legal/CookieNotice.jsx'
 import LegalLinks from '../../features/legal/LegalLinks.jsx'
 import { LEGAL_DOCUMENTS, LEGAL_ORDER, TERMS_VERSION } from '../../features/legal/legalDocuments.js'
+import { storage } from '../../utils/helpers.js'
 
 const open = (url) => render(
   <MemoryRouter initialEntries={[url]}>
@@ -68,6 +69,22 @@ describe('CookieNotice', () => {
 
     show()
     expect(screen.queryByLabelText('Aviso de cookies')).toBeNull()
+  })
+
+  it('stays closed after a reload, which runs the startup storage cleanup (BUG-95)', () => {
+    const { unmount } = show()
+    fireEvent.click(screen.getByText('Entendido'))
+    unmount()
+
+    storage.clearAppData()
+    show()
+    expect(screen.queryByLabelText('Aviso de cookies')).toBeNull()
+  })
+
+  it('the cleanup still removes the rest of the app data', () => {
+    window.localStorage.setItem('asaltamontes.other', 'x')
+    storage.clearAppData()
+    expect(window.localStorage.getItem('asaltamontes.other')).toBeNull()
   })
 
   it('does not break when the storage throws', () => {
