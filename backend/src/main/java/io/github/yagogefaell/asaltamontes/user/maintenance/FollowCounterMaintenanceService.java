@@ -2,7 +2,6 @@ package io.github.yagogefaell.asaltamontes.user.maintenance;
 
 import java.util.List;
 
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -26,18 +25,21 @@ public class FollowCounterMaintenanceService {
 
     @Scheduled(cron = "0 0 4 * * *")
     public void recountCountersInBatches() {
+        recountCountersInBatches(BATCH_SIZE);
+    }
 
-        int page = 0;
-        Page<Long> ids;
+    /**
+     * Walks every profile by id (keyset). Offset paging over an unordered query skipped rows: each batch updates its
+     * rows, Postgres moves them in the heap and the next OFFSET page no longer lines up (BUG-92).
+     */
+    public void recountCountersInBatches(int batchSize) {
+        long lastId = 0;
+        List<Long> ids;
 
-        do {
-            ids = userProfileRepository.findUserIds(PageRequest.of(page++, BATCH_SIZE));
-
-            if (!ids.isEmpty()) {
-                recountBatch(ids.getContent());
-            }
-
-        } while (!ids.isEmpty());
+        while (!(ids = userProfileRepository.findUserIdsAfter(lastId, PageRequest.of(0, batchSize))).isEmpty()) {
+            recountBatch(ids);
+            lastId = ids.get(ids.size() - 1);
+        }
     }
 
     /** One transaction per batch. Not {@code @Transactional}: it is called from this same bean, so the proxy would not apply (BUG-006). */
