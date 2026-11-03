@@ -1,0 +1,5 @@
+# Refresh tokens of the test accounts (credentials for days) and results of the runs
+data/*
+results/*
+!data/.gitkeep
+!results/.gitkeep

@@ -199,6 +199,7 @@ For technical details and architecture of each part:
 - **[Backend: installation & API](./backend/README.md)**
 - **[Frontend: architecture & usage](./frontend/README.md)**
 - **OpenAPI contract:** [docs/api-contract-v1.json](./docs/api-contract-v1.json).
+- **Load tests (k6 scenarios in `load/`, synthetic seed in `scripts/seed/`, cleanup recipe):** [docs/ai/load-testing.md](./docs/ai/load-testing.md) (in Spanish). The seed is never run by the app or by CI; it is only piped by hand into `psql`.
 
 ## Contributing
 
