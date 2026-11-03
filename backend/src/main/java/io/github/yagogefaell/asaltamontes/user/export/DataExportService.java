@@ -88,6 +88,12 @@ public class DataExportService {
                     SELECT ub.blocked_id AS k, u.username, ub.created_at AS "createdAt"
                     FROM user_blocks ub JOIN users u ON u.id = ub.blocked_id
                     WHERE ub.blocker_id = ? AND ub.blocked_id > ? ORDER BY ub.blocked_id LIMIT ?"""),
+            // Her own words to the team; the status (NEW/SEEN) is internal triage and stays out
+            new Section("feedback", """
+                    SELECT f.id AS k, f.public_id AS id, f.category, f.message, f.page_url AS "pageUrl",
+                           f.user_agent AS "userAgent", f.created_at AS "createdAt"
+                    FROM feedback f
+                    WHERE f.user_id = ? AND f.id > ? ORDER BY f.id LIMIT ?"""),
             // No content_snapshot, resolution or handler: they are copies of other people's text or internal moderation notes
             new Section("reportsFiled", """
                     SELECT r.id AS k, r.public_id AS id, r.target_type AS "targetType", r.target_public_id AS "targetId",

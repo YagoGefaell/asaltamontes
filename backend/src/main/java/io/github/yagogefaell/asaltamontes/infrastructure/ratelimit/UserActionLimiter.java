@@ -83,6 +83,11 @@ public class UserActionLimiter {
         check("verification-request", userId, properties.getVerificationRequestsPerDay(), DAY);
     }
 
+    /** Feedback from the app (T25d); every attempt counts. */
+    public void feedbackCreate(Long userId) {
+        check("feedback-create", userId, properties.getFeedbackPerDay(), DAY);
+    }
+
     /** Verification emails: one per minute (cooldown of the "Resend" button) and a cap per hour. */
     public void verificationEmail(Long userId) {
         check("verification-email-cooldown", userId, 1, MINUTE);

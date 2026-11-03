@@ -6,6 +6,7 @@ import { useIsAdmin } from "../../features/admin/hooks/useIsAdmin";
 import { useIsStaff } from "../../features/admin/hooks/useIsStaff";
 import { LEGAL_DOCUMENTS, LEGAL_ORDER } from "../../features/legal/legalDocuments";
 import FormError from "../../shared/forms/FormError";
+import FeedbackSheet from "../../features/feedback/components/FeedbackSheet";
 import InstallAppSheet from "../../features/pwa/InstallAppSheet";
 import { useInstallApp } from "../../features/pwa/useInstallApp";
 
@@ -16,6 +17,7 @@ export default function SettingsMenu() {
   const isStaff = useIsStaff();
   const { standalone } = useInstallApp();
   const [installOpen, setInstallOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const isAdmin = useIsAdmin(isStaff === "staff");
 
   const handleLogout = async () => {
@@ -44,10 +46,17 @@ export default function SettingsMenu() {
       title: "Legal",
       items: LEGAL_ORDER.map((slug) => ({ label: LEGAL_DOCUMENTS[slug].title, path: `/legal/${slug}` })),
     },
-    ...(standalone ? [] : [{ title: "Aplicación", items: [{ label: "Instalar app", onSelect: () => setInstallOpen(true) }] }]),
+    {
+      title: "Aplicación",
+      items: [
+        ...(standalone ? [] : [{ label: "Instalar app", onSelect: () => setInstallOpen(true) }]),
+        { label: "Enviar feedback", onSelect: () => setFeedbackOpen(true) },
+      ],
+    },
     ...(isStaff === "staff"
       ? [{ title: "Moderación", items: [
           { label: "Denuncias", path: "/admin" },
+          { label: "Feedback", path: "/admin?tab=feedback" },
           ...(isAdmin === "admin" ? [{ label: "Invitaciones", path: "/admin?tab=invites" }] : []),
         ] }]
       : []),
@@ -80,6 +89,7 @@ export default function SettingsMenu() {
       </button>
       <FormError message={error} />
       <InstallAppSheet open={installOpen} onClose={() => setInstallOpen(false)} />
+      <FeedbackSheet open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </div>
   );
 }

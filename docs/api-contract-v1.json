@@ -247,9 +247,9 @@
       "get": {
         "summary": "Download my data as JSON (T24d, GDPR portability)",
         "tags": ["Users"],
-        "description": "Attachment (application/json, Cache-Control: no-store) with only the caller's own data: account and profile, notification preferences, posts, comments, likes, messages she sent, events she organized, event attendance, communities, accounts she follows or blocked (public username only), reports she filed. No internal ids (public ids / slugs / usernames), no password hash, tokens, sessions or other people's content. Each list is streamed in pages and capped at asaltamontes.export.max-rows-per-section (50000); lists that were cut are named in truncatedSections. Limited to asaltamontes.rate-limit.data-exports-per-day (2) per user.",
+        "description": "Attachment (application/json, Cache-Control: no-store) with only the caller's own data: account and profile, notification preferences, posts, comments, likes, messages she sent, events she organized, event attendance, communities, accounts she follows or blocked (public username only), feedback she sent (T25d), reports she filed. No internal ids (public ids / slugs / usernames), no password hash, tokens, sessions or other people's content. Each list is streamed in pages and capped at asaltamontes.export.max-rows-per-section (50000); lists that were cut are named in truncatedSections. Limited to asaltamontes.rate-limit.data-exports-per-day (2) per user.",
         "responses": {
-          "200": { "description": "JSON document: { format, exportedAt, account, notificationPreferences, posts, comments, likes, messages, eventsOrganized, eventAttendance, communities, following, blockedUsers, reportsFiled, truncatedSections }" },
+          "200": { "description": "JSON document: { format, exportedAt, account, notificationPreferences, posts, comments, likes, messages, eventsOrganized, eventAttendance, communities, following, blockedUsers, feedback, reportsFiled, truncatedSections }" },
           "401": { "description": "Not authenticated" },
           "429": { "description": "Too many downloads; see the Retry-After header" }
         }
@@ -2531,6 +2531,59 @@
         "tags": ["Admin"],
         "security": [{ "bearerAuth": [] }],
         "responses": { "204": { "description": "Revoked" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown invitation" }, "409": { "description": "Already revoked" } }
+      }
+    },
+    "/api/feedback": {
+      "post": {
+        "summary": "Send feedback to the team (T25d)",
+        "description": "Plain text. Stored: category, message (trimmed), the path of the page (pageUrl is reduced to its path on the server: query, fragment and host are dropped; null if it is not a path), the User-Agent truncated to 200 characters and the author (internal). No IP is stored. Limit per user: asaltamontes.rate-limit.feedback-per-day (10); every attempt counts. Included in the data export and deleted with the account at the purge (T24c).",
+        "tags": ["Feedback"],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["category", "message"], "properties": {
+          "category": { "type": "string", "enum": ["BUG", "IDEA", "OTRO"] },
+          "message": { "type": "string", "maxLength": 2000 },
+          "pageUrl": { "type": "string", "maxLength": 500, "nullable": true } } } } } },
+        "responses": {
+          "201": { "description": "Received", "content": { "application/json": { "schema": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" } } } } } },
+          "400": { "description": "Missing category, blank or too long message" },
+          "429": { "description": "Too many comments today. Retry-After in seconds" }
+        }
+      }
+    },
+    "/api/admin/feedback": {
+      "get": {
+        "summary": "List feedback, newest first (T25d). ADMIN or MODERATOR",
+        "description": "Cursor paginated (limit default 20, max 50). message, pageUrl and userAgent are text written by a user: show them as plain text, never as HTML.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["NEW", "SEEN"] }, "description": "Omit for all" },
+          { "name": "before", "in": "query", "schema": { "type": "string" }, "description": "Opaque cursor (nextBefore of the previous page)" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Page of feedback", "content": { "application/json": { "schema": { "type": "object", "properties": {
+            "items": { "type": "array", "items": { "type": "object", "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "category": { "type": "string", "enum": ["BUG", "IDEA", "OTRO"] },
+              "message": { "type": "string" },
+              "pageUrl": { "type": "string", "nullable": true },
+              "userAgent": { "type": "string", "nullable": true },
+              "status": { "type": "string", "enum": ["NEW", "SEEN"] },
+              "createdAt": { "type": "string", "format": "date-time" },
+              "author": { "type": "string", "nullable": true, "description": "username; null if the account is gone" } } } },
+            "nextBefore": { "type": "string", "nullable": true } } } } } },
+          "400": { "description": "Invalid cursor" },
+          "403": { "description": "Not staff" }
+        }
+      }
+    },
+    "/api/admin/feedback/{id}/seen": {
+      "post": {
+        "summary": "Mark a piece of feedback as seen (T25d). ADMIN or MODERATOR. Idempotent",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "204": { "description": "Marked" }, "403": { "description": "Not staff" }, "404": { "description": "Unknown feedback" } }
       }
     },
     "/api/admin/verification-requests": {

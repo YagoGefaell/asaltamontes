@@ -34,7 +34,7 @@ import lombok.RequiredArgsConstructor;
  * events, communities and memberships used to make a physical delete fail) and BUG-068 (group rules).
  * <ul>
  *   <li>Deleted: sessions, tokens, follows and requests, blocks, notifications (received and caused), preferences, join
- *   requests, mutes, memberships, her posts, comments and likes, her images (rows and files), her ban records.</li>
+ *   requests, mutes, memberships, her feedback, her posts, comments and likes, her images (rows and files), her ban records.</li>
  *   <li>Applied through the services that own the rules: she leaves her groups (the last admin is replaced, an empty group
  *   disappears), her communities pass to a moderator or the oldest member (or disappear with their chat if nobody is left),
  *   the events she organizes that are not over are cancelled and the attendees told, she gives up her places in the others.</li>
@@ -123,6 +123,8 @@ public class AccountPurgeService {
         jdbc.update("DELETE FROM notification_preferences WHERE user_id = ?", id);
         jdbc.update("DELETE FROM community_join_requests WHERE user_id = ?", id);
         jdbc.update("DELETE FROM community_mutes WHERE user_id = ?", id);
+        // Her feedback is free text of hers (T25d): it goes, it is not kept anonymously
+        jdbc.update("DELETE FROM feedback WHERE user_id = ?", id);
         jdbc.update("DELETE FROM account_tokens WHERE user_id = ?", id);
         jdbc.update("DELETE FROM refresh_sessions WHERE user_id = ?", id);
         // Chats managed by a community or an event follow those; what is left of hers (finished events) goes. Private chats stay.

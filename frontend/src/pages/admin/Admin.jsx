@@ -12,6 +12,7 @@ import EmptyState from '../../shared/ui/EmptyState.jsx'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import Tabs from '../../shared/ui/Tabs.jsx'
+import AdminFeedback from './AdminFeedback.jsx'
 import AdminInvites from './AdminInvites.jsx'
 import AdminVerifications from './AdminVerifications.jsx'
 import './Admin.css'
@@ -82,7 +83,8 @@ function Admin() {
   const isAdmin = useIsAdmin() === 'admin'
   // Invitations are for ADMIN only: a moderator (or a link typed by hand) stays on the reports
   const requested = searchParams.get('tab')
-  const tab = isAdmin && (requested === 'invites' || requested === 'verifications') ? requested : 'reports'
+  // Feedback (T25d) is for all the staff; the rest of the sections only for ADMIN
+  const tab = requested === 'feedback' || (isAdmin && (requested === 'invites' || requested === 'verifications')) ? requested : 'reports'
   const [creatingInvite, setCreatingInvite] = useState(false)
   const [status, setStatus] = useState('OPEN')
   const [type, setType] = useState('')
@@ -110,21 +112,21 @@ function Admin() {
         ) : null}
       />
 
-      {isAdmin && (
-        <Tabs
-          label="Secciones de moderación"
-          idPrefix="admin"
-          value={tab}
-          onChange={(id) => setSearchParams(id === 'reports' ? {} : { tab: id }, { replace: true })}
-          tabs={[
-            { id: 'reports', label: 'Denuncias' },
-            { id: 'verifications', label: 'Verificaciones' },
-            { id: 'invites', label: 'Invitaciones' },
-          ]}
-        />
-      )}
+      <Tabs
+        label="Secciones de moderación"
+        idPrefix="admin"
+        value={tab}
+        onChange={(id) => setSearchParams(id === 'reports' ? {} : { tab: id }, { replace: true })}
+        tabs={[
+          { id: 'reports', label: 'Denuncias' },
+          { id: 'feedback', label: 'Feedback' },
+          ...(isAdmin ? [{ id: 'verifications', label: 'Verificaciones' }, { id: 'invites', label: 'Invitaciones' }] : []),
+        ]}
+      />
 
-      {tab === 'invites' ? (
+      {tab === 'feedback' ? (
+        <AdminFeedback />
+      ) : tab === 'invites' ? (
         <AdminInvites creating={creatingInvite} onCloseCreator={() => setCreatingInvite(false)} />
       ) : tab === 'verifications' ? (
         <AdminVerifications />

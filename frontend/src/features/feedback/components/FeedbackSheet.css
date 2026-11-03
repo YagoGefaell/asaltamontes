@@ -1,0 +1,17 @@
+.feedback-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+}
+
+.feedback-sheet__text {
+  margin: 0;
+  color: var(--text-color);
+}
+
+.feedback-sheet__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
