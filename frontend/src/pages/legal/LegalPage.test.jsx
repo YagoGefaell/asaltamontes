@@ -40,6 +40,19 @@ describe('Legal pages (T25c)', () => {
       expect(text).toContain(service)
     }
   })
+
+  it('privacy names the association as controller with a real contact address', () => {
+    open('/legal/privacidad')
+    const text = document.body.textContent
+    expect(text).toContain('G13821590')
+    expect(text).toContain('asaltamontesfemaleclub@gmail.com')
+    expect(text).not.toContain('pendiente de definir')
+  })
+
+  it.each(['privacidad', 'cookies'])('%s does not mention Google Fonts (Inter is self-hosted)', (slug) => {
+    open(`/legal/${slug}`)
+    expect(document.body.textContent).not.toContain('Google Fonts')
+  })
 })
 
 describe('CookieNotice', () => {

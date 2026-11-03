@@ -167,6 +167,8 @@ describe('Register with invitations (T25b)', () => {
     expect(screen.getByRole('link', { name: 'términos de uso' })).toHaveAttribute('href', '/legal/terminos')
     expect(screen.getByRole('link', { name: 'política de privacidad' })).toHaveAttribute('href', '/legal/privacidad')
     expect(screen.getByRole('link', { name: 'normas de la comunidad' })).toHaveAttribute('href', '/legal/normas')
+    // Privacy is informed, not accepted as a contract: the processing does not rest on consent
+    expect(screen.getByRole('checkbox').closest('label')).toHaveTextContent(/y he leído la política de privacidad\.$/)
   })
 
   it('does not register without ticking the terms, and says why', async () => {

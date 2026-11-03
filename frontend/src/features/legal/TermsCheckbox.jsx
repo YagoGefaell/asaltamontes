@@ -19,8 +19,8 @@ export default function TermsCheckbox({ checked, onChange, error }) {
           aria-invalid={error ? "true" : undefined}
         />
         <span>
-          Tengo al menos 16 años y acepto los {link("terminos", "términos de uso")}, la{" "}
-          {link("privacidad", "política de privacidad")} y las {link("normas", "normas de la comunidad")}.
+          Tengo al menos 16 años, acepto los {link("terminos", "términos de uso")} y las{" "}
+          {link("normas", "normas de la comunidad")}, y he leído la {link("privacidad", "política de privacidad")}.
         </span>
       </label>
       <FormError message={error} />
