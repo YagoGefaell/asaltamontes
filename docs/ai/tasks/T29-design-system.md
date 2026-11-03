@@ -106,3 +106,8 @@ Yago da libertad para mejorar la interfaz (D-015). Antes de construir muchas pan
 
 ## Nota T29d — sugerencias «Cerca de mí» (decisión de Yago, 2026-10-27)
 Por ahora se hacen **sin GPS**: se sugieren quedadas y comunidades de la ciudad del perfil y de las ciudades de mis comunidades. La geolocalización queda para más adelante, opcional y solo al pulsar «Cerca de mí». El backend que falta para la UI (`q`, `attendeePreview`, `city`) está en [T31](T31-backend-for-ui.md).
+
+## Cuarta ronda (2026-11-03, Yago)
+| Sub-PR | Qué | Notas |
+|---|---|---|
+| **T29t — pie legal** | En Acceso, Iniciar sesión y Crear cuenta, los enlaces legales pasan a un **pie al final de la pantalla** (`<footer>`), no detrás del último bloque. La pantalla ocupa al menos el alto de la ventana y el pie queda anclado abajo sin cambiar el espaciado de lo de arriba | **Hecha.** `.has-legal-footer` en el contenedor de cada pantalla |

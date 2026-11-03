@@ -7,7 +7,6 @@
   font-family: 'Inter', sans-serif;
   background-color: var(--background);
   color: var(--text-color);
-  min-height: 80vh;
 }
 
 /* --- HEADER --- */

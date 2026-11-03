@@ -1,10 +1,26 @@
-/* --- ENLACES LEGALES (pie de pantallas de acceso) --- */
+/* --- PIE LEGAL (al final de las pantallas de acceso) --- */
+/* The screen fills the viewport and keeps room at the bottom; the footer is pinned there without changing the flow above.
+   Doubled class: each screen's CSS (loaded later) sets the `padding` shorthand, which would drop this padding-bottom. */
+.has-legal-footer.has-legal-footer {
+  position: relative;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding-bottom: calc(var(--space-6) + var(--touch-min) + var(--space-2) + env(safe-area-inset-bottom));
+}
+
+.legal-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 0 var(--space-4) calc(var(--space-2) + env(safe-area-inset-bottom));
+}
+
 .legal-links {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: var(--space-1) var(--space-4);
-  margin-top: var(--space-6);
   font-size: var(--text-sm);
 }
 

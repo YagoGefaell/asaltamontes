@@ -35,7 +35,7 @@ function Login() {
   };
 
   return (
-    <div className="login-container">
+    <div className="login-container has-legal-footer">
       <h2 className="login-title">Iniciar Sesión</h2>
       <p className="login-subtitle">Bienvenida de nuevo 💖</p>
 
@@ -62,8 +62,8 @@ function Login() {
           Crear cuenta
         </span>
       </p>
-      <LegalLinks />
       <CookieNotice />
+      <LegalLinks />
     </div>
   );
 };
