@@ -94,9 +94,9 @@
 
 - Perfeccionar el pipeline (Yago, 2026-10-21): p. ej. imágenes construidas en CI y publicadas en GHCR, deploy por tag/imagen en lugar de build en el servidor, rollback automático si el healthcheck falla, smoke tests tras el deploy, escaneo de dependencias (Dependabot/OWASP). Hasta entonces, T07 solo hace las mejoras mínimas de `deploy.yml`.
 - Redis: caché, rate limiting distribuido, relay de STOMP para varias instancias del backend.
-- Migración a hosting (VPS público/gestionado), CDN para imágenes (Cloudflare R2).
+- Migración a hosting (VPS público/gestionado), CDN para imágenes (Cloudflare R2). Intención de Yago (2026-11-03): un VPS para la beta, en un subdominio del dominio ya comprado (p. ej. `app.<dominio>`).
 - Push notifications (Web Push / FCM).
-- Monetización: perfiles de marca, posts y eventos patrocinados, analítica para marcas.
+- Monetización: perfiles de marca, posts y eventos patrocinados, ventajas para usuarias y cifras agregadas para marcas, según los principios de D-028. Primero el marco legal: [T34](tasks/T34-monetization-legal.md).
 - GPX de rutas, integración con Strava.
 
 ## Pulido de UI (intercalado)
@@ -119,6 +119,6 @@ Specs refinadas (2026-11-01), pendientes de las preguntas de Yago. Orden recomen
 ## Bugs sueltos (no cubiertos por ninguna tarea)
 
 Se arreglan en PRs `fix/BUG-xxx-*` independientes, intercaladas según severidad (ver `WORKFLOW.md` §8):
-BUG-006, BUG-007, BUG-031, BUG-038.
+BUG-006, BUG-007, BUG-031, BUG-038, BUG-94.
 
 **Ronda 2026-10-28**: T20e (rol de autora en mensajes), T31b ([backend perfil ajeno e Inicio](tasks/T31b-profile-and-home-backend.md), D-023), T31c + T29i ([pestaña Comunidades](tasks/T29i-communities-tab.md)).
