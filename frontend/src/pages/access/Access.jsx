@@ -21,7 +21,7 @@ const Access = () => {
   };
 
   return (
-    <div className="access-container">
+    <div className="access-container has-legal-footer">
       <header className="access-header">
         <h1 className="access-title">Asaltamontes Female</h1>
         <p className="access-subtitle">
@@ -58,8 +58,8 @@ const Access = () => {
         <GoogleLoginButton onLoginSuccess={loginWithGoogle} onError={handleGoogleError} />
       </div>
       {googleError && <p className="access-google-error" role="alert">{googleError}</p>}
-      <LegalLinks />
       <CookieNotice />
+      <LegalLinks />
     </div>
   );
 };

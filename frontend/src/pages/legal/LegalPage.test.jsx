@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import LegalPage from './LegalPage.jsx'
 import CookieNotice from '../../features/legal/CookieNotice.jsx'
+import LegalLinks from '../../features/legal/LegalLinks.jsx'
 import { LEGAL_DOCUMENTS, LEGAL_ORDER, TERMS_VERSION } from '../../features/legal/legalDocuments.js'
 
 const open = (url) => render(
@@ -61,5 +62,13 @@ describe('CookieNotice', () => {
     show()
     expect(screen.getByLabelText('Aviso de cookies')).toBeInTheDocument()
     spy.mockRestore()
+  })
+})
+
+describe('LegalLinks', () => {
+  it('is a page footer with the four legal texts (T29t)', () => {
+    render(<MemoryRouter><LegalLinks /></MemoryRouter>)
+    const footer = screen.getByRole('contentinfo')
+    expect(footer.querySelectorAll('nav[aria-label="Información legal"] a')).toHaveLength(4)
   })
 })

@@ -4,13 +4,15 @@ import "./Legal.css";
 
 const SHORT = { terminos: "Términos", privacidad: "Privacidad", cookies: "Cookies", normas: "Normas" };
 
-/** Row of links to the four legal pages, for the foot of the access screens. */
+/** Footer with the links to the four legal pages. The access screens are flex columns, so it sits at the very bottom. */
 export default function LegalLinks() {
   return (
-    <nav className="legal-links" aria-label="Información legal">
-      {LEGAL_ORDER.map((slug) => (
-        <Link key={slug} to={`/legal/${slug}`}>{SHORT[slug]}</Link>
-      ))}
-    </nav>
+    <footer className="legal-footer">
+      <nav className="legal-links" aria-label="Información legal">
+        {LEGAL_ORDER.map((slug) => (
+          <Link key={slug} to={`/legal/${slug}`}>{SHORT[slug]}</Link>
+        ))}
+      </nav>
+    </footer>
   );
 }

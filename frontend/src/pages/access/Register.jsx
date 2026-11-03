@@ -124,7 +124,7 @@ const Register = () => {
   };
 
   return (
-    <div className="register-container">
+    <div className="register-container has-legal-footer">
       <h2 className="register-title">Crear Cuenta</h2>
       <p className="register-subtitle">Únete a Asaltamontes Female 💖</p>
 
@@ -179,8 +179,8 @@ const Register = () => {
           Iniciar sesión
         </span>
       </p>
-      <LegalLinks />
       <CookieNotice />
+      <LegalLinks />
     </div>
   );
 };
