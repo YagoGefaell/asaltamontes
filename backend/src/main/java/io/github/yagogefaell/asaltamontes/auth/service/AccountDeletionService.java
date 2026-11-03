@@ -44,6 +44,7 @@ public class AccountDeletionService {
     /** The same answer whichever way the confirmation failed. */
     static final String REAUTH_FAILED = "No hemos podido confirmar que seas tú";
     private static final long GOOGLE_REAUTH_MAX_AGE_SECONDS = 300;
+    private static final long GOOGLE_REAUTH_CLOCK_SKEW_SECONDS = 60;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es"));
 
     private final UserAccountRepository userRepository;
@@ -140,12 +141,13 @@ public class AccountDeletionService {
      */
     private static boolean isRecent(GoogleIdToken.Payload payload) {
         long now = Instant.now().getEpochSecond();
-        Long issuedAt = payload.getIssuedAtTimeSeconds();
-        if (issuedAt == null || now - issuedAt > GOOGLE_REAUTH_MAX_AGE_SECONDS) {
-            return false;
-        }
-        return payload.get("auth_time") instanceof Number seconds
-                && now - seconds.longValue() <= GOOGLE_REAUTH_MAX_AGE_SECONDS;
+        return withinWindow(payload.getIssuedAtTimeSeconds(), now)
+                && payload.get("auth_time") instanceof Number authTime && withinWindow(authTime.longValue(), now);
+    }
+
+    /** {@code now - 300 <= t <= now + 60}: recent, and not in the future beyond a small clock skew. */
+    private static boolean withinWindow(Long seconds, long now) {
+        return seconds != null && seconds >= now - GOOGLE_REAUTH_MAX_AGE_SECONDS && seconds <= now + GOOGLE_REAUTH_CLOCK_SKEW_SECONDS;
     }
 
     private void audit(AdminAction action, Long actorId, Long targetUserId) {

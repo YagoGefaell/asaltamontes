@@ -20,3 +20,7 @@ Pedir `max_age=0`, exigir `auth_time` presente y reciente, y un nonce de un solo
 - Hallazgo: el cliente de código de Google Identity Services (`useGoogleLogin` con `flow: "auth-code"`) **no soporta `max_age` y descarta `prompt`** en ese flujo (solo envía `consent` / `select_account consent`). Por tanto `max_age=0` y `prompt=login` no se pueden pedir con esa librería; el `prompt: "login"` que había no tenía efecto. Pedir `max_age=0` exige construir nosotras la URL de autorización de Google (popup/redirect propio): cambia el flujo, **requiere OK de Yago** (D-012).
 - Pendiente (OK de Yago): URL de autorización propia con `max_age=0` + `prompt=login`, y nonce de un solo uso emitido por el backend.
 - A verificar a mano con una cuenta Google real: que Google incluya `auth_time` con `claims`; si no lo hiciera, el borrado de cuentas solo-Google se rechazaría hasta tener la URL propia.
+
+## BLOQUEO antes de mergear (decisión de Yago)
+- `iat` y `auth_time` deben estar en `[now-300, now+60]` (se rechaza el futuro y lo no numérico).
+- Yago debe probar a mano con una cuenta Google real **solo-Google** que `auth_time` llega en el ID token con `claims`. Si no llega, esas cuentas no podrían borrarse (derecho de supresión). En ese caso decide Yago: mantener temporalmente el fallback a `iat` (revertir la exigencia de `auth_time`) o implementar la URL propia con `max_age=0`. No se ha puesto fallback silencioso.

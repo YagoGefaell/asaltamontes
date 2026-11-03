@@ -89,6 +89,8 @@ class AccountDeletionServiceTest {
                 payload("ana@gmail.com", true, now - 3600, null),            // issued long ago
                 payload("ana@gmail.com", true, now, now - 3600),             // she typed her credentials long ago
                 payload("ana@gmail.com", true, now, null),                   // no auth_time: not provably recent
+                payload("ana@gmail.com", true, now, now + 3600),             // auth_time in the future
+                payload("ana@gmail.com", true, now + 3600, now),             // iat in the future
                 payload("other@gmail.com", true, now, now),                 // another Google account
                 payload("ana@gmail.com", false, now, now)}) {               // email not verified by Google
             stubGoogle(bad);
