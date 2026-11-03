@@ -2,7 +2,7 @@
 
 Checklist para Yago. Se hace una vez. La parte del repo la hacen las sub-PRs de [T07c](tasks/T07c-public-vps.md); aquí está lo que vive fuera del repo. Decisión: **D-029**.
 
-En los comandos, `<dominio>` es el nombre con el que entrarán las corredoras (p. ej. `app.tudominio.es` o el dominio a secas) y `<ip>` la IP pública del VPS.
+En los comandos, `<dominio>` es **`app.asaltamontesfemale.com`** (D-029) y `<ip>` la IP pública del VPS. `asaltamontesfemale.com` sigue siendo la web de la asociación: **no se toca ningún registro suyo**, solo se añaden los del subdominio `app`.
 
 ## 0. Qué necesitas y cuánto cuesta (orientativo, compruébalo al contratar)
 | Qué | Dónde | Coste aprox. |
@@ -27,10 +27,12 @@ cat ~/.ssh/asaltamontes_vps.pub   # la pegarás en Hetzner
 4. Opcional: **Backups** de Hetzner (+20 % del precio, imágenes diarias de todo el disco). No sustituyen a las copias externas cifradas de T07c3, pero ayudan a recuperar el servidor entero.
 
 ## 3. DNS
-En el panel de tu dominio, apunta `<dominio>` al VPS:
-- Registro `A` → la IPv4 del servidor.
-- Registro `AAAA` → la IPv6 del servidor.
+Necesitas acceso al panel DNS de `asaltamontesfemale.com` (donde esté alojada la web o registrado el dominio). Añade solo:
+- Registro `A`, nombre `app` → la IPv4 del servidor.
+- Registro `AAAA`, nombre `app` → la IPv6 del servidor.
 - TTL bajo (300 s) mientras lo montas.
+
+Si el dominio tiene registros `CAA` (`dig CAA asaltamontesfemale.com`), deben permitir `letsencrypt.org`; si no hay ninguno, no hace falta nada.
 
 Comprueba con `dig +short <dominio>` que devuelve la IP antes de seguir con el certificado.
 
@@ -103,16 +105,16 @@ En Google Cloud Console, en el mismo proyecto del cliente OAuth que usas ahora:
    - Con los permisos básicos (correo, perfil) no hace falta la verificación de Google. Si añades logo, Google puede pedir una revisión de marca de unos días: hazlo con tiempo.
 
 ## 8. Correo (Resend)
-1. Resend → **Domains → Add domain**: `<dominio>` (o un subdominio, p. ej. `mail.<dominio>`).
+1. Resend → **Domains → Add domain**: `app.asaltamontesfemale.com`. Enviar desde el subdominio deja intactos el SPF y el correo del dominio de la web.
 2. Copia en tu DNS los registros que te da (SPF, DKIM y, si lo pide, MX de retorno) y espera a que salga **Verified**.
-3. Recomendado: un registro `TXT` de DMARC en `_dmarc.<dominio>` con `v=DMARC1; p=none; rua=mailto:<tu correo>`.
+3. Recomendado: un registro `TXT` de DMARC en `_dmarc.app.asaltamontesfemale.com` con `v=DMARC1; p=none; rua=mailto:<tu correo>`.
 4. **API Keys → Create** (solo permiso de envío) y en `/etc/github-runner.env`:
 ```
 MAIL_HOST=smtp.resend.com
 MAIL_PORT=587
 MAIL_USER=resend
 MAIL_PASSWORD=<API key>
-MAIL_FROM=Asaltamontes Female <hola@<dominio>>
+MAIL_FROM=Asaltamontes Female <hola@app.asaltamontesfemale.com>
 ```
 
 ## 9. Runner de GitHub (solo cuando esté mergeada T07c2)
@@ -154,3 +156,4 @@ Cuando el VPS funcione, para el stack de producción de la Pi sin borrar sus vol
 - [ ] Backup diario generado, copia externa hecha y **restauración probada desde ella**.
 - [ ] Monitor externo activo (T27d) y avisos al móvil o al correo.
 - [ ] La Pi ya no despliega producción.
+- [ ] Si se hicieron pruebas de carga (T28) en el VPS: BD y volumen de imágenes **vaciados** antes de invitar (sin usuarias ni datos de prueba).

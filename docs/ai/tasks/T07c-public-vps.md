@@ -8,7 +8,7 @@
 - **Tamaño:** M → 4 sub-PRs
 
 ## Objetivo
-Que las corredoras de la demo entren desde su móvil con una URL normal (`https://<dominio>`), sin VPN, en un servidor que no comparta recursos con el runner de pruebas ni con los agentes. Ver **D-029**.
+Que las corredoras de la demo entren desde su móvil con una URL normal (`https://app.asaltamontesfemale.com`), sin VPN, en un servidor que no comparta recursos con el runner de pruebas ni con los agentes. Ver **D-029**.
 
 ## Reparto
 - **Yago** (fuera del repo, guía en [`PRODUCTION_SETUP.md`](../PRODUCTION_SETUP.md)): crear el VPS (Hetzner CAX21, ARM64, UE), DNS del dominio, endurecer el sistema, instalar Docker y el runner con la etiqueta `production`, rellenar `/etc/github-runner.env`, Google OAuth, Resend y el almacenamiento de las copias externas.
@@ -63,6 +63,7 @@ Que las corredoras de la demo entren desde su móvil con una URL normal (`https:
 - Checklist de salida a producción en `PRODUCTION_SETUP.md` (lo marca Yago): HTTPS A+ en SSL Labs, cookies `Secure`, login con Google desde el dominio, correo de verificación recibido (no en spam), registro solo con invitación, copia externa y restauración probadas, monitor externo activo.
 - Actualizar `WORKFLOW.md` §10: la Pi ya no es producción (los agentes pueden usar el stack de pruebas sin las restricciones de compartir máquina con la app desplegada, salvo el propio runner `pi`).
 - Política de privacidad (T25c): Hetzner como encargado (en lugar de Tailscale) y el destino de las copias externas.
+- Si T28 se ejecuta contra el VPS: receta para vaciar la BD y el volumen de imágenes antes de invitar (sin tocar los certificados de Caddy).
 - T27d pasa a monitor externo real (p. ej. UptimeRobot o healthchecks.io sobre `https://<dominio>/actuator/health`); T26d y T28 se hacen contra el VPS.
 
 ## Fuera de alcance
