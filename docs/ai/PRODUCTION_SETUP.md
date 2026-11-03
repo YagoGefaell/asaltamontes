@@ -2,12 +2,12 @@
 
 Checklist para Yago. Se hace una vez. La parte del repo la hacen las sub-PRs de [T07c](tasks/T07c-public-vps.md); aquí está lo que vive fuera del repo. Decisión: **D-029**.
 
-En los comandos, `<dominio>` es **`app.asaltamontesfemale.com`** (D-029) y `<ip>` la IP pública del VPS. `asaltamontesfemale.com` sigue siendo la web de la asociación: **no se toca ningún registro suyo**, solo se añaden los del subdominio `app`.
+El dominio está en **Dinahosting** (registro, DNS, web y correo de la asociación; caduca el 2027-07-07, con renovación automática). En los comandos, `<dominio>` es **`app.asaltamontesfemale.com`** (D-029) y `<ip>` la IP pública del VPS. `asaltamontesfemale.com` sigue siendo la web de la asociación: **no se toca ningún registro suyo**, solo se añaden los del subdominio `app`.
 
 ## 0. Qué necesitas y cuánto cuesta (orientativo, compruébalo al contratar)
 | Qué | Dónde | Coste aprox. |
 |---|---|---|
-| VPS ARM64 4 vCPU / 8 GB / 80 GB | Hetzner Cloud **CAX21**, ubicación en Alemania o Finlandia | ~7–9 €/mes |
+| VPS ARM64 4 vCPU / 8 GB / 80 GB | Hetzner Cloud **CAX21**, ubicación en Alemania o Finlandia. Si no hay stock de CAX en ninguna ubicación: **CX33** (x86, 4 vCPU / 8 GB); las imágenes del compose son multi-arquitectura, pero hay que comprobar `linux/amd64` en las nuevas | ~10,5 €/mes + IPv4 (~0,5 €) + IVA tras la subida de junio de 2026: confírmalo en el configurador |
 | Copias externas cifradas | Hetzner Storage Box **BX11** (o Backblaze B2, región UE) | ~4 €/mes (B2: céntimos con este volumen) |
 | Dominio | el tuyo | — |
 | Correo | Resend, plan gratuito (3 000 correos/mes) | 0 € |
@@ -27,7 +27,7 @@ cat ~/.ssh/asaltamontes_vps.pub   # la pegarás en Hetzner
 4. Opcional: **Backups** de Hetzner (+20 % del precio, imágenes diarias de todo el disco). No sustituyen a las copias externas cifradas de T07c3, pero ayudan a recuperar el servidor entero.
 
 ## 3. DNS
-Necesitas acceso al panel DNS de `asaltamontesfemale.com` (donde esté alojada la web o registrado el dominio). Añade solo:
+En el panel de Dinahosting: **Dominios → asaltamontesfemale.com → Zonas DNS**. Añade solo:
 - Registro `A`, nombre `app` → la IPv4 del servidor.
 - Registro `AAAA`, nombre `app` → la IPv6 del servidor.
 - TTL bajo (300 s) mientras lo montas.
