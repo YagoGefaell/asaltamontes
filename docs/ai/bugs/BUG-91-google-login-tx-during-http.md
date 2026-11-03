@@ -1,6 +1,6 @@
 # BUG-91 — `AuthService.googleLogin` mantiene una transacción abierta durante la llamada HTTP a Google
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código; ya era así antes de T25a)
 - **Área:** backend/auth

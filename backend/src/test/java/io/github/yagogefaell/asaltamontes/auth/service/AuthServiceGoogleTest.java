@@ -35,6 +35,15 @@ class AuthServiceGoogleTest {
     @Mock
     private JwtUtil jwtUtil;
 
+    @org.mockito.Spy
+    private org.springframework.transaction.support.TransactionTemplate transactionTemplate =
+            new org.springframework.transaction.support.TransactionTemplate(new org.springframework.transaction.support.AbstractPlatformTransactionManager() {
+                @Override protected Object doGetTransaction() { return new Object(); }
+                @Override protected void doBegin(Object t, org.springframework.transaction.TransactionDefinition d) { }
+                @Override protected void doCommit(org.springframework.transaction.support.DefaultTransactionStatus s) { }
+                @Override protected void doRollback(org.springframework.transaction.support.DefaultTransactionStatus s) { }
+            });
+
     @InjectMocks
     private AuthService authService;
 
