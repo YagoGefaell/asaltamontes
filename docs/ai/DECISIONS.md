@@ -164,3 +164,16 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Colaboraciones pagadas de usuarias: no permitidas.** Ninguna usuaria publica contenido de una marca a cambio de dinero, producto o ventajas (normas de la comunidad, BUG-93).
 - **Datos para las marcas: sin decidir.** Mientras tanto, solo cifras agregadas (impresiones, clics, asistentes), nunca datos de una usuaria concreta. Compartir contactos exigiría un consentimiento expreso y separado por cada acción (p. ej. un sorteo).
 - **Política de patrocinios y textos de monetización:** no se escriben durante la demo, porque los textos legales solo describen lo que la app hace de verdad. Se hacen en T34, con revisión jurídica antes de abrir la app al público.
+
+## D-029 · La demo se sirve desde un VPS público con dominio y HTTPS (2026-11-03)
+- **Contexto:** con Tailscale (D-013), cada corredora tendría que instalar una VPN para entrar. La Pi comparte 4 GB de RAM (con swap en uso), la microSD y la conexión de casa con el runner y los agentes.
+- **Decisión (Yago):** la demo va en un **VPS ARM64 de Hetzner (CAX21, UE)** con el dominio de Yago y HTTPS (Let's Encrypt, Caddy delante de nginx). **Sustituye a D-013** para producción. La **Pi queda como entorno de pruebas y máquina de los agentes**: deja de desplegar producción.
+- **Reparto:** Yago crea y mantiene el VPS, el DNS y las cuentas ([`PRODUCTION_SETUP.md`](PRODUCTION_SETUP.md)). El agente prepara en PRs todo lo del repo ([T07c](tasks/T07c-public-vps.md)) y no tiene acceso al VPS.
+- **Consecuencias:**
+  - `deploy.yml` corre solo en el runner con la etiqueta `production`.
+  - Cookies `Secure`.
+  - El rate limit toma la IP real detrás del proxy (BUG-041).
+  - Las copias externas van cifradas (restic) a un almacenamiento fuera del VPS. T25e queda sustituida por T07c3, en lugar del USB en la Pi.
+  - Hetzner pasa a ser encargado del tratamiento y figura en la política de privacidad.
+  - El VPS empieza con la BD vacía (los datos de la Pi son de prueba, D-014).
+  - Se mantiene arm64 (D-016) para que las imágenes sean las mismas en la Pi y en el VPS.
