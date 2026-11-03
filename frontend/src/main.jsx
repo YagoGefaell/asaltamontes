@@ -14,8 +14,8 @@ import '@fontsource/inter/latin-600.css';
 import '@fontsource/inter/latin-700.css';
 import './styles/global.css';
 
-// Clean any potentially stale localStorage data on app start
-storage.clearAppData();
+// Clean any potentially stale localStorage data on app start (the user's own data, like recent searches, stays)
+storage.clearAppData({ keepUserData: true });
 
 // Hay que escuchar `beforeinstallprompt` desde el arranque: se dispara una sola vez y antes de abrir Ajustes
 initInstallPrompt();

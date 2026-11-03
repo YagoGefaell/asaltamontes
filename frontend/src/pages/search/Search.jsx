@@ -93,7 +93,7 @@ const Search = () => {
   // Search mode, as in Instagram: focusing the field shows her recents until she cancels
   const [active, setActive] = useState(false);
   const inputRef = useRef(null);
-  const { recents, add: addRecent, remove: removeRecent, clear: clearRecents } = useRecentSearches();
+  const { recents, add: addRecent, remove: removeRecent, clear: clearRecents } = useRecentSearches(currentUser?.username);
 
   // Search when she stops typing; the term lives in the URL so a reload or a shared link keeps it
   useEffect(() => {

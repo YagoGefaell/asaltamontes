@@ -1,8 +1,8 @@
 # BUG-96 — Las búsquedas recientes se pierden en cada recarga
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
-- **Confianza:** probable
+- **Confianza:** confirmado
 - **Área:** frontend/search
 - **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
 - **Detectado:** 2026-11-03, al investigar BUG-95
@@ -17,4 +17,6 @@ Misma causa que BUG-95: la limpieza de arranque borra toda clave con «asaltamon
 Buscar algo en `/search`, recargar: la lista de recientes sale vacía.
 
 ## Arreglo propuesto
-Decidir con Yago: lo razonable es conservarlas al recargar y **borrarlas al cerrar sesión** (son de la usuaria y el dispositivo puede ser compartido). Por ejemplo, `clearAppData` solo con limpieza de credenciales antiguas al arrancar, y la completa al cerrar sesión, o una lista de claves que se conservan solo al arrancar. Toca la limpieza de Yago: proponer antes de cambiarla (D-012).
+Decidido con Yago (2026-11-03): conservarlas al recargar y borrarlas al cerrar sesión.
+- Una lista por usuaria (`asaltamontes.recentSearches.<username>`): si la sesión caduca sin cerrar sesión y entra otra persona, no ve las de la anterior. Hasta conocer la usuaria, la lista está vacía y no se escribe nada.
+- `storage.clearAppData({ keepUserData: true })` al arrancar conserva las claves de `USER_DATA_PREFIXES`; al cerrar sesión (`clearAppData()`) se borran como antes. La clave antigua sin usuaria se borra al arrancar.

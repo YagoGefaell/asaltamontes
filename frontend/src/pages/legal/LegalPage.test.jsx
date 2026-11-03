@@ -87,6 +87,17 @@ describe('CookieNotice', () => {
     expect(window.localStorage.getItem('asaltamontes.other')).toBeNull()
   })
 
+  it('on start keeps her recent searches; on logout removes them (BUG-96)', () => {
+    window.localStorage.setItem('asaltamontes.recentSearches.ana', '["laura"]')
+    window.localStorage.setItem('asaltamontes.recentSearches', '["sin dueña"]')
+    storage.clearAppData({ keepUserData: true })
+    expect(window.localStorage.getItem('asaltamontes.recentSearches.ana')).toBe('["laura"]')
+    expect(window.localStorage.getItem('asaltamontes.recentSearches')).toBeNull()
+
+    storage.clearAppData()
+    expect(window.localStorage.getItem('asaltamontes.recentSearches.ana')).toBeNull()
+  })
+
   it('does not break when the storage throws', () => {
     const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
     show()
