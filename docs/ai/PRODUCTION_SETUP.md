@@ -40,7 +40,7 @@ Comprueba con `dig +short <dominio>` que devuelve la IP antes de seguir con el c
 ```bash
 ssh -i ~/.ssh/asaltamontes_vps root@<ip>
 
-# Usuario de trabajo (el runner y tú)
+# Usuario de trabajo (el tuyo para desplegar)
 adduser deploy                      # pon una contraseña fuerte (solo para sudo)
 usermod -aG sudo deploy
 rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy
@@ -80,12 +80,12 @@ sudo usermod -aG docker deploy      # sal y vuelve a entrar para que tenga efect
 docker run --rm hello-world
 ```
 
-## 6. Variables de la app (`/etc/github-runner.env`)
+## 6. Variables de la app (`/etc/asaltamontes.env`)
 Crea el fichero con **secretos nuevos**, distintos de los de la Pi. La lista completa de variables está en `.env.example` y en el README (T07c1/T07c2 la completan).
 ```bash
 openssl rand -base64 48   # úsalo para JWT_SECRET, DATABASE_PASSWORD, MEDIA_SIGNING_SECRET (uno distinto para cada una)
-sudo nano /etc/github-runner.env
-sudo chown deploy:deploy /etc/github-runner.env && sudo chmod 600 /etc/github-runner.env
+sudo nano /etc/asaltamontes.env
+sudo chown deploy:deploy /etc/asaltamontes.env && sudo chmod 600 /etc/asaltamontes.env
 ```
 Valores propios del servidor público:
 ```
@@ -110,7 +110,7 @@ En Google Cloud Console, en el mismo proyecto del cliente OAuth que usas ahora:
 1. Resend → **Domains → Add domain**: `app.asaltamontesfemale.com`. Enviar desde el subdominio deja intactos el SPF y el correo del dominio de la web.
 2. Copia en tu DNS los registros que te da (SPF, DKIM y, si lo pide, MX de retorno) y espera a que salga **Verified**.
 3. Recomendado: un registro `TXT` de DMARC en `_dmarc.app.asaltamontesfemale.com` con `v=DMARC1; p=none; rua=mailto:<tu correo>`.
-4. **API Keys → Create** (solo permiso de envío) y en `/etc/github-runner.env`:
+4. **API Keys → Create** (solo permiso de envío) y en `/etc/asaltamontes.env`:
 ```
 MAIL_HOST=smtp.resend.com
 MAIL_PORT=587
@@ -119,19 +119,23 @@ MAIL_PASSWORD=<API key>
 MAIL_FROM=Asaltamontes Female <hola@app.asaltamontesfemale.com>
 ```
 
-## 9. Runner de GitHub (solo cuando esté mergeada T07c2)
-**Importante**: todo runner registrado lleva la etiqueta `self-hosted`. Mientras `deploy.yml` diga solo `runs-on: self-hosted`, el VPS podría coger un deploy antes de tiempo. Regístralo cuando T07c2 esté en `main`.
-1. GitHub → repo → **Settings → Actions → Runners → New self-hosted runner → Linux / ARM64**. Sigue los comandos de descarga como `deploy`, en `~/actions-runner`.
-2. Al configurar:
+## 9. Clonar el repo en el VPS
+No hay runner de GitHub en el VPS: el deploy lo lanzas tú (D-029). El repo es público, así que basta con clonarlo por HTTPS, sin credenciales:
 ```bash
-./config.sh --url https://github.com/YagoGefaell/asaltamontes --token <token> --name vps-hetzner --labels production
-sudo ./svc.sh install deploy
-sudo ./svc.sh start
+ssh asaltamontes-vps
+git clone https://github.com/YagoGefaell/asaltamontes.git ~/asaltamontes
 ```
-3. En la Pi, cambia la etiqueta de su runner a `pi`, o dale de baja si ya no lo quieres (Settings → Actions → Runners).
+La Pi sigue desplegando sola cada merge a `main` (staging): **no toques su runner**.
 
-## 10. Primera puesta en marcha
-1. Actions → **Deploy Asaltamontes → Run workflow** (o un merge a `main`). Caddy obtiene el certificado en el primer arranque.
+## 10. Desplegar (la primera vez y cada vez que quieras subir cambios)
+1. Prueba antes en la Pi (staging) lo que vas a subir. Después, en el VPS:
+```bash
+ssh asaltamontes-vps
+cd ~/asaltamontes
+scripts/deploy/deploy-public.sh --dry-run   # qué commits entran y qué haría
+scripts/deploy/deploy-public.sh             # backup, pull, build, up, pruebas de humo
+```
+   La primera vez, Caddy obtiene el certificado al arrancar (unos segundos). El script llega con T07c2; hasta entonces no despliegues.
 2. Abre `https://<dominio>` en el móvil y crea tu cuenta de admin como hiciste en la Pi.
 3. Genera las invitaciones desde el panel de administración.
 4. Comprueba la nota de `https://www.ssllabs.com/ssltest/` (objetivo: A o A+).
@@ -142,8 +146,8 @@ La PR traerá el script y su checklist. Lo que te tocará a ti:
 2. Crear la contraseña de restic y guardarla también **fuera del servidor**, en tu gestor de contraseñas. Sin ella, las copias no se pueden recuperar.
 3. Activar el timer y hacer una restauración de prueba.
 
-## 12. Apagar la producción de la Pi
-Cuando el VPS funcione, para el stack de producción de la Pi sin borrar sus volúmenes: `docker compose --env-file /etc/github-runner.env down`, sin `-v`, desde el checkout del runner. Desde entonces, la Pi es solo pruebas y agentes.
+## 12. La Pi como staging
+La Pi sigue desplegando cada merge a `main`, como hasta ahora. Es el sitio donde ves los cambios antes de subirlos al VPS. Sus datos son de prueba y no se mezclan con los del VPS.
 
 ## 13. Papeles (fuera del repo)
 - **Acuerdo de encargo del tratamiento con Hetzner** (DPA): se acepta online en la consola de Hetzner.
@@ -157,5 +161,5 @@ Cuando el VPS funcione, para el stack de producción de la Pi sin borrar sus vol
 - [ ] No se puede registrar nadie sin código de invitación.
 - [ ] Backup diario generado, copia externa hecha y **restauración probada desde ella**.
 - [ ] Monitor externo activo (T27d) y avisos al móvil o al correo.
-- [ ] La Pi ya no despliega producción.
+- [ ] Sabes desplegar y volver a una versión anterior con el script de T07c2 (con el backup previo).
 - [ ] Si se hicieron pruebas de carga (T28) en el VPS: BD y volumen de imágenes **vaciados** antes de invitar (sin usuarias ni datos de prueba).

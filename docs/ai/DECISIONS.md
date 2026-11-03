@@ -167,10 +167,11 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 
 ## D-029 · La demo se sirve desde un VPS público con dominio y HTTPS (2026-11-03)
 - **Contexto:** con Tailscale (D-013), cada corredora tendría que instalar una VPN para entrar. La Pi comparte 4 GB de RAM (con swap en uso), la microSD y la conexión de casa con el runner y los agentes.
-- **Decisión (Yago):** la demo va en un **VPS ARM64 de Hetzner (CAX21, UE)** en **`app.asaltamontesfemale.com`** (el dominio raíz es la web de la asociación y no se toca) con HTTPS (Let's Encrypt, Caddy delante de nginx). **Sustituye a D-013** para producción. La **Pi queda como entorno de pruebas y máquina de los agentes**: deja de desplegar producción.
+- **Decisión (Yago):** la demo va en un **VPS ARM64 de Hetzner (CAX21, UE)** en **`app.asaltamontesfemale.com`** (el dominio raíz es la web de la asociación y no se toca) con HTTPS (Let's Encrypt, Caddy delante de nginx). **Sustituye a D-013** para producción. La **Pi sigue con el despliegue automático** de cada merge a `main`, ahora como **entorno de pruebas** (staging) y máquina de los agentes. **El VPS se despliega a mano** (Yago, 2026-11-03): Yago entra por SSH, hace `git pull` de `main` y levanta la versión cuando lo considera, con un script del repo. No hay runner de GitHub en el VPS.
 - **Reparto:** Yago crea y mantiene el VPS, el DNS y las cuentas ([`PRODUCTION_SETUP.md`](PRODUCTION_SETUP.md)). El agente prepara en PRs todo lo del repo ([T07c](tasks/T07c-public-vps.md)) y no tiene acceso al VPS.
 - **Consecuencias:**
-  - `deploy.yml` corre solo en el runner con la etiqueta `production`.
+  - `deploy.yml` no cambia: sigue desplegando en la Pi. Producción va por detrás de `main` lo que Yago decida.
+  - El VPS no necesita credenciales de GitHub: el repo es público y se clona por HTTPS en solo lectura.
   - Cookies `Secure`.
   - El rate limit toma la IP real detrás del proxy (BUG-041).
   - Las copias externas van cifradas (restic) a un almacenamiento fuera del VPS. T25e queda sustituida por T07c3, en lugar del USB en la Pi.

@@ -3,7 +3,7 @@
 - **Estado:** pendiente (spec refinada 2026-11-03; sustituye a la antigua T07c «HTTPS con Tailscale»)
 - **Fase:** 4 — Demo privada (va primero: desbloquea T26d, T27d, T28 y T25e)
 - **Depende de:** T07a y T07b (hechas). La parte de Yago está en [`PRODUCTION_SETUP.md`](../PRODUCTION_SETUP.md)
-- **Rama sugerida:** `chore/T07c1-public-proxy`, `chore/T07c2-deploy-vps`, `chore/T07c3-offsite-backups`, `docs/T07c4-go-live`
+- **Rama sugerida:** `chore/T07c1-public-proxy`, `chore/T07c2-deploy-vps` (despliegue manual), `chore/T07c3-offsite-backups`, `docs/T07c4-go-live`
 - **Cierra bugs:** BUG-041
 - **Tamaño:** M → 4 sub-PRs
 
@@ -11,12 +11,12 @@
 Que las corredoras de la demo entren desde su móvil con una URL normal (`https://app.asaltamontesfemale.com`), sin VPN, en un servidor que no comparta recursos con el runner de pruebas ni con los agentes. Ver **D-029**.
 
 ## Reparto
-- **Yago** (fuera del repo, guía en [`PRODUCTION_SETUP.md`](../PRODUCTION_SETUP.md)): crear el VPS (Hetzner CAX21, ARM64, UE), DNS del dominio, endurecer el sistema, instalar Docker y el runner con la etiqueta `production`, rellenar `/etc/github-runner.env`, Google OAuth, Resend y el almacenamiento de las copias externas.
+- **Yago** (fuera del repo, guía en [`PRODUCTION_SETUP.md`](../PRODUCTION_SETUP.md)): crear el VPS (Hetzner CAX21, ARM64, UE), DNS del dominio, endurecer el sistema, instalar Docker, clonar el repo, rellenar `/etc/asaltamontes.env`, desplegar a mano con el script de T07c2, Google OAuth, Resend y el almacenamiento de las copias externas.
 - **El agente** (estas sub-PRs): todo lo que vive en el repo. **No tiene acceso al VPS**: prueba con el stack de pruebas de la Pi (`-p asaltamontes-dev`, `WORKFLOW.md` §10) y deja en cada PR el checklist que Yago ejecuta en el VPS después de mergear.
 
 ## Contexto (estado actual, `main` a 2026-11-03)
 - `docker-compose.yml`: `frontend` (nginx) publica `${FRONTEND_PORT:-80}:80`; `backend` solo en `127.0.0.1:8080`; `db` sin puertos públicos; servicio `backup` con dumps diarios en el volumen `postgres_backups`.
-- `deploy.yml`: `runs-on: self-hosted`. Con un segundo runner registrado, **cualquiera de los dos** podría coger el deploy: hay que etiquetarlos.
+- `deploy.yml`: `runs-on: self-hosted`, despliega en la Pi en cada push a `main`. **Se queda así** (la Pi es staging, D-029).
 - Cookie de refresh con `COOKIE_SECURE=false` por defecto; `APP_BASE_URL=http://localhost`; `REGISTRATION_MODE` OPEN en el compose hasta T25b (T25b ya está hecha).
 - BUG-041: nginx sobrescribe `X-Forwarded-For` con `$remote_addr`; con un proxy delante, todas las usuarias compartirían el rate limit.
 
@@ -38,15 +38,23 @@ Que las corredoras de la demo entren desde su móvil con una URL normal (`https:
 
 **Tests**: comprobación del compose en CI; script o checklist reproducible para el rate limit (patrón `scripts/backup/test/`); prueba manual documentada en la PR.
 
-### T07c2 — Deploy al VPS (workflow)
-**Alcance**
-- `deploy.yml`: `runs-on: [self-hosted, production]` y `COMPOSE` con los dos ficheros (`-f docker-compose.yml -f docker-compose.public.yml`).
-- Prueba de humo por el dominio real (`https://${APP_DOMAIN}/actuator/health`, `/` y `POST /auth/refresh` → 401) además de la local.
-- `workflow_dispatch` para poder relanzar el deploy a mano.
-- La Pi deja de desplegar: su runner pasa a la etiqueta `pi` (o se da de baja, Yago decide) y la sección de la Pi del README dice cómo levantar la app allí a mano si hace falta.
-- README: lista completa de variables de `/etc/github-runner.env` del VPS (sin valores) y sus permisos (`600`, dueño el usuario del runner).
+### T07c2 — Despliegue manual en el VPS (script + docs)
+**Decisión de Yago (2026-11-03):** nada de deploy automático al VPS. `deploy.yml` sigue desplegando solo en la Pi (staging).
 
-**Criterios**: [ ] un push a `main` despliega solo en el VPS; [ ] la prueba de humo por HTTPS falla el job si el certificado o el proxy están mal; [ ] la limpieza de imágenes y el aviso de disco siguen funcionando.
+**Alcance**
+- `deploy.yml` **sin cambios** respecto a `main`.
+- Script `scripts/deploy/deploy-public.sh`, que Yago ejecuta en el VPS desde el clon del repo (`~/asaltamontes`):
+  - Comprueba que el árbol está limpio y en `main` (o en el tag/commit que se le pase), hace `git pull --ff-only` y muestra qué commits entran.
+  - Reutiliza los pasos de `deploy.yml`: `build` con la app antigua sirviendo, `up -d --remove-orphans --wait`, pruebas de humo y limpieza de imágenes y caché. Usa `COMPOSE` con los dos ficheros (`-f docker-compose.yml -f docker-compose.public.yml`) y `--env-file /etc/asaltamontes.env`; la ruta se puede cambiar con `ENV_FILE`.
+  - Pruebas de humo dentro de la red del compose (nginx ya no publica el 80) y por `https://${APP_DOMAIN}`: `/actuator/health`, `/` y `POST /auth/refresh` → 401. Si fallan, sale con error y enseña `ps` y los logs.
+  - Opción `--dry-run`, que dice qué haría sin tocar nada.
+  - Antes de levantar, un backup inmediato de la BD (`docker compose exec backup`, o la receta que ya exista) para poder volver atrás si una migración sale mal.
+- README, sección «Servidor público (VPS)»:
+  - Cómo clonar y desplegar.
+  - Cómo volver a una versión anterior (`git checkout <commit>` + script). Ojo: las migraciones de Flyway no se deshacen, por eso existe el backup previo.
+  - La lista de variables de `/etc/asaltamontes.env` (sin valores), con permisos `600` y dueño `deploy`.
+
+**Criterios**: [ ] `deploy.yml` idéntico a `main`; [ ] el script probado en el stack de pruebas de la Pi (`-p asaltamontes-dev`, con Caddy en `tls internal` y `APP_DOMAIN` local); [ ] falla con un mensaje claro si el árbol tiene cambios, si falta el fichero de variables o si una prueba de humo no pasa; [ ] `shellcheck` limpio.
 
 ### T07c3 — Copia externa de los backups (sustituye a T25e)
 **Alcance**
@@ -61,7 +69,7 @@ Que las corredoras de la demo entren desde su móvil con una URL normal (`https:
 
 ### T07c4 — Puesta en marcha y verificación (docs)
 - Checklist de salida a producción en `PRODUCTION_SETUP.md` (lo marca Yago): HTTPS A+ en SSL Labs, cookies `Secure`, login con Google desde el dominio, correo de verificación recibido (no en spam), registro solo con invitación, copia externa y restauración probadas, monitor externo activo.
-- Actualizar `WORKFLOW.md` §10: la Pi ya no es producción (los agentes pueden usar el stack de pruebas sin las restricciones de compartir máquina con la app desplegada, salvo el propio runner `pi`).
+- `WORKFLOW.md` §10 no cambia: la Pi sigue teniendo la app desplegada (ahora como staging) y los agentes siguen sin tocarla.
 - Política de privacidad (T25c): Hetzner como encargado (en lugar de Tailscale) y el destino de las copias externas.
 - Si T28 se ejecuta contra el VPS: receta para vaciar la BD y el volumen de imágenes antes de invitar (sin tocar los certificados de Caddy).
 - T27d pasa a monitor externo real (p. ej. UptimeRobot o healthchecks.io sobre `https://<dominio>/actuator/health`); T26d y T28 se hacen contra el VPS.
