@@ -2,7 +2,7 @@
 
 Checklist para Yago. Se hace una vez. La parte del repo la hacen las sub-PRs de [T07c](tasks/T07c-public-vps.md); aquí está lo que vive fuera del repo. Decisión: **D-029**.
 
-El dominio está en **Dinahosting** (registro, DNS, web y correo de la asociación; caduca el 2027-07-07, con renovación automática). En los comandos, `<dominio>` es **`app.asaltamontesfemale.com`** (D-029) y `<ip>` la IP pública del VPS. `asaltamontesfemale.com` sigue siendo la web de la asociación: **no se toca ningún registro suyo**, solo se añaden los del subdominio `app`.
+El dominio está en **Dinahosting** (registro, DNS, web y correo de la asociación; caduca el 2027-07-07: comprobar que tenga la renovación automática activada). En los comandos, `<dominio>` es **`app.asaltamontesfemale.com`** (D-029) y `<ip>` la IP pública del VPS. `asaltamontesfemale.com` sigue siendo la web de la asociación: **no se toca ningún registro suyo**, solo se añaden los del subdominio `app`.
 
 ## 0. Qué necesitas y cuánto cuesta (orientativo, compruébalo al contratar)
 | Qué | Dónde | Coste aprox. |
