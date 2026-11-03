@@ -65,8 +65,13 @@ public class AuthService {
      * An existing account logs in as always. A new email needs an invitation while registration is INVITE_ONLY (T25a):
      * the code is redeemed before the account exists and in the same transaction, so nothing is created without it.
      */
-    @Transactional
     public TokenPairs googleLogin(String code, String inviteCode) {
+        return googleLogin(code, inviteCode, null);
+    }
+
+    /** Same, and a new account also needs the accepted version of the terms (T25c); an existing one does not. */
+    @Transactional
+    public TokenPairs googleLogin(String code, String inviteCode, String acceptedTermsVersion) {
         String tokenId = googleAuthService.exchangeCodeForIdToken(code);
 
         var payload = googleTokenVerifier.verify(tokenId);
@@ -86,7 +91,8 @@ public class AuthService {
                     payload.getEmail(),
                     (String) payload.get("name"),
                     (String) payload.get("picture"),
-                    (String) payload.get("given_name")
+                    (String) payload.get("given_name"),
+                    acceptedTermsVersion
             );
             inviteService.recordRedemption(inviteId, user.getId());
         }
@@ -171,7 +177,8 @@ public class AuthService {
                 request.username(),
                 request.email(),
                 request.password(),
-                request.confirmPassword()
+                request.confirmPassword(),
+                request.acceptedTermsVersion()
         );
         inviteService.recordRedemption(inviteId, user.getId());
         return user;

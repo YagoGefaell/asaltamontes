@@ -1,0 +1,65 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import LegalPage from './LegalPage.jsx'
+import CookieNotice from '../../features/legal/CookieNotice.jsx'
+import { LEGAL_DOCUMENTS, LEGAL_ORDER, TERMS_VERSION } from '../../features/legal/legalDocuments.js'
+
+const open = (url) => render(
+  <MemoryRouter initialEntries={[url]}>
+    <Routes>
+      <Route path="/legal/:doc" element={<LegalPage />} />
+    </Routes>
+  </MemoryRouter>,
+)
+
+describe('Legal pages (T25c)', () => {
+  it.each(LEGAL_ORDER)('%s loads without a session and carries the draft mark and the version', (slug) => {
+    open(`/legal/${slug}`)
+    expect(screen.getByRole('heading', { level: 1, name: LEGAL_DOCUMENTS[slug].title })).toBeInTheDocument()
+    expect(screen.getByText(/BORRADOR — pendiente de revisión legal/)).toBeInTheDocument()
+    expect(screen.getByText(new RegExp(`Versión ${TERMS_VERSION}`))).toBeInTheDocument()
+  })
+
+  it('an unknown document goes to the terms', () => {
+    open('/legal/inventado')
+    expect(screen.getByRole('heading', { level: 1, name: 'Términos de uso' })).toBeInTheDocument()
+  })
+
+  it('links the other three texts', () => {
+    open('/legal/cookies')
+    const links = screen.getByRole('navigation', { name: 'Otros textos legales' })
+    expect(links.querySelectorAll('a')).toHaveLength(3)
+  })
+
+  it('privacy names every external service the app uses', () => {
+    open('/legal/privacidad')
+    const text = document.body.textContent
+    for (const service of ['Google', 'OpenStreetMap', 'Photon', 'ui-avatars.com', 'Resend', 'Tailscale']) {
+      expect(text).toContain(service)
+    }
+  })
+})
+
+describe('CookieNotice', () => {
+  beforeEach(() => window.localStorage.clear())
+
+  const show = () => render(<MemoryRouter><CookieNotice /></MemoryRouter>)
+
+  it('shows, closes and remembers the decision', () => {
+    const { unmount } = show()
+    fireEvent.click(screen.getByText('Entendido'))
+    expect(screen.queryByLabelText('Aviso de cookies')).toBeNull()
+    unmount()
+
+    show()
+    expect(screen.queryByLabelText('Aviso de cookies')).toBeNull()
+  })
+
+  it('does not break when the storage throws', () => {
+    const spy = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
+    show()
+    expect(screen.getByLabelText('Aviso de cookies')).toBeInTheDocument()
+    spy.mockRestore()
+  })
+})

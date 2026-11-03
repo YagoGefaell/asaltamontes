@@ -28,7 +28,8 @@
                   "email": { "type": "string", "example": "runner@example.com" },
                   "password": { "type": "string", "example": "SuperSecret123" },
                   "fullName": { "type": "string", "example": "María Runner" },
-                  "inviteCode": { "type": "string", "maxLength": 64, "description": "Required while the registration mode is INVITE_ONLY (T25a); ignored in OPEN. Case, spaces and dashes do not matter." }
+                  "inviteCode": { "type": "string", "maxLength": 64, "description": "Required while the registration mode is INVITE_ONLY (T25a); ignored in OPEN. Case, spaces and dashes do not matter." },
+                  "acceptedTermsVersion": { "type": "string", "maxLength": 32, "description": "Version of the legal texts she accepted (T25c); must equal GET /api/legal/versions termsVersion, else 400 code=TERMS_REQUIRED and no account." }
                 }
               }
             }
@@ -63,6 +64,13 @@
           }
         }
       },
+    "/api/legal/versions": {
+      "get": {
+        "summary": "Version of the legal texts in force (T25c). Public",
+        "tags": ["Legal"],
+        "responses": { "200": { "description": "The version", "content": { "application/json": { "schema": { "type": "object", "properties": { "termsVersion": { "type": "string", "example": "2026-11-02" } } } } } } }
+      }
+    },
     "/auth/google": {
       "post": {
         "summary": "Google OAuth2 login",
@@ -2472,7 +2480,8 @@
         "tags": ["Authentication"],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["code"], "properties": {
           "code": { "type": "string", "description": "Google OAuth authorization code" },
-          "inviteCode": { "type": "string", "maxLength": 64 } } } } } },
+          "inviteCode": { "type": "string", "maxLength": 64 },
+          "acceptedTermsVersion": { "type": "string", "maxLength": 32, "description": "Needed only to create an account (T25c); 400 code=TERMS_REQUIRED if missing or outdated. Existing accounts ignore it." } } } } } },
         "responses": {
           "200": { "description": "Logged in (access token in the body, refresh token in the cookie)" },
           "400": { "description": "code=INVITE_INVALID" },

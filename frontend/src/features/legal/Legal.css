@@ -1,0 +1,76 @@
+/* --- ENLACES LEGALES (pie de pantallas de acceso) --- */
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-4);
+  margin-top: var(--space-6);
+  font-size: var(--text-sm);
+}
+
+.legal-links a {
+  color: var(--text-muted);
+  text-decoration: underline;
+  min-height: var(--touch-min);
+  display: inline-flex;
+  align-items: center;
+}
+
+/* --- CASILLA DE TÉRMINOS --- */
+.terms-check {
+  margin: var(--space-2) 0 var(--space-4);
+}
+
+.terms-check__label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.terms-check__label input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.terms-check__label a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+/* --- AVISO DE COOKIES (en línea, no es una ventana) --- */
+.cookie-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-3) auto 0;
+  max-width: 480px;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.cookie-notice p {
+  margin: 0;
+  flex: 1;
+}
+
+.cookie-notice a {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.cookie-notice .btn {
+  flex: none;
+  width: auto;
+}

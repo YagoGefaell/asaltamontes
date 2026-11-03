@@ -26,6 +26,7 @@ import io.github.yagogefaell.asaltamontes.user.repository.UserProfileRepository;
 import io.github.yagogefaell.asaltamontes.user.dto.UserSelfDto;
 import io.github.yagogefaell.asaltamontes.user.dto.UserProfileDto;
 import io.github.yagogefaell.asaltamontes.user.dto.UserSearchDto;
+import io.github.yagogefaell.asaltamontes.legal.LegalService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -46,6 +47,7 @@ public class UserService implements UserDetailsService {
     private final UsernameGenerator usernameGenerator;
     private final MediaReferenceService mediaReferences;
     private final MediaCleanupService mediaCleanup;
+    private final LegalService legal;
 
     @Transactional
     public UserAccount registerUserWithProfile(
@@ -55,6 +57,19 @@ public class UserService implements UserDetailsService {
             String password,
             String confirmPassword
     ) {
+        return registerUserWithProfile(fullName, username, email, password, confirmPassword, null);
+    }
+
+    @Transactional
+    public UserAccount registerUserWithProfile(
+            String fullName,
+            String username,
+            String email,
+            String password,
+            String confirmPassword,
+            String acceptedTermsVersion
+    ) {
+        legal.requireCurrent(acceptedTermsVersion);
         validator.validateNewUser(fullName, username, email, password, confirmPassword);
 
         UserAccount user = new UserAccount();
@@ -63,6 +78,7 @@ public class UserService implements UserDetailsService {
         user.setPasswordHash(passwordEncoder.encode(password));
         user.setRole(UserAccountRole.USER);
         user.setIsVerified(false);
+        legal.stamp(user, acceptedTermsVersion);
 
         user = userAccountRepository.save(user);
 
@@ -94,8 +110,15 @@ public class UserService implements UserDetailsService {
 
     @Transactional
     public UserAccount findOrCreateGoogleUser(String email, String fullName, String picture, String givenName) {
+        return findOrCreateGoogleUser(email, fullName, picture, givenName, null);
+    }
+
+    @Transactional
+    public UserAccount findOrCreateGoogleUser(String email, String fullName, String picture, String givenName,
+                                              String acceptedTermsVersion) {
         return userAccountRepository.findByEmailIgnoreCase(email)
             .orElseGet(() -> {
+                legal.requireCurrent(acceptedTermsVersion);
                 UserAccount user = new UserAccount();
                 user.setEmail(email);
                 user.setUsername(usernameGenerator.generate(givenName != null ? givenName : fullName));
@@ -103,6 +126,7 @@ public class UserService implements UserDetailsService {
                 user.setRole(UserAccountRole.USER);
                 // GoogleTokenVerifier/AuthService already checked email_verified (BUG-024)
                 user.setIsVerified(true);
+                legal.stamp(user, acceptedTermsVersion);
                 
                 user = userAccountRepository.save(user);
 

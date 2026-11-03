@@ -11,6 +11,7 @@ export default function RegisterForm({
   fullNameErrorMessage,
   passwordErrorMessage,
   confirmPasswordErrorMessage,
+  beforeSubmit,
 }) {
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
@@ -86,6 +87,8 @@ export default function RegisterForm({
         error={confirmPasswordErrorMessage}
         required
       />
+
+      {beforeSubmit}
 
       <Button type="submit" variant="primary">
         Crear Cuenta

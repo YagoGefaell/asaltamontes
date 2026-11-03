@@ -114,6 +114,13 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(TermsNotAcceptedException.class)
+    public ProblemDetail handleTermsNotAccepted(TermsNotAcceptedException ex, HttpServletRequest req) {
+        ProblemDetail problem = buildProblem(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage(), req, null);
+        problem.setProperty("code", "TERMS_REQUIRED");
+        return problem;
+    }
+
     @ExceptionHandler(InvalidInviteException.class)
     public ProblemDetail handleInvalidInvite(InvalidInviteException ex, HttpServletRequest req) {
         ProblemDetail problem = buildProblem(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage(), req, null);

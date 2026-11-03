@@ -30,9 +30,17 @@ public record RegisterRequest(
 
     /** Required when registration is INVITE_ONLY (T25a); the check and its neutral error live in InviteService. */
     @Size(max = 64, message = "Código no válido o caducado")
-    String inviteCode
+    String inviteCode,
+
+    /** Version of the terms she ticked (T25c); must be the one in force (checked in LegalService). */
+    @Size(max = 32, message = "Versión de los términos no válida")
+    String acceptedTermsVersion
 ) {
     public RegisterRequest(String fullName, String username, String email, String password, String confirmPassword) {
-        this(fullName, username, email, password, confirmPassword, null);
+        this(fullName, username, email, password, confirmPassword, null, null);
+    }
+
+    public RegisterRequest(String fullName, String username, String email, String password, String confirmPassword, String inviteCode) {
+        this(fullName, username, email, password, confirmPassword, inviteCode, null);
     }
 }

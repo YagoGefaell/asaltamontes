@@ -1,6 +1,7 @@
 package io.github.yagogefaell.asaltamontes.infrastructure.config;
 
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -42,6 +43,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/legal/versions").permitAll()
                         .requestMatchers("/ws-asaltamontes/**").permitAll()
                         .requestMatchers("/internal/media-auth").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
