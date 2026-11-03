@@ -31,6 +31,10 @@ export const formatters = {
   },
 }
 
+// Device choices that are not data of the user: clearAppData (on start and on logout) never removes them.
+// Without this, the "asaltamontes" match below wiped the cookie notice decision on every reload (BUG-95).
+const DEVICE_KEYS = ['asaltamontes.cookieNoticeSeen']
+
 export const storage = {
   set: (key, value) => {
     try {
@@ -87,6 +91,7 @@ export const storage = {
       })
 
       Object.keys(localStorage).forEach(key => {
+        if (DEVICE_KEYS.includes(key)) return
         if (key.toLowerCase().includes('asaltamontes') || 
             key.toLowerCase().includes('auth') ||
             key.toLowerCase().includes('user')) {
