@@ -14,7 +14,7 @@ function wasSeen() {
   }
 }
 
-/** Informative notice (only technical cookies are used, so there is nothing to consent to). Inline, not a pop-up. */
+/** Informative notice (only technical cookies are used, so there is nothing to consent to). A bar fixed at the bottom, over the screen, until she closes it. */
 export default function CookieNotice() {
   const [visible, setVisible] = useState(() => !wasSeen());
   if (!visible) return null;
