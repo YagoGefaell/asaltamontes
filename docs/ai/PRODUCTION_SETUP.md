@@ -52,12 +52,14 @@ dpkg-reconfigure -plow unattended-upgrades   # "Yes"
 timedatectl set-timezone Europe/Madrid
 
 # SSH solo con clave y sin root
-cat > /etc/ssh/sshd_config.d/99-hardening.conf <<'EOF'
+cat > /etc/ssh/sshd_config.d/00-hardening.conf <<'EOF'
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 EOF
-systemctl reload ssh
+sshd -t && systemctl reload ssh
+# sshd usa el primer valor que lee: el 00- gana a 50-cloud-init.conf. Debe decir "no" en las tres:
+sshd -T | grep -E "permitrootlogin|passwordauthentication|kbdinteractiveauthentication"
 ```
 **Antes de cerrar esta sesión**, abre otra terminal y comprueba que entras como `deploy`: `ssh -i ~/.ssh/asaltamontes_vps deploy@<ip>`. Si falla, todavía puedes arreglarlo desde la sesión de root.
 
