@@ -32,11 +32,15 @@ public class EmailVerificationService {
 
     /** Sends the verification link. Never throws: registration must not fail because the email did not go out. */
     public void sendVerificationEmail(UserAccount user) {
+        send(user, true);
+    }
+
+    private void send(UserAccount user, boolean anonymous) {
         try {
             if (Boolean.TRUE.equals(user.getIsVerified())) {
                 return;
             }
-            if (!limiter.mayEmail(user.getEmail())) {
+            if (limiter.mayEmail(user.getEmail(), anonymous) != UserActionLimiter.EmailPermit.ALLOWED) {
                 return;
             }
             String token = tokens.issue(user, AccountTokenPurpose.VERIFY_EMAIL, properties.getTokenTtl());
@@ -53,7 +57,7 @@ public class EmailVerificationService {
             throw new ConflictException("Tu email ya está verificado");
         }
         limiter.verificationEmail(user.getId());
-        sendVerificationEmail(user);
+        send(user, false);
     }
 
     /** Uses the token of the link. Unknown, used, replaced or expired tokens all fail the same way. */

@@ -55,6 +55,10 @@ public class RateLimitProperties {
     private int emailsPerAddressPerDay = 6;
     /** Whole app: account emails (verification, reset, change) sent per day, whoever asks; protects the reputation and quota of the sending domain (BUG-084). */
     private int emailsGlobalPerDay = 500;
+    /** Part of the global cap that anonymous requests (registration) cannot use, so logged-in users can still resend or change email. */
+    private int emailsGlobalReservedForUsersPerDay = 100;
+    /** Per client IP (/64 for IPv6): verification and email-change emails per day, so one source cannot exhaust the global cap. */
+    private int emailsPerIpPerDay = 20;
     /** Per user: reports filed (T23b). */
     private int reportsPerDay = 20;
     /** Per user: comments written (T22a2). */

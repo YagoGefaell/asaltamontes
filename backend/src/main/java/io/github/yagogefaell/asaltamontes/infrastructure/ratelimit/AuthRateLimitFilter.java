@@ -65,7 +65,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
                                     @NonNull FilterChain filterChain) throws ServletException, IOException {
-        String ip = request.getRemoteAddr();
+        String ip = ClientIp.key(request.getRemoteAddr());
         HttpServletRequest forwarded = request;
         long retryAfter;
 

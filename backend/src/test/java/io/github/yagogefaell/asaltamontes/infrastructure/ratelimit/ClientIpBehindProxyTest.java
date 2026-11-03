@@ -7,15 +7,18 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.web.ServerProperties;
 import org.springframework.boot.autoconfigure.web.embedded.TomcatWebServerFactoryCustomizer;
 import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.bind.PropertySourcesPlaceholdersResolver;
 import org.springframework.boot.context.properties.source.ConfigurationPropertySources;
 import org.springframework.boot.env.PropertiesPropertySourceLoader;
 import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.WebServer;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.core.env.MutablePropertySources;
 import org.springframework.core.env.StandardEnvironment;
 import org.springframework.core.io.ClassPathResource;
@@ -33,20 +36,29 @@ class ClientIpBehindProxyTest {
 
     @Test
     void remoteAddrIsTheForwardedClientIp_whenThePeerIsATrustedProxy() throws Exception {
-        assertThat(callAndGetRemoteAddr("203.0.113.9")).isEqualTo("203.0.113.9");
+        assertThat(callAndGetRemoteAddr("203.0.113.9", null)).isEqualTo("203.0.113.9");
+    }
+
+    @Test
+    void forwardedHeaderIsIgnored_whenThePeerIsNotATrustedProxy() throws Exception {
+        // TRUSTED_PROXIES narrowed to an address that is not the test client (loopback): a fake X-Forwarded-For must not count
+        assertThat(callAndGetRemoteAddr("203.0.113.9", "172\\.20\\.0\\.2")).isIn("127.0.0.1", "0:0:0:0:0:0:0:1");
     }
 
     @Test
     void remoteAddrIsThePeer_whenThereIsNoForwardedHeader() throws Exception {
-        assertThat(callAndGetRemoteAddr(null)).isIn("127.0.0.1", "0:0:0:0:0:0:0:1");
+        assertThat(callAndGetRemoteAddr(null, null)).isIn("127.0.0.1", "0:0:0:0:0:0:0:1");
     }
 
-    private String callAndGetRemoteAddr(String forwardedFor) throws IOException, InterruptedException {
+    private String callAndGetRemoteAddr(String forwardedFor, String trustedProxies) throws IOException, InterruptedException {
         StandardEnvironment env = new StandardEnvironment();
         MutablePropertySources sources = env.getPropertySources();
         new PropertiesPropertySourceLoader().load("prod", new ClassPathResource("application-prod.properties"))
                 .forEach(sources::addFirst);
-        ServerProperties serverProperties = new Binder(ConfigurationPropertySources.from(sources))
+        if (trustedProxies != null) {
+            sources.addFirst(new MapPropertySource("override", Map.of("TRUSTED_PROXIES", trustedProxies)));
+        }
+        ServerProperties serverProperties = new Binder(ConfigurationPropertySources.from(sources), new PropertySourcesPlaceholdersResolver(env))
                 .bind("server", ServerProperties.class).get();
 
         TomcatServletWebServerFactory factory = new TomcatServletWebServerFactory(0);
