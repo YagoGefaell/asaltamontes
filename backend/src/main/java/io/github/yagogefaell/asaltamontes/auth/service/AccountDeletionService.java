@@ -133,15 +133,19 @@ public class AccountDeletionService {
         }
     }
 
-    /** The token was issued a moment ago and, when Google says when she typed her credentials, that was recent too. */
+    /**
+     * The token was issued a moment ago AND Google says she typed her credentials recently ({@code auth_time}).
+     * {@code iat} alone proves nothing: the code is exchanged right away even if the Google session is old. A token
+     * without {@code auth_time} is refused (BUG-87).
+     */
     private static boolean isRecent(GoogleIdToken.Payload payload) {
         long now = Instant.now().getEpochSecond();
         Long issuedAt = payload.getIssuedAtTimeSeconds();
         if (issuedAt == null || now - issuedAt > GOOGLE_REAUTH_MAX_AGE_SECONDS) {
             return false;
         }
-        Object authTime = payload.get("auth_time");
-        return !(authTime instanceof Number seconds) || now - seconds.longValue() <= GOOGLE_REAUTH_MAX_AGE_SECONDS;
+        return payload.get("auth_time") instanceof Number seconds
+                && now - seconds.longValue() <= GOOGLE_REAUTH_MAX_AGE_SECONDS;
     }
 
     private void audit(AdminAction action, Long actorId, Long targetUserId) {

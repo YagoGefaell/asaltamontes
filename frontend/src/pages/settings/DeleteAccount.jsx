@@ -53,7 +53,9 @@ export default function DeleteAccount() {
 
   const googleLogin = useGoogleLogin({
     flow: "auth-code",
-    prompt: "login", // asks for her Google password again: a recent, real re-authentication
+    prompt: "login", // GIS ignores it in auth-code flow (BUG-87); kept for when the flow builds its own URL
+    // Google only puts auth_time in the ID token if asked: the backend refuses tokens without it (BUG-87)
+    claims: JSON.stringify({ id_token: { auth_time: { essential: true } } }),
     onSuccess: (response) => submit({ googleCode: response.code }),
     onError: () => { setError(NOT_YOU); setWorking(false); },
     onNonOAuthError: () => setWorking(false), // she closed the Google window

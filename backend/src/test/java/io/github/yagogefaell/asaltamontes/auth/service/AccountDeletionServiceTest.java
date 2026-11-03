@@ -64,7 +64,8 @@ class AccountDeletionServiceTest {
 
     @Test
     void googleOnlyAccount_withAFreshCodeOfItsOwnGoogleAccount_isDeactivated() {
-        stubGoogle(payload("ana@gmail.com", true, Instant.now().getEpochSecond(), null));
+        long now = Instant.now().getEpochSecond();
+        stubGoogle(payload("ana@gmail.com", true, now, now));
         when(userRepository.requestDeletion(anyLong(), any())).thenReturn(1);
 
         assertThat(service.request(googleOnly, new DeleteAccountRequest(null, "code")).scheduledFor()).isAfter(Instant.now());
@@ -87,8 +88,9 @@ class AccountDeletionServiceTest {
         for (GoogleIdToken.Payload bad : new GoogleIdToken.Payload[] {
                 payload("ana@gmail.com", true, now - 3600, null),            // issued long ago
                 payload("ana@gmail.com", true, now, now - 3600),             // she typed her credentials long ago
-                payload("other@gmail.com", true, now, null),                 // another Google account
-                payload("ana@gmail.com", false, now, null)}) {               // email not verified by Google
+                payload("ana@gmail.com", true, now, null),                   // no auth_time: not provably recent
+                payload("other@gmail.com", true, now, now),                 // another Google account
+                payload("ana@gmail.com", false, now, now)}) {               // email not verified by Google
             stubGoogle(bad);
             assertThatThrownBy(() -> service.request(googleOnly, new DeleteAccountRequest(null, "code")))
                     .isInstanceOf(ForbiddenException.class).hasMessage(AccountDeletionService.REAUTH_FAILED);

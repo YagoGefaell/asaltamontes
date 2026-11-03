@@ -91,6 +91,7 @@ describe('DeleteAccount', () => {
     renderPage()
     expect(screen.queryByLabelText('Contraseña')).not.toBeInTheDocument()
     expect(googleOptions.prompt).toBe('login')
+    expect(JSON.parse(googleOptions.claims).id_token.auth_time.essential).toBe(true)
     start()
     confirm()
     expect(requestCode).toHaveBeenCalled()
