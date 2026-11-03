@@ -45,6 +45,9 @@ public class AccountTokenService {
         RANDOM.nextBytes(bytes);
         String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 
+        // Serialize per user and purpose: two concurrent requests (double click on "Resend") would both delete nothing
+        // and then both insert, and the second would hit uk_account_tokens_user_purpose and fail silently (BUG-084)
+        repository.lockForIssue(user.getId() * 64 + purpose.ordinal());
         repository.deleteByUserAndPurpose(user.getId(), purpose);
         repository.save(new AccountToken(user, purpose, hash(raw), LocalDateTime.now().plus(ttl), payload));
         return raw;

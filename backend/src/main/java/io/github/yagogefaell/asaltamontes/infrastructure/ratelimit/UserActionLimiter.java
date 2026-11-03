@@ -106,7 +106,8 @@ public class UserActionLimiter {
 
     /**
      * Whether one more account email may go to this address (BUG-084): a cap per hour and per day on the destination,
-     * whoever asks for it. False means "do not send"; callers stay silent so nothing is revealed.
+     * whoever asks for it, plus a global cap per day for the whole app. False means "do not send"; callers stay silent
+     * so neither limit is revealed. The global counter is only spent by emails the per-address caps let through.
      */
     public boolean mayEmail(String address) {
         if (!properties.isEnabled()) {
@@ -115,7 +116,8 @@ public class UserActionLimiter {
         // "+tag" aliases land in the same mailbox
         String key = "mail-to:" + address.toLowerCase(java.util.Locale.ROOT).replaceFirst("\\+[^@]*@", "@");
         return rateLimiter.tryAcquire(key + ":h", properties.getEmailsPerAddressPerHour(), HOUR) == 0
-                && rateLimiter.tryAcquire(key + ":d", properties.getEmailsPerAddressPerDay(), DAY) == 0;
+                && rateLimiter.tryAcquire(key + ":d", properties.getEmailsPerAddressPerDay(), DAY) == 0
+                && rateLimiter.tryAcquire("mail-global:d", properties.getEmailsGlobalPerDay(), DAY) == 0;
     }
 
     private void check(String action, String key, int limit, Duration period) {

@@ -158,6 +158,8 @@ The app is installable (manifest, T26a) and ships a deliberately small service w
 
 The backend sends emails (for now the "verify your email" link) through any SMTP server, configured with `MAIL_*` in the `.env` (see `.env.example`). **With `MAIL_HOST` empty (the default) nothing is sent.** Only the subject of each email is logged; to also see its body, links included (so the demo works without a provider), set `MAIL_LOG_BODY=true` (`docker compose logs backend | grep -A8 "email NOT sent"`). Since T24b those links include password-reset ones, which log in as anyone: use `MAIL_LOG_BODY=true` only on a private server (BUG-084).
 
+Abuse limits (BUG-084): each destination address gets at most 3 account emails per hour and 6 per day (`asaltamontes.rate-limit.emails-per-address-per-hour|day`), and the whole app at most `EMAILS_GLOBAL_PER_DAY` (default `500`) per day, to protect the sending domain's reputation and the provider's quota. Over a limit the email is simply not sent and the answer is the same as always, so nothing reveals the limits. The counters live in memory and reset when the backend restarts.
+
 Setting up [Resend](https://resend.com) (free plan, sends through SMTP):
 
 1. Create an account and add your domain in *Domains*. Resend shows the DNS records to create at your registrar (SPF `TXT`, DKIM `TXT`/`CNAME` and optionally DMARC); wait until the domain shows *Verified*. Without a verified domain Resend only delivers to your own address.
