@@ -180,26 +180,8 @@
   color: var(--text-muted);
 }
 
-.pf-sheet-action {
-  width: 100%;
-  min-height: var(--touch-min);
-  border: 0;
-  background: transparent;
-  color: var(--text-color);
-  font: inherit;
-  font-size: var(--text-base);
-  text-align: left;
-  cursor: pointer;
-}
 
-.pf-sheet-action--danger {
-  color: var(--error-text);
-}
 
-.pf-sheet-action:focus-visible {
-  outline: var(--focus-outline);
-  outline-offset: -2px;
-}
 
 .pf-lock {
   margin-left: var(--space-1);

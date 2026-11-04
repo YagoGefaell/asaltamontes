@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FaCheck, FaChevronRight, FaPen, FaPlus, FaTimes, FaUsers } from "react-icons/fa";
 import Button from "../../../shared/forms/Button.jsx";
 import Avatar from "../../../shared/ui/Avatar.jsx";
-import BottomSheet from "../../../shared/ui/BottomSheet.jsx";
+import PopoverMenu, { PopoverMenuItem } from "../../../shared/ui/PopoverMenu.jsx";
 import ConfirmSheet from "../../../shared/ui/ConfirmSheet.jsx";
 import ImageUploader from "../../../shared/ui/ImageUploader.jsx";
 import PageHeader from "../../../shared/ui/PageHeader.jsx";
@@ -46,6 +46,7 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [selected, setSelected] = useState(null);
+  const [selectedRect, setSelectedRect] = useState(null);
   const [toExpel, setToExpel] = useState(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const nameInputRef = useRef(null);
@@ -223,8 +224,9 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
     }
   };
 
-  const openActions = (participant) => {
+  const openActions = (participant, row) => {
     setActionError(null);
+    setSelectedRect(row.getBoundingClientRect());
     setSelected(participant);
   };
 
@@ -391,7 +393,7 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
                     <button
                       type="button"
                       className="group-info__row"
-                      onClick={() => openActions(participant)}
+                      onClick={(event) => openActions(participant, event.currentTarget)}
                       aria-label={`Opciones de ${participant.fullName || participant.username}`}
                     >
                       {content}
@@ -415,34 +417,31 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
         </div>
       )}
 
-      <BottomSheet open={Boolean(selected) && !toExpel} title={selected?.fullName || selected?.username || ""} onClose={closeActions}>
+      <PopoverMenu
+        open={Boolean(selected) && !toExpel}
+        label={selected?.fullName || selected?.username || "Participante"}
+        anchorRect={selectedRect}
+        onClose={closeActions}
+        closeOnSelect={false}
+      >
         {selected && (
-          <div className="group-info__actions">
-            <button type="button" className="group-info__action" onClick={() => pick((user) => onOpenProfile?.(user.username))}>
-              Ver perfil
-            </button>
-            <button type="button" className="group-info__action" onClick={() => pick(onSendMessage)}>
-              Enviar mensaje
-            </button>
+          <>
+            <PopoverMenuItem onClick={() => pick((user) => onOpenProfile?.(user.username))}>Ver perfil</PopoverMenuItem>
+            <PopoverMenuItem onClick={() => pick(onSendMessage)}>Enviar mensaje</PopoverMenuItem>
             {isAdmin && !managed && (
               <>
-                <button type="button" className="group-info__action" onClick={() => toggleRole(selected)} disabled={busy}>
+                <PopoverMenuItem onClick={() => toggleRole(selected)} disabled={busy}>
                   {selected.role === "ADMIN" ? "Quitar admin" : "Hacer admin"}
-                </button>
-                <button
-                  type="button"
-                  className="group-info__action group-info__action--danger"
-                  onClick={() => { setActionError(null); setToExpel(selected); }}
-                  disabled={busy}
-                >
+                </PopoverMenuItem>
+                <PopoverMenuItem danger onClick={() => { setActionError(null); setToExpel(selected); }} disabled={busy}>
                   Expulsar
-                </button>
+                </PopoverMenuItem>
               </>
             )}
-            {actionError && <p className="group-info__error" role="alert">{actionError}</p>}
-          </div>
+            {actionError && <p className="popover-menu__error" role="alert">{actionError}</p>}
+          </>
         )}
-      </BottomSheet>
+      </PopoverMenu>
 
       <ConfirmSheet
         open={Boolean(toExpel)}
