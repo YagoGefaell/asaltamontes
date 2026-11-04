@@ -76,6 +76,8 @@ describe('Communities: tus comunidades (T29i)', () => {
     expect(link).toHaveTextContent('bea: quedamos')
     expect(link).toHaveTextContent('Próxima quedada')
     expect(link.querySelector('button')).toBeNull()
+    // T29v: no "Tus comunidades" title over the list
+    expect(screen.queryByRole('heading', { name: 'Tus comunidades' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Abrir el chat de Trail Vigo, 3 sin leer' }))
     expect(navigate).toHaveBeenCalledWith('/messages', {
       state: { selectedConversation: expect.objectContaining({ conversationId: 'chat-1', displayName: 'Trail Vigo' }) },
@@ -127,7 +129,7 @@ describe('Communities: tus comunidades (T29i)', () => {
     expect(screen.queryByLabelText('Provincia')).not.toBeInTheDocument()
   })
 
-  it('with none: empty state, create button and suggestions from her profile city', async () => {
+  it('with none: text-only empty state and suggestions from her profile city', async () => {
     getCommunitiesRequest.mockResolvedValue(page([
       { id: 's1', name: 'Cabras de Vigo', slug: 'cabras', role: null, memberCount: 9, city: 'Vigo', visibility: 'PUBLIC' },
       { id: 's2', name: 'Ya soy miembro', slug: 'miembro', role: 'MEMBER', memberCount: 3, city: 'Vigo', visibility: 'PUBLIC' },
@@ -137,9 +139,9 @@ describe('Communities: tus comunidades (T29i)', () => {
     expect(await screen.findByText('Cabras de Vigo')).toBeInTheDocument()
     expect(screen.queryByText('Ya soy miembro')).not.toBeInTheDocument()
     expect(getCommunitiesRequest).toHaveBeenCalledWith({ city: 'Vigo' })
-    // the + of the header goes straight to the create screen; the empty state has its button
+    // T29v: only the + of the header creates; the empty state is just text
     expect(screen.getByRole('link', { name: 'Crear comunidad' })).toHaveAttribute('href', '/communities/new')
-    expect(screen.getByRole('button', { name: 'Crear comunidad' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Crear comunidad' })).not.toBeInTheDocument()
   })
 
   it('with none and no city on the profile: no suggestions request', async () => {

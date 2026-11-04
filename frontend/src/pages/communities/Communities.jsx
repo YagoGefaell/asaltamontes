@@ -1,7 +1,7 @@
 import "./Communities.css";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaChevronRight, FaPlus, FaRegComments } from "react-icons/fa";
+import { FaChevronRight, FaComment, FaPlus } from "react-icons/fa";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import {
   getCommunitiesRequest,
@@ -109,7 +109,7 @@ function MyCommunityRow({ community, onOpenChat }) {
           onClick={() => onOpenChat(community)}
           aria-label={unread > 0 ? `Abrir el chat de ${community.name}, ${unread} sin leer` : `Abrir el chat de ${community.name}`}
         >
-          <FaRegComments aria-hidden="true" />
+          <FaComment aria-hidden="true" />
           {unread > 0 && <span className="my-community__badge" aria-hidden="true">{unread > 9 ? "9+" : unread}</span>}
         </button>
       )}
@@ -200,8 +200,6 @@ const Communities = () => {
       <PendingSection pending={pending} />
 
       <section className="communities-section" aria-label="Tus comunidades" aria-busy={mine.loading || undefined}>
-        {!empty && <h2 className="communities-section__title">Tus comunidades</h2>}
-
         {mine.loading && (
           <ul className="my-communities">
             {Array.from({ length: SKELETON_ROWS }, (_, i) => (
@@ -242,8 +240,7 @@ const Communities = () => {
         <EmptyState
           className="communities-empty"
           title="Aún no estás en ninguna comunidad"
-          description="Únete a una cercana o crea la tuya y reúne a tu grupo."
-          action={<Button onClick={() => navigate("/communities/new")}>Crear comunidad</Button>}
+          description="Únete a una cercana o crea la tuya con el + de arriba."
         />
       )}
       {empty && <Suggestions city={userProfile?.city?.trim() || ""} />}
