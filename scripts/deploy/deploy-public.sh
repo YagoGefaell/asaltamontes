@@ -51,6 +51,7 @@ for var in JWT_SECRET DATABASE_PASSWORD MEDIA_SIGNING_SECRET; do
     [ "$var" = MEDIA_SIGNING_SECRET ] && continue   # optional: derived from JWT_SECRET
     die "$var is missing or empty in $ENV_FILE"
   fi
+  # shellcheck disable=SC2016  # the patterns are literal on purpose
   case "$value" in
     *'$('*|*'`'*) die "$var in $ENV_FILE contains a shell substitution ('\$(' or a backtick): the file is not a shell script, write the generated value itself (e.g. the output of 'openssl rand -base64 48')" ;;
   esac
