@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaEllipsisH, FaPaperPlane } from "react-icons/fa";
+import { FaPaperPlane } from "react-icons/fa";
 import Button from "../../../shared/forms/Button";
 import Avatar from "../../../shared/ui/Avatar";
-import BottomSheet from "../../../shared/ui/BottomSheet";
+import { OverflowMenu, PopoverMenuItem } from "../../../shared/ui/PopoverMenu";
 import { reportPath } from "../../reports/utils/reportPath";
 import { useAuth } from "../../auth/hooks/useAuth";
 import ConfirmSheet from "../../../shared/ui/ConfirmSheet";
@@ -29,7 +29,6 @@ export default function PostComments({ postId, onCountChange }) {
   const { items, setItems, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(fetchPage);
   const { currentUser } = useAuth();
   const navigate = useNavigate();
-  const [menuFor, setMenuFor] = useState(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [formError, setFormError] = useState("");
@@ -103,9 +102,14 @@ export default function PostComments({ postId, onCountChange }) {
                   <span className="post-comment__age">{formatAge(comment.createdAt)}</span>
                 </div>
                 {(comment.canDelete || (Boolean(currentUser) && comment.author.username !== currentUser.username)) && (
-                  <button type="button" className="post-comment__more" onClick={() => setMenuFor(comment)} aria-label="Más opciones del comentario" aria-haspopup="dialog">
-                    <FaEllipsisH aria-hidden="true" />
-                  </button>
+                  <OverflowMenu label="Más opciones del comentario" menuLabel="Comentario" buttonClassName="post-comment__more">
+                    {Boolean(currentUser) && comment.author.username !== currentUser.username && (
+                      <PopoverMenuItem onClick={() => navigate(reportPath("COMMENT", comment.id))}>Denunciar comentario</PopoverMenuItem>
+                    )}
+                    {comment.canDelete && (
+                      <PopoverMenuItem danger onClick={() => { setDeleteError(""); setToDelete(comment); }}>Eliminar comentario</PopoverMenuItem>
+                    )}
+                  </OverflowMenu>
                 )}
               </li>
             );
@@ -133,18 +137,6 @@ export default function PostComments({ postId, onCountChange }) {
       </form>
       {formError && <p className="post-comments__form-error" role="alert">{formError}</p>}
 
-      <BottomSheet open={Boolean(menuFor)} title="Comentario" onClose={() => setMenuFor(null)}>
-        {menuFor?.canDelete && (
-          <button type="button" className="post-comment__sheet-action" onClick={() => { setDeleteError(""); setToDelete(menuFor); setMenuFor(null); }}>
-            Eliminar comentario
-          </button>
-        )}
-        {menuFor && Boolean(currentUser) && menuFor.author.username !== currentUser.username && (
-          <button type="button" className="post-comment__sheet-action" onClick={() => navigate(reportPath("COMMENT", menuFor.id))}>
-            Denunciar comentario
-          </button>
-        )}
-      </BottomSheet>
       <ConfirmSheet
         open={Boolean(toDelete)}
         title="Eliminar comentario"

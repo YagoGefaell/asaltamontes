@@ -37,7 +37,7 @@ git -C "$wt" add -A
 git -C "$wt" commit -q -m "chore(ui-shots): $dest"
 git -C "$wt" push -q origin HEAD:refs/heads/ui-shots
 
-raw="https://raw.githubusercontent.com/$repo/ui-shots/$dest"
+raw="https://github.com/$repo/raw/ui-shots/$dest"   # the repo is private: raw.githubusercontent.com URLs do not render in the PR
 echo "### Capturas (390 px y 360 px, claro y oscuro)"
 echo
 if [ -n "$before_dir" ]; then

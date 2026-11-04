@@ -66,7 +66,6 @@
 
 .group-info__icon-button:focus-visible,
 .group-info__row:focus-visible,
-.group-info__action:focus-visible,
 .group-info__leave:focus-visible {
   outline: var(--focus-outline);
   outline-offset: -2px;
@@ -213,38 +212,8 @@
   cursor: default;
 }
 
-.group-info__actions {
-  display: flex;
-  flex-direction: column;
-  margin: 0 calc(var(--space-4) * -1);
-}
 
-.group-info__action {
-  min-height: var(--touch-min);
-  padding: var(--space-3) var(--space-4);
-  border: 0;
-  background: none;
-  color: var(--text-color);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
 
-@media (hover: hover) {
-  .group-info__action:hover {
-    background: var(--hover-color);
-  }
-}
 
-.group-info__action--danger {
-  color: var(--error-text);
-}
 
-.group-info__action:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
 
-.group-info__actions .group-info__error {
-  padding: var(--space-2) var(--space-4);
-}

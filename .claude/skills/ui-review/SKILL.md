@@ -57,7 +57,7 @@ Corrige y repite las capturas hasta que la lista salga limpia. Si algo de la gu�
 ```bash
 frontend/scripts/ui-shots-publish.sh <rama> "$AI/ui-shots/<rama>/after" "$AI/ui-shots/<rama>/before" > "$AI/ui-shots/<rama>/pr-table.md"
 ```
-Sube las capturas a la rama huérfana `ui-shots` (nunca a `main`; el repo es público, así que **solo datos de ejemplo**, nunca capturas de producción) e imprime una tabla antes/después. Pégala en la sección "Capturas" del cuerpo de la PR (`gh pr edit <N> --body-file …`) junto con la lista del §3 marcada.
+Sube las capturas a la rama huérfana `ui-shots` (nunca a `main`; el repo es privado, por eso las URLs son `github.com/<repo>/raw/ui-shots/…` (las de `raw.githubusercontent.com` no se ven en la PR); **solo datos de ejemplo**, nunca capturas de producción) e imprime una tabla antes/después. Pégala en la sección "Capturas" del cuerpo de la PR (`gh pr edit <N> --body-file …`) junto con la lista del §3 marcada.
 
 ## 5. Limpiar
 - Para Vite. El stack `-dev` lo puedes dejar levantado si vas a seguir con UI; si no, anótalo en STATUS para que Yago lo baje (`down` está denegado).

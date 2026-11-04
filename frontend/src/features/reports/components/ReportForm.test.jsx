@@ -70,7 +70,7 @@ describe('ReportMenu', () => {
   it('opens its menu and sends «Denunciar» to the report screen, not to a second sheet', () => {
     render(<ReportMenu menuTitle="Quedada" actionLabel="Denunciar quedada" targetType="EVENT" target="e1" />)
     fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Denunciar quedada' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Denunciar quedada' }))
     expect(navigate).toHaveBeenCalledWith('/report?type=EVENT&target=e1')
   })
 })
