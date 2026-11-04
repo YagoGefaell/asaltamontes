@@ -43,7 +43,11 @@ Principios, por orden:
 - **Acción de crear** (Yago, 2026-10-29): **un `+` arriba a la derecha de la cabecera en Quedadas y Comunidades** que lleva directo a crear eso, nunca botón flotante ni botón ancho. **Inicio lleva un `+` que abre directamente `/posts/new`** (crear publicación; Yago, 2026-10-30, revisión de la PR #156), sin hoja de opciones: la hoja de crear que había en Inicio se quitó en #143 y no se restaura. La comunidad de una publicación se elige en el selector «Publicar en» del propio formulario; ni el perfil ni la comunidad llevan botón de publicar. Toda creación es una **pantalla aparte** (`/events/new`, `/communities/new`, `/posts/new`), nunca un panel dentro de la lista.
 - **Sin atajos de búsqueda** en las pestañas: buscar se hace solo desde la pestaña Buscar.
 - **Barra inferior solo con iconos**, sin etiquetas (Yago, 2026-10-29).
-- **Zona segura**: la barra inferior y los botones fijos respetan `env(safe-area-inset-bottom)`; el contenido deja hueco para la barra (no queda tapado el último elemento).
+- **Zona segura**: la barra inferior y los botones fijos respetan `env(safe-area-inset-bottom)`; el contenido deja hueco para la barra (no queda tapado el último elemento, p. ej. los botones de «me gusta» y comentarios de una publicación con foto grande).
+- **Sin barra inferior en los formularios** (Yago, 2026-11-04): ninguna pantalla de crear, editar o enviar la muestra (crear comunidad, crear y editar quedada, publicar, denunciar, editar perfil y cualquier formulario nuevo), igual que Ajustes, Moderación y el chat abierto. Se mantiene en las cinco pestañas, perfiles, detalles y listas.
+- **Flecha atrás** (Yago, 2026-11-04): vuelve **a la pantalla de la que venías** (historial del navegador), por muchas pantallas que se hayan encadenado. Solo si se entró directamente por URL (enlace compartido, recarga) va a la pantalla «padre» lógica. Nunca a una ruta fija cuando hay historial (p. ej. salir de un chat abierto desde Comunidades vuelve a Comunidades, no a Mensajes).
+- **Iconos iguales para lo mismo** en toda la app: el chat siempre con el icono de la cabecera de Inicio.
+- **Estado vacío sin botón grande cuando la cabecera ya tiene `+`** (Yago, 2026-11-04): p. ej. sin comunidades, solo el texto; se crea con el `+`.
 
 ## 4. Patrones obligatorios
 
@@ -52,8 +56,9 @@ Principios, por orden:
 - Las pantallas de Comunidades y Quedadas **no tienen buscadores propios ni lupa**: se busca desde la pestaña Buscar (Yago, 2026-10-29).
 
 ### Filtros
-- **Máximo una fila de chips deslizable horizontalmente** (altura ~40 px). Los chips son los filtros de uso diario (p. ej. "Hoy", "Este finde", "Cerca de mí", "Mis quedadas").
-- Todo lo demás (tipo, nivel, ciudad, provincia, distancia…) va en una **hoja inferior** (bottom sheet) que se abre con un chip "Filtros" que muestra cuántos hay activos ("Filtros · 2"). La hoja tiene "Aplicar" y "Quitar filtros".
+- **Quedadas** (Yago, 2026-11-04): **sin fila de chips**. Un **icono de filtro en la cabecera**, junto a mapa/lista y `+`, abre la hoja inferior con el formulario completo (fechas —Próximas, Hoy, Este finde…— tipo, nivel, ciudad…). El icono muestra cuántos filtros hay activos (punto o número).
+- En otras pantallas con filtros: **como mucho una fila de chips deslizable** (altura ~40 px) con los de uso diario, y el resto en una **hoja inferior** que se abre con un chip "Filtros" con el número de activos ("Filtros · 2").
+- La hoja de filtros tiene "Aplicar" y "Quitar filtros".
 - Prohibido: `<select>` o campos de texto sueltos como filtros visibles en la pantalla, varias filas de controles, campos de ciudad/provincia separados. Si un filtro casi nadie lo usa, se quita.
 - "Lista | Mapa" no es un control segmentado a todo el ancho: es un icono en la cabecera (mapa ↔ lista), junto al `+`.
 
@@ -87,6 +92,8 @@ Principios, por orden:
 - En grupos, los mensajes seguidos de la misma autora (< 5 min, sin separador de día ni mensaje del sistema por medio) forman un bloque con un **avatar pequeño a la izquierda de la primera burbuja, sin nombre ni @**. Al tocar el avatar se abre el perfil. Sin etiquetas de rol en el chat.
 - Denunciar: nunca en la cabecera del chat ni por mensaje; ver «Denunciar» en Diálogos y avisos. Chat privado: tocar la cabecera abre el perfil, cuyo ⋯ tiene «Bloquear» y «Denunciar». La hoja de una participante en la info del grupo no lleva «Denunciar» (se va a su perfil).
 - Enviar: botón redondo con la flecha de enviar, apagado sin texto. El campo crece con el texto.
+- **Con el teclado abierto**, el campo de escribir queda pegado encima del teclado y se ve lo que se escribe, sin tener que hacer scroll (iPhone y Android).
+- **Opciones de un mensaje: mantener pulsado** (Yago, 2026-11-04), como WhatsApp o Instagram: un menú flotante junto al mensaje con **Copiar texto**, **Ver perfil** (mensajes de otras en grupos) y **Eliminar** (los propios siempre, D-030; los ajenos solo la moderación, con la jerarquía del servidor). Sin botones ni papeleras al lado de cada mensaje. En escritorio, también con clic derecho. Un mensaje borrado por su autora se ve como «Mensaje eliminado».
 - Cabecera: avatar + nombre; debajo, `@usuaria` (privado) o los participantes (grupo). Tocar la cabecera abre el perfil o la info. Nunca estados falsos («En línea» sin presencia real).
 - Info del grupo como WhatsApp: foto y nombre centrados y editables en el sitio, ajustes en filas, participantes con acciones en una hoja inferior al tocar la fila.
 
@@ -104,6 +111,8 @@ Principios, por orden:
 - `SettingsLayout` + `SectionCard` + filas con `ToggleSwitch` o con chevron que llevan a la subpantalla. Mismo patrón en ajustes de usuaria y de comunidad.
 - La subpantalla lleva su propio título («Editar perfil», «Privacidad»…), no «Ajustes».
 - «Cerrar sesión» al final, en **texto rojo sin caja ni fondo**. Lo delicado de la cuenta (cerrar sesión en todos los dispositivos, cambiar contraseña, borrar cuenta) va en una subpantalla **Seguridad**.
+- **Sin hojas inferiores en Ajustes** (Yago, 2026-11-04): cada fila abre su propia pantalla (también «Enviar feedback» e «Instalar app»). Una hoja solo si es imprescindible (confirmar algo irreversible).
+- **Moderación**: la sección «Moderación» de Ajustes tiene una fila por sección (Denuncias, Feedback, y para ADMIN Verificaciones e Invitaciones), y cada una abre **su propia pantalla** con su cabecera y sus acciones, sin pestañas que lo mezclen todo.
 
 ### Diálogos y avisos
 **Ningún pop-up intrusivo, en ninguna parte** (Yago, 2026-10-29): ni avisos flotantes (`Toast`), ni ventanas en medio de la pantalla, ni `alert()`/`confirm()`.
@@ -111,12 +120,13 @@ Principios, por orden:
 - **Errores: en el sitio**, junto a lo que falló. En formularios, `FormError` encima del botón o el error del campo. En listas y botones sueltos, un texto rojo pequeño junto al control, que desaparece al reintentar. Sin conexión: el aviso inline que ya tiene el chat.
 - **Única excepción: el aviso de cookies** (Yago, 2026-11-03, T29u). Es una barra fija abajo, por encima de la pantalla y del pie legal, sin fondo oscuro ni bloquear nada. Al pulsar «Entendido» desaparece y no vuelve a salir.
 - **Confirmar solo lo que no se puede deshacer** (borrar comunidad, transferir la propiedad, expulsar, salir de un grupo sin poder volver, borrar la cuenta). Se pregunta en una **hoja inferior** (`BottomSheet`), nunca en una ventana centrada. Lo reversible se hace al momento, sin preguntar: silenciar, bloquear o desbloquear, dejar de seguir, cerrar sesión.
-- Menús de "más opciones" (⋯): hoja inferior con la lista de acciones; la destructiva en rojo y al final.
+- Menús de "más opciones" (⋯) (Yago, 2026-11-04): **menú flotante (bocadillo)** anclado al botón que lo abre, con la lista de acciones; la destructiva en rojo y al final. Se cierra al tocar fuera, con Escape o al elegir. Lo mismo para las opciones de un mensaje (mantener pulsado). **Una hoja nunca abre otra hoja**.
+- **Hojas inferiores** solo para filtros, comentarios, listas largas y confirmar lo irreversible. Se abren **sin abrir el teclado** (el campo de texto solo recibe el foco al tocarlo) y se cierran **deslizando hacia abajo** (desde el asa, la cabecera o el contenido cuando está arriba del todo), además de tocando fuera.
 - **Denunciar** (Yago, 2026-11-01): siempre es una opción **dentro de un menú ⋯**, nunca un botón suelto al lado de otra acción (como «me gusta») ni un icono por elemento. Una usuaria se denuncia solo desde el ⋯ de su perfil; un comentario, desde el ⋯ de ese comentario (junto a «Eliminar» si puede); publicación, comunidad y quedada, desde su ⋯. Sin mensajes sueltos. El formulario **no se abre como segunda hoja** encima de otra hoja o menú: «Denunciar» navega a su propia pantalla (`/report?type=…&target=…`, cabecera «Denunciar…» con «Volver») y al terminar o volver regresa al sitio de origen.
 
 ### Táctil y accesibilidad
 - Objetivo táctil ≥ 44×44 px (`--touch-min`), también iconos.
-- Nada que dependa de `hover`. Foco visible (`:focus-visible`). Iconos sin texto con `aria-label`.
+- Nada que dependa de `hover`. Los estilos `:hover` van dentro de `@media (hover: hover)`: en táctil, una fila **nunca se queda resaltada** al hacer scroll con el dedo encima. Foco visible (`:focus-visible`). Iconos sin texto con `aria-label`.
 - Contraste AA: texto pequeño nunca en `--text-soft` ni sobre `--primary-soft`.
 
 ## 5. Componentes disponibles (`frontend/src/shared/`)
