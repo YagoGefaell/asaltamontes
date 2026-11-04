@@ -136,19 +136,4 @@
   color: var(--error-text);
 }
 
-.post-comment__sheet-action {
-  width: 100%;
-  min-height: var(--touch-min);
-  border: 0;
-  background: transparent;
-  color: var(--error-text);
-  font: inherit;
-  font-size: var(--text-base);
-  text-align: left;
-  cursor: pointer;
-}
 
-.post-comment__sheet-action:focus-visible {
-  outline: var(--focus-outline);
-  outline-offset: -2px;
-}

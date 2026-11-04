@@ -1,6 +1,6 @@
 import "./Profile.css";
 import { useState, useEffect } from "react";
-import { FaCog, FaEllipsisH, FaCheckCircle, FaMapMarkerAlt, FaLock } from "react-icons/fa";
+import { FaCog, FaCheckCircle, FaMapMarkerAlt, FaLock } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useUserProfile } from "../../features/users/hooks/useUserProfile";
@@ -10,7 +10,7 @@ import Loading from "../../shared/components/Loading";
 import Avatar from "../../shared/ui/Avatar";
 import PageHeader from "../../shared/ui/PageHeader";
 import Tabs from "../../shared/ui/Tabs";
-import BottomSheet from "../../shared/ui/BottomSheet";
+import { OverflowMenu, PopoverMenuItem } from "../../shared/ui/PopoverMenu";
 import { ProfilePosts, ProfileEvents, ProfileCommunities } from "./ProfileTabs";
 import FormError from "../../shared/forms/FormError";
 import { reportPath } from "../../features/reports/utils/reportPath";
@@ -154,9 +154,20 @@ function Profile({
               <FaCog aria-hidden="true" />
             </button>
           ) : (
-            <button type="button" onClick={() => setMenuOpen(true)} aria-label="Más opciones" aria-haspopup="dialog">
-              <FaEllipsisH aria-hidden="true" />
-            </button>
+            <OverflowMenu
+              menuLabel={`Opciones de @${username}`}
+              open={menuOpen}
+              onOpenChange={(value) => { setMenuOpen(value); if (!value) setBlockError(""); }}
+              closeOnSelect={false}
+            >
+              <FormError message={blockError} />
+              <PopoverMenuItem danger onClick={() => handleToggleBlock(isBlockedByMe)}>
+                {isBlockedByMe ? "Desbloquear" : "Bloquear"}
+              </PopoverMenuItem>
+              <PopoverMenuItem danger onClick={() => navigate(reportPath("USER", username))}>
+                Denunciar
+              </PopoverMenuItem>
+            </OverflowMenu>
           )
         }
       />
@@ -239,16 +250,6 @@ function Profile({
           {tab === "communities" && <ProfileCommunities username={isOwnProfile ? null : username} />}
         </>
       )}
-
-      <BottomSheet open={menuOpen} title={`@${username}`} onClose={() => { setMenuOpen(false); setBlockError(""); }}>
-        <FormError message={blockError} />
-        <button type="button" className="pf-sheet-action pf-sheet-action--danger" onClick={() => handleToggleBlock(isBlockedByMe)}>
-          {isBlockedByMe ? "Desbloquear" : "Bloquear"}
-        </button>
-        <button type="button" className="pf-sheet-action pf-sheet-action--danger" onClick={() => navigate(reportPath("USER", username))}>
-          Denunciar
-        </button>
-      </BottomSheet>
     </div>
   );
 }

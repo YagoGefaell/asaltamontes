@@ -79,12 +79,12 @@ describe('PostCard', () => {
     expect(screen.queryByRole('button', { name: 'Más opciones' })).toBeNull()
   })
 
-  it('deletes after confirming in the sheet, only when canDelete', async () => {
+  it('deletes after confirming in the sheet after the menu, only when canDelete', async () => {
     deletePostRequest.mockResolvedValue()
     const onDeleted = vi.fn()
     renderCard({ canDelete: true }, { onDeleted })
     fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar publicación' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Eliminar publicación' }))
     expect(deletePostRequest).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
     await waitFor(() => expect(onDeleted).toHaveBeenCalled())
@@ -94,8 +94,8 @@ describe('PostCard', () => {
   it('offers «Denunciar publicación» on another author\'s post and not on her own', () => {
     renderCard()
     fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Denunciar publicación' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Denunciar publicación' }))
     expect(navigate).toHaveBeenCalledWith('/report?type=POST&target=p1')
-    expect(screen.queryByRole('button', { name: 'Eliminar publicación' })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: 'Eliminar publicación' })).toBeNull()
   })
 })
