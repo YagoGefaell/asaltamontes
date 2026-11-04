@@ -32,6 +32,17 @@ async function renderForm(props = {}) {
 }
 
 describe('EventForm', () => {
+  it('associates every visible label with its field', async () => {
+    await renderForm()
+    const labels = [...document.querySelectorAll('.input-group > label')]
+    expect(labels.length).toBeGreaterThan(5)
+    for (const label of labels) {
+      const field = label.htmlFor && document.getElementById(label.htmlFor)
+      expect(field, label.textContent).toBeTruthy()
+      expect(label.control).toBe(field)
+    }
+  })
+
   it('shows the API-mirrored errors and does not submit an invalid form', async () => {
     const onSubmit = await renderForm()
     fireEvent.click(screen.getByRole('button', { name: 'Crear quedada' }))

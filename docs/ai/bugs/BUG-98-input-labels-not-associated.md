@@ -1,6 +1,6 @@
 # BUG-98 — La etiqueta de muchos campos no está asociada a su campo
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-99-98-a11y`)
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** frontend/shared

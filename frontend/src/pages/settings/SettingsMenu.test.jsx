@@ -35,20 +35,32 @@ describe('SettingsMenu', () => {
 
   it('goes to its own screen from «Enviar feedback» and «Instalar app», no sheet', () => {
     render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
-    fireEvent.click(screen.getByText('Enviar feedback'))
-    fireEvent.click(screen.getByText('Instalar app'))
-    expect(navigate.mock.calls.map(([path]) => path)).toEqual(['/settings/feedback', '/settings/install'])
+    expect(screen.getByRole('link', { name: /Enviar feedback/ })).toHaveAttribute('href', '/settings/feedback')
+    expect(screen.getByRole('link', { name: /Instalar app/ })).toHaveAttribute('href', '/settings/install')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('only lists entries that lead to an existing screen', () => {
+  it('renders navigating rows as real links and action rows as buttons, all reachable by keyboard', () => {
     render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
-    for (const label of ['Perfil', 'Notificaciones', 'Ajustes de privacidad', 'Seguridad', 'Verificar email']) {
-      fireEvent.click(screen.getByText(label))
+    const expected = {
+      Perfil: '/settings/profile', Notificaciones: '/settings/notifications', 'Ajustes de privacidad': '/settings/privacy',
+      Seguridad: '/settings/security', 'Verificar email': '/settings/verify-email',
+      'Enviar feedback': '/settings/feedback', 'Instalar app': '/settings/install',
     }
-    expect(navigate.mock.calls.map(([path]) => path)).toEqual([
-      '/settings/profile', '/settings/notifications', '/settings/privacy', '/settings/security', '/settings/verify-email',
-    ])
+    for (const [label, href] of Object.entries(expected)) {
+      const link = screen.getByRole('link', { name: new RegExp(label) })
+      expect(link).toHaveAttribute('href', href)
+      link.focus()
+      expect(link).toHaveFocus()
+    }
+    for (const label of ['Cerrar sesión']) {
+      const button = screen.getByRole('button', { name: new RegExp(label) })
+      expect(button).toHaveAttribute('type', 'button')
+      expect(button).not.toHaveAttribute('tabindex', '-1')
+      button.focus()
+      expect(button).toHaveFocus()
+    }
+    expect(document.querySelectorAll('li[onclick], li[role="button"]')).toHaveLength(0)
     for (const gone of ['Cursos', 'Score en LinkedIn', 'Duolingo for Schools', 'Escoge un plan', 'Centro de ayuda']) {
       expect(screen.queryByText(gone)).toBeNull()
     }

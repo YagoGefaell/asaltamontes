@@ -27,6 +27,13 @@
 
 /* Item */
 .settings-item {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--touch-min);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
   background: var(--surface);
   padding: 0.9rem 1rem;
   margin-bottom: 0.6rem;
@@ -45,13 +52,13 @@
 }
 
 /* Hover */
-
 @media (hover: hover) {
   .settings-item:hover {
     background: var(--pressed-color);
     color: var(--on-primary);
   }
 }
+
 
 /* Flecha */
 .arrow {

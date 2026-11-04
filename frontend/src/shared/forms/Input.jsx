@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import FormError from "./FormError";
 import "./Input.css";
 
@@ -14,6 +14,14 @@ export default function Input({
   ...props
 }) {
   const [showPassword, setShowPassword] = useState(false);
+  const autoId = useId();
+  const id = props.id ?? autoId;
+  const errorId = error ? `${id}-error` : undefined;
+  const fieldProps = {
+    ...props,
+    id,
+    "aria-describedby": [props["aria-describedby"], errorId].filter(Boolean).join(" ") || undefined,
+  };
 
   const handleKeyDown = (e) => {
     if (type === "password" && e.key === " ") e.preventDefault();
@@ -27,12 +35,12 @@ export default function Input({
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        {...props}
+        {...fieldProps}
       />
     );
   } else if (as === "select") {
     inputElement = (
-      <select value={value} onChange={onChange} {...props}>
+      <select value={value} onChange={onChange} {...fieldProps}>
         {children}
       </select>
     );
@@ -45,14 +53,14 @@ export default function Input({
         onChange={onChange}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        {...props}
+        {...fieldProps}
       />
     );
   }
 
   return (
     <div className="input-group">
-      {label && <label htmlFor={props.id}>{label}</label>}
+      {label && <label htmlFor={id}>{label}</label>}
       <div className="input-wrapper">
         {inputElement}
 
@@ -113,7 +121,7 @@ export default function Input({
           </button>
         )}
       </div>
-      <FormError message={error} />
+      <FormError message={error} id={errorId} />
     </div>
   );
 }
