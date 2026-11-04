@@ -5,7 +5,7 @@
   min-height: 100vh;
   min-height: 100dvh;
   box-sizing: border-box;
-  padding-bottom: 5rem;
+  padding-bottom: var(--space-6); /* el hueco de la barra inferior lo deja MainLayout (T29x) */
 }
 
 .notif-more button,

@@ -5,7 +5,7 @@
   min-height: 100vh;
   min-height: 100dvh;
   box-sizing: border-box;
-  padding-bottom: calc(var(--space-8) + var(--space-8));
+  padding-bottom: var(--space-6); /* el hueco de la barra inferior lo deja MainLayout (T29x) */
   background: var(--background);
   color: var(--text-color);
 }
