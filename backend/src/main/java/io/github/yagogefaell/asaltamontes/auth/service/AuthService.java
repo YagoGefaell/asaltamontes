@@ -8,6 +8,9 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 
 import io.github.yagogefaell.asaltamontes.auth.domain.RefreshSession;
 import io.github.yagogefaell.asaltamontes.auth.dto.RegisterRequest;
@@ -38,6 +41,7 @@ public class AuthService {
     private final RefreshSessionRepository refreshSessionRepository;
     private final AccountDeletionService accountDeletionService;
     private final InviteService inviteService;
+    private final TransactionTemplate transactionTemplate;
 
     public TokenPairs login(String username, String password) {
         try {
@@ -70,8 +74,8 @@ public class AuthService {
     }
 
     /** Same, and a new account also needs the accepted version of the terms (T25c); an existing one does not. */
-    @Transactional
     public TokenPairs googleLogin(String code, String inviteCode, String acceptedTermsVersion) {
+        // The HTTP calls to Google run outside any transaction so a slow Google never holds a pooled connection (BUG-91)
         String tokenId = googleAuthService.exchangeCodeForIdToken(code);
 
         var payload = googleTokenVerifier.verify(tokenId);
@@ -80,6 +84,11 @@ public class AuthService {
             throw new InvalidTokenException("El email de Google no está verificado");
         }
 
+        // One transaction only to find/create the account (+ redeem the invitation) and issue the tokens
+        return transactionTemplate.execute(status -> loginOrRegisterGoogleUser(payload, inviteCode, acceptedTermsVersion));
+    }
+
+    private TokenPairs loginOrRegisterGoogleUser(GoogleIdToken.Payload payload, String inviteCode, String acceptedTermsVersion) {
         UserAccount user = userService.findByEmail(payload.getEmail()).orElse(null);
         if (user == null) {
             // Serialise per email, then look again: a concurrent first login may have just created it (no double redeem)

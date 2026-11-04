@@ -172,7 +172,7 @@ class LegalAcceptanceIT extends AbstractIntegrationTest {
         when(exchange.exchangeCodeForIdToken("oauth-code")).thenReturn("id-token");
         when(verifier.verify("id-token")).thenReturn(payload);
         return new AuthService(userService, authenticationManager, verifier, exchange, jwtUtil, jwtProperties,
-                refreshSessions, deletionService, inviteService);
+                refreshSessions, deletionService, inviteService, new TransactionTemplate(txManager));
     }
 
     private <T> T inTx(java.util.function.Supplier<T> work) {

@@ -64,6 +64,7 @@ class InviteCodesIT extends AbstractIntegrationTest {
     @Autowired private RefreshSessionRepository refreshSessions;
     @Autowired private AccountDeletionService deletionService;
     @Autowired private InviteService inviteService;
+    @Autowired private AuthService authServiceBean;
     @Autowired private PlatformTransactionManager txManager;
 
     private UserAccount admin;
@@ -391,6 +392,42 @@ class InviteCodesIT extends AbstractIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE lower(email) = ?", Integer.class, email)).isEqualTo(1);
     }
 
+    @Test
+    void google_callsToGoogleRunOutsideAnyTransaction() {
+        registration.setMode(RegistrationMode.OPEN);
+        String email = testData.uniqueName("g") + "@gmail.test";
+        java.util.List<Boolean> activeDuringCalls = new java.util.ArrayList<>();
+        GoogleAuthService exchange = mock(GoogleAuthService.class);
+        GoogleTokenVerifier verifier = mock(GoogleTokenVerifier.class);
+        GoogleIdToken.Payload payload = new GoogleIdToken.Payload();
+        payload.setEmail(email);
+        payload.setEmailVerified(true);
+        when(exchange.exchangeCodeForIdToken("oauth-code")).thenAnswer(inv -> {
+            activeDuringCalls.add(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
+            Thread.sleep(200); // slow Google
+            return "id-token";
+        });
+        when(verifier.verify("id-token")).thenAnswer(inv -> {
+            activeDuringCalls.add(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
+            return payload;
+        });
+        // The real (proxied) bean, with only the Google collaborators swapped, so a class-level @Transactional would show up
+        Object target = org.springframework.test.util.AopTestUtils.getUltimateTargetObject(authServiceBean);
+        Object oldExchange = org.springframework.test.util.ReflectionTestUtils.getField(target, "googleAuthService");
+        Object oldVerifier = org.springframework.test.util.ReflectionTestUtils.getField(target, "googleTokenVerifier");
+        org.springframework.test.util.ReflectionTestUtils.setField(target, "googleAuthService", exchange);
+        org.springframework.test.util.ReflectionTestUtils.setField(target, "googleTokenVerifier", verifier);
+        try {
+            authServiceBean.googleLogin("oauth-code", null, null);
+        } finally {
+            org.springframework.test.util.ReflectionTestUtils.setField(target, "googleAuthService", oldExchange);
+            org.springframework.test.util.ReflectionTestUtils.setField(target, "googleTokenVerifier", oldVerifier);
+        }
+
+        assertThat(activeDuringCalls).containsExactly(false, false);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE lower(email) = ?", Integer.class, email)).isEqualTo(1);
+    }
+
     // ---------------------------------------------------------------- helpers
 
     /** A real AuthService with Google stubbed (the OAuth exchange needs the network), called inside a transaction like the proxy would. */
@@ -405,7 +442,7 @@ class InviteCodesIT extends AbstractIntegrationTest {
         when(exchange.exchangeCodeForIdToken("oauth-code")).thenReturn("id-token");
         when(verifier.verify("id-token")).thenReturn(payload);
         return new AuthService(userService, authenticationManager, verifier, exchange, jwtUtil, jwtProperties,
-                refreshSessions, deletionService, inviteService);
+                refreshSessions, deletionService, inviteService, new TransactionTemplate(txManager));
     }
 
     private <T> T inTx(java.util.function.Supplier<T> work) {
