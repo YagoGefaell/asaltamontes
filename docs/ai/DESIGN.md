@@ -39,7 +39,8 @@ Principios, por orden:
 ## 3. Estructura y navegación
 
 - **Barra inferior**: máximo **5 destinos** (como Instagram). Antes tenía 7 iconos; desde T29g (aprobada por Yago): **Inicio · Buscar · Quedadas · Comunidades · Perfil**, con **Notificaciones y Mensajes como iconos en la cabecera de Inicio** (arriba a la derecha, con su contador), igual que Instagram.
-- **Cabecera de pantalla**: una línea, 56 px como mucho: título (o logo en Inicio) a la izquierda, 1–2 iconos de acción a la derecha. En pantallas de detalle: flecha atrás + título. Nada de botones grandes rellenos en la cabecera ("Crear quedada" → icono `+` o botón flotante).
+- **Cabecera de Inicio** (Yago, 2026-11-04): **sin logo**. El `+` de publicar va **a la izquierda**, y Notificaciones y Mensajes a la derecha (como Instagram).
+- **Cabecera de pantalla**: una línea, 56 px como mucho: título a la izquierda, 1–2 iconos de acción a la derecha. En pantallas de detalle: flecha atrás + título. Nada de botones grandes rellenos en la cabecera ("Crear quedada" → icono `+` o botón flotante).
 - **Acción de crear** (Yago, 2026-10-29): **un `+` arriba a la derecha de la cabecera en Quedadas y Comunidades** que lleva directo a crear eso, nunca botón flotante ni botón ancho. **Inicio lleva un `+` que abre directamente `/posts/new`** (crear publicación; Yago, 2026-10-30, revisión de la PR #156), sin hoja de opciones: la hoja de crear que había en Inicio se quitó en #143 y no se restaura. La comunidad de una publicación se elige en el selector «Publicar en» del propio formulario; ni el perfil ni la comunidad llevan botón de publicar. Toda creación es una **pantalla aparte** (`/events/new`, `/communities/new`, `/posts/new`), nunca un panel dentro de la lista.
 - **Sin atajos de búsqueda** en las pestañas: buscar se hace solo desde la pestaña Buscar.
 - **Barra inferior solo con iconos**, sin etiquetas (Yago, 2026-10-29).
@@ -92,6 +93,7 @@ Principios, por orden:
 - En grupos, los mensajes seguidos de la misma autora (< 5 min, sin separador de día ni mensaje del sistema por medio) forman un bloque con un **avatar pequeño a la izquierda de la primera burbuja, sin nombre ni @**. Al tocar el avatar se abre el perfil. Sin etiquetas de rol en el chat.
 - Denunciar: nunca en la cabecera del chat ni por mensaje; ver «Denunciar» en Diálogos y avisos. Chat privado: tocar la cabecera abre el perfil, cuyo ⋯ tiene «Bloquear» y «Denunciar». La hoja de una participante en la info del grupo no lleva «Denunciar» (se va a su perfil).
 - Enviar: botón redondo con la flecha de enviar, apagado sin texto. El campo crece con el texto.
+- **Chat en modo «Solo la moderación puede escribir»** (T37, D-033): quien no puede escribir ve, en lugar del compositor, un texto centrado «Solo la moderación puede escribir en este chat».
 - **Con el teclado abierto**, el campo de escribir queda pegado encima del teclado y se ve lo que se escribe, sin tener que hacer scroll (iPhone y Android).
 - **Opciones de un mensaje: mantener pulsado** (Yago, 2026-11-04), como WhatsApp o Instagram: un menú flotante junto al mensaje con **Copiar texto**, **Ver perfil** (mensajes de otras en grupos) y **Eliminar** (los propios siempre, D-030; los ajenos solo la moderación, con la jerarquía del servidor). Sin botones ni papeleras al lado de cada mensaje. En escritorio, también con clic derecho. Un mensaje borrado por su autora se ve como «Mensaje eliminado».
 - Cabecera: avatar + nombre; debajo, `@usuaria` (privado) o los participantes (grupo). Tocar la cabecera abre el perfil o la info. Nunca estados falsos («En línea» sin presencia real).
@@ -108,6 +110,12 @@ Principios, por orden:
 - Validación al salir del campo y al enviar, con los mismos mensajes que el backend (`config/constants.js`).
 
 ### Ajustes
+- **Filas de Ajustes** (Yago, 2026-11-04), igual en los de usuaria y en los de comunidad:
+  - **Lista agrupada**: secciones con título y filas separadas por una línea, no tarjetas sueltas.
+  - **El chevron (›) solo en filas que abren otra pantalla**, también si son rojas («Eliminar cuenta ›»).
+  - **Una acción directa** («Cerrar sesión en todos los dispositivos», «Cerrar sesión») va como **botón de texto sin chevron**, con una línea que explica qué hace; la destructiva en rojo y **sin caja ni fondo**.
+  - **Un sí/no** es una fila con el texto a la izquierda (hasta 2 líneas) y un `ToggleSwitch` de ancho fijo a la derecha, que nunca se aplasta.
+  - **Elegir entre opciones** («Quién puede escribirme»): fila con el valor actual a la derecha que abre su pantalla con la lista de opciones. Sin `select` sueltos.
 - `SettingsLayout` + `SectionCard` + filas con `ToggleSwitch` o con chevron que llevan a la subpantalla. Mismo patrón en ajustes de usuaria y de comunidad.
 - La subpantalla lleva su propio título («Editar perfil», «Privacidad»…), no «Ajustes».
 - «Cerrar sesión» al final, en **texto rojo sin caja ni fondo**. Lo delicado de la cuenta (cerrar sesión en todos los dispositivos, cambiar contraseña, borrar cuenta) va en una subpantalla **Seguridad**.
@@ -181,3 +189,12 @@ Detectados en las capturas del 2026-10-29 (auditoría de la tercera ronda, T29j�
 
 - **`/ui-review`** (`.claude/skills/ui-review/SKILL.md`): capturas a 390 px y 360 px, claro y oscuro, con `npm run shots`, revisión contra esta guía y capturas antes/después en la PR.
 - Las PRs de UI siguen D-015: propias (`feat(ui)` / `refactor(front)`), sin mezclar con cambios funcionales.
+
+### Publicaciones de comunidad (Yago, 2026-11-04, D-032)
+- Las firma **la comunidad**: avatar de la comunidad, nombre con sello de verificada y enlace a ella. No aparece quién la escribió.
+- Solo el equipo de esa comunidad ve una línea discreta «Publicado por @usuaria».
+
+### Datos al navegar (Yago, 2026-11-04, D-031)
+- Lo que hace la usuaria se ve en todas las pantallas afectadas sin recargar (seguir, publicar, unirse, apuntarse…).
+- Volver a una pantalla no la deja en blanco: se muestra lo que ya había mientras se refresca lo que puede haber cambiado (feed, notificaciones, chats).
+

@@ -183,3 +183,16 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Decisión (Yago):** la autora de un mensaje lo puede borrar en cualquier chat (privado, grupo, comunidad, quedada), para todas las participantes, desde el menú del mensaje (mantener pulsado). La moderación de comunidades sigue con su jerarquía (T20c/T20e).
 - **Consecuencias:** el resto ve «Mensaje eliminado» (no «por moderación»). Las denuncias ya guardan una copia del texto (`reports.content_snapshot`), así que borrar no elimina la prueba de una denuncia hecha. Borrar uno propio no se registra en el log de moderación. Tarea: T29ad.
 
+## D-031 · Caché de datos en el frontend con TanStack Query, usada con criterio (2026-11-04)
+- **Contexto:** cada pantalla pide sus datos al montarse y los pierde al salir. Las acciones no se reflejan en otras pantallas (seguir, publicar…) y navegar repite peticiones (perfil propio, feed).
+- **Decisión (Yago):** **TanStack Query** como capa de datos del frontend, migrada por partes (T36). **Condición de Yago: que nunca impida volver a pedir lo que puede tener contenido nuevo.** El feed, las notificaciones, los chats y el detalle de una quedada se refrescan siempre al entrar y al volver a la app, mostrando mientras tanto lo que ya había. Solo lo que cambia poco se reutiliza durante unos minutos, y cualquier acción que lo toque lo invalida.
+- **Consecuencias:** dependencia nueva con versión fija. Un mapa de invalidaciones por acción, con test. El WebSocket escribe en la caché. Al cerrar sesión se borra toda la caché.
+
+## D-032 · Las publicaciones de comunidad las firma la comunidad (2026-11-04)
+- **Decisión (Yago):** una publicación en una comunidad se muestra con la foto, el nombre y la verificación de la comunidad, sin la autora. La autora se guarda (`posts.author_id`) y la ven **solo el equipo de esa comunidad** («Publicado por @usuaria») y la moderación de la app en el panel. La API no la envía a nadie más.
+- **Consecuencias:** T38. Cambia el contrato de `PostDto` (`author` puede ser `null`) y `Community` gana `imageUrl`. Tarea de datos personales: pasa por `security-reviewer`.
+
+## D-033 · Chats en los que solo escribe la moderación (2026-11-04)
+- **Decisión (Yago):** modo «Solo la moderación puede escribir» en los chats de **comunidad** (lo activan la propietaria y las moderadoras), **grupo** (las admins) y **quedada** (la organizadora). El resto lee.
+- **Consecuencias:** T37. Columna `conversations.write_mode` (`ALL`/`STAFF`), comprobación en el servidor al enviar y en el compositor; cambia permisos (`security-reviewer`).
+
