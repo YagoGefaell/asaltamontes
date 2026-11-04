@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -27,12 +27,29 @@ describe('Events page views', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
     fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'RACE' } })
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
-    expect(screen.getByRole('button', { name: 'Filtros · 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filtros (1 activos)' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Ver mapa' }))
     expect(screen.getByTestId('map-section')).toHaveTextContent('RACE')
     expect(screen.queryByText('Aún no hay quedadas')).not.toBeInTheDocument()
     // The list stops searching while the map is showing
     expect(useEvents).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'RACE' }), false)
+  })
+
+  it('has no chip row; the header filter icon opens the sheet and counts the active filters, dates included', () => {
+    renderPage()
+    expect(screen.queryByRole('group', { name: 'Filtros de quedadas' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Hoy' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Fechas')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    fireEvent.change(screen.getByLabelText('Fechas'), { target: { value: 'today' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
+    const icon = screen.getByRole('button', { name: 'Filtros (1 activos)' })
+    expect(icon).toHaveTextContent('1')
+    expect(useEvents).toHaveBeenLastCalledWith(expect.objectContaining({ from: expect.any(String), to: expect.any(String) }), true)
+    // Clearing from the sheet removes the indicator
+    fireEvent.click(icon)
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Quitar filtros' }))
+    expect(screen.getByRole('button', { name: 'Filtros' })).toHaveTextContent('')
   })
 
   it('creates an event from the + of the header, with no floating button and no search shortcut', () => {

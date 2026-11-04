@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FaList, FaMapMarkedAlt, FaPlus } from 'react-icons/fa'
+import { FaList, FaMapMarkedAlt, FaPlus, FaSlidersH } from 'react-icons/fa'
 import { useEvents } from '../../features/events/hooks/useEvents.js'
 import EventCard from '../../features/events/components/EventCard.jsx'
 import EventsMapSection from '../../features/events/components/EventsMapSection.jsx'
 import EventFilters from '../../features/events/components/EventFilters.jsx'
-import { EMPTY_FILTERS, hasActiveFilters, toQueryFilters } from '../../features/events/utils/eventFilters.js'
+import { EMPTY_FILTERS, countActiveFilters, hasActiveFilters, toQueryFilters } from '../../features/events/utils/eventFilters.js'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
@@ -16,7 +16,9 @@ import './Events.css'
 export default function Events() {
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [view, setView] = useState('list')
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const mapView = view === 'map'
+  const activeCount = countActiveFilters(filters)
 
   const queryFilters = useMemo(() => toQueryFilters(filters), [filters])
   const { events, setEvents, loading, loadingMore, hasMore, loadMore, error, refetch } = useEvents(queryFilters, !mapView)
@@ -46,6 +48,16 @@ export default function Events() {
           <>
             <button
               type="button"
+              className="events-page__filter"
+              aria-label={activeCount > 0 ? `Filtros (${activeCount} activos)` : 'Filtros'}
+              aria-haspopup="dialog"
+              onClick={() => setFiltersOpen(true)}
+            >
+              <FaSlidersH aria-hidden="true" />
+              {activeCount > 0 && <span className="events-page__filter-badge" aria-hidden="true">{activeCount}</span>}
+            </button>
+            <button
+              type="button"
               aria-label={mapView ? 'Ver lista' : 'Ver mapa'}
               onClick={() => setView(mapView ? 'list' : 'map')}
             >
@@ -56,7 +68,7 @@ export default function Events() {
         }
       />
 
-      <EventFilters filters={filters} onChange={setFilters} />
+      <EventFilters open={filtersOpen} filters={filters} onChange={setFilters} onClose={() => setFiltersOpen(false)} />
 
       {mapView && <EventsMapSection filters={queryFilters} />}
 
