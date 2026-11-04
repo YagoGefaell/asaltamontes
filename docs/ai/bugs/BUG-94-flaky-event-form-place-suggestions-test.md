@@ -18,3 +18,6 @@ Con toda la suite (94 archivos, máquina cargada) falla con `Unable to find role
 
 ## Arreglo propuesto
 Controlar el tiempo con timers falsos de Vitest (avanzar el debounce de forma explícita) en lugar de depender del tiempo real. Si no es viable, ampliar el `timeout` de ese `findByRole`.
+
+## Reaparición (2026-11-04)
+Vuelve a fallar con la suite completa y con carga de la Pi en #222 y #224 (PRs que no tocan EventForm); en #224 también falló ejecutado solo. Sigue siendo BUG-94, sin bug nuevo.
