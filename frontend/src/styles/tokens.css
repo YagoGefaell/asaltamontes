@@ -30,6 +30,9 @@
   /* Tamano tactil minimo */
   --touch-min: 44px;
 
+  /* Alto de la barra inferior, zona segura del iPhone incluida (NavBar.css): el hueco que deja el contenido */
+  --bottom-nav-height: calc(45px + 1.2rem + env(safe-area-inset-bottom));
+
   /* Colores semanticos (claro) */
   --on-primary: #fff;
   --on-error: #fff;
