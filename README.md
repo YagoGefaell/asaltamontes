@@ -137,6 +137,35 @@ Without that file nothing changes (home server, local development: nginx is the 
 - **Check the file**: `APP_DOMAIN=x.example ACME_EMAIL=a@b.c docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.public.yml config -q` (also run in CI).
 - **Test** (builds a throwaway stack with Caddy in `tls internal`, project `asaltamontes-dev-proxy`, never touches the deployed one): `bash scripts/public-proxy/test/test-public-proxy.sh`. It checks redirect and HSTS, login, refresh with a `Secure` cookie, STOMP over `wss`, photo upload and, from two client IPs, independent rate limits and an ignored fake `X-Forwarded-For`.
 
+#### Manual deploy on the VPS (T07c2)
+
+The VPS has **no GitHub runner and no automatic deploy** (D-029): the home server (Pi) keeps deploying every merge to `main` as staging, and Yago deploys the VPS by hand when he decides. The repo is public, so it is cloned read-only over HTTPS, no credentials needed.
+
+```bash
+git clone https://github.com/YagoGefaell/asaltamontes.git ~/asaltamontes     # once
+cd ~/asaltamontes && scripts/deploy/deploy-public.sh --dry-run               # what it would do, changes nothing
+cd ~/asaltamontes && scripts/deploy/deploy-public.sh                         # deploy the newest main
+```
+
+`scripts/deploy/deploy-public.sh [--dry-run] [<tag-or-commit>]` (variables file: `ENV_FILE`, default `/etc/asaltamontes.env`):
+1. Refuses to continue (with a clear message) if the variables file is missing, the working tree has changes or you are not on `main`.
+2. `git fetch` + `git merge --ff-only origin/main`, listing the commits that come in.
+3. Validates the compose files and takes a **database backup** (`pg_dump` through the `backup` service) into `/backups/predeploy/` (newest 5 kept, outside the daily rotation). On the very first deploy there is no database yet and it says so.
+4. Builds the images while the current version keeps serving, then `up -d --remove-orphans --wait`.
+5. Smoke tests, inside the compose network and through `https://$APP_DOMAIN`: `/actuator/health`, `/` and `POST /auth/refresh` = 401. If one fails the script exits with an error and prints `ps` and the logs.
+6. Cleans build cache older than 24 h and images older than 72 h (never volumes) and warns when the disk is over 80 %.
+
+**Going back to an older version**: `scripts/deploy/deploy-public.sh <previous commit or tag>` (it checks it out detached; `git checkout main` afterwards before the next normal deploy). **Flyway migrations are not undone**: if the new version applied a migration, restore the backup taken just before it: `docker compose --env-file /etc/asaltamontes.env -f docker-compose.yml -f docker-compose.public.yml stop backend`, `... exec backup /scripts/restore.sh /backups/predeploy/<file>.dump asaltamontes --force`, then deploy the previous commit as above (see "Backups" for the restore details).
+
+**`/etc/asaltamontes.env`** (permissions `600`, owner `deploy`; check with `stat -c '%a %U' /etc/asaltamontes.env`). Names only, never commit values; it needs every variable of `.env.example` that has no default:
+- Database and secrets: `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `JWT_SECRET`, `JWT_EXPIRATION_MS`, `JWT_REFRESH_EXPIRATION_MS`, optional `MEDIA_SIGNING_SECRET`.
+- Public server: `APP_DOMAIN`, `ACME_EMAIL`, `APP_BASE_URL`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE`, `CORS_ALLOWED_ORIGINS`, `REGISTRATION_MODE=INVITE_ONLY`, `VERIFICATION_ENFORCE`.
+- Google login: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+- Email: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`.
+- Runtime: `SPRING_PROFILES_ACTIVE` (`prod`), `DB_POOL_SIZE`, `BACKEND_JAVA_OPTS`, `TZ`, `BACKUP_TIME`.
+
+**Test of the script** (throwaway stack, project `asaltamontes-dev-deploy`, Caddy in `tls internal`, local git origin; never touches the deployed one): `bash scripts/deploy/test/test-deploy-public.sh`.
+
 ### PWA service worker (T26b)
 
 The app is installable (manifest, T26a) and ships a deliberately small service worker (`vite-plugin-pwa`, `frontend/pwa.config.js`): it **only precaches the static shell** (HTML, hashed JS/CSS, icons, Inter font) so the app opens fast and shows "Sin conexión" when there is no network. There is **no runtime caching**: `/api`, `/auth`, `/ws-asaltamontes`, `/actuator` and `/media` (including signed photo URLs) always go to the network, so nothing private ends up in Cache Storage. It only registers on HTTPS or `localhost` (T07c).

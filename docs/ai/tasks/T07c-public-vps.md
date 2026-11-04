@@ -1,6 +1,6 @@
 # T07c — Demo pública en un VPS con dominio y HTTPS
 
-- **Estado:** pendiente (spec refinada 2026-11-03; sustituye a la antigua T07c «HTTPS con Tailscale»)
+- **Estado:** en curso: T07c1 hecha (#209); T07c2 en PR (spec refinada 2026-11-03; sustituye a la antigua T07c «HTTPS con Tailscale»)
 - **Fase:** 4 — Demo privada (va primero: desbloquea T26d, T27d, T28 y T25e)
 - **Depende de:** T07a y T07b (hechas). La parte de Yago está en [`PRODUCTION_SETUP.md`](../PRODUCTION_SETUP.md)
 - **Rama sugerida:** `chore/T07c1-public-proxy`, `chore/T07c2-deploy-vps` (despliegue manual), `chore/T07c3-offsite-backups`, `docs/T07c4-go-live`
