@@ -154,8 +154,18 @@ const Messages = () => {
     }
   }, [messageToDelete, selectedChatId, markMessageDeleted]);
 
+  // Opened from another screen (community, event, profile): leaving the chat goes back there, not to the chat list.
+  // Opened by a link with no in-app history before it ("default" key), there is nowhere to go back to.
+  const openedFromOutsideRef = useRef(Boolean(location.state?.selectedConversation) && location.key !== "default");
+
   const handleLeaveChat = useCallback(() => {
     setIsGroupInfoOpen(false);
+    if (openedFromOutsideRef.current) {
+      // The page unmounts on the way back (and clears the active chat): closing it here would reopen it for a moment
+      openedFromOutsideRef.current = false;
+      navigate(-1);
+      return;
+    }
     setSelectedChat(null);
     setActiveChatId(null);
     navigate("/messages", { replace: true, state: {} });

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../features/auth/hooks/useAuth', () => ({
@@ -119,6 +119,63 @@ describe('Messages (BUG-052)', () => {
       await screen.findByText('hola')
       await waitFor(() => expect(service.getGroupDetailsRequest).toHaveBeenCalled())
       expect(screen.queryByRole('button', { name: /Eliminar mensaje/ })).not.toBeInTheDocument()
+    })
+  })
+
+  describe('leaving a chat (T29v)', () => {
+    const chat = { id: 'c1', type: 'GROUP', name: 'Trail Vigo', avatar: 'T', unreadCount: 0 }
+
+    function renderFrom(entries, index) {
+      window.HTMLElement.prototype.scrollIntoView = vi.fn()
+      service.getGroupDetailsRequest.mockResolvedValue({ canModerateMessages: false })
+      const value = {
+        chats: [chat],
+        setChats: vi.fn(),
+        chatMessages: { c1: [] },
+        setActiveChatId: vi.fn(),
+        upsertConversation: vi.fn(),
+        ensurePrivateConversation: vi.fn(),
+        createGroupConversation: vi.fn(),
+        loadConversationMessages: vi.fn().mockResolvedValue(undefined),
+        loadOlderMessages: vi.fn(),
+        historyPaging: { c1: { hasMore: false } },
+        historyError: {},
+        loadingChats: false,
+        chatsPaging: { hasMore: false, loading: false },
+        loadMoreChats: vi.fn(),
+        errorChats: null,
+        chatError: null,
+        clearChatError: vi.fn(),
+      }
+      render(
+        <MemoryRouter initialEntries={entries} initialIndex={index}>
+          <ConversationsContext.Provider value={value}>
+            <Routes>
+              <Route path="/communities" element={<p>Pestaña Comunidades</p>} />
+              <Route path="/messages" element={<Messages />} />
+            </Routes>
+          </ConversationsContext.Provider>
+        </MemoryRouter>,
+      )
+    }
+
+    const openChat = { pathname: '/messages', state: { selectedConversation: { conversationId: 'c1', type: 'GROUP' } } }
+
+    it('goes back to the screen it was opened from', async () => {
+      renderFrom(['/communities', openChat], 1)
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Volver' }))
+
+      expect(await screen.findByText('Pestaña Comunidades')).toBeInTheDocument()
+    })
+
+    it('opened directly by URL, goes to the chat list', async () => {
+      renderFrom([openChat], 0)
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Volver' }))
+
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Volver' })).not.toBeInTheDocument())
+      expect(screen.queryByText('Pestaña Comunidades')).not.toBeInTheDocument()
     })
   })
 })
