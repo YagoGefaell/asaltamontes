@@ -108,6 +108,8 @@ T29b+ (una PR por pantalla, ver [T29](tasks/T29-design-system.md)): se hacen cua
 
 **Tercera ronda (2026-10-29, revisión de Yago)**: T29j → T29s; T29s (sin pop-ups) puede ir primero ([T29](tasks/T29-design-system.md), «Tercera ronda»). **Va por delante de T22b/c** (decisión de Yago): son arreglos pequeños que se notan mucho. T22a2 (backend) puede ir en paralelo.
 
+**Quinta ronda (2026-11-04, Yago con la app instalada en el móvil)**: T29v → T29ag ([T29](tasks/T29-design-system.md), «Quinta ronda»): arreglos pequeños de uso en el móvil (barra inferior en formularios, menús flotantes, chat, Ajustes, Moderación, flechas atrás). T29ad es backend (borrar mis mensajes, D-030).
+
 ## Descubrimiento y confianza (después de T22)
 
 | # | Tarea | Depende de | Paralelizable con | Cierra bugs |

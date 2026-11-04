@@ -178,3 +178,8 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - Hetzner pasa a ser encargado del tratamiento y figura en la política de privacidad.
   - El VPS empieza con la BD vacía (los datos de la Pi son de prueba, D-014).
   - Se mantiene arm64 (D-016) para que las imágenes sean las mismas en la Pi y en el VPS.
+
+## D-030 · Cada usuaria puede borrar sus propios mensajes (2026-11-04)
+- **Decisión (Yago):** la autora de un mensaje lo puede borrar en cualquier chat (privado, grupo, comunidad, quedada), para todas las participantes, desde el menú del mensaje (mantener pulsado). La moderación de comunidades sigue con su jerarquía (T20c/T20e).
+- **Consecuencias:** el resto ve «Mensaje eliminado» (no «por moderación»). Las denuncias ya guardan una copia del texto (`reports.content_snapshot`), así que borrar no elimina la prueba de una denuncia hecha. Borrar uno propio no se registra en el log de moderación. Tarea: T29ad.
+
