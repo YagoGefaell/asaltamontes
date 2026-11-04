@@ -14,6 +14,13 @@ import io.github.yagogefaell.asaltamontes.auth.domain.AccountToken;
 @Repository
 public interface AccountTokenRepository extends JpaRepository<AccountToken, Long> {
 
+    /**
+     * Takes a transaction-scoped Postgres advisory lock (released on commit or rollback). Two concurrent
+     * {@code issue()} for the same user and purpose queue here instead of colliding with the unique constraint.
+     */
+    @Query(value = "SELECT CAST(pg_advisory_xact_lock(:namespace, :key) AS text)", nativeQuery = true)
+    String lockForIssue(@Param("namespace") int namespace, @Param("key") int key);
+
     /** Replaces the previous token of the user for this purpose (one live token per user and purpose). */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("DELETE FROM AccountToken t WHERE t.user.id = :userId AND t.purpose = :purpose")

@@ -53,9 +53,14 @@ public class EmailChangeService {
         if (userRepository.existsByEmailIgnoreCase(newEmail)) {
             throw new MultipleFieldConflictException(Map.of("newEmail", "Email ya registrado"));
         }
-        if (!limiter.mayEmail(newEmail)) {
+        UserActionLimiter.EmailPermit permit = limiter.mayEmail(newEmail, false);
+        if (permit == UserActionLimiter.EmailPermit.ADDRESS_LIMIT) {
             // Cannot be used to flood a third party's inbox (BUG-084)
             throw new ConflictException("Se han enviado ya demasiados correos a ese email. Prueba más tarde");
+        }
+        if (permit == UserActionLimiter.EmailPermit.SILENT_LIMIT) {
+            // Source or whole-app cap: same answer as when it goes out, so the cap is not revealed
+            return;
         }
 
         String token = tokens.issue(user, AccountTokenPurpose.CHANGE_EMAIL, verificationProperties.getTokenTtl(), newEmail);

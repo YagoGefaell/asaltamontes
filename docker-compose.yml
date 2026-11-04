@@ -108,6 +108,10 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-Asaltamontes Female <no-reply@localhost>}
       MAIL_LOG_BODY: ${MAIL_LOG_BODY:-false}
+      EMAILS_GLOBAL_PER_DAY: ${EMAILS_GLOBAL_PER_DAY:-500}
+      EMAILS_PER_IP_PER_DAY: ${EMAILS_PER_IP_PER_DAY:-20}
+      # Peers whose X-Forwarded-For is believed (prod). Default: loopback and private ranges
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|169\.254\.\d+\.\d+|127\.\d+\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[0-1])\.\d+\.\d+|0:0:0:0:0:0:0:1|::1}
       APP_BASE_URL: ${APP_BASE_URL:-http://localhost}
       VERIFICATION_ENFORCE: ${VERIFICATION_ENFORCE:-false}
       VERIFICATION_REQUEST_COOLDOWN_DAYS: ${VERIFICATION_REQUEST_COOLDOWN_DAYS:-30}

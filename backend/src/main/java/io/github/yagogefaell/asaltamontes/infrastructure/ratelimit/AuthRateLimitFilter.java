@@ -32,8 +32,8 @@ import jakarta.servlet.http.HttpServletResponse;
  * Brute-force protection for the authentication endpoints (T06b): login per IP and per username,
  * register and refresh per IP. Answers 429 ProblemDetail with Retry-After.
  *
- * The client IP is request.getRemoteAddr(): in the prod profile Spring resolves it from X-Forwarded-For
- * (server.forward-headers-strategy=framework), which is only trustworthy once the backend is reachable
+ * The client IP is request.getRemoteAddr(): in the prod profile Tomcat's RemoteIpValve resolves it from X-Forwarded-For
+ * (server.forward-headers-strategy=native, only when the peer is a private-network proxy), which is only trustworthy once the backend is reachable
  * exclusively through the nginx proxy (T07).
  */
 @Component
@@ -65,7 +65,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
                                     @NonNull FilterChain filterChain) throws ServletException, IOException {
-        String ip = request.getRemoteAddr();
+        String ip = ClientIp.key(request.getRemoteAddr());
         HttpServletRequest forwarded = request;
         long retryAfter;
 

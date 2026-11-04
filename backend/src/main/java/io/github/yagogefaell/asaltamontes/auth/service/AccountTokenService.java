@@ -27,6 +27,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AccountTokenService {
 
+    /** First key of the advisory lock ("ATKN"), so it cannot clash with other advisory locks of the app. */
+    private static final int LOCK_NAMESPACE = 0x41544B4E;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final AccountTokenRepository repository;
@@ -45,6 +47,9 @@ public class AccountTokenService {
         RANDOM.nextBytes(bytes);
         String raw = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
 
+        // Serialize per user and purpose: two concurrent requests (double click on "Resend") would both delete nothing
+        // and then both insert, and the second would hit uk_account_tokens_user_purpose and fail silently (BUG-084)
+        repository.lockForIssue(LOCK_NAMESPACE, Long.hashCode(user.getId()) * 31 + purpose.ordinal());
         repository.deleteByUserAndPurpose(user.getId(), purpose);
         repository.save(new AccountToken(user, purpose, hash(raw), LocalDateTime.now().plus(ttl), payload));
         return raw;

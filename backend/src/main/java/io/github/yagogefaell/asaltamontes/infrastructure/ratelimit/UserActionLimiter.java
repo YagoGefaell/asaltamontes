@@ -6,12 +6,14 @@ import org.springframework.stereotype.Component;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.TooManyRequestsException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Per-user limits on actions that can be abused once authenticated (T18): edits of events, groups created, follows, messages in community chats.
  * Per user and not per IP (behind the proxy every request shares one address). The generous limits are properties;
  * going over answers 429 with {@code Retry-After}. Every attempt counts, also the ones that end in an error.
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class UserActionLimiter {
@@ -104,18 +106,54 @@ public class UserActionLimiter {
         check("email-change", userId, properties.getEmailChangeRequestsPerHour(), HOUR);
     }
 
+    /** Answer of {@link #mayEmail}. */
+    public enum EmailPermit {
+        ALLOWED,
+        /** This destination already got its share: it is fine to say so, the caller is the one asking for it. */
+        ADDRESS_LIMIT,
+        /** Source (IP) or whole-app cap: never revealed, the caller answers as if the email went out. */
+        SILENT_LIMIT
+    }
+
     /**
-     * Whether one more account email may go to this address (BUG-084): a cap per hour and per day on the destination,
-     * whoever asks for it. False means "do not send"; callers stay silent so nothing is revealed.
+     * Whether one more verification or email-change email may go to this address (BUG-084): a cap per hour and per day on
+     * the destination, per client IP and per day for the whole app. {@code anonymous} (registration) can only use the global
+     * cap up to a part of it, so logged-in users keep working when somebody drains the anonymous share.
+     * Password-reset emails do not go through here, so exhausting these caps cannot block a reset.
+     * The global counter is only spent by emails the other caps let through.
      */
-    public boolean mayEmail(String address) {
+    public EmailPermit mayEmail(String address, boolean anonymous) {
         if (!properties.isEnabled()) {
-            return true;
+            return EmailPermit.ALLOWED;
         }
         // "+tag" aliases land in the same mailbox
         String key = "mail-to:" + address.toLowerCase(java.util.Locale.ROOT).replaceFirst("\\+[^@]*@", "@");
-        return rateLimiter.tryAcquire(key + ":h", properties.getEmailsPerAddressPerHour(), HOUR) == 0
-                && rateLimiter.tryAcquire(key + ":d", properties.getEmailsPerAddressPerDay(), DAY) == 0;
+        if (rateLimiter.tryAcquire(key + ":h", properties.getEmailsPerAddressPerHour(), HOUR) != 0
+                || rateLimiter.tryAcquire(key + ":d", properties.getEmailsPerAddressPerDay(), DAY) != 0) {
+            return EmailPermit.ADDRESS_LIMIT;
+        }
+        String ip = ClientIp.key(ClientIp.current());
+        if (ip != null && rateLimiter.tryAcquire("mail-ip:" + ip, properties.getEmailsPerIpPerDay(), DAY) != 0) {
+            return EmailPermit.SILENT_LIMIT;
+        }
+        if (anonymous) {
+            int anonymousShare = Math.max(0, properties.getEmailsGlobalPerDay() - properties.getEmailsGlobalReservedForUsersPerDay());
+            if (rateLimiter.tryAcquire("mail-global-anon:d", anonymousShare, DAY) != 0) {
+                warnOncePerDay("anonymous share");
+                return EmailPermit.SILENT_LIMIT;
+            }
+        }
+        if (rateLimiter.tryAcquire("mail-global:d", properties.getEmailsGlobalPerDay(), DAY) != 0) {
+            warnOncePerDay("global");
+            return EmailPermit.SILENT_LIMIT;
+        }
+        return EmailPermit.ALLOWED;
+    }
+
+    private void warnOncePerDay(String which) {
+        if (rateLimiter.tryAcquire("mail-global-warned:" + which, 1, DAY) == 0) {
+            log.warn("Daily cap of account emails reached ({}): further verification and email-change emails are not sent until the window ends", which);
+        }
     }
 
     private void check(String action, String key, int limit, Duration period) {
