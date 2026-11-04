@@ -110,7 +110,7 @@ describe('BottomSheet', () => {
     fireEvent.click(opener)
     const dialog = screen.getByRole('dialog', { name: 'Filtros' })
     expect(dialog).toHaveAttribute('aria-modal', 'true')
-    expect(screen.getByRole('button', { name: 'Aplicar' })).toHaveFocus()
+    expect(dialog).toHaveFocus()
 
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -131,6 +131,88 @@ describe('BottomSheet', () => {
     expect(uno).toHaveFocus()
     fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
     expect(dos).toHaveFocus()
+  })
+
+  it('focuses the sheet itself by default and the first field only when asked', () => {
+    const { unmount } = render(
+      <BottomSheet open title="Comentarios" onClose={() => {}}>
+        <textarea aria-label="Comentario" />
+      </BottomSheet>,
+    )
+    expect(screen.getByRole('dialog')).toHaveFocus()
+    expect(screen.getByLabelText('Comentario')).not.toHaveFocus()
+    unmount()
+
+    render(
+      <BottomSheet open title="Formulario" initialFocus="field" onClose={() => {}}>
+        <textarea aria-label="Comentario" />
+      </BottomSheet>,
+    )
+    expect(screen.getByLabelText('Comentario')).toHaveFocus()
+  })
+
+  describe('swipe down to close', () => {
+    const touch = (y) => ({ touches: [{ clientY: y }], changedTouches: [{ clientY: y }] })
+    const swipe = (el, from, to) => {
+      fireEvent.touchStart(el, touch(from))
+      fireEvent.touchMove(el, touch(to))
+      fireEvent.touchEnd(el, { touches: [], changedTouches: [{ clientY: to }] })
+    }
+    const setup = (onClose, extra = {}) => {
+      render(
+        <BottomSheet open title="Comentarios" onClose={onClose} {...extra}>
+          <div data-testid="scroll"><p>uno</p><textarea aria-label="Comentario" /></div>
+        </BottomSheet>,
+      )
+      return screen.getByRole('dialog')
+    }
+
+    it('closes from the header and from the content when it is at the top', () => {
+      const onClose = vi.fn()
+      setup(onClose)
+      swipe(screen.getByText('Comentarios'), 100, 260)
+      expect(onClose).toHaveBeenCalledTimes(1)
+      swipe(screen.getByText('uno'), 100, 260)
+      expect(onClose).toHaveBeenCalledTimes(2)
+    })
+
+    it('springs back when the swipe does not reach the threshold', () => {
+      const onClose = vi.fn()
+      const dialog = setup(onClose)
+      const header = screen.getByText('Comentarios')
+      fireEvent.touchStart(header, touch(100))
+      fireEvent.touchMove(header, touch(130))
+      expect(dialog.style.transform).toMatch(/translateY\(/)
+      fireEvent.touchEnd(header, { touches: [], changedTouches: [{ clientY: 130 }] })
+      expect(onClose).not.toHaveBeenCalled()
+      expect(dialog.style.transform).toBe('')
+    })
+
+    it('does not close when the content is scrolled, nor from a text field', () => {
+      const onClose = vi.fn()
+      setup(onClose)
+      const scroll = screen.getByTestId('scroll')
+      scroll.scrollTop = 40
+      swipe(screen.getByText('uno'), 100, 300)
+      expect(onClose).not.toHaveBeenCalled()
+      scroll.scrollTop = 0
+      swipe(screen.getByLabelText('Comentario'), 100, 300)
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('ignores upward swipes and non draggable sheets', () => {
+      const onClose = vi.fn()
+      setup(onClose)
+      swipe(screen.getByText('uno'), 300, 100)
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('does nothing when draggable is false', () => {
+      const onClose = vi.fn()
+      setup(onClose, { draggable: false })
+      swipe(screen.getByText('uno'), 100, 300)
+      expect(onClose).not.toHaveBeenCalled()
+    })
   })
 
   it('closes when the handle is dragged down far enough, not for a short drag', () => {
