@@ -98,30 +98,37 @@ describe('EventCard', () => {
 })
 
 describe('EventFilters', () => {
-  it('changes the date preset and toggles "mis quedadas"', () => {
+  const sheet = (filters) => {
     const onChange = vi.fn()
-    render(<EventFilters filters={EMPTY_FILTERS} onChange={onChange} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Este finde' }))
-    expect(onChange).toHaveBeenLastCalledWith({ ...EMPTY_FILTERS, date: 'weekend' })
-    fireEvent.click(screen.getByRole('button', { name: 'Mis quedadas' }))
-    expect(onChange).toHaveBeenLastCalledWith({ ...EMPTY_FILTERS, mine: true })
+    const onClose = vi.fn()
+    render(<EventFilters open filters={filters} onChange={onChange} onClose={onClose} />)
+    return { onChange, onClose }
+  }
+
+  it('has dates, type, level, city and "mis quedadas" in the sheet and no chips', () => {
+    sheet(EMPTY_FILTERS)
+    expect(screen.getByLabelText('Fechas')).toBeInTheDocument()
+    expect(screen.getByLabelText('Tipo')).toBeInTheDocument()
+    expect(screen.getByLabelText('Nivel')).toBeInTheDocument()
+    expect(screen.getByLabelText('Ciudad')).toBeInTheDocument()
+    expect(screen.getByLabelText('Solo mis quedadas')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Hoy' })).not.toBeInTheDocument()
   })
 
-  it('counts sheet filters and applies the draft only on "Aplicar"', () => {
-    const onChange = vi.fn()
-    render(<EventFilters filters={{ ...EMPTY_FILTERS, level: 'ADVANCED' }} onChange={onChange} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Filtros · 1' }))
+  it('applies the draft (dates, city, mine) only on "Aplicar"', () => {
+    const { onChange, onClose } = sheet({ ...EMPTY_FILTERS, level: 'ADVANCED' })
+    fireEvent.change(screen.getByLabelText('Fechas'), { target: { value: 'weekend' } })
     fireEvent.change(screen.getByLabelText('Ciudad'), { target: { value: ' Granada ' } })
+    fireEvent.click(screen.getByLabelText('Solo mis quedadas'))
     expect(onChange).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
-    expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, level: 'ADVANCED', city: 'Granada' })
+    expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, date: 'weekend', level: 'ADVANCED', city: 'Granada', mine: true })
+    expect(onClose).toHaveBeenCalled()
   })
 
-  it('clears the sheet filters but keeps the date chip', () => {
-    const onChange = vi.fn()
-    render(<EventFilters filters={{ ...EMPTY_FILTERS, date: 'today', type: 'RACE' }} onChange={onChange} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Filtros · 1' }))
+  it('clears every filter, dates included', () => {
+    const { onChange } = sheet({ ...EMPTY_FILTERS, date: 'today', type: 'RACE' })
     fireEvent.click(screen.getByRole('button', { name: 'Quitar filtros' }))
-    expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, date: 'today' })
+    expect(onChange).toHaveBeenCalledWith(EMPTY_FILTERS)
   })
 })
