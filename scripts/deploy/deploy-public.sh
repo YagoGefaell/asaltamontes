@@ -42,6 +42,21 @@ step "Checking preconditions"
 perms=$(stat -c '%a' "$ENV_FILE")
 if [ "$perms" != 600 ]; then echo "WARNING: $ENV_FILE has permissions $perms, it should be 600"; fi
 command -v docker >/dev/null || die "docker not found"
+# Secrets: a value that still holds a shell substitution (e.g. JWT_SECRET=$(openssl rand ...) written literally, which
+# compose does not evaluate) or a short one is a mistake that would only show up as a broken login later.
+for var in JWT_SECRET DATABASE_PASSWORD MEDIA_SIGNING_SECRET; do
+  value=$(grep -E "^${var}=" "$ENV_FILE" | tail -n 1 | cut -d= -f2- || true)
+  value=${value#\"}; value=${value%\"}; value=${value#\'}; value=${value%\'}
+  if [ -z "$value" ]; then
+    [ "$var" = MEDIA_SIGNING_SECRET ] && continue   # optional: derived from JWT_SECRET
+    die "$var is missing or empty in $ENV_FILE"
+  fi
+  # shellcheck disable=SC2016  # the patterns are literal on purpose
+  case "$value" in
+    *'$('*|*'`'*) die "$var in $ENV_FILE contains a shell substitution ('\$(' or a backtick): the file is not a shell script, write the generated value itself (e.g. the output of 'openssl rand -base64 48')" ;;
+  esac
+  [ "${#value}" -ge 32 ] || die "$var in $ENV_FILE has ${#value} characters, at least 32 are required"
+done
 [ -z "$(git status --porcelain)" ] || { git status --short; die "the working tree has uncommitted changes: commit, stash or discard them first"; }
 branch=$(git rev-parse --abbrev-ref HEAD)
 if [ -z "$REF" ] && [ "$branch" != main ]; then

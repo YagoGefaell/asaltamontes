@@ -139,10 +139,10 @@ Without that file nothing changes (home server, local development: nginx is the 
 
 #### Manual deploy on the VPS (T07c2)
 
-The VPS has **no GitHub runner and no automatic deploy** (D-029): the home server (Pi) keeps deploying every merge to `main` as staging, and Yago deploys the VPS by hand when he decides. The repo is public, so it is cloned read-only over HTTPS, no credentials needed.
+The VPS has **no GitHub runner and no automatic deploy** (D-029): the home server (Pi) keeps deploying every merge to `main` as staging, and Yago deploys the VPS by hand when he decides. The repo is **private**: on the VPS it is cloned over HTTPS with a **fine-grained personal access token** limited to this repository with only `Contents: Read-only` (GitHub → Settings → Developer settings → Fine-grained tokens), used as the password when git asks. Never use a token with write access and never commit it; `git config credential.helper store` keeps it in `~/.git-credentials` (permissions `600`) so later `git fetch` runs of the script do not ask again.
 
 ```bash
-git clone https://github.com/YagoGefaell/asaltamontes.git ~/asaltamontes     # once
+git clone https://github.com/YagoGefaell/asaltamontes.git ~/asaltamontes     # once; user = your GitHub login, password = the read-only token
 cd ~/asaltamontes && scripts/deploy/deploy-public.sh --dry-run               # what it would do, changes nothing
 cd ~/asaltamontes && scripts/deploy/deploy-public.sh                         # deploy the newest main
 ```
@@ -163,6 +163,18 @@ cd ~/asaltamontes && scripts/deploy/deploy-public.sh                         # d
 - Google login: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 - Email: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`.
 - Runtime: `SPRING_PROFILES_ACTIVE` (`prod`), `DB_POOL_SIZE`, `BACKEND_JAVA_OPTS`, `TZ`, `BACKUP_TIME`.
+
+**Secrets check**: the script refuses to deploy if `JWT_SECRET`, `DATABASE_PASSWORD` or `MEDIA_SIGNING_SECRET` (if set) contain `$(` or a backtick (the file is read as data, so `JWT_SECRET=$(openssl rand ...)` would be used literally) or have fewer than 32 characters. Generate the value first and paste it: `openssl rand -base64 48`.
+
+**First admin account** (once, after the first deploy; with `REGISTRATION_MODE=INVITE_ONLY` there is no invitation yet to create it):
+1. Set `REGISTRATION_MODE=OPEN` in `/etc/asaltamontes.env`, run `scripts/deploy/deploy-public.sh` and register the account in the app (or with Google) with the email you will use.
+2. Promote it and mark the email as verified (replace the email):
+   ```bash
+   docker exec -i postgres_db sh -c 'psql -U "$POSTGRES_USER" -d asaltamontes' <<'SQL'
+   UPDATE users SET role = 'ADMIN', is_verified = true WHERE email = 'you@example.com';
+   SQL
+   ```
+3. Set `REGISTRATION_MODE=INVITE_ONLY` again and deploy again. From then on, create invitation codes in the admin panel (Ajustes → Moderación → Invitaciones). Log out and in so the session picks up the role.
 
 **Test of the script** (throwaway stack, project `asaltamontes-dev-deploy`, Caddy in `tls internal`, local git origin; never touches the deployed one): `bash scripts/deploy/test/test-deploy-public.sh`.
 

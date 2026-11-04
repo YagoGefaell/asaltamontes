@@ -124,7 +124,7 @@ ssh <vps> 'docker stats --format "{{.Name}} cpu={{.CPUPerc}} mem={{.MemUsage}}" 
 
 | Señal | Qué indica |
 |---|---|
-| `hikaricp_connections_pending` > 0 sostenido, `hikaricp_connections_timeout_total` sube | El pool de BD (10 por defecto) es el cuello de botella. Variable existente: `DB_POOL_SIZE` en `/etc/github-runner.env` (ojo: Postgres tiene `max_connections` 100). |
+| `hikaricp_connections_pending` > 0 sostenido, `hikaricp_connections_timeout_total` sube | El pool de BD (10 por defecto) es el cuello de botella. Variable existente: `DB_POOL_SIZE` en `/etc/asaltamontes.env` (ojo: Postgres tiene `max_connections` 100). |
 | `process_cpu_usage` / `system_cpu_usage` ≈ 1 | CPU saturada (bcrypt del login, JSON, recomendaciones). |
 | `jvm_memory_used_bytes{area="heap"}` cerca del máximo, GC (`jvm_gc_pause_seconds_sum`) creciendo | Poca memoria para la JVM: `BACKEND_JAVA_OPTS` (`-Xmx`). El contenedor tiene `mem_limit: 768m`. |
 | `asaltamontes_websocket_sessions_active` | Debe llegar a ~100 en `chat.js`; si cae a la mitad, hay desconexiones. |
