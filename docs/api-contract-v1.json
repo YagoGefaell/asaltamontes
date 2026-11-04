@@ -1181,8 +1181,8 @@
     },
     "/api/conversations/{conversationId}/messages/{messageId}": {
       "delete": {
-        "summary": "Delete a message of a community chat (T20c)",
-        "description": "Only the owner and the moderators of the community that manages the chat; a moderator cannot delete messages of the owner or of other moderators (403). Any other chat, or a plain member: 403. Not a participant or unknown chat/message: 404. System messages: 409. The message disappears for everybody, the chat list preview is recomputed, the participants receive {conversationId, messageId} on /user/queue/message-deletions and the moderation log records MESSAGE_DELETED.",
+        "summary": "Delete a message of a chat (T20c, T29ad)",
+        "description": "The author deletes her own message in any chat she is in (D-030); no moderation log entry. Anyone else needs moderation: the owner and the moderators of the community that manages the chat; a moderator cannot delete messages of the owner or of other moderators (403). Any other chat, or a plain member deleting someone else's: 403. Not a participant or unknown chat/message: 404. System messages: 409. The message disappears for everybody, the chat list preview is recomputed, the participants receive {conversationId, messageId, reason} on /user/queue/message-deletions (reason AUTHOR: 'Mensaje eliminado'; MODERATION: 'Mensaje eliminado por moderación') and a moderation deletion is recorded as MESSAGE_DELETED in the moderation log.",
         "tags": ["Messages"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -1191,7 +1191,7 @@
         ],
         "responses": {
           "204": { "description": "Deleted" },
-          "403": { "description": "Not a moderator of the community, or not a community chat" },
+          "403": { "description": "Not the author and not a moderator of the community (or not a community chat)" },
           "404": { "description": "Chat or message not found" },
           "409": { "description": "System message" }
         }

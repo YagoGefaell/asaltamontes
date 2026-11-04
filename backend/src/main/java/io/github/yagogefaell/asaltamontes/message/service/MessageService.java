@@ -18,6 +18,7 @@ import io.github.yagogefaell.asaltamontes.message.domain.ParticipantRole;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatPageDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatResponseDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatSummaryDto;
+import io.github.yagogefaell.asaltamontes.message.dto.MessageDeletedDto;
 import io.github.yagogefaell.asaltamontes.message.dto.MessageDto;
 import io.github.yagogefaell.asaltamontes.message.dto.MessagePageDto;
 import io.github.yagogefaell.asaltamontes.message.repository.ConversationParticipantRepository;
@@ -147,24 +148,42 @@ public class MessageService {
     }
 
     /**
-     * A moderator of a community deletes a message of its chat (T20c). Other chats answer 403; a chat the caller is not
-     * in, or a message that is not in it, answer 404. The list preview is recomputed and the participants are told.
+     * Deletes a message of a chat (T20c, T29ad / D-030). The author deletes her own in any chat she is in; anyone else
+     * needs moderation: the owner and the moderators of the community that manages the chat. Other chats answer 403 to
+     * a non-author; a chat the caller is not in, or a message that is not in it, answer 404. The list preview is
+     * recomputed and the participants are told, with the reason (author or moderation). Deleting her own message
+     * leaves no trace in the moderation log.
      */
     @Transactional
     public void deleteMessage(UUID conversationPublicId, UUID messagePublicId, Long userId) {
         Long conversationId = participantConversationId(conversationPublicId, userId);
-        Long communityId = communityChat.requireModerator(conversationId, userId);
         Message message = messageRepository.findByPublicIdAndConversationId(messagePublicId, conversationId)
                 .orElseThrow(() -> new NotFoundException("Mensaje no encontrado"));
+        Long authorId = message.getSender() == null ? null : message.getSender().getId();
+        boolean own = authorId != null && authorId.equals(userId);
+        Long communityId = null;
+        if (!own) {
+            communityId = communityChat.requireModerator(conversationId, userId);
+        }
         if (message.getType() != MessageType.USER) {
             throw new ConflictException("Solo se pueden borrar mensajes de usuarias");
         }
-        Long authorId = message.getSender() == null ? null : message.getSender().getId();
-        communityChat.requireCanDeleteFrom(communityId, userId, authorId);
-        // One statement: two moderators deleting the same message at once get 204 and 404, never a 500
+        if (!own) {
+            communityChat.requireCanDeleteFrom(communityId, userId, authorId);
+        }
+        // One statement: two deletions of the same message at once get 204 and 404, never a 500
         if (messageRepository.deleteByIdReturningCount(message.getId()) == 0) {
             throw new NotFoundException("Mensaje no encontrado");
         }
+        refreshLastMessage(conversationId);
+        if (!own) {
+            communityChat.logMessageDeleted(communityId, userId, authorId);
+        }
+        eventPublisher.publishEvent(new MessageDeletedEvent(conversationPublicId, messagePublicId,
+                own ? MessageDeletedDto.REASON_AUTHOR : MessageDeletedDto.REASON_MODERATION));
+    }
+
+    private void refreshLastMessage(Long conversationId) {
         Message last = messageRepository.findFirstByConversationIdOrderByIdDesc(conversationId).orElse(null);
         if (last == null) {
             conversationRepository.replaceLastMessage(conversationId, null, null, null);
@@ -173,8 +192,6 @@ public class MessageService {
         } else {
             conversationRepository.replaceLastMessage(conversationId, last.getContent(), last.getSentAt(), null);
         }
-        communityChat.logMessageDeleted(communityId, userId, authorId);
-        eventPublisher.publishEvent(new MessageDeletedEvent(conversationPublicId, messagePublicId));
     }
 
     /**
@@ -193,15 +210,8 @@ public class MessageService {
         if (messageRepository.deleteByIdReturningCount(messageId) == 0) {
             return false;
         }
-        Message last = messageRepository.findFirstByConversationIdOrderByIdDesc(conversationId).orElse(null);
-        if (last == null) {
-            conversationRepository.replaceLastMessage(conversationId, null, null, null);
-        } else if (last.getType() == MessageType.USER) {
-            conversationRepository.replaceLastMessage(conversationId, preview(last.getContent()), last.getSentAt(), last.getSender());
-        } else {
-            conversationRepository.replaceLastMessage(conversationId, last.getContent(), last.getSentAt(), null);
-        }
-        eventPublisher.publishEvent(new MessageDeletedEvent(conversationPublicId, messagePublicId));
+        refreshLastMessage(conversationId);
+        eventPublisher.publishEvent(new MessageDeletedEvent(conversationPublicId, messagePublicId, MessageDeletedDto.REASON_MODERATION));
         return true;
     }
 

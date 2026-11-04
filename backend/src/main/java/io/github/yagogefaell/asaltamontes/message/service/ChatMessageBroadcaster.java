@@ -35,7 +35,7 @@ public class ChatMessageBroadcaster {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onMessageDeleted(MessageDeletedEvent event) {
-        MessageDeletedDto dto = new MessageDeletedDto(event.conversationId(), event.messageId());
+        MessageDeletedDto dto = new MessageDeletedDto(event.conversationId(), event.messageId(), event.reason());
         for (Long userId : participantRepository.findUserIdsByConversationPublicId(event.conversationId())) {
             messagingTemplate.convertAndSendToUser(String.valueOf(userId), "/queue/message-deletions", dto);
         }
