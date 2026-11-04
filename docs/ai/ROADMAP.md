@@ -110,6 +110,8 @@ T29b+ (una PR por pantalla, ver [T29](tasks/T29-design-system.md)): se hacen cua
 
 **Quinta ronda (2026-11-04, Yago con la app instalada en el móvil)**: T29v → T29ag ([T29](tasks/T29-design-system.md), «Quinta ronda»): arreglos pequeños de uso en el móvil (barra inferior en formularios, menús flotantes, chat, Ajustes, Moderación, flechas atrás). T29ad es backend (borrar mis mensajes, D-030).
 
+**Sexta ronda y tareas de producto (2026-11-04, Yago)**: T29al–T29an (cabecera de Inicio, Ajustes de usuaria y de comunidad), [T36](tasks/T36-data-cache.md) (caché y sincronización entre pantallas, D-031), [T37](tasks/T37-chat-write-mode.md) (chats en los que solo escribe la moderación, D-033) y [T38](tasks/T38-community-posts-as-community.md) (publicaciones firmadas por la comunidad, D-032). Orden sugerido: T29al → T38 → T37 → T29am/T29an → T36 (la más grande, por partes).
+
 ## Descubrimiento y confianza (después de T22)
 
 | # | Tarea | Depende de | Paralelizable con | Cierra bugs |
