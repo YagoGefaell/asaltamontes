@@ -1,6 +1,6 @@
 import "./SettingsMenu.css";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useIsAdmin } from "../../features/admin/hooks/useIsAdmin";
 import { useIsStaff } from "../../features/admin/hooks/useIsStaff";
@@ -69,16 +69,18 @@ export default function SettingsMenu() {
           <h3 className="section-title">{section.title}</h3>
           <ul className="section-list">
             {section.items.map((item) => (
-              <li
-                key={item.label}
-                className="settings-item"
-                role={item.onSelect ? "button" : undefined}
-                tabIndex={item.onSelect ? 0 : undefined}
-                onClick={() => (item.onSelect ? item.onSelect() : navigate(item.path))}
-                onKeyDown={item.onSelect ? (e) => (e.key === "Enter" || e.key === " ") && item.onSelect() : undefined}
-              >
-                <span>{item.label}</span>
-                <span className="arrow">›</span>
+              <li key={item.label}>
+                {item.onSelect ? (
+                  <button type="button" className="settings-item" onClick={item.onSelect}>
+                    <span>{item.label}</span>
+                    <span className="arrow" aria-hidden="true">›</span>
+                  </button>
+                ) : (
+                  <Link to={item.path} className="settings-item">
+                    <span>{item.label}</span>
+                    <span className="arrow" aria-hidden="true">›</span>
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

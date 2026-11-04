@@ -1,10 +1,10 @@
 import './FormError.css';
 
-export default function FormError({ message }) {
+export default function FormError({ message, id }) {
   if (!message) return null; // No renderiza nada si no hay mensaje
 
   return (
-    <p className="form-error">
+    <p className="form-error" id={id}>
       <svg
         xmlns="http://www.w3.org/2000/svg"
         className="error-icon"
