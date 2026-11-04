@@ -6,8 +6,6 @@ import { useIsAdmin } from "../../features/admin/hooks/useIsAdmin";
 import { useIsStaff } from "../../features/admin/hooks/useIsStaff";
 import { LEGAL_DOCUMENTS, LEGAL_ORDER } from "../../features/legal/legalDocuments";
 import FormError from "../../shared/forms/FormError";
-import FeedbackSheet from "../../features/feedback/components/FeedbackSheet";
-import InstallAppSheet from "../../features/pwa/InstallAppSheet";
 import { useInstallApp } from "../../features/pwa/useInstallApp";
 
 export default function SettingsMenu() {
@@ -16,8 +14,6 @@ export default function SettingsMenu() {
   const [error, setError] = useState("");
   const isStaff = useIsStaff();
   const { standalone } = useInstallApp();
-  const [installOpen, setInstallOpen] = useState(false);
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const isAdmin = useIsAdmin(isStaff === "staff");
 
   const handleLogout = async () => {
@@ -49,8 +45,8 @@ export default function SettingsMenu() {
     {
       title: "Aplicación",
       items: [
-        ...(standalone ? [] : [{ label: "Instalar app", onSelect: () => setInstallOpen(true) }]),
-        { label: "Enviar feedback", onSelect: () => setFeedbackOpen(true) },
+        ...(standalone ? [] : [{ label: "Instalar app", path: "/settings/install" }]),
+        { label: "Enviar feedback", path: "/settings/feedback" },
       ],
     },
     ...(isStaff === "staff"
@@ -72,10 +68,7 @@ export default function SettingsMenu() {
               <li
                 key={item.label}
                 className="settings-item"
-                role={item.onSelect ? "button" : undefined}
-                tabIndex={item.onSelect ? 0 : undefined}
-                onClick={() => (item.onSelect ? item.onSelect() : navigate(item.path))}
-                onKeyDown={item.onSelect ? (e) => (e.key === "Enter" || e.key === " ") && item.onSelect() : undefined}
+                onClick={() => navigate(item.path)}
               >
                 <span>{item.label}</span>
                 <span className="arrow">›</span>
@@ -88,8 +81,6 @@ export default function SettingsMenu() {
         Cerrar sesión
       </button>
       <FormError message={error} />
-      <InstallAppSheet open={installOpen} onClose={() => setInstallOpen(false)} />
-      <FeedbackSheet open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
     </div>
   );
 }

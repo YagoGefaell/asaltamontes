@@ -44,9 +44,11 @@
   color: var(--primary);
 }
 
-.btn.ghost:hover:not(:disabled) {
-  background-color: var(--hover-color);
-  opacity: 1;
+@media (hover: hover) {
+  .btn.ghost:hover:not(:disabled) {
+    background-color: var(--hover-color);
+    opacity: 1;
+  }
 }
 
 .btn.outline {
@@ -55,13 +57,18 @@
   border: 1px solid var(--border-color);
 }
 
-.btn.outline:hover {
-  background-color: var(--hover-color);
+@media (hover: hover) {
+  .btn.outline:hover {
+    background-color: var(--hover-color);
+  }
 }
 
 /* Hover */
-.btn:hover {
-  opacity: 0.9;
+
+@media (hover: hover) {
+  .btn:hover {
+    opacity: 0.9;
+  }
 }
 
 /* Cargando */

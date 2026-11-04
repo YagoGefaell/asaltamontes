@@ -45,9 +45,12 @@
 }
 
 /* Hover */
-.settings-item:hover {
-  background: var(--pressed-color);
-  color: var(--on-primary);
+
+@media (hover: hover) {
+  .settings-item:hover {
+    background: var(--pressed-color);
+    color: var(--on-primary);
+  }
 }
 
 /* Estado a la derecha de la fila (p. ej. «En revisión») */
@@ -72,9 +75,11 @@
   border: 1px solid var(--error);
 }
 
-.danger-item:hover {
-  background: var(--error);
-  color: var(--on-primary);
+@media (hover: hover) {
+  .danger-item:hover {
+    background: var(--error);
+    color: var(--on-primary);
+  }
 }
 
 .danger-item .arrow {

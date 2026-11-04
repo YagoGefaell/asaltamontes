@@ -33,11 +33,12 @@ describe('SettingsMenu', () => {
     expect(screen.getByText('Cerrar sesión').closest('button')).toHaveClass('logout-button')
   })
 
-  it('opens the feedback sheet from «Enviar feedback»', () => {
+  it('goes to its own screen from «Enviar feedback» and «Instalar app», no sheet', () => {
     render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
     fireEvent.click(screen.getByText('Enviar feedback'))
-    expect(screen.getByRole('dialog', { name: 'Enviar feedback' })).toBeInTheDocument()
-    expect(navigate).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Instalar app'))
+    expect(navigate.mock.calls.map(([path]) => path)).toEqual(['/settings/feedback', '/settings/install'])
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('only lists entries that lead to an existing screen', () => {

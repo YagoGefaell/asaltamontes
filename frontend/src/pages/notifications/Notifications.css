@@ -80,9 +80,11 @@
   background: var(--primary-soft);
 }
 
-.notification-item:active,
-.notification-item:hover {
-  background: var(--background-alt);
+@media (hover: hover) {
+  .notification-item:active,
+  .notification-item:hover {
+    background: var(--background-alt);
+  }
 }
 
 .notif-icon {

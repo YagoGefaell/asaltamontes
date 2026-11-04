@@ -1,9 +1,9 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { detectPlatform, isStandalone } from './platform'
 import { initInstallPrompt, resetInstallPromptForTests } from './installPrompt'
-import InstallAppSheet from './InstallAppSheet'
+import InstallApp from './InstallApp'
 import SettingsMenu from '../../pages/settings/SettingsMenu'
 import { useVisualViewport } from '../../hooks/useVisualViewport'
 
@@ -70,32 +70,32 @@ describe('isStandalone', () => {
   })
 })
 
-describe('InstallAppSheet', () => {
+describe('InstallApp', () => {
   it('Android: installs through the captured beforeinstallprompt event', async () => {
     setUserAgent(ANDROID_CHROME)
     initInstallPrompt()
     const event = fireInstallPrompt()
     expect(event.defaultPrevented).toBe(true)
 
-    const onClose = vi.fn()
-    render(<InstallAppSheet open onClose={onClose} />)
+    const onDone = vi.fn()
+    render(<InstallApp onDone={onDone} />)
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Instalar' })) })
 
     expect(event.prompt).toHaveBeenCalledTimes(1)
-    expect(onClose).toHaveBeenCalled()
+    expect(onDone).toHaveBeenCalled()
   })
 
   it('Android without the event: shows the manual steps, no button', () => {
     setUserAgent(ANDROID_CHROME)
     initInstallPrompt()
-    render(<InstallAppSheet open onClose={() => {}} />)
+    render(<InstallApp onDone={() => {}} />)
     expect(screen.queryByRole('button', { name: 'Instalar' })).toBeNull()
     expect(screen.getByText(/Instalar aplicación/)).toBeInTheDocument()
   })
 
   it('iOS Safari: shows the Share steps and no install button', () => {
     setUserAgent(IPHONE_SAFARI)
-    render(<InstallAppSheet open onClose={() => {}} />)
+    render(<InstallApp onDone={() => {}} />)
     expect(screen.getByText(/Añadir a pantalla de inicio/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Instalar' })).toBeNull()
     expect(screen.queryByText(/solo se puede instalar desde Safari/)).toBeNull()
@@ -103,24 +103,41 @@ describe('InstallAppSheet', () => {
 
   it('iOS in another browser: asks to open Safari', () => {
     setUserAgent(IPHONE_CHROME)
-    render(<InstallAppSheet open onClose={() => {}} />)
+    render(<InstallApp onDone={() => {}} />)
     expect(screen.getByText(/solo se puede instalar desde Safari/)).toBeInTheDocument()
   })
 
   it('desktop: points to the install icon of the address bar', () => {
     setUserAgent(DESKTOP_CHROME)
-    render(<InstallAppSheet open onClose={() => {}} />)
+    render(<InstallApp onDone={() => {}} />)
     expect(screen.getByText(/icono de instalar/)).toBeInTheDocument()
   })
 })
 
-describe('Settings entry', () => {
-  it('opens the sheet from the Instalar app row', () => {
+describe('InstallApp opened directly while standalone', () => {
+  it('just says the app is installed: no steps, no button', () => {
+    setStandalone(true)
     setUserAgent(IPHONE_SAFARI)
-    render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
+    render(<InstallApp onDone={() => {}} />)
+    expect(screen.getByText('Ya estás usando la app instalada.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Instalar' })).toBeNull()
+    expect(screen.queryByText(/Añadir a pantalla de inicio/)).toBeNull()
+  })
+})
+
+describe('Settings entry', () => {
+  it('opens its own screen from the Instalar app row, no sheet', () => {
+    setUserAgent(IPHONE_SAFARI)
+    render(<MemoryRouter initialEntries={['/settings']}>
+      <Routes>
+        <Route path="/settings" element={<SettingsMenu />} />
+        <Route path="/settings/install" element={<p>pantalla instalar</p>} />
+      </Routes>
+    </MemoryRouter>)
     expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.click(screen.getByText('Instalar app'))
-    expect(screen.getByRole('dialog', { name: 'Instalar app' })).toBeInTheDocument()
+    expect(screen.getByText('pantalla instalar')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('lives in its own Aplicación section, not under Moderación', () => {

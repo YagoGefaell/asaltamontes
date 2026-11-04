@@ -45,9 +45,12 @@
 }
 
 /* Hover */
-.settings-item:hover {
-  background: var(--pressed-color);
-  color: var(--on-primary);
+
+@media (hover: hover) {
+  .settings-item:hover {
+    background: var(--pressed-color);
+    color: var(--on-primary);
+  }
 }
 
 /* Flecha */

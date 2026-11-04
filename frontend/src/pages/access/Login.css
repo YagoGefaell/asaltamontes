@@ -39,8 +39,10 @@
   transition: color 0.15s ease;
 }
 
-.login-register span:hover {
-  color: var(--primary-light);
+@media (hover: hover) {
+  .login-register span:hover {
+    color: var(--primary-light);
+  }
 }
 
 /* --- DIVIDER (El 'o' entre los métodos de login) --- */

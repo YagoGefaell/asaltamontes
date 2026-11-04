@@ -22,8 +22,10 @@
   font-size: var(--text-xl);
 }
 
-.event-action:hover {
-  color: var(--text-color);
+@media (hover: hover) {
+  .event-action:hover {
+    color: var(--text-color);
+  }
 }
 
 .event-action:disabled {

@@ -2,10 +2,9 @@ import { useState } from "react";
 import Button from "../../../shared/forms/Button";
 import FormError from "../../../shared/forms/FormError";
 import Input from "../../../shared/forms/Input";
-import BottomSheet from "../../../shared/ui/BottomSheet";
 import { formatWait } from "../../communities/utils/communityErrors";
 import { FEEDBACK_CATEGORIES, FEEDBACK_MAX, sendFeedbackRequest } from "../services/feedback.service";
-import "./FeedbackSheet.css";
+import "./FeedbackForm.css";
 
 function feedbackErrorMessage(error) {
   if (error?.status === 429) {
@@ -18,7 +17,8 @@ function feedbackErrorMessage(error) {
   return error?.message || "No se ha podido enviar el comentario.";
 }
 
-function FeedbackForm({ onDone }) {
+/** «Enviar feedback» (T25d, pantalla propia desde T29z). `pageUrl` is the screen the feedback is about. */
+export default function FeedbackForm({ onDone, pageUrl }) {
   const [category, setCategory] = useState("");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -33,7 +33,7 @@ function FeedbackForm({ onDone }) {
     setSending(true);
     setError("");
     try {
-      await sendFeedbackRequest({ category, message });
+      await sendFeedbackRequest({ category, message, pageUrl });
       setSent(true);
     } catch (requestError) {
       setError(feedbackErrorMessage(requestError));
@@ -44,15 +44,15 @@ function FeedbackForm({ onDone }) {
 
   if (sent) {
     return (
-      <div className="feedback-sheet">
-        <p className="feedback-sheet__text">Gracias. Hemos recibido tu comentario y lo leeremos.</p>
+      <div className="feedback-form">
+        <p className="feedback-form__text">Gracias. Hemos recibido tu comentario y lo leeremos.</p>
         <Button variant="secondary" onClick={onDone}>Cerrar</Button>
       </div>
     );
   }
 
   return (
-    <form className="feedback-sheet" onSubmit={submit}>
+    <form className="feedback-form" onSubmit={submit}>
       <Input
         as="select"
         id="feedback-category"
@@ -72,20 +72,11 @@ function FeedbackForm({ onDone }) {
         value={message}
         onChange={(e) => setMessage(e.target.value)}
       />
-      <p className="feedback-sheet__note">
+      <p className="feedback-form__note">
         Guardamos tu texto, la pantalla en la que estabas y el tipo de dispositivo. Nada más.
       </p>
       <FormError message={error} />
       <Button type="submit" variant="primary" loading={sending} disabled={!ready}>Enviar</Button>
     </form>
-  );
-}
-
-/** «Enviar feedback» (T25d). The form lives inside the sheet, so closing it always starts clean. */
-export default function FeedbackSheet({ open, onClose }) {
-  return (
-    <BottomSheet open={open} title="Enviar feedback" onClose={onClose}>
-      <FeedbackForm onDone={onClose} />
-    </BottomSheet>
   );
 }

@@ -51,6 +51,8 @@ button.form-btn {
   transition: opacity 0.2s;
 }
 
-button.form-btn:hover {
-  opacity: 0.9;
+@media (hover: hover) {
+  button.form-btn:hover {
+    opacity: 0.9;
+  }
 }

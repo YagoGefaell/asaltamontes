@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import FeedbackSheet from './FeedbackSheet.jsx'
+import FeedbackForm from './FeedbackForm.jsx'
 import { sendFeedbackRequest } from '../services/feedback.service'
 
 vi.mock('../services/feedback.service', async (importOriginal) => ({
@@ -8,7 +8,7 @@ vi.mock('../services/feedback.service', async (importOriginal) => ({
   sendFeedbackRequest: vi.fn(),
 }))
 
-const open = (onClose = vi.fn()) => render(<FeedbackSheet open onClose={onClose} />)
+const open = (onClose = vi.fn()) => render(<FeedbackForm onDone={onClose} />)
 const fill = (category = 'BUG', message = 'No carga el mapa') => {
   fireEvent.change(screen.getByLabelText('¿Sobre qué quieres escribirnos?'), { target: { value: category } })
   fireEvent.change(screen.getByLabelText('Cuéntanos'), { target: { value: message } })
@@ -17,7 +17,7 @@ const send = () => fireEvent.click(screen.getByRole('button', { name: 'Enviar' }
 
 beforeEach(() => vi.clearAllMocks())
 
-describe('FeedbackSheet', () => {
+describe('FeedbackForm', () => {
   it('needs a category and a text before sending', () => {
     open()
     const button = screen.getByRole('button', { name: 'Enviar' })
@@ -35,9 +35,18 @@ describe('FeedbackSheet', () => {
     fill('IDEA', 'Estaría bien un modo oscuro')
     send()
     expect(await screen.findByText(/Hemos recibido tu comentario/)).toBeInTheDocument()
-    expect(sendFeedbackRequest).toHaveBeenCalledWith({ category: 'IDEA', message: 'Estaría bien un modo oscuro' })
+    expect(sendFeedbackRequest).toHaveBeenCalledWith({ category: 'IDEA', message: 'Estaría bien un modo oscuro', pageUrl: undefined })
     fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
     expect(onClose).toHaveBeenCalled()
+  })
+
+  it('sends the origin screen it is given, so the feedback keeps /settings', async () => {
+    sendFeedbackRequest.mockResolvedValue({})
+    render(<FeedbackForm onDone={vi.fn()} pageUrl="/settings" />)
+    fill()
+    send()
+    await screen.findByText(/Hemos recibido tu comentario/)
+    expect(sendFeedbackRequest).toHaveBeenCalledWith({ category: 'BUG', message: 'No carga el mapa', pageUrl: '/settings' })
   })
 
   it('limits the text to 2000 characters', () => {
