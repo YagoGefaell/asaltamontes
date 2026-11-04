@@ -13,12 +13,14 @@
   max-width: 600px;
   max-height: 85vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0 var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   background: var(--surface);
   color: var(--text-color);
   box-shadow: var(--shadow-md);
-  transition: transform 0.2s ease;
+  /* recuperación elástica si el deslizamiento no llega al umbral */
+  transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 
 .bottom-sheet:focus {

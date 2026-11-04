@@ -1,6 +1,6 @@
 import "./SettingsMenu.css";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import FormError from "../../shared/forms/FormError";
 import { logoutEverywhereRequest } from "../../features/auth/services/auth.service";
@@ -26,17 +26,23 @@ export default function SecuritySettings() {
   return (
     <div className="settings-menu">
       <ul className="section-list">
-        <li className="settings-item" onClick={() => navigate("/settings/email")}>
-          <span>Cambiar email</span>
-          <span className="arrow">›</span>
+        <li>
+          <Link to="/settings/email" className="settings-item">
+            <span>Cambiar email</span>
+            <span className="arrow" aria-hidden="true">›</span>
+          </Link>
         </li>
-        <li className="settings-item" onClick={() => navigate("/settings/export")}>
-          <span>Descargar mis datos</span>
-          <span className="arrow">›</span>
+        <li>
+          <Link to="/settings/export" className="settings-item">
+            <span>Descargar mis datos</span>
+            <span className="arrow" aria-hidden="true">›</span>
+          </Link>
         </li>
-        <li className="settings-item" onClick={handleLogoutEverywhere}>
-          <span>Cerrar sesión en todos los dispositivos</span>
-          <span className="arrow">›</span>
+        <li>
+          <button type="button" className="settings-item" onClick={handleLogoutEverywhere}>
+            <span>Cerrar sesión en todos los dispositivos</span>
+            <span className="arrow" aria-hidden="true">›</span>
+          </button>
         </li>
       </ul>
       <FormError message={error} />

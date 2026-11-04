@@ -1,5 +1,5 @@
 import "./CommunitySettingsMenu.css";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { useCommunityDetail } from "../../features/communities/hooks/useCommunityDetail";
 import { communityPath } from "../../features/communities/utils/communityPath";
 import { deleteCommunityRequest, getCommunityChatRequest, setCommunityChatEnabledRequest } from "../../features/communities/services/communities.service";
@@ -71,15 +71,15 @@ export default function CommunitySettingsMenu() {
     }
   };
 
-  const go = (section) => () => navigate(communityPath(community, `/settings/${section}`));
+  const to = (section) => communityPath(community, `/settings/${section}`);
 
   const management = [
-    { label: "Miembros", action: go("members"), isAction: true },
+    { label: "Miembros", to: to("members") },
     ...(community?.visibility === 'PRIVATE'
-      ? [{ label: "Solicitudes de unión", action: go("requests"), isAction: true }]
+      ? [{ label: "Solicitudes de unión", to: to("requests") }]
       : []),
-    { label: "Expulsadas", action: go("banned"), isAction: true },
-    { label: "Registro de moderación", action: go("log"), isAction: true },
+    { label: "Expulsadas", to: to("banned") },
+    { label: "Registro de moderación", to: to("log") },
     ...(!isOwner || chatEnabled === null ? [] : [{
       label: chatEnabled ? "Desactivar el chat de la comunidad" : "Activar el chat de la comunidad",
       action: handleToggleChat,
@@ -91,20 +91,18 @@ export default function CommunitySettingsMenu() {
     {
       title: "Información",
       items: [
-        { label: "Editar comunidad", action: go("edit"), isAction: true },
-        ...(isOwner ? [{ label: "Verificación", detail: verificationDetail, action: go("verification"), isAction: true }] : []),
+        { label: "Editar comunidad", to: to("edit") },
+        ...(isOwner ? [{ label: "Verificación", detail: verificationDetail, to: to("verification") }] : []),
       ],
     },
     { title: "Gestión", items: management },
     ...(isOwner
       ? [{
           title: "Peligro",
-          items: [{ label: "Borrar comunidad", action: () => setConfirmingDelete(true), isAction: true, isDanger: true }],
+          items: [{ label: "Borrar comunidad", action: () => setConfirmingDelete(true), isDanger: true }],
         }]
       : []),
   ];
-
-  const handleItemClick = (item) => item.action();
 
   if (loading || !community) return <Loading />;
 
@@ -115,17 +113,19 @@ export default function CommunitySettingsMenu() {
           <h3 className="section-title">{section.title}</h3>
           <ul className="section-list">
             {section.items.map((item) => (
-              <li
-                key={item.label}
-                className={`settings-item ${item.isDanger ? 'danger-item' : ''}`}
-                onClick={() => handleItemClick(item)}
-                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && handleItemClick(item)}
-                role="button"
-                tabIndex={0}
-              >
-                <span>{item.label}</span>
-                {item.detail && <span className="settings-item__detail">{item.detail}</span>}
-                <span className="arrow">›</span>
+              <li key={item.label}>
+                {item.to ? (
+                  <Link to={item.to} className="settings-item">
+                    <span>{item.label}</span>
+                    {item.detail && <span className="settings-item__detail">{item.detail}</span>}
+                    <span className="arrow" aria-hidden="true">›</span>
+                  </Link>
+                ) : (
+                  <button type="button" className={`settings-item ${item.isDanger ? 'danger-item' : ''}`} onClick={item.action}>
+                    <span>{item.label}</span>
+                    <span className="arrow" aria-hidden="true">›</span>
+                  </button>
+                )}
               </li>
             ))}
           </ul>

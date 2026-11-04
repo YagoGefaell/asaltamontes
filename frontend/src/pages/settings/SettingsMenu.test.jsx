@@ -40,14 +40,26 @@ describe('SettingsMenu', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it('only lists entries that lead to an existing screen', () => {
+  it('renders navigating rows as real links and action rows as buttons, all reachable by keyboard', () => {
     render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
-    for (const label of ['Perfil', 'Notificaciones', 'Ajustes de privacidad', 'Seguridad', 'Verificar email']) {
-      fireEvent.click(screen.getByText(label))
+    const expected = {
+      Perfil: '/settings/profile', Notificaciones: '/settings/notifications', 'Ajustes de privacidad': '/settings/privacy',
+      Seguridad: '/settings/security', 'Verificar email': '/settings/verify-email',
     }
-    expect(navigate.mock.calls.map(([path]) => path)).toEqual([
-      '/settings/profile', '/settings/notifications', '/settings/privacy', '/settings/security', '/settings/verify-email',
-    ])
+    for (const [label, href] of Object.entries(expected)) {
+      const link = screen.getByRole('link', { name: new RegExp(label) })
+      expect(link).toHaveAttribute('href', href)
+      link.focus()
+      expect(link).toHaveFocus()
+    }
+    for (const label of ['Enviar feedback', 'Cerrar sesión']) {
+      const button = screen.getByRole('button', { name: new RegExp(label) })
+      expect(button).toHaveAttribute('type', 'button')
+      expect(button).not.toHaveAttribute('tabindex', '-1')
+      button.focus()
+      expect(button).toHaveFocus()
+    }
+    expect(document.querySelectorAll('li[onclick], li[role="button"]')).toHaveLength(0)
     for (const gone of ['Cursos', 'Score en LinkedIn', 'Duolingo for Schools', 'Escoge un plan', 'Centro de ayuda']) {
       expect(screen.queryByText(gone)).toBeNull()
     }

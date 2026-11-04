@@ -1,6 +1,6 @@
 # BUG-99 — Las filas de Ajustes no son enlaces ni botones accesibles
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-99-98-a11y`)
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código; lo señaló el agente de T29z)
 - **Área:** frontend/settings

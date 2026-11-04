@@ -42,4 +42,13 @@ describe('SecuritySettings', () => {
     expect(await screen.findByText('No se pudo')).toBeTruthy()
     expect(logout).not.toHaveBeenCalled()
   })
+
+  it('uses real links for the screens and a button for the action', () => {
+    render(<MemoryRouter><SecuritySettings /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: /Cambiar email/ })).toHaveAttribute('href', '/settings/email')
+    expect(screen.getByRole('link', { name: /Descargar mis datos/ })).toHaveAttribute('href', '/settings/export')
+    const everywhere = screen.getByRole('button', { name: /Cerrar sesión en todos los dispositivos/ })
+    everywhere.focus()
+    expect(everywhere).toHaveFocus()
+  })
 })
