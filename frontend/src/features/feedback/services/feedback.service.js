@@ -10,14 +10,15 @@ export const FEEDBACK_CATEGORIES = [
 
 /**
  * Sends feedback (T25d). `pageUrl` is only the path of the current page: no query and no fragment, so nothing
- * private (tokens, search terms) travels with it. Keeps status and retryAfter so the sheet can tell 429 apart.
+ * private (tokens, search terms) travels with it. The caller may pass the origin screen (the feedback page itself
+ * is not informative); otherwise the current path is used. Keeps status and retryAfter so the sheet can tell 429 apart.
  */
-export async function sendFeedbackRequest({ category, message }) {
+export async function sendFeedbackRequest({ category, message, pageUrl }) {
   try {
     return await apiClient.post('/api/feedback', {
       category,
       message: message.trim(),
-      pageUrl: window.location.pathname,
+      pageUrl: pageUrl ?? window.location.pathname,
     })
   } catch (error) {
     const wrapped = new Error(error.message || 'No se ha podido enviar el comentario')

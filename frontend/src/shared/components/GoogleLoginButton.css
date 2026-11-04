@@ -21,11 +21,13 @@
   transition: all 0.2s ease;
 }
 
-.btn-google-custom:hover {
-  background-color: var(--hover-color);
-  border-color: var(--primary);
-  /* Añadimos un pequeño efecto de elevación si usas sombras */
-  box-shadow: 0 2px 4px var(--shadow-color);
+@media (hover: hover) {
+  .btn-google-custom:hover {
+    background-color: var(--hover-color);
+    border-color: var(--primary);
+    /* Añadimos un pequeño efecto de elevación si usas sombras */
+    box-shadow: 0 2px 4px var(--shadow-color);
+  }
 }
 
 .btn-google-custom:active {

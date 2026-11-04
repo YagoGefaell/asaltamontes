@@ -39,8 +39,10 @@
   transition: color 0.15s ease;
 }
 
-.register-login span:hover {
-  color: var(--primary-light);
+@media (hover: hover) {
+  .register-login span:hover {
+    color: var(--primary-light);
+  }
 }
 
 .login-divider {

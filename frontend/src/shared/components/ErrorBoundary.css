@@ -63,9 +63,11 @@
   color: var(--on-primary);
 }
 
-.error-boundary__retry-btn:hover {
-  background-color: var(--pressed-color);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .error-boundary__retry-btn:hover {
+    background-color: var(--pressed-color);
+    transform: translateY(-1px);
+  }
 }
 
 .error-boundary__home-btn {
@@ -74,9 +76,11 @@
   border: 1px solid var(--border-color);
 }
 
-.error-boundary__home-btn:hover {
-  background-color: var(--background);
-  color: var(--text-color);
+@media (hover: hover) {
+  .error-boundary__home-btn:hover {
+    background-color: var(--background);
+    color: var(--text-color);
+  }
 }
 
 /* Development error details */

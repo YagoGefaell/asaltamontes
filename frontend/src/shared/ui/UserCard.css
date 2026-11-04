@@ -13,8 +13,10 @@
   border-bottom: 1px solid var(--border-color);
 }
 
-.user-card:hover {
-  background: var(--hover-color);
+@media (hover: hover) {
+  .user-card:hover {
+    background: var(--hover-color);
+  }
 }
 
 .user-card.pressed {
@@ -22,8 +24,10 @@
   transform: none;
 }
 
-.user-card:hover .user-avatar {
-  opacity: 0.9;
+@media (hover: hover) {
+  .user-card:hover .user-avatar {
+    opacity: 0.9;
+  }
 }
 
 .user-card.pressed .user-avatar {
@@ -77,4 +81,3 @@
 .user-card.pressed .user-username {
   color: var(--text-muted);
 }
-

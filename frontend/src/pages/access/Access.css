@@ -55,8 +55,10 @@
   transition: background-color 0.15s ease, transform 0.1s ease;
 }
 
-.btn-primary:hover {
-  background-color: var(--primary-light);
+@media (hover: hover) {
+  .btn-primary:hover {
+    background-color: var(--primary-light);
+  }
 }
 
 .btn-primary:active {
@@ -76,8 +78,10 @@
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.btn-secondary:hover {
-  background-color: var(--hover-color);
+@media (hover: hover) {
+  .btn-secondary:hover {
+    background-color: var(--hover-color);
+  }
 }
 
 .btn-secondary:active {

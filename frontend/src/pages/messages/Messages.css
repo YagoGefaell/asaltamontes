@@ -514,8 +514,10 @@ body.chat-open .bottom-nav {
     font-size: var(--text-base);
   }
 
-  .back-button:hover {
-    background: var(--hover-color);
+  @media (hover: hover) {
+    .back-button:hover {
+      background: var(--hover-color);
+    }
   }
 
   .contacts-list {
@@ -524,8 +526,10 @@ body.chat-open .bottom-nav {
     padding: 1rem;
   }
 
-  .contact-item:hover {
-    background: var(--hover-color);
+  @media (hover: hover) {
+    .contact-item:hover {
+      background: var(--hover-color);
+    }
   }
 }
 

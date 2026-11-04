@@ -33,11 +33,11 @@ describe('SettingsMenu', () => {
     expect(screen.getByText('Cerrar sesión').closest('button')).toHaveClass('logout-button')
   })
 
-  it('opens the feedback sheet from «Enviar feedback»', () => {
+  it('goes to its own screen from «Enviar feedback» and «Instalar app», no sheet', () => {
     render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
-    fireEvent.click(screen.getByText('Enviar feedback'))
-    expect(screen.getByRole('dialog', { name: 'Enviar feedback' })).toBeInTheDocument()
-    expect(navigate).not.toHaveBeenCalled()
+    expect(screen.getByRole('link', { name: /Enviar feedback/ })).toHaveAttribute('href', '/settings/feedback')
+    expect(screen.getByRole('link', { name: /Instalar app/ })).toHaveAttribute('href', '/settings/install')
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('renders navigating rows as real links and action rows as buttons, all reachable by keyboard', () => {
@@ -45,6 +45,7 @@ describe('SettingsMenu', () => {
     const expected = {
       Perfil: '/settings/profile', Notificaciones: '/settings/notifications', 'Ajustes de privacidad': '/settings/privacy',
       Seguridad: '/settings/security', 'Verificar email': '/settings/verify-email',
+      'Enviar feedback': '/settings/feedback', 'Instalar app': '/settings/install',
     }
     for (const [label, href] of Object.entries(expected)) {
       const link = screen.getByRole('link', { name: new RegExp(label) })
@@ -52,7 +53,7 @@ describe('SettingsMenu', () => {
       link.focus()
       expect(link).toHaveFocus()
     }
-    for (const label of ['Enviar feedback', 'Cerrar sesión']) {
+    for (const label of ['Cerrar sesión']) {
       const button = screen.getByRole('button', { name: new RegExp(label) })
       expect(button).toHaveAttribute('type', 'button')
       expect(button).not.toHaveAttribute('tabindex', '-1')

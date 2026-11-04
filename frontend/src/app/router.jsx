@@ -43,6 +43,8 @@ import ReportPage from "../pages/report/ReportPage.jsx";
 import EditProfile from "../pages/settings/EditProfile.jsx";
 import PrivacySettings from "../pages/settings/PrivacySettings.jsx";
 import NotificationSettings from "../pages/settings/NotificationSettings.jsx";
+import FeedbackSettings from "../pages/settings/FeedbackSettings.jsx";
+import InstallSettings from "../pages/settings/InstallSettings.jsx";
 import SecuritySettings from "../pages/settings/SecuritySettings.jsx";
 import SettingsMenu from "../pages/settings/SettingsMenu.jsx";
 import SettingsPage from "../shared/layouts/SettingsPage.jsx";
@@ -193,6 +195,24 @@ export function AppRouter() {
           element={
             <SettingsPage title="Notificaciones" backTo="/settings">
               <NotificationSettings />
+            </SettingsPage>
+          }
+        />
+
+        <Route
+          path="/settings/feedback"
+          element={
+            <SettingsPage title="Enviar feedback" backTo="/settings">
+              <FeedbackSettings />
+            </SettingsPage>
+          }
+        />
+
+        <Route
+          path="/settings/install"
+          element={
+            <SettingsPage title="Instalar app" backTo="/settings">
+              <InstallSettings />
             </SettingsPage>
           }
         />

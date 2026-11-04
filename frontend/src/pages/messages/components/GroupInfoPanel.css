@@ -120,16 +120,20 @@
   cursor: pointer;
 }
 
-.group-info__row:hover {
-  background: var(--hover-color);
+@media (hover: hover) {
+  .group-info__row:hover {
+    background: var(--hover-color);
+  }
 }
 
 .group-info__row--static {
   cursor: default;
 }
 
-.group-info__row--static:hover {
-  background: transparent;
+@media (hover: hover) {
+  .group-info__row--static:hover {
+    background: transparent;
+  }
 }
 
 .group-info__row:disabled {

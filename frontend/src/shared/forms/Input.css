@@ -99,8 +99,11 @@
 }
 
 /* Hover del icono */
-.toggle-password-btn:hover {
-  color: var(--primary);
+
+@media (hover: hover) {
+  .toggle-password-btn:hover {
+    color: var(--primary);
+  }
 }
 
 /* SVG */

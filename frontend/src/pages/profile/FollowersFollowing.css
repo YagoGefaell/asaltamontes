@@ -102,9 +102,11 @@
   min-width: 120px;
 }
 
-.load-more-btn:hover:not(:disabled) {
-  background: var(--primary-light);
-  transform: translateY(-1px);
+@media (hover: hover) {
+  .load-more-btn:hover:not(:disabled) {
+    background: var(--primary-light);
+    transform: translateY(-1px);
+  }
 }
 
 .load-more-btn:disabled {
@@ -131,4 +133,3 @@
     font-size: var(--text-sm);
   }
 }
-

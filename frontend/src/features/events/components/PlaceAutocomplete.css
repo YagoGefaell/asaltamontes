@@ -32,9 +32,11 @@
   border-top: 1px solid var(--border-soft);
 }
 
-.place-search__option[aria-selected="true"],
-.place-search__option:hover {
-  background: var(--hover-color);
+@media (hover: hover) {
+  .place-search__option[aria-selected="true"],
+  .place-search__option:hover {
+    background: var(--hover-color);
+  }
 }
 
 .place-search__icon {

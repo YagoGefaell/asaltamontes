@@ -1,16 +1,16 @@
-.feedback-sheet {
+.feedback-form {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   padding-bottom: var(--space-2);
 }
 
-.feedback-sheet__text {
+.feedback-form__text {
   margin: 0;
   color: var(--text-color);
 }
 
-.feedback-sheet__note {
+.feedback-form__note {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--text-muted);

@@ -51,8 +51,10 @@
   cursor: pointer;
 }
 
-.login-btn:hover {
-  opacity: 0.9;
+@media (hover: hover) {
+  .login-btn:hover {
+    opacity: 0.9;
+  }
 }
 
 .form-error {
