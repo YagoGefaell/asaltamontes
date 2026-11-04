@@ -310,8 +310,7 @@ class CommunityChatIT extends AbstractIntegrationTest {
         UUID spam1 = messageService.processIncomingMessage(chat, member.getId(), "spam uno").id();
         UUID spam2 = messageService.processIncomingMessage(chat, member.getId(), "spam dos").id();
 
-        // A plain member (even the author) cannot; someone outside the chat does not even see it
-        deleteMessage(member, chat, spam1).andExpect(status().isForbidden());
+        // A plain member cannot delete someone else's; someone outside the chat does not even see it
         deleteMessage(other, chat, spam1).andExpect(status().isForbidden());
         UserAccount outsider = testData.createUser();
         deleteMessage(outsider, chat, spam1).andExpect(status().isNotFound());
@@ -323,6 +322,7 @@ class CommunityChatIT extends AbstractIntegrationTest {
         assertThat(event).isNotNull();
         assertThat(event.messageId()).isEqualTo(spam2);
         assertThat(event.conversationId()).isEqualTo(chat);
+        assertThat(event.reason()).isEqualTo(MessageDeletedDto.REASON_MODERATION);
         otherConnection.disconnect();
 
         // A moderator cannot delete what the owner or another moderator wrote; the owner can delete a moderator's
@@ -343,9 +343,9 @@ class CommunityChatIT extends AbstractIntegrationTest {
         // The list preview follows the last message that is left
         mockMvc.perform(get("/api/conversations").with(auth.bearer(other)))
                 .andExpect(jsonPath("$.items[0].lastMessage").value("normas"));
-        // The moderation log keeps who deleted whose message
+        // The moderation log keeps who deleted whose message (not the owner deleting her own: spam2, modMsg, spam1)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM community_moderation_log WHERE action = 'MESSAGE_DELETED' AND community_id = ?",
-                Integer.class, community.getId())).isEqualTo(4);
+                Integer.class, community.getId())).isEqualTo(3);
     }
 
     @Test
@@ -357,8 +357,8 @@ class CommunityChatIT extends AbstractIntegrationTest {
                 .andReturn().getResponse().getContentAsString()).get("conversationId").asText());
         UUID message = messageService.processIncomingMessage(chat, b.getId(), "hola").id();
 
+        // Only the author may (D-030, OwnMessageDeletionIT); the other participant is not moderation
         deleteMessage(a, chat, message).andExpect(status().isForbidden());
-        deleteMessage(b, chat, message).andExpect(status().isForbidden());
     }
 
     @Test
