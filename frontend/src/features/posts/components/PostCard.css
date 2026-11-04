@@ -143,16 +143,6 @@
   color: var(--error-text);
 }
 
-.post-card__sheet-action {
-  width: 100%;
-  min-height: var(--touch-min);
-  border: 0;
-  background: transparent;
-  font-size: var(--text-base);
-  color: var(--error-text);
-  text-align: left;
-  cursor: pointer;
-}
 
 .post-card__verified {
   margin-left: var(--space-1);

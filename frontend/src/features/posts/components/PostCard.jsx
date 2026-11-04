@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaEllipsisH, FaHeart, FaRegComment, FaRegHeart } from "react-icons/fa";
+import { FaHeart, FaRegComment, FaRegHeart } from "react-icons/fa";
 import Avatar from "../../../shared/ui/Avatar";
 import BottomSheet from "../../../shared/ui/BottomSheet";
+import { OverflowMenu, PopoverMenuItem } from "../../../shared/ui/PopoverMenu";
 import { VerifiedBadge } from "../../../shared/ui/VerifiedBadge";
 import ConfirmSheet from "../../../shared/ui/ConfirmSheet";
 import { reportPath } from "../../reports/utils/reportPath";
@@ -25,7 +26,6 @@ export default function PostCard({ post, openComments = false, onDeleted }) {
   const [likeError, setLikeError] = useState("");
   const [liking, setLiking] = useState(false);
   const { currentUser } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
   const navigate = useNavigate();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -87,9 +87,14 @@ export default function PostCard({ post, openComments = false, onDeleted }) {
           </span>
         </div>
         {(post.canDelete || canReport) && (
-          <button type="button" className="post-card__more" onClick={() => setMenuOpen(true)} aria-label="Más opciones" aria-haspopup="dialog">
-            <FaEllipsisH aria-hidden="true" />
-          </button>
+          <OverflowMenu buttonClassName="post-card__more" menuLabel="Publicación">
+            {canReport && (
+              <PopoverMenuItem onClick={() => navigate(reportPath("POST", post.id))}>Denunciar publicación</PopoverMenuItem>
+            )}
+            {post.canDelete && (
+              <PopoverMenuItem danger onClick={() => { setDeleteError(""); setConfirmOpen(true); }}>Eliminar publicación</PopoverMenuItem>
+            )}
+          </OverflowMenu>
         )}
       </header>
 
@@ -126,22 +131,6 @@ export default function PostCard({ post, openComments = false, onDeleted }) {
           postId={post.id}
           onCountChange={(delta) => setCommentCount((count) => Math.max(0, count + delta))}
         />
-      </BottomSheet>
-      <BottomSheet open={menuOpen} title="Publicación" onClose={() => setMenuOpen(false)}>
-        {post.canDelete && (
-          <button
-            type="button"
-            className="post-card__sheet-action"
-            onClick={() => { setMenuOpen(false); setDeleteError(""); setConfirmOpen(true); }}
-          >
-            Eliminar publicación
-          </button>
-        )}
-        {canReport && (
-          <button type="button" className="post-card__sheet-action" onClick={() => navigate(reportPath("POST", post.id))}>
-            Denunciar publicación
-          </button>
-        )}
       </BottomSheet>
       <ConfirmSheet
         open={confirmOpen}

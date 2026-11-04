@@ -104,21 +104,21 @@ describe('Profile (someone else)', () => {
     expect(screen.queryByText('Este perfil es privado')).toBeNull()
   })
 
-  it('blocks at once from the options sheet, without asking, and shows the result in place', async () => {
+  it('blocks at once from the options menu, without asking, and shows the result in place', async () => {
     blockUserRequest.mockResolvedValue({})
     renderProfile({ userData: data, isOwnProfile: false, onBack: vi.fn() })
     fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Bloquear' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Bloquear' }))
     await waitFor(() => expect(blockUserRequest).toHaveBeenCalledWith('ana'))
     expect(await screen.findByText('Has bloqueado a esta usuaria.')).toBeTruthy()
-    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 
-  it('keeps the sheet open and shows the error inside when blocking fails', async () => {
+  it('keeps the menu open and shows the error inside when blocking fails', async () => {
     blockUserRequest.mockRejectedValue(new Error('No se pudo bloquear'))
     renderProfile({ userData: data, isOwnProfile: false, onBack: vi.fn() })
     fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Bloquear' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Bloquear' }))
     expect(await screen.findByText('No se pudo bloquear')).toBeTruthy()
   })
 
