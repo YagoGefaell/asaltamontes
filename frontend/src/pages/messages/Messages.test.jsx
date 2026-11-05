@@ -56,7 +56,16 @@ describe('Messages (BUG-052)', () => {
 
   describe('moderation delete (T20d)', () => {
     const chat = { id: 'c1', type: 'GROUP', name: 'Comunidad', avatar: 'C', unreadCount: 0 }
-    const messages = [{ id: 'm1', senderUsername: 'bea', content: 'hola', sentAt: '2026-10-22T10:00:00Z' }]
+    const messages = [
+      { id: 'm1', senderUsername: 'bea', content: 'hola', sentAt: '2026-10-22T10:00:00Z' },
+      { id: 'm2', senderUsername: 'ana', content: 'mío', sentAt: '2026-10-22T10:01:00Z' },
+    ]
+
+    // Long press / right click on the bubble opens its menu (T29ac)
+    async function chooseDelete(text) {
+      fireEvent.contextMenu(await screen.findByText(text))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Eliminar' }))
+    }
 
     function renderOpenChat(canModerateMessages) {
       window.HTMLElement.prototype.scrollIntoView = vi.fn()
@@ -94,31 +103,41 @@ describe('Messages (BUG-052)', () => {
       service.deleteMessageRequest.mockResolvedValue(undefined)
       const markMessageDeleted = renderOpenChat(true)
 
-      fireEvent.click(await screen.findByRole('button', { name: 'Eliminar mensaje de bea' }))
+      await chooseDelete('hola')
       expect(service.deleteMessageRequest).not.toHaveBeenCalled()
+      expect(screen.getByText(/historial de moderación/)).toBeInTheDocument()
       fireEvent.click(await screen.findByRole('button', { name: 'Eliminar' }))
 
       await waitFor(() => expect(service.deleteMessageRequest).toHaveBeenCalledWith('c1', 'm1'))
-      await waitFor(() => expect(markMessageDeleted).toHaveBeenCalledWith({ conversationId: 'c1', messageId: 'm1' }))
+      await waitFor(() => expect(markMessageDeleted).toHaveBeenCalledWith({ conversationId: 'c1', messageId: 'm1', reason: 'MODERATION' }))
     })
 
     it('shows the server reason when the hierarchy forbids it', async () => {
       service.deleteMessageRequest.mockRejectedValue(new Error('Solo la propietaria puede borrar mensajes de la moderación'))
       const markMessageDeleted = renderOpenChat(true)
 
-      fireEvent.click(await screen.findByRole('button', { name: 'Eliminar mensaje de bea' }))
+      await chooseDelete('hola')
       fireEvent.click(await screen.findByRole('button', { name: 'Eliminar' }))
 
       expect(await screen.findByText('Solo la propietaria puede borrar mensajes de la moderación')).toBeInTheDocument()
       expect(markMessageDeleted).not.toHaveBeenCalled()
     })
 
-    it('shows no delete action to who cannot moderate', async () => {
-      renderOpenChat(false)
-
-      await screen.findByText('hola')
+    it('offers a member to delete only her own messages (D-030)', async () => {
+      service.deleteMessageRequest.mockResolvedValue(undefined)
+      const markMessageDeleted = renderOpenChat(false)
       await waitFor(() => expect(service.getGroupDetailsRequest).toHaveBeenCalled())
-      expect(screen.queryByRole('button', { name: /Eliminar mensaje/ })).not.toBeInTheDocument()
+
+      fireEvent.contextMenu(await screen.findByText('hola'))
+      expect(screen.queryByRole('menuitem', { name: 'Eliminar' })).not.toBeInTheDocument()
+      fireEvent.keyDown(document, { key: 'Escape' })
+
+      await chooseDelete('mío')
+      expect(screen.getByText('Se eliminará para todas las participantes del chat.')).toBeInTheDocument()
+      fireEvent.click(await screen.findByRole('button', { name: 'Eliminar' }))
+
+      await waitFor(() => expect(service.deleteMessageRequest).toHaveBeenCalledWith('c1', 'm2'))
+      await waitFor(() => expect(markMessageDeleted).toHaveBeenCalledWith({ conversationId: 'c1', messageId: 'm2', reason: 'AUTHOR' }))
     })
   })
 

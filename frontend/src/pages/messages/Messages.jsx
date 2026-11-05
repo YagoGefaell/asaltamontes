@@ -145,14 +145,15 @@ const Messages = () => {
     setDeleteError("");
     try {
       await deleteMessageRequest(selectedChatId, messageToDelete.id);
-      markMessageDeleted?.({ conversationId: selectedChatId, messageId: messageToDelete.id });
+      const reason = messageToDelete.senderUsername === currentUser?.username ? "AUTHOR" : "MODERATION";
+      markMessageDeleted?.({ conversationId: selectedChatId, messageId: messageToDelete.id, reason });
       setMessageToDelete(null);
     } catch (error) {
       setDeleteError(error.message);
     } finally {
       setDeletingMessage(false);
     }
-  }, [messageToDelete, selectedChatId, markMessageDeleted]);
+  }, [messageToDelete, selectedChatId, markMessageDeleted, currentUser?.username]);
 
   // Opened from another screen (community, event, profile): leaving the chat goes back there, not to the chat list.
   // Opened by a link with no in-app history before it ("default" key), there is nowhere to go back to.
@@ -511,7 +512,9 @@ const Messages = () => {
       <ConfirmSheet
         open={Boolean(messageToDelete)}
         title="¿Eliminar este mensaje?"
-        message="Se eliminará para todas las participantes y quedará registrado en el historial de moderación."
+        message={messageToDelete?.senderUsername === currentUser?.username
+          ? "Se eliminará para todas las participantes del chat."
+          : "Se eliminará para todas las participantes y quedará registrado en el historial de moderación."}
         confirmLabel="Eliminar"
         loading={deletingMessage}
         error={deleteError}

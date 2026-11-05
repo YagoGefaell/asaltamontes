@@ -597,9 +597,10 @@ export const ConversationsProvider = ({ children }) => {
 
   const clearRemovedChat = useCallback(() => setRemovedChat(null), []);
 
-  // A moderator deleted a message (T20d): it stays in the chat as a notice, and the list preview is recomputed by the server
+  // A message was deleted by its author or by moderation (T20d, T29ad): it stays in the chat as a notice that tells
+  // which, and the list preview is recomputed by the server
   const handleMessageDeleted = useCallback((event) => {
-    const { conversationId, messageId } = event ?? {};
+    const { conversationId, messageId, reason } = event ?? {};
     if (!conversationId || !messageId) return;
 
     setChatMessages((prev) => {
@@ -609,7 +610,7 @@ export const ConversationsProvider = ({ children }) => {
         ...prev,
         [conversationId]: messages.map((message) => (
           String(message.id) === String(messageId)
-            ? { ...message, deleted: true, content: "" }
+            ? { ...message, deleted: true, deletedReason: reason ?? null, content: "" }
             : message
         )),
       };

@@ -558,7 +558,8 @@ body.chat-open .bottom-nav {
 }
 
 
-.message-connection-status {
+.message-connection-status,
+.message-copy-notice {
   margin: 0;
   padding: 6px 12px;
   font-size: var(--text-xs);
@@ -646,23 +647,17 @@ body.chat-open .bottom-nav {
   margin-left: 0;
 }
 
-.message-delete-btn {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--touch-min, 44px);
-  height: var(--touch-min, 44px);
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
+/* Bubble with a menu on long press (T29ac): no iOS callout nor text selection while pressing */
+.message--pressable {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
 }
 
-.message-delete-btn:focus-visible {
+.message--pressable:focus-visible {
   outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .message-deleted {

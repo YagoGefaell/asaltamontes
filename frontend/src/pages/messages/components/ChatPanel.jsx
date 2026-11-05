@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CHAT } from "../../../config/constants";
 import { FaPaperPlane } from "react-icons/fa";
 import Avatar from "../../../shared/ui/Avatar";
@@ -9,7 +9,9 @@ import Skeleton from "../../../shared/ui/Skeleton";
 import { systemMessageText } from "../../../features/messages/utils/systemMessage";
 import { formatDayLabel, formatMessageTime, isSameDay, parseMessageDate } from "../../../features/messages/utils/messageDates";
 import { groupSubtitle } from "../../../features/messages/utils/groupSubtitle";
-import { canDeleteMessage } from "../../../features/messages/utils/messageModeration";
+import { canDeleteMessage, deletedMessageText } from "../../../features/messages/utils/messageModeration";
+import PopoverMenu, { PopoverMenuItem } from "../../../shared/ui/PopoverMenu";
+import { useLongPress } from "../../../shared/hooks/useLongPress";
 
 // Show the counter only when it matters
 const COUNTER_THRESHOLD = CHAT.MAX_MESSAGE_LENGTH - 200;
@@ -23,6 +25,32 @@ const CONNECTION_NOTICES = {
   connecting: "Conectando…",
   reconnecting: "Reconectando…",
   offline: "Sin conexión. Los mensajes llegarán cuando vuelva la red.",
+};
+
+// One message bubble: long press, right click or Enter opens its menu (T29ac)
+const MessageBubble = ({ message, isSent, onOpenMenu }) => {
+  const open = useCallback((point) => onOpenMenu(message, point), [message, onOpenMenu]);
+  const pressHandlers = useLongPress(open);
+
+  const onKeyDown = (event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    open({ x: rect.left, y: rect.bottom });
+  };
+
+  return (
+    <div
+      className={`message message--pressable ${isSent ? "sent" : "received"}`}
+      role="button"
+      tabIndex={0}
+      aria-haspopup="menu"
+      onKeyDown={onKeyDown}
+      {...pressHandlers}
+    >
+      {message.content}
+    </div>
+  );
 };
 
 const ChatPane = ({
@@ -58,6 +86,35 @@ const ChatPane = ({
   const heightBeforeLoadRef = useRef(null);
   const inputRef = useRef(null);
   const oldestMessageId = currentMessages.length > 0 ? currentMessages[0].id : null;
+  // Menu of the long-pressed message: { message, point } (T29ac)
+  const [messageMenu, setMessageMenu] = useState(null);
+  const [copyNotice, setCopyNotice] = useState("");
+  const copyTimerRef = useRef(null);
+  const openMessageMenu = useCallback((message, point) => setMessageMenu({ message, point }), []);
+  const closeMessageMenu = useCallback(() => setMessageMenu(null), []);
+
+  useEffect(() => () => clearTimeout(copyTimerRef.current), []);
+
+  const copyMessage = async (message) => {
+    let notice = "Texto copiado";
+    try {
+      await navigator.clipboard.writeText(message.content);
+    } catch {
+      notice = "No se ha podido copiar el texto";
+    }
+    setCopyNotice(notice);
+    clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => setCopyNotice(""), 2500);
+  };
+
+  // The menu follows the live message: if it gets deleted meanwhile (by her in another session or by moderation), it closes
+  const menuMessage = messageMenu
+    ? currentMessages.find((message) => message.id === messageMenu.message.id && !message.deleted) ?? null
+    : null;
+  const menuIsMine = Boolean(menuMessage?.senderUsername) && menuMessage.senderUsername === currentUsername;
+  const menuCanDelete = Boolean(menuMessage && onDeleteMessage && canDeleteMessage(menuMessage, { moderationRole, currentUsername }));
+  // In a private chat the header already opens her profile (DESIGN §4 Chat)
+  const menuCanOpenProfile = Boolean(isGroup && menuMessage?.senderUsername && !menuIsMine && onOpenAuthorProfile);
 
   // Keep the latest callback in a ref so the observer is not recreated on every render
   const onLoadOlderRef = useRef(onLoadOlder);
@@ -242,8 +299,8 @@ const ChatPane = ({
                 // Group events (T12): centered, no sender, text composed from the payload
                 <div className="message-system">{systemMessageText(message, currentUsername)}</div>
               ) : message.deleted ? (
-                // Deleted by the moderation (T20d): the message stays as a notice while the chat is open
-                <div className="message-system message-deleted">Mensaje eliminado por moderación</div>
+                // Deleted by its author or by moderation (T20d, T29ad): it stays as a notice while the chat is open
+                <div className="message-system message-deleted">{deletedMessageText(message)}</div>
               ) : (
                 <div
                   className={`message-line ${isSent ? "sent" : "received"}${showAuthor ? " message-line--grouped" : ""}`}
@@ -264,24 +321,8 @@ const ChatPane = ({
                     )
                   )}
                   <div className="message-body">
-                    <div className={`message ${isSent ? "sent" : "received"}`}>
-                      {message.content}
-                    </div>
+                    <MessageBubble message={message} isSent={isSent} onOpenMenu={openMessageMenu} />
                   </div>
-                  {onDeleteMessage && canDeleteMessage(message, { moderationRole, currentUsername }) && (
-                    <button
-                      type="button"
-                      className="message-delete-btn"
-                      aria-label={`Eliminar mensaje de ${message.senderUsername}`}
-                      onClick={() => onDeleteMessage(message)}
-                    >
-                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <polyline points="3 6 5 6 21 6" />
-                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                        <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                      </svg>
-                    </button>
-                  )}
                 </div>
               )}
             </div>
@@ -289,6 +330,24 @@ const ChatPane = ({
         })}
         <div ref={messagesEndRef} />
       </div>
+
+      <PopoverMenu
+        open={Boolean(menuMessage)}
+        onClose={closeMessageMenu}
+        position={messageMenu?.point}
+        label="Opciones del mensaje"
+      >
+        {menuMessage?.content && (
+          <PopoverMenuItem onClick={() => copyMessage(menuMessage)}>Copiar texto</PopoverMenuItem>
+        )}
+        {menuCanOpenProfile && (
+          <PopoverMenuItem onClick={() => onOpenAuthorProfile(menuMessage.senderUsername)}>Ver perfil</PopoverMenuItem>
+        )}
+        {menuCanDelete && (
+          <PopoverMenuItem danger onClick={() => onDeleteMessage(menuMessage)}>Eliminar</PopoverMenuItem>
+        )}
+      </PopoverMenu>
+      {copyNotice && <p className="message-copy-notice" role="status">{copyNotice}</p>}
 
       {!websocketConnected && CONNECTION_NOTICES[websocketStatus] && (
         <p className="message-connection-status" role="status">{CONNECTION_NOTICES[websocketStatus]}</p>
