@@ -166,3 +166,55 @@ Backend primero, luego front. Cada una ≤ 30 min de revisión.
 ## Notas de implementación de T32c
 - Home pide `GET /api/recommendations/users?limit=10` con `useCursorList` (clave `username`) igual que comunidades; sin filtrado en cliente. Se retira `/api/users/suggestions` (controlador, servicio, `findSuggestions`, contrato, test); sus ITs de exclusión de cuentas inactivas y de N+1 pasan a usar el endpoint nuevo.
 - Preguntas abiertas 3, 5 y 7 resueltas según la recomendación (pesos iniciales; perfiles privados como tarjeta; endpoint eliminado), pendientes de confirmación de Yago.
+
+## Revisión de las recomendaciones (Yago, 2026-11-05)
+Yago pidió revisar las recomendaciones de usuarias, publicaciones y comunidades para que de verdad muestren a cada una lo que más le interesa. Esto es el análisis del código actual y la propuesta. No se programa nada hasta que Yago decida (preguntas al final).
+
+### Cómo funciona hoy
+| Qué | Dónde se ve | Candidatas | Puntuación (pesos) |
+|---|---|---|---|
+| Usuarias (T32b) | Fila «Usuarias para seguir» de Inicio | Seguidas de sus seguidas, miembros de sus comunidades, de su ciudad, las más seguidas | Círculo (seguidas de sus seguidas) 35 · comunidades en común 25 · misma ciudad 20 · mismo nivel 10 · seguidoras (log) 10 |
+| Comunidades (T32a) | Fila «Comunidades recomendadas» de Inicio | Públicas sin relación con ella: cercanas, con gente a la que sigue o las primeras por actividad y tamaño | Cercanía (ciudad 1 / provincia 0,4) 30 · actividad (publicaciones, quedadas y mensajes recientes) 27,5 · círculo 22,5 · tamaño 10 (×0,2 si no hay actividad) |
+| Explorar | Cuadrícula de Buscar sin texto | Fotos de perfiles y comunidades públicas que no están en su Inicio | **Sin puntuación**: solo por fecha (T32d pendiente) |
+| Inicio (feed) | Inicio | Sus comunidades y la gente a la que sigue | Cronológico (no es una recomendación) |
+| Quedadas | — | — | Sin recomendación (T32e aparcada) |
+
+### Qué falta para «lo que más le interesa»
+Las señales actuales describen **dónde está** (ciudad, comunidades) y **a quién conoce** (seguidas de sus seguidas). No usan **lo que hace**, que es lo que mejor indica el interés.
+1. **Usuarias que la siguen y ella no sigue.** Es la señal más clara para seguir de vuelta y no está ni entre las candidatas.
+2. **Quedadas compartidas.** Haber ido a las mismas quedadas (`event_attendees`) dice más que vivir en la misma ciudad.
+3. **Interacción.** Los «me gusta» y comentarios a publicaciones de alguien o de una comunidad (`post_likes`, `post_comments`) no cuentan. En comunidades, tampoco cuentan las quedadas de una comunidad a las que fue sin ser miembro.
+4. **Afinidad deportiva.** El nivel solo puntúa si es exactamente el mismo. No se usan el tipo de quedadas a las que va (MEETUP, TRAINING, RACE, TRIP) ni el nivel de las quedadas de una comunidad.
+5. **Verificada (T33 ya hecha).** El bonus que preveía T32 para las comunidades verificadas no se aplica.
+6. **Explorar no está personalizado.** Es la pantalla de descubrir y ordena solo por fecha: no pesan cercanía, popularidad ni lo que ha gustado a su círculo.
+7. **Siempre lo mismo.** Sin rotación ni forma de ocultar una sugerencia, las mismas tarjetas encabezan la fila día tras día aunque ya las haya descartado mentalmente.
+
+### Propuesta (por partes, una PR cada una)
+- **T32f — Usuarias, señales de comportamiento.**
+  - Candidatas nuevas: quien la sigue y ella no sigue, y quien ha ido a sus mismas quedadas en los últimos 90 días.
+  - Señales nuevas:
+    - te sigue: 30
+    - quedadas en común: hasta 25
+    - interacción con sus publicaciones (sus «me gusta» y comentarios a ella, 90 días): hasta 15
+  - Se reajustan los pesos de ahora: círculo 20, comunidades 15, ciudad 10, nivel 5, seguidoras 5.
+  - Todo en la misma consulta, con límites de candidatas como ahora.
+- **T32g — Comunidades, interés y verificada.**
+  - Candidatas y señal: comunidades de quedadas a las que fue (90 días), hasta 20.
+  - Afinidad: su nivel o los tipos de quedada que suele hacer coinciden con los de la comunidad en los últimos 90 días, hasta 10.
+  - Verificada: bonus de 10.
+  - Interacción con sus publicaciones (Explorar o el perfil de la comunidad): hasta 10.
+- **T32d — Explorar con puntuación** (ya prevista). Puntúa por:
+  - recencia, ventana de 14 días (40)
+  - popularidad («me gusta» y comentarios en log, 25)
+  - cercanía de la comunidad o la autora (15)
+  - círculo: «me gusta» de gente a la que sigue (20)
+  
+  El cursor pasa a ser por puntuación, como en las filas de Inicio.
+- **T32h — Rotación (opcional).** Una pequeña variación diaria, determinista por usuaria y día, entre candidatas con puntuación parecida, para que la fila no sea siempre igual. Si no basta, se añade «Ocultar sugerencia» (la pregunta 6 de arriba).
+- **Medir.** Ver con datos de la demo qué sugerencias acaban en «Seguir» o «Unirse» antes de afinar pesos. Las propiedades ya permiten cambiarlos sin tocar código.
+
+### Preguntas para Yago
+1. ¿Hacemos T32f, T32g y T32d en ese orden? (Recomendado: T32d primero si Explorar es lo que más se usa; si no, T32f.)
+2. ¿Rotación diaria (T32h) sí o no?
+3. ¿Quedadas recomendadas (T32e)? Sigue sin pantalla. ¿La dejamos aparcada?
+4. ¿Inicio sigue cronológico? (Recomendado: sí; un feed ordenado por algoritmo es otra decisión de producto.)
