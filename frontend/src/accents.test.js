@@ -29,10 +29,10 @@ function userFacingText(code) {
 
 describe('UI texts', () => {
   it('carry their accents (T29ak)', () => {
-    const bad = sourceFiles(path.join(__dirname))
+    const bad = sourceFiles(import.meta.dirname)
       .flatMap((file) => userFacingText(fs.readFileSync(file, 'utf8'))
         .filter((text) => PATTERN.test(text))
-        .map((text) => `${path.relative(__dirname, file)}: ${text}`))
+        .map((text) => `${path.relative(import.meta.dirname, file)}: ${text}`))
     expect(bad).toEqual([])
   })
 })
