@@ -487,6 +487,9 @@ class PostIT extends AbstractIntegrationTest {
         String profilePost = body(create(ana, null, "adiós", List.of(profilePhoto))).get("id").asText();
         String communityPost = body(create(ana, community.getSlug(), "salida del sábado", List.of(communityPhoto))).get("id").asText();
         follow(bea, ana);
+        // A community post she deleted herself does not survive the purge with its text
+        String deletedCommunityPost = body(create(ana, community.getSlug(), "mi teléfono es…", List.of())).get("id").asText();
+        deletePost(ana, deletedCommunityPost).andExpect(status().isNoContent());
 
         // From the request on her profile posts are hidden, but the wall of the community does not change (T38c):
         // community posts going away would tell who wrote them
@@ -508,6 +511,21 @@ class PostIT extends AbstractIntegrationTest {
         JsonNode seenByOwner = body(getPost(owner, communityPost).andExpect(status().isOk()));
         assertThat(seenByOwner.get("author").get("username").asText()).startsWith("deleted-").isNotEqualTo(ana.getUsername());
         assertThat(seenByOwner.get("author").get("fullName").asText()).isEqualTo("Usuaria eliminada");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM posts WHERE public_id = ?::uuid", Integer.class, deletedCommunityPost)).isZero();
+
+        // Commenting on it notifies nobody: the purged account will never read it (the owner's post is the control)
+        String ownersPost = body(create(owner, community.getSlug(), "de la propietaria", List.of())).get("id").asText();
+        comment(bea, communityPost);
+        comment(bea, ownersPost);
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).until(() -> jdbc.queryForObject(
+                "SELECT count(*) FROM notifications WHERE recipient_id = ?", Integer.class, owner.getId()) >= 1);
+        Thread.sleep(300);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE recipient_id = ?", Integer.class, ana.getId())).isZero();
+    }
+
+    private void comment(UserAccount user, String postId) throws Exception {
+        mockMvc.perform(post("/api/posts/" + postId + "/comments").with(auth.bearer(user))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"body\":\"¡Qué bien!\"}")).andExpect(status().isCreated());
     }
 
     // ---------------------------------------------------------------- helpers

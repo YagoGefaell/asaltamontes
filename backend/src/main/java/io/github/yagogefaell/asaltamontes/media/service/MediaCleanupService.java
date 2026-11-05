@@ -77,7 +77,8 @@ public class MediaCleanupService {
     }
 
     /**
-     * Account deletion: removes every image the user uploaded, whoever references it, and clears those references.
+     * Account deletion: removes every image the user uploaded, whoever references it, and clears those references;
+     * except the photos of her live community posts, which stay with the post (D-032, T38c).
      * Joins the caller's transaction (the files are removed after its commit, failures are only logged), so call it
      * from inside the transaction that deletes the account.
      */

@@ -143,7 +143,8 @@ public class AccountPurgeService {
         jdbc.update("DELETE FROM post_comments WHERE author_id = ?", id);
         // Her profile posts: their photos, likes and comments of others go with them (ON DELETE CASCADE). Her community
         // posts stay: they are signed by the community (D-032, T38c) and now point at the anonymous tombstone
-        jdbc.update("DELETE FROM posts WHERE author_id = ? AND community_id IS NULL", id);
+        // Her community posts that were already deleted (by her or by moderation) go too: only the live ones are kept
+        jdbc.update("DELETE FROM posts WHERE author_id = ? AND (community_id IS NULL OR deleted_at IS NOT NULL)", id);
     }
 
     private void anonymise(Long id, String ghost) {

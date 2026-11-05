@@ -80,8 +80,9 @@ public class NotificationService {
 
     /**
      * Inserts one row per recipient in batches, in its own transaction (after the commit of the action there is
-     * none left). Leaves out: the actor herself, anyone with a block either way with the actor, anyone who switched
-     * the type off, and what the dedupe indexes reject (a second unread NEW_FOLLOWER from the same person).
+     * none left). Leaves out: the actor herself, anyone with a block either way with the actor, a purged account (its
+     * community posts stay, T38c, and nobody would ever read it), anyone who switched the type off, and what the
+     * dedupe indexes reject (a second unread NEW_FOLLOWER from the same person).
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public List<Delivery> create(NewNotification notification, Collection<Long> recipientIds) {
@@ -90,6 +91,11 @@ public class NotificationService {
             recipients.remove(notification.actorId());
             // T13: a block works both ways; the other side is never told, so nothing is created
             recipients.removeAll(blockService.blockedEitherWayAmong(notification.actorId(), recipients));
+        }
+        if (!recipients.isEmpty()) {
+            // An account in its grace period may come back, so it still gets them; a purged one never will
+            recipients.removeAll(jdbcTemplate.queryForList("SELECT id FROM users WHERE deleted_at IS NOT NULL AND id = ANY(?)",
+                    Long.class, (Object) recipients.toArray(Long[]::new)));
         }
         if (!recipients.isEmpty()) {
             recipients.removeAll(preferenceRepository.findUserIdsWithTypeDisabled(notification.type(), recipients));
