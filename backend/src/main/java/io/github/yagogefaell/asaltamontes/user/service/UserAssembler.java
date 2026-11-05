@@ -6,7 +6,6 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.domain.UserProfile;
 import io.github.yagogefaell.asaltamontes.user.dto.UserSelfDto;
 import io.github.yagogefaell.asaltamontes.user.dto.UserProfileDto;
-import io.github.yagogefaell.asaltamontes.user.dto.UserSearchDto;
 
 @Component
 public class UserAssembler {
@@ -48,15 +47,6 @@ public class UserAssembler {
                 isBlockedByMe,
                 profile.getFollowersCount(),
                 profile.getFollowingCount()
-        );
-    }
-
-    public UserSearchDto toUserSearch(UserAccount user, UserProfile profile, boolean isFollowing) {
-        return new UserSearchDto(
-                user.getUsername(),
-                safe(profile.getFullName()),
-                safe(profile.getProfilePictureUrl()),
-                isFollowing
         );
     }
 

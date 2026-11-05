@@ -8,7 +8,7 @@ import '../../../shared/components/FollowUserButton.css'
  * for approval, tap to withdraw) and following. It waits for the server (no optimistic change) because the answer
  * decides which one it is.
  */
-export default function ProfileFollowButton({ username, isFollowing = false, isFollowRequested = false, isPrivate = false, onChange }) {
+export default function ProfileFollowButton({ username, isFollowing = false, isFollowRequested = false, isPrivate = false, followLabel = 'Seguir', onChange }) {
   const { incrementFollowing, decrementFollowing } = useAuth()
   const [state, setState] = useState(isFollowing ? 'following' : isFollowRequested ? 'requested' : 'none')
   const [busy, setBusy] = useState(false)
@@ -38,7 +38,7 @@ export default function ProfileFollowButton({ username, isFollowing = false, isF
     }
   }
 
-  const label = state === 'following' ? 'Siguiendo' : state === 'requested' ? 'Solicitado' : isPrivate ? 'Solicitar' : 'Seguir'
+  const label = state === 'following' ? 'Siguiendo' : state === 'requested' ? 'Solicitado' : isPrivate ? 'Solicitar' : followLabel
   const action = state === 'following' ? 'Dejar de seguir a' : state === 'requested' ? 'Cancelar la solicitud a' : isPrivate ? 'Solicitar seguir a' : 'Seguir a'
 
   return (

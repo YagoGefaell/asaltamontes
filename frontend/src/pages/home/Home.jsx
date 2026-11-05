@@ -81,7 +81,7 @@ function SuggestedUsers({ items }) {
               <span className="home-rail__name">{user.fullName || user.username}</span>
               <span className="home-rail__meta">@{user.username}</span>
             </Link>
-            <FollowUserButton userId={user.username} initialIsFollowing={false} />
+            <FollowUserButton userId={user.username} isPrivate={Boolean(user.isPrivate)} />
           </li>
         ))}
       </ul>

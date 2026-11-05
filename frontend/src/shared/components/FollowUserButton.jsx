@@ -1,76 +1,27 @@
-import { useEffect, useRef } from 'react'
-import { useOptimisticToggle } from '../../hooks/useOptimisticToggle'
-import { useAuth } from '../../features/auth/hooks/useAuth'
-import { followUserRequest, unfollowUserRequest } from '../../features/users/services/users.service'
-import './FollowUserButton.css'
+import ProfileFollowButton from '../../features/users/components/ProfileFollowButton'
 
-function FollowUserButton({ 
-  userId, 
-  initialIsFollowing = false, 
-  delayBeforeRequest = 500,
+/**
+ * Follow button of a person in a list (Inicio, Buscar, seguidoras, notificaciones). Same three states as the one of
+ * the profile (BUG-102): «Seguir» (or «Solicitar» for a private profile), «Solicitado» while the request waits, and
+ * «Siguiendo». The server answer decides between following and requested, so it never shows «Siguiendo» for a
+ * request. `followLabel` replaces «Seguir» for a public profile (e.g. «Seguir también»).
+ */
+export default function FollowUserButton({
+  userId,
+  initialIsFollowing = false,
+  initialIsRequested = false,
+  isPrivate = false,
+  followLabel = 'Seguir',
   onToggle = null,
-  followLabel = "Seguir",
-  unfollowLabel = "Siguiendo"
 }) {
-  const { incrementFollowing, decrementFollowing } = useAuth()
-  
-  const { state, isLoading, error, toggle } = useOptimisticToggle(
-    initialIsFollowing,
-    async (isFollowing) => {
-      if (isFollowing) {
-        await followUserRequest(userId)
-        incrementFollowing()
-      } else {
-        await unfollowUserRequest(userId)
-        decrementFollowing()
-      }
-    },
-    delayBeforeRequest
-  )
-
-  const previousStateRef = useRef(state)
-  const onToggleRef = useRef(onToggle)
-
-  useEffect(() => {
-    onToggleRef.current = onToggle
-  }, [onToggle])
-
-  useEffect(() => {
-    if (!isLoading && state !== previousStateRef.current) {
-      previousStateRef.current = state
-      if (onToggleRef.current) {
-        onToggleRef.current(state)
-      }
-    }
-  }, [state, isLoading])
-
-  const handleClick = (e) => {
-    e.currentTarget.blur()
-    toggle()
-  }
-
-  // 2. MODIFICADO: El texto reacciona al instante sin esperar a la API
-  const buttonText = state ? unfollowLabel : followLabel
-
-  // 3. MODIFICADO: Quitamos la clase 'loading' para que no pinte spinners innecesarios
-  const buttonClass = `follow-user-button ${state ? 'following' : 'not-following'}`
-
   return (
-    <div className="follow-user-button-container">
-      <button
-        className={buttonClass}
-        onClick={handleClick}
-        aria-label={`${state ? 'Dejar de seguir a' : 'Seguir a'} ${userId}`}
-      >
-        {buttonText}
-      </button>
-      {error && (
-        <div className="follow-user-error">
-          <p>{error}</p>
-        </div>
-      )}
-    </div>
+    <ProfileFollowButton
+      username={userId}
+      isFollowing={initialIsFollowing}
+      isFollowRequested={initialIsRequested}
+      isPrivate={isPrivate}
+      followLabel={followLabel}
+      onChange={onToggle}
+    />
   )
 }
-
-export default FollowUserButton

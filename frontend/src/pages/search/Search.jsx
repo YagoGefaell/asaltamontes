@@ -158,6 +158,8 @@ const Search = () => {
       profilePictureUrl={user.profilePictureUrl}
       showFollowButton={myUsername !== user.username}
       isFollowing={Boolean(user.isFollowing)}
+      isFollowRequested={Boolean(user.isFollowRequested)}
+      isPrivate={Boolean(user.isPrivate)}
     />
   );
   const renderCommunity = (community) => <CommunityRow key={community.id} community={community} />;

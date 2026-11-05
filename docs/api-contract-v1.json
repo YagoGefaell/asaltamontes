@@ -921,7 +921,7 @@
                           "username": { "type": "string", "example": "runner456" },
                           "fullName": { "type": "string", "example": "Juan Runner" },
                           "profilePictureUrl": { "type": "string", "example": "https://example.com/pic2.jpg" },
-                          "isFollowing": { "type": "boolean", "example": true }
+                          "isFollowing": { "type": "boolean", "example": true }, "isFollowRequested": { "type": "boolean", "description": "BUG-102: the caller asked to follow this private profile and is waiting" }, "isPrivate": { "type": "boolean", "description": "BUG-102: following needs her approval («Solicitar»)" }
                         }
                       }
                     },
@@ -977,7 +977,7 @@
                           "username": { "type": "string", "example": "runner789" },
                           "fullName": { "type": "string", "example": "Ana Runner" },
                           "profilePictureUrl": { "type": "string", "example": "https://example.com/pic3.jpg" },
-                          "isFollowing": { "type": "boolean", "example": false }
+                          "isFollowing": { "type": "boolean", "example": false }, "isFollowRequested": { "type": "boolean", "description": "BUG-102: the caller asked to follow this private profile and is waiting" }, "isPrivate": { "type": "boolean", "description": "BUG-102: following needs her approval («Solicitar»)" }
                         }
                       }
                     },
@@ -1433,7 +1433,7 @@
     "/api/communities": {
       "get": {
         "summary": "Search communities (T19)",
-        "description": "Filters combine with AND. city and province are case-insensitive exact matches. Items: id, name, slug, imageUrl, role (null unless an unbanned member), memberCount (ACTIVE+MUTED only), visibility PUBLIC|PRIVATE, city, province.",
+        "description": "Filters combine with AND. city and province are case-insensitive exact matches. Items: id, name, slug, imageUrl, role (null unless an unbanned member), memberCount (ACTIVE+MUTED only), visibility PUBLIC|PRIVATE, city, province, verified, joinRequested (BUG-102: the caller asked to join this private community and is waiting).",
         "tags": [
           "Communities"
         ],
@@ -3091,7 +3091,7 @@
             "type": "object",
             "nullable": true,
             "description": "Who did it; null for system notifications (WAITLIST_PROMOTED, EVENT_REMINDER)",
-            "properties": { "username": { "type": "string" }, "fullName": { "type": "string", "nullable": true }, "profilePictureUrl": { "type": "string", "nullable": true }, "followedByMe": { "type": "boolean", "description": "Whether the caller already follows the actor" } }
+            "properties": { "username": { "type": "string" }, "fullName": { "type": "string", "nullable": true }, "profilePictureUrl": { "type": "string", "nullable": true }, "followedByMe": { "type": "boolean", "description": "Whether the caller already follows the actor" }, "followRequestedByMe": { "type": "boolean", "description": "BUG-102: the caller asked to follow the actor's private profile and is waiting" }, "privateProfile": { "type": "boolean", "description": "BUG-102: following the actor needs her approval" } }
           },
           "target": {
             "type": "object",
