@@ -30,6 +30,8 @@ public class RateLimitProperties {
     private int groupsCreatedPerDay = 10;
     /** Per user: calls that add members to a manual group, each one notifying the new members (BUG-071). */
     private int groupMemberAddsPerHour = 60;
+    /** Per user: changes of "Solo la moderación puede escribir" (T37), each one a system message to the whole chat. */
+    private int chatWriteModeChangesPerHour = 20;
     /** Per user: follows (T18). */
     private int followsPerHour = 100;
     /** Per user: messages in community chats, where each one reaches every member (T20). */

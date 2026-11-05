@@ -62,6 +62,7 @@ public class CommunityChatService {
     private final ApplicationEventPublisher eventPublisher;
     private final UserActionLimiter limiter;
     private final CommunityModerationLogRepository moderationLogRepository;
+    private final ChatWritePolicy writePolicy;
 
     /** The chat of a community she belongs to (created if missing); everybody else gets the 404 of a missing community. */
     @Transactional
@@ -73,7 +74,10 @@ public class CommunityChatService {
         // Also repairs a missing participation (e.g. a community that predates the chat)
         addMember(communityId, user.getId());
         UUID chatId = conversationRepository.findCommunityChatPublicId(communityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
-        return new CommunityChatDto(chatId, access.chatEnabled(), access.chatEnabled() && access.status() != MemberStatus.MUTED);
+        // "Solo la moderación puede escribir" (T37) is part of whether she can write
+        boolean canWrite = access.chatEnabled() && access.status() != MemberStatus.MUTED
+                && conversationRepository.findByPublicId(chatId).map(chat -> writePolicy.canWrite(chat, user.getId())).orElse(false);
+        return new CommunityChatDto(chatId, access.chatEnabled(), canWrite);
     }
 
     /** Id of the community's chat; creates it with the current members if it does not exist yet. */

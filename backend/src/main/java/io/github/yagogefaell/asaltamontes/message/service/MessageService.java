@@ -57,6 +57,7 @@ public class MessageService {
     private final VerifiedGuard verifiedGuard;
     private final CommunityChatService communityChat;
     private final EventChatService eventChat;
+    private final ChatWritePolicy writePolicy;
     private final int maxGroupSize;
 
     public static final int MAX_CONTENT_LENGTH = 2000;
@@ -76,6 +77,7 @@ public class MessageService {
                           VerifiedGuard verifiedGuard,
                           CommunityChatService communityChat,
                           EventChatService eventChat,
+                          ChatWritePolicy writePolicy,
                           @Value("${asaltamontes.chat.max-group-size:100}") int maxGroupSize) {
         this.messageRepository = messageRepository;
         this.conversationRepository = conversationRepository;
@@ -88,6 +90,7 @@ public class MessageService {
         this.verifiedGuard = verifiedGuard;
         this.communityChat = communityChat;
         this.eventChat = eventChat;
+        this.writePolicy = writePolicy;
         this.maxGroupSize = maxGroupSize;
     }
 
@@ -110,6 +113,8 @@ public class MessageService {
         communityChat.requireCanWrite(conversationId, senderId);
         // Event chats: read only once the event is cancelled or archived (T21)
         eventChat.requireCanWrite(conversationId, senderId);
+        // "Solo la moderación puede escribir" (T37): with the mode on only the staff of the chat writes
+        writePolicy.requireCanWrite(conversationId, senderId);
         // A block closes the private chat in both directions; groups keep working (T13)
         participantRepository.findOtherUserIdInPrivateChat(conversationId, senderId)
                 .ifPresent(otherId -> {

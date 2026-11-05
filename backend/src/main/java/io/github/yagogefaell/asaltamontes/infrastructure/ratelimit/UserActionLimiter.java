@@ -37,6 +37,10 @@ public class UserActionLimiter {
         check("group-member-add", userId, properties.getGroupMemberAddsPerHour(), HOUR);
     }
 
+    public void chatWriteMode(Long userId) {
+        check("chat-write-mode", userId, properties.getChatWriteModeChangesPerHour(), HOUR);
+    }
+
     public void follow(Long userId) {
         check("follow", userId, properties.getFollowsPerHour(), HOUR);
     }

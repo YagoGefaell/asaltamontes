@@ -65,6 +65,11 @@ public class Conversation extends PublicIdEntity {
     @Column(name = "history_visible_to_new", nullable = false)
     private boolean historyVisibleToNew = false;
 
+    /** T37 / D-033: ALL, or STAFF when only the staff of the chat writes. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "write_mode", nullable = false, length = 10)
+    private ChatWriteMode writeMode = ChatWriteMode.ALL;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
