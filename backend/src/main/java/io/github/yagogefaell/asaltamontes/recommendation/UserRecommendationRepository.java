@@ -61,14 +61,59 @@ public class UserRecommendationRepository {
             SELECT p.user_id AS uid FROM user_profiles p WHERE p.user_id <> :user
             ORDER BY p.followers_count DESC, p.user_id LIMIT :candidateLimit
         ),
+        follows_me AS (
+            -- T32f: she follows me and I do not follow her back (the ones I follow are filtered out below)
+            -- The ones I already follow are left out before the cap, or a very followed user could get none
+            SELECT f.follower_id AS uid FROM user_follow f
+            WHERE f.following_id = :user
+              AND NOT EXISTS (SELECT 1 FROM user_follow own WHERE own.follower_id = :user AND own.following_id = f.follower_id)
+            ORDER BY f.follower_id
+            LIMIT :edgeLimit
+        ),
+        events_together AS (
+            -- T32f: going to the same quedadas, past (since :since) or coming; cancelled ones do not count. Only quedadas
+            -- she can see NOW (the rule of EventService.canView: a live organizer, and public or her community without a
+            -- ban), so a recommendation never tells who goes to one that is closed to her. Capped like fof.
+            SELECT e.uid, LEAST(count(*), 3) AS n
+            FROM (SELECT o.user_id AS uid
+                  FROM event_attendees mine
+                  JOIN events ev ON ev.id = mine.event_id AND ev.status = 'SCHEDULED' AND ev.starts_at >= :since
+                  JOIN users org ON org.id = ev.organizer_id AND org.deletion_requested_at IS NULL AND org.deleted_at IS NULL
+                  JOIN event_attendees o ON o.event_id = mine.event_id AND o.user_id <> :user AND o.status = 'GOING'
+                  WHERE mine.user_id = :user AND mine.status = 'GOING'
+                    AND (ev.visibility = 'PUBLIC'
+                         OR EXISTS (SELECT 1 FROM community_members cm
+                                    WHERE cm.community_id = ev.community_id AND cm.user_account_id = :user
+                                      AND cm.status <> 'BANNED'))
+                  LIMIT :edgeLimit) e
+            GROUP BY e.uid
+        ),
+        interactions AS (
+            -- T32f: her likes and comments since :since on PROFILE posts only: a community post is signed by the
+            -- community (D-032), so its author must never come out of it
+            SELECT x.uid, LEAST(count(*), 5) AS n
+            FROM (
+                SELECT p.author_id AS uid FROM post_likes l JOIN posts p ON p.id = l.post_id
+                WHERE l.user_id = :user AND l.created_at >= :since AND p.community_id IS NULL AND p.deleted_at IS NULL
+                UNION ALL
+                SELECT p.author_id FROM post_comments cm JOIN posts p ON p.id = cm.post_id
+                WHERE cm.author_id = :user AND cm.created_at >= :since AND cm.deleted_at IS NULL
+                  AND p.community_id IS NULL AND p.deleted_at IS NULL
+            ) x
+            WHERE x.uid <> :user
+            GROUP BY x.uid
+        ),
         candidate_ids AS (
             SELECT uid FROM fof UNION SELECT uid FROM mates UNION SELECT uid FROM local UNION SELECT uid FROM top
+            UNION SELECT uid FROM follows_me UNION SELECT uid FROM events_together UNION SELECT uid FROM interactions
         ),
         eligible AS (
             SELECT u.id, u.username, p.full_name, p.profile_picture_url,
                    NOT COALESCE(p.is_public_profile, true) AS private_profile,
                    COALESCE(p.followers_count, 0) AS followers,
                    COALESCE(f.n, 0) AS fof_n, COALESCE(m.n, 0) AS mates_n,
+                   CASE WHEN fm.uid IS NOT NULL THEN 1.0 ELSE 0.0 END AS follows_me,
+                   COALESCE(et.n, 0) AS events_n, COALESCE(it.n, 0) AS interactions_n,
                    CASE WHEN me.city <> '' AND lower(btrim(p.city)) = me.city THEN 1.0 ELSE 0.0 END AS same_city,
                    CASE WHEN me.level IS NOT NULL AND p.running_level = me.level THEN 1.0 ELSE 0.0 END AS same_level
             FROM candidate_ids c
@@ -77,6 +122,9 @@ public class UserRecommendationRepository {
             CROSS JOIN me
             LEFT JOIN fof f ON f.uid = u.id
             LEFT JOIN mates m ON m.uid = u.id
+            LEFT JOIN follows_me fm ON fm.uid = u.id
+            LEFT JOIN events_together et ON et.uid = u.id
+            LEFT JOIN interactions it ON it.uid = u.id
             WHERE u.id <> :user
               AND u.username IS NOT NULL
               AND {active}
@@ -95,6 +143,9 @@ public class UserRecommendationRepository {
                        + :wCity * e.same_city
                        + :wLevel * e.same_level
                        + :wFollowers * COALESCE(ln(1 + e.followers) / NULLIF(max(ln(1 + e.followers)) OVER (), 0), 0)
+                       + :wFollowsMe * e.follows_me
+                       + :wEvents * e.events_n / 3.0
+                       + :wInteraction * e.interactions_n / 5.0
                    ) * 100)::int AS score
             FROM eligible e
         )
@@ -130,6 +181,10 @@ public class UserRecommendationRepository {
                 .addValue("wCity", properties.getUserCityWeight())
                 .addValue("wLevel", properties.getUserLevelWeight())
                 .addValue("wFollowers", properties.getUserFollowersWeight())
+                .addValue("wFollowsMe", properties.getUserFollowsMeWeight())
+                .addValue("wEvents", properties.getUserEventsTogetherWeight())
+                .addValue("wInteraction", properties.getUserInteractionWeight())
+                .addValue("since", Timestamp.valueOf(LocalDateTime.now().minusDays(properties.getBehaviourWindowDays())))
                 .addValue("hasCursor", cursor != null)
                 .addValue("cursorScore", cursor == null ? 0 : cursor.score())
                 .addValue("cursorKey", cursor == null ? "" : cursor.key())

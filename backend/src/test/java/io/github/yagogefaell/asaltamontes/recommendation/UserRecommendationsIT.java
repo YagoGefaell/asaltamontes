@@ -132,7 +132,7 @@ class UserRecommendationsIT extends AbstractIntegrationTest {
 
         List<String> names = usernames(all(me, 30));
 
-        // default weights: city 20 > two followed-by-followed 14 > one shared community 8.3 > one followed-by-followed 7
+        // default weights (T32f): city 10 > two followed-by-followed 8 > one shared community 5 > one followed-by-followed 4
         List<String> expected = List.of(neighbour.getUsername(), both.getUsername(), mate.getUsername(), one.getUsername());
         assertThat(names.stream().filter(expected::contains).toList()).isEqualTo(expected);
         if (names.contains(stranger.getUsername())) {
