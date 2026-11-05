@@ -182,6 +182,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 ## D-030 · Cada usuaria puede borrar sus propios mensajes (2026-11-04)
 - **Decisión (Yago):** la autora de un mensaje lo puede borrar en cualquier chat (privado, grupo, comunidad, quedada), para todas las participantes, desde el menú del mensaje (mantener pulsado). La moderación de comunidades sigue con su jerarquía (T20c/T20e).
 - **Consecuencias:** el resto ve «Mensaje eliminado» (no «por moderación»). Las denuncias ya guardan una copia del texto (`reports.content_snapshot`), así que borrar no elimina la prueba de una denuncia hecha. Borrar uno propio no se registra en el log de moderación. Tarea: T29ad.
+- **Sin registro interno de los borrados propios (Yago, 2026-11-05):** el security-reviewer de T29ad señaló que con «enviar y borrar» una acosadora puede borrar su mensaje antes de que lo denuncien. Yago descarta por ahora un registro interno de esos borrados, porque añade complejidad y no hace falta para la demo. Se replantea solo si aparece un caso real.
 
 ## D-031 · Caché de datos en el frontend con TanStack Query, usada con criterio (2026-11-04)
 - **Contexto:** cada pantalla pide sus datos al montarse y los pierde al salir. Las acciones no se reflejan en otras pantallas (seguir, publicar…) y navegar repite peticiones (perfil propio, feed).
