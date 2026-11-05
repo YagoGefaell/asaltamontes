@@ -1314,7 +1314,7 @@
     "/api/conversations/{conversationId}/write-mode": {
       "put": {
         "summary": "\"Solo la moderación puede escribir\" on (STAFF) or off (ALL) in a group chat (T37, D-033)",
-        "description": "Only the staff of the chat: the owner and moderators (not banned) of the community that manages it, the organizer of its event, or the admins of a manual group. With STAFF anyone else in the chat gets 403 \"Solo la moderación puede escribir en este chat\" when sending (WebSocket error on /user/queue/errors). A change posts a SYSTEM message with action WRITE_MODE_CHANGED and writeMode, so connected clients switch the composer; a community chat also records CHAT_WRITE_MODE_CHANGED in its moderation log (reason STAFF|ALL). Setting the current mode changes nothing. Private chats have no mode (404, like a chat she is not in).",
+        "description": "Only the staff of the chat: the owner and moderators (active: not muted nor banned) of the community that manages it, the organizer of its event, or the admins of a manual group. With STAFF anyone else in the chat gets 403 \"Solo la moderación puede escribir en este chat\" when sending (WebSocket error on /user/queue/errors). A change posts a SYSTEM message with action WRITE_MODE_CHANGED and writeMode, so connected clients switch the composer; a community chat also records CHAT_WRITE_MODE_CHANGED in its moderation log (reason STAFF|ALL). Setting the current mode changes nothing. In a community chat the system message has no actor (\"la moderación\"). Limit per user: asaltamontes.rate-limit.chat-write-mode-changes-per-hour (20), 429 with Retry-After. Private chats have no mode (404, like a chat she is not in).",
         "tags": ["Conversations"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [{ "name": "conversationId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
@@ -1323,6 +1323,7 @@
           "200": { "description": "GroupDetailsDto with the new writeMode" },
           "400": { "description": "Missing or unknown writeMode" },
           "403": { "description": "In the chat but not its staff" },
+          "429": { "description": "Too many changes. Retry-After in seconds" },
           "404": { "description": "Not a participant, unknown chat or a private chat" }
         }
       }

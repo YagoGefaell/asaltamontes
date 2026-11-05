@@ -64,6 +64,7 @@ public class EventChatService {
     private final EventAttendeeRepository attendeeRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final UserActionLimiter limiter;
+    private final ChatWritePolicy writePolicy;
 
     /**
      * The chat of an event she is going to (created if missing). Everybody else, the waitlist included, gets the
@@ -80,7 +81,10 @@ public class EventChatService {
         addAttendee(eventId, user.getId());
         UUID chatId = conversationRepository.findEventChatPublicId(eventId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         String reason = readOnlyReason(eventRepository.findTiming(eventId).orElseThrow(() -> new NotFoundException(NOT_FOUND)), Instant.now());
-        return new EventChatDto(chatId, reason == null, reason);
+        // "Solo la organizadora puede escribir" (T37) also closes the composer, but it is not a read-only chat
+        boolean canWrite = reason == null && conversationRepository.findByPublicId(chatId)
+                .map(chat -> writePolicy.canWrite(chat, user.getId())).orElse(false);
+        return new EventChatDto(chatId, canWrite, reason);
     }
 
     /** Id of the event's chat; creates it with the people going if it does not exist yet. */

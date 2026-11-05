@@ -185,6 +185,8 @@ public class GroupService {
      */
     @Transactional
     public GroupDetailsDto setWriteMode(UUID conversationId, ChatWriteMode mode, UserAccount user) {
+        // Every attempt counts: each change is a system message to the whole chat
+        limiter.chatWriteMode(user.getId());
         Access access = access(conversationId, user.getId(), true, false);
         Conversation conversation = access.conversation();
         if (!writePolicy.isStaff(conversation, user.getId())) {
@@ -200,7 +202,9 @@ public class GroupService {
             boolean staffOnly = mode == ChatWriteMode.STAFF;
             postSystem(conversation, user.getId(), "WRITE_MODE_CHANGED",
                     staffOnly ? "La moderación ha limitado quién puede escribir" : "Ahora todas pueden escribir en este chat",
-                    payload("WRITE_MODE_CHANGED", user.getUsername(), null, Map.of("writeMode", mode.name())), now());
+                    // In a community chat it is "la moderación", not who: the moderation log keeps the actor
+                    payload("WRITE_MODE_CHANGED", conversation.getManagedBy() == ManagedBy.COMMUNITY ? null : user.getUsername(),
+                            null, Map.of("writeMode", mode.name())), now());
             writePolicy.logChange(conversation, user.getId(), mode);
         }
         return details(access, 0, DEFAULT_PARTICIPANT_PAGE);

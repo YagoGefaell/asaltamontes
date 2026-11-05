@@ -97,6 +97,16 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
     """)
     boolean isModerator(@Param("communityId") Long communityId, @Param("userId") Long userId);
 
+    /** Owner or moderator and neither muted nor banned: the staff of the community chat (T37). */
+    @Query("""
+        SELECT COUNT(m) > 0 FROM CommunityMember m
+        WHERE m.community.id = :communityId AND m.userAccount.id = :userId
+          AND m.role IN (io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.OWNER,
+                         io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.MODERATOR)
+          AND m.status = io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.ACTIVE
+    """)
+    boolean isActiveModerator(@Param("communityId") Long communityId, @Param("userId") Long userId);
+
     /** Username and role of the owner and moderators (not banned) among these users: the author badge of the chat (T20e). */
     @Query("""
         SELECT m.userAccount.username AS username, m.role AS role FROM CommunityMember m

@@ -20,7 +20,8 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * "Solo la moderación puede escribir" (T37, D-033). The staff of a chat is who switches the mode and who still writes
- * with it on: the owner and the moderators (not banned) of the community that manages it, the organizer of its event,
+ * with it on: the owner and the moderators of the community that manages it (not muted nor banned: a muted moderator
+ * cannot write, so she cannot silence the chat either), the organizer of its event,
  * or the admins of a manual group. Private chats have no staff and no mode.
  */
 @Component
@@ -41,7 +42,7 @@ public class ChatWritePolicy {
         }
         Long ref = conversation.getManagedRefId();
         return switch (conversation.getManagedBy()) {
-            case COMMUNITY -> memberRepository.isModerator(ref, userId);
+            case COMMUNITY -> memberRepository.isActiveModerator(ref, userId);
             case EVENT -> eventRepository.findById(ref)
                     .map(event -> event.getOrganizer().getId().equals(userId))
                     .orElse(false);

@@ -198,4 +198,5 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 ## D-033 · Chats en los que solo escribe la moderación (2026-11-04)
 - **Decisión (Yago):** modo «Solo la moderación puede escribir» en los chats de **comunidad** (lo activan la propietaria y las moderadoras), **grupo** (las admins) y **quedada** (la organizadora). El resto lee.
 - **Consecuencias:** T37. Columna `conversations.write_mode` (`ALL`/`STAFF`), comprobación en el servidor al enviar y en el compositor; cambia permisos (`security-reviewer`).
+- **Detalles (revisión de seguridad de T37a, 2026-11-05):** una moderadora silenciada no cuenta como equipo: no puede escribir, así que tampoco puede activar el modo. En un chat de comunidad, el mensaje de sistema dice «la moderación» sin decir quién (el registro de moderación guarda a la autora). Cada cambio llega a todo el chat, así que tiene un límite por usuaria (20 por hora).
 

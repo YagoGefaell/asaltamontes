@@ -86,6 +86,20 @@ class ChatWriteModeIT extends AbstractIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT reason FROM community_moderation_log WHERE community_id = ? AND action = 'CHAT_WRITE_MODE_CHANGED'",
                 String.class, community.getId())).isEqualTo("STAFF");
 
+        // The chat of the community tells the member she cannot write now
+        assertThat(json(mockMvc.perform(get("/api/communities/" + community.getPublicId() + "/chat").with(auth.bearer(member))))
+                .get("canWrite").asBoolean()).isFalse();
+        // The system message says "la moderación", not which moderator (the log keeps her)
+        String payload = jdbc.queryForObject("SELECT m.system_payload::text FROM messages m JOIN conversations c ON c.id = m.conversation_id "
+                + "WHERE c.public_id = ? AND m.type = 'SYSTEM' ORDER BY m.id DESC LIMIT 1", String.class, chat);
+        assertThat(payload).contains("WRITE_MODE_CHANGED").doesNotContain(mod.getUsername()).doesNotContain("actor");
+
+        // A muted moderator cannot write, so she cannot silence the chat either
+        mockMvc.perform(post("/api/communities/" + community.getPublicId() + "/members/" + mod.getUsername() + "/mute")
+                .with(auth.bearer(owner)).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isNoContent());
+        writeMode(mod, chat, "ALL").andExpect(status().isForbidden());
+        assertThat(json(groupDetails(mod, chat)).get("canWrite").asBoolean()).isFalse();
+
         // Back to everybody
         writeMode(owner, chat, "ALL").andExpect(status().isOk());
         assertThat(messageService.processIncomingMessage(chat, member.getId(), "gracias").content()).isEqualTo("gracias");
@@ -145,6 +159,8 @@ class ChatWriteModeIT extends AbstractIntegrationTest {
 
         writeMode(attendee, chat, "STAFF").andExpect(status().isForbidden());
         writeMode(organizer, chat, "STAFF").andExpect(status().isOk());
+        assertThat(json(mockMvc.perform(get("/api/events/" + event + "/chat").with(auth.bearer(attendee)))).get("canWrite").asBoolean()).isFalse();
+        assertThat(json(mockMvc.perform(get("/api/events/" + event + "/chat").with(auth.bearer(organizer)))).get("canWrite").asBoolean()).isTrue();
         assertThatThrownBy(() -> messageService.processIncomingMessage(chat, attendee.getId(), "hola")).isInstanceOf(ForbiddenException.class);
         assertThat(messageService.processIncomingMessage(chat, organizer.getId(), "nos vemos a las 9").content()).isEqualTo("nos vemos a las 9");
     }

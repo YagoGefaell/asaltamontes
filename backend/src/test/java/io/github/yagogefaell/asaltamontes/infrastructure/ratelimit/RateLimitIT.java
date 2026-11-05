@@ -27,6 +27,7 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
         "asaltamontes.rate-limit.event-edits-per-hour=2",
         "asaltamontes.rate-limit.groups-created-per-day=2",
         "asaltamontes.rate-limit.group-member-adds-per-hour=2",
+        "asaltamontes.rate-limit.chat-write-mode-changes-per-hour=2",
         "asaltamontes.rate-limit.follows-per-hour=3",
         "asaltamontes.rate-limit.community-messages-per-minute=2",
         "asaltamontes.rate-limit.event-messages-per-minute=2",
@@ -43,6 +44,21 @@ class RateLimitIT extends AbstractIntegrationTest {
     private io.github.yagogefaell.asaltamontes.message.service.MessageService messageService;
     @org.springframework.beans.factory.annotation.Autowired
     private io.github.yagogefaell.asaltamontes.event.service.EventService eventService;
+
+    @Test
+    void chatWriteModeChanges_areLimitedPerUser_becauseEachOneReachesTheWholeChat() throws Exception {
+        UserAccount admin = testData.createUser();
+        UserAccount bea = testData.createUser();
+        java.util.UUID group = testData.createGroup(admin, bea);
+        for (String mode : new String[] {"STAFF", "ALL"}) {
+            mockMvc.perform(put("/api/conversations/" + group + "/write-mode").with(auth.bearer(admin))
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"writeMode\":\"" + mode + "\"}")).andExpect(status().isOk());
+        }
+        mockMvc.perform(put("/api/conversations/" + group + "/write-mode").with(auth.bearer(admin))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"writeMode\":\"STAFF\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().exists(HttpHeaders.RETRY_AFTER));
+    }
 
     @Test
     void communityVerificationRequests_everyAttemptCounts_andGoingOverIs429WithRetryAfter() throws Exception {
