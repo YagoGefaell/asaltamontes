@@ -473,19 +473,59 @@ class PostIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void deletingTheAccount_removesItsPosts() throws Exception {
+    void deletingTheAccount_removesHerProfilePosts_butHerCommunityPostsStay_withTheirPhotos() throws Exception {
+        UserAccount owner = testData.createUser();
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();
-        UUID photo = upload(ana, "POST_IMAGE");
-        String id = body(create(ana, null, "adiós", List.of(photo))).get("id").asText();
-        getPost(ana, id).andExpect(status().isOk());
+        Community community = testData.createCommunity(owner);
+        for (UserAccount u : List.of(ana, bea)) {
+            mockMvc.perform(post(url(community, "/join")).with(auth.bearer(u))).andExpect(status().isCreated());
+        }
+        makeModerator(owner, community, ana);
+        UUID profilePhoto = upload(ana, "POST_IMAGE");
+        UUID communityPhoto = upload(ana, "POST_IMAGE");
+        String profilePost = body(create(ana, null, "adiós", List.of(profilePhoto))).get("id").asText();
+        String communityPost = body(create(ana, community.getSlug(), "salida del sábado", List.of(communityPhoto))).get("id").asText();
+        follow(bea, ana);
+        // A community post she deleted herself does not survive the purge with its text
+        String deletedCommunityPost = body(create(ana, community.getSlug(), "mi teléfono es…", List.of())).get("id").asText();
+        deletePost(ana, deletedCommunityPost).andExpect(status().isNoContent());
 
+        // From the request on her profile posts are hidden, but the wall of the community does not change (T38c):
+        // community posts going away would tell who wrote them
         jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", ana.getId());
+        getPost(bea, profilePost).andExpect(status().isNotFound());
+        assertThat(ids(wall(bea, community))).contains(communityPost);
+
         purgeService.purge(ana.getId());
 
-        getPost(bea, id).andExpect(status().isNotFound());
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM posts WHERE public_id = ?::uuid", Integer.class, id)).isZero();
-        assertThat(mediaExists(photo)).isFalse();
+        // Profile post: gone with its photo
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM posts WHERE public_id = ?::uuid", Integer.class, profilePost)).isZero();
+        assertThat(mediaExists(profilePhoto)).isFalse();
+        // Community post: still there with its photo, signed by the community; the staff see the anonymous tombstone
+        JsonNode seenByMember = body(getPost(bea, communityPost).andExpect(status().isOk()));
+        assertThat(seenByMember.get("author").isNull()).isTrue();
+        assertThat(seenByMember.get("media")).hasSize(1);
+        assertThat(mediaExists(communityPhoto)).isTrue();
+        assertThat(ids(wall(bea, community))).contains(communityPost);
+        JsonNode seenByOwner = body(getPost(owner, communityPost).andExpect(status().isOk()));
+        assertThat(seenByOwner.get("author").get("username").asText()).startsWith("deleted-").isNotEqualTo(ana.getUsername());
+        assertThat(seenByOwner.get("author").get("fullName").asText()).isEqualTo("Usuaria eliminada");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM posts WHERE public_id = ?::uuid", Integer.class, deletedCommunityPost)).isZero();
+
+        // Commenting on it notifies nobody: the purged account will never read it (the owner's post is the control)
+        String ownersPost = body(create(owner, community.getSlug(), "de la propietaria", List.of())).get("id").asText();
+        comment(bea, communityPost);
+        comment(bea, ownersPost);
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).until(() -> jdbc.queryForObject(
+                "SELECT count(*) FROM notifications WHERE recipient_id = ?", Integer.class, owner.getId()) >= 1);
+        Thread.sleep(300);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE recipient_id = ?", Integer.class, ana.getId())).isZero();
+    }
+
+    private void comment(UserAccount user, String postId) throws Exception {
+        mockMvc.perform(post("/api/posts/" + postId + "/comments").with(auth.bearer(user))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"body\":\"¡Qué bien!\"}")).andExpect(status().isCreated());
     }
 
     // ---------------------------------------------------------------- helpers

@@ -91,16 +91,17 @@ export default function DeleteAccount() {
     <div className="settings-menu">
       <form className="form" onSubmit={handleStart} noValidate>
         <p>
-          Tu cuenta se desactivará y se ocultará al momento: nadie podrá ver tu perfil, tus publicaciones ni tus quedadas.
+          Tu cuenta se desactivará y se ocultará al momento: nadie podrá ver tu perfil, las publicaciones de tu perfil ni tus quedadas.
           Si vuelves a iniciar sesión en los próximos 14 días, se recupera. Pasado ese plazo se borra para siempre.
         </p>
         <div>
           <p className="delete-account__subtitle">Qué se borra</p>
           <ul className="delete-account__list">
             <li>Tu perfil, tu foto, tus seguidoras y a quién sigues.</li>
-            <li>Tus publicaciones, comentarios y «me gusta».</li>
+            <li>Las publicaciones de tu perfil, tus comentarios y tus «me gusta».</li>
             <li>Las quedadas que organizas (se cancelan y avisamos a las asistentes) y tu plaza en las demás.</li>
             <li>Tu pertenencia a comunidades y grupos; tus mensajes se conservan como «Usuaria eliminada».</li>
+            <li>Lo que publicaste en una comunidad se queda en ella, firmado por la comunidad.</li>
           </ul>
         </div>
         {usesPassword ? (
