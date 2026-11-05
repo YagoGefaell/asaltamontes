@@ -5,7 +5,7 @@
 - **Depende de:** —
 - **Rama sugerida:** `feat/T38a-community-post-author` (backend), `feat/T38b-community-post-card`
 - **Cierra bugs:** —
-- **Tamaño:** M → 2 PRs
+- **Tamaño:** M → 3 PRs (T38a backend, T38b tarjeta, T38c publicaciones que sobreviven al borrado de la autora)
 
 ## Objetivo
 Una publicación hecha en una comunidad **la firma la comunidad**: se ve su foto, su nombre y el sello de verificada, no quién la escribió. La autora se sigue guardando (`posts.author_id`) para moderación. Decisión: **D-032**.
@@ -30,3 +30,8 @@ Una publicación hecha en una comunidad **la firma la comunidad**: se ve su foto
 - [ ] Una miembro normal o una no miembro no reciben la autora en ningún endpoint (test de integración por endpoint).
 - [ ] La propietaria y las moderadoras de esa comunidad sí la reciben; las de otra comunidad, no.
 - [ ] La tarjeta muestra la comunidad como autora (test de componente).
+
+## Añadido tras la revisión de seguridad de T38a (Yago, 2026-11-05)
+- **Bloqueos:** un bloqueo no oculta las publicaciones de comunidad, ni al leerlas ni al interactuar con ellas. Va en T38a.
+- **T38c, borrado de cuenta:** las publicaciones de comunidad de una usuaria que borra la cuenta se quedan, sin autora (migración: `posts.author_id` nullable o una cuenta «fantasma»; la consulta ya no puede exigir el `JOIN` con la autora en esas publicaciones). Las de perfil se siguen borrando. Tests: la purga deja la publicación de comunidad y el muro no cambia al pedir el borrado.
+- **Orden de merge:** T38b (el frontend acepta `author: null`) antes que T38a. Si no, el feed se rompe al desplegar.

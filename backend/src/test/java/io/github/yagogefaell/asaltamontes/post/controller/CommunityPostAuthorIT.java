@@ -127,6 +127,27 @@ class CommunityPostAuthorIT extends AbstractIntegrationTest {
                 .get("author").get("username").asText()).isEqualTo(writer.getUsername());
     }
 
+    @Test
+    void theCommentsOfACommunityPost_onlyCarryTheirOwnAuthors() throws Exception {
+        mockMvc.perform(post("/api/posts/" + postId + "/comments").with(auth.bearer(member))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"body\":\"¡Allí estaré!\"}")).andExpect(status().isCreated());
+
+        String comments = mockMvc.perform(get("/api/posts/" + postId + "/comments").with(auth.bearer(outsider)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(comments).contains(member.getUsername()).doesNotContain(writer.getUsername());
+    }
+
+    @Test
+    void aBannedModerator_losesThePostsOfTheCommunity_andWithThemTheirAuthors() throws Exception {
+        String byOwner = body(create(owner, community.getSlug(), "De la propietaria", List.of())).get("id").asText();
+        mockMvc.perform(post(url("/members/" + writer.getUsername() + "/ban")).with(auth.bearer(owner))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Spam\"}")).andExpect(status().isNoContent());
+
+        getPost(writer, byOwner).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/communities/" + community.getSlug() + "/posts").with(auth.bearer(writer)))
+                .andExpect(status().isNotFound());
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private JsonNode find(JsonNode page) {

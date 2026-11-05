@@ -253,15 +253,16 @@ class PostIT extends AbstractIntegrationTest {
         String beasPost = body(create(bea, community.getSlug(), "de bea", List.of())).get("id").asText();
         assertThat(ids(feed(bea, null))).contains(anasCommunityPost, anasProfilePost);
 
-        // Bea blocks Ana: outside moderating (profile, feed) neither sees the other's posts (block is symmetric)
+        // Bea blocks Ana: neither sees the other's profile posts (block is symmetric). Community posts are signed by
+        // the community (D-032), so a block does not hide them: that would tell who wrote each one
         mockMvc.perform(post("/api/users/" + ana.getUsername() + "/block").with(auth.bearer(bea))).andExpect(status().is2xxSuccessful());
 
         getPost(bea, anasProfilePost).andExpect(status().isNotFound());
-        assertThat(ids(feed(bea, null))).doesNotContain(anasCommunityPost, anasProfilePost);
-        assertThat(ids(feed(ana, null))).doesNotContain(beasPost);
+        assertThat(ids(feed(bea, null))).doesNotContain(anasProfilePost).contains(anasCommunityPost);
+        assertThat(ids(feed(ana, null))).contains(beasPost);
         wallRequestProfile(bea, ana).andExpect(status().isNotFound());
         wallRequestProfile(ana, bea).andExpect(status().isNotFound());
-        // D-026: but both moderate this community, so inside it they see everything, whoever blocked whom
+        // Inside the community both see everything, whoever blocked whom
         getPost(bea, anasCommunityPost).andExpect(status().isOk());
         getPost(ana, beasPost).andExpect(status().isOk());
         assertThat(ids(wall(bea, community))).contains(anasCommunityPost, beasPost);
@@ -272,12 +273,12 @@ class PostIT extends AbstractIntegrationTest {
         getPost(ana, beasPost).andExpect(status().isOk());
         assertThat(ids(wall(bea, community))).contains(anasCommunityPost, beasPost);
         assertThat(ids(wall(ana, community))).contains(anasCommunityPost, beasPost);
-        assertThat(ids(feed(bea, null))).doesNotContain(anasCommunityPost);
-        assertThat(ids(feed(ana, null))).doesNotContain(beasPost);
+        assertThat(ids(feed(bea, null))).contains(anasCommunityPost);
+        assertThat(ids(feed(ana, null))).contains(beasPost);
     }
 
     @Test
-    void aBlock_stillHidesTheCommunityPostsFromAMemberWhoIsNotStaff() throws Exception {
+    void aBlock_doesNotHideCommunityPosts_fromAMemberWhoIsNotStaff_soItCannotTellWhoWroteThem() throws Exception {
         UserAccount owner = testData.createUser();
         UserAccount ana = testData.createUser();
         UserAccount carla = testData.createUser();
@@ -293,10 +294,11 @@ class PostIT extends AbstractIntegrationTest {
         mockMvc.perform(post("/api/users/" + ana.getUsername() + "/block").with(auth.bearer(carla))).andExpect(status().is2xxSuccessful());
         mockMvc.perform(post("/api/users/" + dave.getUsername() + "/block").with(auth.bearer(ana))).andExpect(status().is2xxSuccessful());
 
-        for (UserAccount hidden : List.of(carla, dave)) {
-            getPost(hidden, anasPost).andExpect(status().isNotFound());
-            assertThat(ids(wall(hidden, community))).doesNotContain(anasPost);
-            assertThat(ids(feed(hidden, null))).doesNotContain(anasPost);
+        // D-032 (Yago, 2026-11-05): the wall, the feed and the post look the same as before the block
+        for (UserAccount viewer : List.of(carla, dave)) {
+            getPost(viewer, anasPost).andExpect(status().isOk());
+            assertThat(ids(wall(viewer, community))).contains(anasPost);
+            assertThat(ids(feed(viewer, null))).contains(anasPost);
         }
         // The owner, who moderates, and the author see it
         assertThat(ids(wall(owner, community))).contains(anasPost);

@@ -191,6 +191,8 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 ## D-032 · Las publicaciones de comunidad las firma la comunidad (2026-11-04)
 - **Decisión (Yago):** una publicación en una comunidad se muestra con la foto, el nombre y la verificación de la comunidad, sin la autora. La autora se guarda (`posts.author_id`) y la ven **solo el equipo de esa comunidad** («Publicado por @usuaria») y la moderación de la app en el panel. La API no la envía a nadie más.
 - **Consecuencias:** T38. Cambia el contrato de `PostDto` (`author` puede ser `null`) y `Community` gana `imageUrl`. Tarea de datos personales: pasa por `security-reviewer`.
+- **Bloqueos (Yago, 2026-11-05, revisión de seguridad de T38a):** un bloqueo ya no oculta las publicaciones de comunidad. Si las ocultara, bloquear a una moderadora mostraría cuáles escribió ella. El bloqueo sigue ocultando las publicaciones de perfil, los comentarios, los mensajes y el perfil. Esto acota D-022 y D-026 en lo que toca a las publicaciones.
+- **Borrado de cuenta (Yago, 2026-11-05):** las publicaciones de comunidad se quedan cuando su autora borra la cuenta, porque son de la comunidad. Tarea T38c.
 
 ## D-033 · Chats en los que solo escribe la moderación (2026-11-04)
 - **Decisión (Yago):** modo «Solo la moderación puede escribir» en los chats de **comunidad** (lo activan la propietaria y las moderadoras), **grupo** (las admins) y **quedada** (la organizadora). El resto lee.

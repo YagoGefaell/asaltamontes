@@ -2332,7 +2332,7 @@
     "/api/posts/{postId}": {
       "get": {
         "summary": "One post, if the caller may see it (T22a1)",
-        "description": "Community posts: any user with a session if the community is public, only its members if it is private; banned users never. Profile posts: any user with a session (every profile is public until T23; then private profiles show to accepted followers only). A block in either direction hides it, except from the owner and the moderators of the community of the post, who see and may delete every post of their community (D-026). Anything not visible is the same 404 as a post that does not exist.",
+        "description": "Community posts: any user with a session if the community is public, only its members if it is private; banned users never. Profile posts: any user with a session (every profile is public until T23; then private profiles show to accepted followers only). A block in either direction hides a profile post; it does not hide a community post (D-032: those are signed by the community, and hiding them would reveal who wrote them). The owner and the moderators of a community see and may delete every post of their community (D-026). Anything not visible is the same 404 as a post that does not exist.",
         "tags": ["Posts"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [{ "name": "postId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
