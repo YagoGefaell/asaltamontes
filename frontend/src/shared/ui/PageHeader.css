@@ -60,6 +60,11 @@
   margin-right: calc(var(--space-2) * -1);
 }
 
+.page-header__actions--leading {
+  margin-right: 0;
+  margin-left: calc(var(--space-2) * -1);
+}
+
 .page-header__actions > button,
 .page-header__actions > a {
   display: inline-flex;

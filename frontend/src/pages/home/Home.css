@@ -105,10 +105,14 @@
 }
 
 /* ===== CABECERA (T29g) ===== */
-.home-header__logo {
-  display: block;
-  height: 36px;
-  width: auto;
+/* No logo in the header (T29al): the title stays for screen readers only */
+.home-header__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .home-header__link {
