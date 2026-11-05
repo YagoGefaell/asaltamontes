@@ -39,6 +39,8 @@ describe('PostCard', () => {
     expect(screen.getByRole('article', { name: 'Publicación de Ana Ruiz' })).toBeInTheDocument()
     expect(screen.getByText('Salida larga por el Moncayo')).toBeInTheDocument()
     expect(document.querySelector('.post-card__media img')).toHaveAttribute('src', 'l1')
+    // T36x: the browser picks the size it needs instead of always the 1280 px one
+    expect(document.querySelector('.post-card__media img')).toHaveAttribute('srcset', 'm1 640w, l1 1280w')
     expect(screen.getByRole('button', { name: '3 comentarios' })).toBeInTheDocument()
   })
 
