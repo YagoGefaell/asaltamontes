@@ -15,7 +15,8 @@ import io.github.yagogefaell.asaltamontes.message.domain.ParticipantRole;
  * {@code authorRole} of each message to hide the delete action where the server would answer 403.
  * {@code origin} (T29r): the community or event that manages the chat, null in manual groups.
  * {@code writeMode} (T37): ALL or STAFF; {@code canWrite}: whether the caller may write with that mode (the staff of the
- * chat always may). Muting and a switched-off community chat are still answered when sending. */
+ * chat always may). Muting and a switched-off community chat are still answered when sending.
+ * {@code canChangeWriteMode} (T37): she is the staff of the chat, who switches the mode. */
 public record GroupDetailsDto(
     UUID id,
     String name,
@@ -30,5 +31,6 @@ public record GroupDetailsDto(
     GroupOriginDto origin,
     ChatWriteMode writeMode,
     boolean canWrite,
+    boolean canChangeWriteMode,
     Page<ParticipantDto> participants
 ) {}

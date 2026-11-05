@@ -75,6 +75,8 @@ class ChatWriteModeIT extends AbstractIntegrationTest {
         assertThat(details.get("canWrite").asBoolean()).isTrue();
         assertThat(json(groupDetails(member, chat)).get("canWrite").asBoolean()).isFalse();
         assertThat(json(groupDetails(member, chat)).get("writeMode").asText()).isEqualTo("STAFF");
+        assertThat(json(groupDetails(member, chat)).get("canChangeWriteMode").asBoolean()).isFalse();
+        assertThat(details.get("canChangeWriteMode").asBoolean()).isTrue();
 
         // The member reads but cannot write, by any way; the owner and the moderator still write
         assertThatThrownBy(() -> messageService.processIncomingMessage(chat, member.getId(), "hola"))

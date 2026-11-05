@@ -434,6 +434,7 @@ public class GroupService {
                 origin(conversation),
                 conversation.getWriteMode(),
                 writePolicy.canWrite(conversation, access.me().getUser().getId()),
+                writePolicy.isStaff(conversation, access.me().getUser().getId()),
                 participants);
     }
 
