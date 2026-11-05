@@ -39,7 +39,7 @@ export default function ExploreGrid() {
       <ul className="explore-grid" aria-label="Publicaciones para descubrir">
         {items.map((post) => (
           <li key={post.id} className="explore-grid__tile">
-            <Link to={`/posts/${post.id}`} className="explore-grid__link" aria-label={`Publicación de ${post.author.fullName || post.author.username}`}>
+            <Link to={`/posts/${post.id}`} className="explore-grid__link" aria-label={`Publicación de ${post.community?.name || post.author?.fullName || post.author?.username || ""}`}>
               <img src={post.media[0]?.thumb} alt="" loading="lazy" />
             </Link>
           </li>

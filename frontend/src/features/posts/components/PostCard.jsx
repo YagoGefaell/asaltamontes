@@ -16,7 +16,8 @@ import "./PostCard.css";
 
 /**
  * Publication (T22b): author and community, text, photos, like and comments. «Eliminar» only when
- * the API says `canDelete`. The comment button opens the comments in a bottom sheet (`openComments`: already open).
+ * the API says `canDelete`. A community post is signed by the community (T38, D-032): its picture, name and seal;
+ * the API sends `author` only to the staff of that community (and to herself), shown as «Publicado por @usuaria». The comment button opens the comments in a bottom sheet (`openComments`: already open).
  */
 export default function PostCard({ post, openComments = false, onDeleted }) {
   const [commentCount, setCommentCount] = useState(post.commentCount);
@@ -32,8 +33,12 @@ export default function PostCard({ post, openComments = false, onDeleted }) {
   const [deleteError, setDeleteError] = useState("");
 
   const { author, community, media = [] } = post;
-  const name = author.fullName || author.username;
-  const canReport = Boolean(currentUser) && author.username !== currentUser.username;
+  const authorName = author ? author.fullName || author.username : "";
+  const signer = community
+    ? { name: community.name, picture: community.imageUrl, path: communityPath(community), label: `Comunidad ${community.name}` }
+    : { name: authorName, picture: author?.profilePictureUrl, path: `/users/${encodeURIComponent(author?.username ?? "")}`, label: `Perfil de ${authorName}` };
+  // Without author (a community post for who is not its staff) it is never hers
+  const canReport = Boolean(currentUser) && author?.username !== currentUser.username;
 
   // The server answers with the state after the call, so a double tap cannot drift the counter
   const toggleLike = async () => {
@@ -68,22 +73,25 @@ export default function PostCard({ post, openComments = false, onDeleted }) {
   const commentLabel = `${commentCount} ${commentCount === 1 ? "comentario" : "comentarios"}`;
 
   return (
-    <article className="post-card" aria-label={`Publicación de ${name}`}>
+    <article className="post-card" aria-label={`Publicación de ${signer.name}`}>
       <header className="post-card__header">
-        <Link to={`/users/${encodeURIComponent(author.username)}`} className="post-card__author" aria-label={`Perfil de ${name}`}>
-          <Avatar src={author.profilePictureUrl} name={name} size="sm" />
+        <Link to={signer.path} className="post-card__author" aria-label={signer.label}>
+          <Avatar src={signer.picture} name={signer.name} size="sm" />
         </Link>
         <div className="post-card__who">
-          <Link to={`/users/${encodeURIComponent(author.username)}`} className="post-card__name">{name}</Link>
+          <span className="post-card__title">
+            <Link to={signer.path} className="post-card__name">{signer.name}</Link>
+            {community?.verified && <VerifiedBadge className="post-card__verified" />}
+          </span>
           <span className="post-card__meta">
-            {community && (
+            {formatAge(post.createdAt)}
+            {community && author && (
+              // Only the staff of the community (and herself) get the author (D-032)
               <>
-                <Link to={communityPath(community)} className="post-card__community">{community.name}</Link>
-                {community.verified && <VerifiedBadge className="post-card__verified" />}
-                {" · "}
+                {" · Publicado por "}
+                <Link to={`/users/${encodeURIComponent(author.username)}`} className="post-card__byline-link">@{author.username}</Link>
               </>
             )}
-            {formatAge(post.createdAt)}
           </span>
         </div>
         {(post.canDelete || canReport) && (
