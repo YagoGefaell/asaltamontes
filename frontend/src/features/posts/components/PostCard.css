@@ -48,8 +48,15 @@
   white-space: nowrap;
 }
 
-.post-card__community {
-  color: var(--primary);
+.post-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.post-card__byline-link {
+  color: inherit;
   text-decoration: none;
 }
 
@@ -145,6 +152,5 @@
 
 
 .post-card__verified {
-  margin-left: var(--space-1);
-  vertical-align: -0.125em;
+  flex: none;
 }

@@ -33,13 +33,45 @@ const renderCard = (over = {}, props = {}) =>
 beforeEach(() => vi.clearAllMocks())
 
 describe('PostCard', () => {
-  it('shows author, community, text, photo and counters', () => {
-    renderCard()
-    expect(screen.getByText('Ana Ruiz')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Cabras' })).toHaveAttribute('href', '/communities/cabras')
+  it('shows the author of a profile post, text, photo and counters', () => {
+    renderCard({ community: null })
+    expect(screen.getByRole('link', { name: 'Ana Ruiz' })).toHaveAttribute('href', '/users/ana')
+    expect(screen.getByRole('article', { name: 'Publicación de Ana Ruiz' })).toBeInTheDocument()
     expect(screen.getByText('Salida larga por el Moncayo')).toBeInTheDocument()
     expect(document.querySelector('.post-card__media img')).toHaveAttribute('src', 'l1')
     expect(screen.getByRole('button', { name: '3 comentarios' })).toBeInTheDocument()
+  })
+
+  it('signs a community post with the community, and without author for who is not its staff (T38)', () => {
+    renderCard({ author: null, community: { slug: 'cabras', name: 'Cabras', imageUrl: 'c.jpg', verified: true } })
+    expect(screen.getByRole('article', { name: 'Publicación de Cabras' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Cabras' })).toHaveAttribute('href', '/communities/cabras')
+    expect(screen.getByRole('link', { name: 'Comunidad Cabras' })).toHaveAttribute('href', '/communities/cabras')
+    expect(screen.getByRole('img', { name: /verificada/i })).toBeInTheDocument()
+    expect(screen.queryByText(/Publicado por/)).toBeNull()
+    expect(document.querySelector('a[href^="/users/"]')).toBeNull()
+    // Reporting works without knowing who wrote it
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+    expect(screen.getByRole('menuitem', { name: 'Denunciar publicación' })).toBeInTheDocument()
+  })
+
+  it('tells the staff of the community who wrote it', () => {
+    renderCard({ canDelete: true })
+    expect(screen.getByRole('link', { name: 'Cabras' })).toBeInTheDocument()
+    expect(screen.getByText(/Publicado por/)).toHaveTextContent('Publicado por @ana')
+    expect(screen.getByRole('link', { name: '@ana' })).toHaveAttribute('href', '/users/ana')
+    expect(screen.queryByText('Ana Ruiz')).toBeNull()
+  })
+
+  it('offers no report on her own community post', () => {
+    auth.currentUser = { username: 'ana' }
+    try {
+      renderCard({ canDelete: true })
+      fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+      expect(screen.queryByRole('menuitem', { name: 'Denunciar publicación' })).toBeNull()
+    } finally {
+      auth.currentUser = { username: 'yo' }
+    }
   })
 
   it('opens the comments in a bottom sheet from the comment button', () => {
