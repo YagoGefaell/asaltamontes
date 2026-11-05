@@ -470,6 +470,27 @@ class PostInteractionIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void explore_putsFirstWhatSheLikes_aPostFromHerCityLikedByPeopleSheFollows_beforeANewerOneWithNothing() throws Exception {
+        String city = testData.uniqueName("Ciudad");
+        UserAccount me = testData.createUser();
+        UserAccount neighbour = testData.createUser();
+        UserAccount stranger = testData.createUser();
+        jdbc.update("UPDATE user_profiles SET city = ? WHERE user_id IN (?, ?)", city, me.getId(), neighbour.getId());
+        String liked = postWithPhoto(neighbour, null);
+        List<UserAccount> friends = List.of(testData.createUser(), testData.createUser(), testData.createUser());
+        for (UserAccount friend : friends) {
+            mockMvc.perform(post("/api/users/follow/" + friend.getUsername()).with(auth.bearer(me))).andExpect(status().is2xxSuccessful());
+            like(friend, liked).andExpect(status().isOk());
+        }
+        String newer = postWithPhoto(stranger, null);
+
+        List<String> explored = ids(body(explore(me, null, 50)));
+
+        // T32d: recency 40 is almost the same for both; popularity 25, same city 15 and 3 likes of her circle 12 decide
+        assertThat(explored.indexOf(liked)).isGreaterThanOrEqualTo(0).isLessThan(explored.indexOf(newer));
+    }
+
+    @Test
     void explore_pagesWithAnOpaqueCursor_andTheStatementCountDoesNotGrowWithThePage() throws Exception {
         UserAccount me = testData.createUser();
         UserAccount author = testData.createUser();

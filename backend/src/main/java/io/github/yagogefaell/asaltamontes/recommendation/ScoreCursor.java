@@ -16,6 +16,8 @@ public record ScoreCursor(int score, String key) {
 
     public static final String COMMUNITY = "rc";
     public static final String USER = "ru";
+    /** Explorar (T32d): key is the public id of the post. */
+    public static final String EXPLORE = "re";
 
     private static final String INVALID = "Cursor no válido";
 
@@ -40,7 +42,7 @@ public record ScoreCursor(int score, String key) {
             }
             int score = Integer.parseInt(parts[1]);
             String key = parts[2];
-            if (COMMUNITY.equals(expectedKind)) {
+            if (COMMUNITY.equals(expectedKind) || EXPLORE.equals(expectedKind)) {
                 key = UUID.fromString(key).toString();
             }
             if (score < 0 || key.isEmpty() || !encode(expectedKind, score, key).equals(token)) {

@@ -47,6 +47,8 @@ import io.github.yagogefaell.asaltamontes.post.repository.PostQueryRepository.Me
 import io.github.yagogefaell.asaltamontes.post.repository.PostQueryRepository.PostRow;
 import io.github.yagogefaell.asaltamontes.post.repository.PostQueryRepository.Scope;
 import io.github.yagogefaell.asaltamontes.post.repository.PostRepository;
+import io.github.yagogefaell.asaltamontes.recommendation.ExploreRecommendationRepository;
+import io.github.yagogefaell.asaltamontes.recommendation.ScoreCursor;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
 import io.github.yagogefaell.asaltamontes.user.repository.UserBlockRepository;
@@ -86,6 +88,7 @@ public class PostService {
     private final VerifiedGuard verifiedGuard;
     private final PostCommentRepository commentRepository;
     private final ApplicationEventPublisher events;
+    private final ExploreRecommendationRepository exploreRecommendations;
 
     @Transactional
     public PostDto create(UserAccount user, CreatePostDto dto) {
@@ -207,10 +210,28 @@ public class PostService {
         return true;
     }
 
-    /** Posts with a photo from public communities and profiles that are not already in her home feed (T22a2). */
+    /**
+     * Posts with a photo from public communities and profiles that are not already in her home feed (T22a2), best first
+     * for her (T32d): the score orders them and the usual query loads them, so visibility stays decided in one place.
+     * The cursor carries the score (it moves with time, so a post may repeat or be missed between pages).
+     */
     @Transactional(readOnly = true)
     public CursorPageDto<PostDto> explore(UserAccount viewer, String before, Integer limit) {
-        return page(Scope.EXPLORE, viewer, null, before, limit);
+        int size = limit == null ? DEFAULT_PAGE : Math.clamp(limit, 1, MAX_PAGE);
+        ScoreCursor cursor = ScoreCursor.decode(before, ScoreCursor.EXPLORE);
+        List<ExploreRecommendationRepository.Scored> ranked = exploreRecommendations.recommend(viewer.getId(), cursor, size + 1);
+        boolean hasMore = ranked.size() > size;
+        List<ExploreRecommendationRepository.Scored> page = ranked.subList(0, Math.min(size, ranked.size()));
+        Map<Long, PostRow> rows = new LinkedHashMap<>();
+        queries.exploreRows(viewer.getId(), page.stream().map(ExploreRecommendationRepository.Scored::postId).toList())
+                .forEach(row -> rows.put(row.postId(), row));
+        List<PostRow> ordered = page.stream().map(s -> rows.get(s.postId())).filter(java.util.Objects::nonNull).toList();
+        String next = null;
+        if (hasMore) {
+            ExploreRecommendationRepository.Scored last = page.get(page.size() - 1);
+            next = ScoreCursor.encode(ScoreCursor.EXPLORE, last.score(), last.publicId());
+        }
+        return new CursorPageDto<>(assemble(ordered, viewer.getId()), next);
     }
 
     // ---------------------------------------------------------------- likes (T22a2)
