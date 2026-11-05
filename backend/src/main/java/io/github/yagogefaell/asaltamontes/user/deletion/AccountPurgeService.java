@@ -34,12 +34,14 @@ import lombok.RequiredArgsConstructor;
  * events, communities and memberships used to make a physical delete fail) and BUG-068 (group rules).
  * <ul>
  *   <li>Deleted: sessions, tokens, follows and requests, blocks, notifications (received and caused), preferences, join
- *   requests, mutes, memberships, her feedback, her posts, comments and likes, her images (rows and files), her ban records.</li>
+ *   requests, mutes, memberships, her feedback, her profile posts, comments and likes, her images (rows and files) except
+ *   the photos of her community posts, her ban records.</li>
  *   <li>Applied through the services that own the rules: she leaves her groups (the last admin is replaced, an empty group
  *   disappears), her communities pass to a moderator or the oldest member (or disappear with their chat if nobody is left),
  *   the events she organizes that are not over are cancelled and the attendees told, she gives up her places in the others.</li>
  *   <li>Kept, anonymised: the messages she wrote (their sender is the tombstone) and the usernames in system messages
- *   ("ana salió del grupo") are rewritten to the tombstone name.</li>
+ *   ("ana salió del grupo") are rewritten to the tombstone name; her community posts with their photos, which are signed
+ *   by the community (D-032, T38c).</li>
  *   <li>Kept on purpose: the version of the terms she accepted and its date ({@code terms_version}, {@code terms_accepted_at}): proof of consent that identifies nobody once the account is a tombstone (T25c); reports she filed or that are about her and the audit log (moderation and legal records, with
  *   their own retention) and her place in finished events.</li>
  * </ul>
@@ -139,8 +141,9 @@ public class AccountPurgeService {
                 WHERE p.id = c.post_id
                 """, id);
         jdbc.update("DELETE FROM post_comments WHERE author_id = ?", id);
-        // Her own posts: their photos, likes and comments of others go with them (ON DELETE CASCADE)
-        jdbc.update("DELETE FROM posts WHERE author_id = ?", id);
+        // Her profile posts: their photos, likes and comments of others go with them (ON DELETE CASCADE). Her community
+        // posts stay: they are signed by the community (D-032, T38c) and now point at the anonymous tombstone
+        jdbc.update("DELETE FROM posts WHERE author_id = ? AND community_id IS NULL", id);
     }
 
     private void anonymise(Long id, String ghost) {

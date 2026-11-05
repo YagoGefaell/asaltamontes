@@ -44,6 +44,12 @@ describe('DeleteAccount', () => {
     currentUser = { hasPassword: true }
   })
 
+  it('says that what she posted in a community stays there (T38c)', () => {
+    renderPage()
+    expect(screen.getByText('Las publicaciones de tu perfil, tus comentarios y tus «me gusta».')).toBeInTheDocument()
+    expect(screen.getByText('Lo que publicaste en una comunidad se queda en ella, firmado por la comunidad.')).toBeInTheDocument()
+  })
+
   it('asks for the password before opening the confirmation', () => {
     renderPage()
     start()

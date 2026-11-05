@@ -21,6 +21,8 @@ import jakarta.persistence.TypedQuery;
  *   <li>it is on a profile she may see ({@code PROFILE_VISIBLE}: a public profile, herself or an accepted follower)
  *       and its author has no block with her in either direction (D-022).</li>
  * </ul>
+ * The profile posts of an account being deleted are hidden from the request on; her community posts stay, also once the
+ * account is purged (D-032, T38c: they belong to the community, and their going away would tell who wrote them).
  * A block does not hide community posts: they are signed by the community (D-032), and hiding the ones of a blocked
  * moderator would tell who wrote each of them (Yago, 2026-11-05). Comments, messages and profiles keep the block.
  * Each page is one query for the posts (author, community, like and delete flags included) and one for the photos
@@ -96,7 +98,7 @@ public class PostQueryRepository {
             JOIN UserAccount u ON u.id = p.authorId
             LEFT JOIN u.profile pr
             LEFT JOIN Community c ON c.id = p.communityId
-            WHERE p.deletedAt IS NULL AND u.deletionRequestedAt IS NULL
+            WHERE p.deletedAt IS NULL AND (p.communityId IS NOT NULL OR u.deletionRequestedAt IS NULL)
               AND (p.communityId IS NOT NULL OR NOT EXISTS (
                   SELECT 1 FROM UserBlock b
                   WHERE (b.blocker.id = :viewer AND b.blocked.id = p.authorId)

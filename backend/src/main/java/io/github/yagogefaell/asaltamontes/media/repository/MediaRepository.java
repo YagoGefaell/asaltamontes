@@ -52,7 +52,17 @@ public interface MediaRepository extends JpaRepository<Media, UUID> {
             """)
     boolean isReferenced(@Param("id") UUID id);
 
-    @Query("select m.id from Media m where m.ownerId = :ownerId order by m.createdAt")
+    /**
+     * Account deletion: the images of the owner, except the photos of her live community posts, which stay with the
+     * post (D-032, T38c).
+     */
+    @Query("""
+            select m.id from Media m where m.ownerId = :ownerId
+              and not exists (select 1 from PostMedia pm, Post p
+                              where pm.mediaId = m.id and p.id = pm.postId
+                                and p.communityId is not null and p.deletedAt is null)
+            order by m.createdAt
+            """)
     List<UUID> findIdsByOwner(@Param("ownerId") Long ownerId, Pageable pageable);
 
     /**

@@ -473,19 +473,41 @@ class PostIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void deletingTheAccount_removesItsPosts() throws Exception {
+    void deletingTheAccount_removesHerProfilePosts_butHerCommunityPostsStay_withTheirPhotos() throws Exception {
+        UserAccount owner = testData.createUser();
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();
-        UUID photo = upload(ana, "POST_IMAGE");
-        String id = body(create(ana, null, "adiós", List.of(photo))).get("id").asText();
-        getPost(ana, id).andExpect(status().isOk());
+        Community community = testData.createCommunity(owner);
+        for (UserAccount u : List.of(ana, bea)) {
+            mockMvc.perform(post(url(community, "/join")).with(auth.bearer(u))).andExpect(status().isCreated());
+        }
+        makeModerator(owner, community, ana);
+        UUID profilePhoto = upload(ana, "POST_IMAGE");
+        UUID communityPhoto = upload(ana, "POST_IMAGE");
+        String profilePost = body(create(ana, null, "adiós", List.of(profilePhoto))).get("id").asText();
+        String communityPost = body(create(ana, community.getSlug(), "salida del sábado", List.of(communityPhoto))).get("id").asText();
+        follow(bea, ana);
 
+        // From the request on her profile posts are hidden, but the wall of the community does not change (T38c):
+        // community posts going away would tell who wrote them
         jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", ana.getId());
+        getPost(bea, profilePost).andExpect(status().isNotFound());
+        assertThat(ids(wall(bea, community))).contains(communityPost);
+
         purgeService.purge(ana.getId());
 
-        getPost(bea, id).andExpect(status().isNotFound());
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM posts WHERE public_id = ?::uuid", Integer.class, id)).isZero();
-        assertThat(mediaExists(photo)).isFalse();
+        // Profile post: gone with its photo
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM posts WHERE public_id = ?::uuid", Integer.class, profilePost)).isZero();
+        assertThat(mediaExists(profilePhoto)).isFalse();
+        // Community post: still there with its photo, signed by the community; the staff see the anonymous tombstone
+        JsonNode seenByMember = body(getPost(bea, communityPost).andExpect(status().isOk()));
+        assertThat(seenByMember.get("author").isNull()).isTrue();
+        assertThat(seenByMember.get("media")).hasSize(1);
+        assertThat(mediaExists(communityPhoto)).isTrue();
+        assertThat(ids(wall(bea, community))).contains(communityPost);
+        JsonNode seenByOwner = body(getPost(owner, communityPost).andExpect(status().isOk()));
+        assertThat(seenByOwner.get("author").get("username").asText()).startsWith("deleted-").isNotEqualTo(ana.getUsername());
+        assertThat(seenByOwner.get("author").get("fullName").asText()).isEqualTo("Usuaria eliminada");
     }
 
     // ---------------------------------------------------------------- helpers
