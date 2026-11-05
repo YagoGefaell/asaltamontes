@@ -83,7 +83,7 @@ export const ConversationsProvider = ({ children }) => {
     const senderIsCurrentUser = Boolean(senderUsername) && senderUsername === currentUser?.username;
 
     if (chatType === "INDIVIDUAL") {
-      return senderIsCurrentUser ? "Tu" : null;
+      return senderIsCurrentUser ? "Tú" : null;
     }
 
     if (senderName && senderName.trim()) {
@@ -99,7 +99,7 @@ export const ConversationsProvider = ({ children }) => {
 
   const buildLastMessagePreview = useCallback((conversation, senderUsername = null, chatTypeOverride = null) => {
     const lastMessageText = (conversation?.lastMessage || conversation?.content || "").trim();
-    if (!lastMessageText) return "Abre la conversacion";
+    if (!lastMessageText) return "Abre la conversación";
 
     const chatType = chatTypeOverride || conversation?.type || "INDIVIDUAL";
 
@@ -150,7 +150,7 @@ export const ConversationsProvider = ({ children }) => {
 
     const recipientUsername = chat?.name;
     if (!recipientUsername) {
-      throw new Error("Usuario destino no valido");
+      throw new Error("Usuaria de destino no válida");
     }
 
     let existingConversation = null;
@@ -168,7 +168,7 @@ export const ConversationsProvider = ({ children }) => {
         id: existingConversation.conversationId,
         type: chat.type || "INDIVIDUAL",
         unreadCount: chat.unreadCount || 0,
-        lastMsg: chat.lastMsg || "Empieza la conversacion",
+        lastMsg: chat.lastMsg || "Empieza la conversación",
         lastMessageAt: chat.lastMessageAt || existingConversation.lastMessageAt || null,
       };
 
@@ -195,7 +195,7 @@ export const ConversationsProvider = ({ children }) => {
     const createdConversationId = createdConversation?.conversationId;
 
     if (!createdConversationId) {
-      throw new Error("No se pudo crear la conversacion");
+      throw new Error("No se pudo crear la conversación");
     }
 
     const mappedChat = {
@@ -311,7 +311,7 @@ export const ConversationsProvider = ({ children }) => {
       avatar: safeGroupName.charAt(0).toUpperCase() || "?",
       avatarUrl: createdConversation?.groupImage ?? null,
       unreadCount: 0,
-      lastMsg: "Abre la conversacion",
+      lastMsg: "Abre la conversación",
       lastMessageAt: null,
     };
   }, [refreshChats]);

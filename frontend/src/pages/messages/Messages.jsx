@@ -60,7 +60,7 @@ const Messages = () => {
       avatar: username.trim().charAt(0).toUpperCase() || "?",
       avatarUrl: formatters.avatar(selectedConversation.displayImage || selectedConversation.avatarUrl, username, username),
       unreadCount: 0,
-      lastMsg: selectedConversation.lastMessage || "Empieza la conversacion",
+      lastMsg: selectedConversation.lastMessage || "Empieza la conversación",
     };
   });
   const [draftMessage, setDraftMessage] = useState("");
@@ -228,7 +228,7 @@ const Messages = () => {
       avatar: participant.username.trim().charAt(0).toUpperCase() || "?",
       avatarUrl: formatters.avatar(participant.profilePictureUrl, participant.fullName, participant.username),
       unreadCount: 0,
-      lastMsg: "Empieza la conversacion",
+      lastMsg: "Empieza la conversación",
     });
   }, [chats, handleEnterChat]);
 
@@ -367,7 +367,7 @@ const Messages = () => {
 
     setChats((prevChats) => {
       const isGroupChat = selectedChat?.type === "GROUP";
-      const senderLabel = isGroupChat ? (currentUser?.username || "usuaria") : "Tu";
+      const senderLabel = isGroupChat ? (currentUser?.username || "usuaria") : "Tú";
       const myPreview = `${senderLabel}: ${content}`;
       const sentAt = new Date().toISOString();
 
