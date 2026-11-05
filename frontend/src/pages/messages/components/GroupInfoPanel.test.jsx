@@ -8,6 +8,7 @@ const service = vi.hoisted(() => ({
   removeParticipantRequest: vi.fn(),
   changeParticipantRoleRequest: vi.fn(),
   leaveGroupRequest: vi.fn(),
+  setWriteModeRequest: vi.fn(),
 }))
 vi.mock('../../../features/messages/services/messages.service.js', () => service)
 const users = vi.hoisted(() => ({ getUsersByUsername: vi.fn().mockResolvedValue([]) }))
@@ -168,5 +169,42 @@ describe('GroupInfoPanel (T12, T29r)', () => {
 
     expect(await screen.findByText(/@dani/)).toBeInTheDocument()
     expect(service.getGroupDetailsRequest).toHaveBeenLastCalledWith('g1', { page: 1, size: 20 })
+  })
+
+  describe('Solo la moderación puede escribir (T37)', () => {
+    it('is not offered to who is not the staff of the chat', async () => {
+      service.getGroupDetailsRequest.mockResolvedValue(details('MEMBER', { writeMode: 'ALL', canChangeWriteMode: false }))
+      renderPanel()
+      await screen.findByText('Grupo · 3 participantes')
+      expect(screen.queryByRole('checkbox', { name: /pueden? escribir/ })).not.toBeInTheDocument()
+    })
+
+    it('lets an admin switch it in a group, and shows the answer of the server', async () => {
+      service.getGroupDetailsRequest.mockResolvedValue(details('ADMIN', { writeMode: 'ALL', canChangeWriteMode: true }))
+      service.setWriteModeRequest.mockResolvedValue(details('ADMIN', { writeMode: 'STAFF', canChangeWriteMode: true }))
+      renderPanel()
+
+      const toggle = await screen.findByRole('checkbox', { name: 'Solo las administradoras pueden escribir' })
+      expect(toggle).not.toBeChecked()
+      fireEvent.click(toggle)
+
+      await waitFor(() => expect(service.setWriteModeRequest).toHaveBeenCalledWith('g1', 'STAFF'))
+      await waitFor(() => expect(screen.getByRole('checkbox', { name: 'Solo las administradoras pueden escribir' })).toBeChecked())
+    })
+
+    it('is named after the moderation in a community chat and after the organizer in an event chat', async () => {
+      service.getGroupDetailsRequest.mockResolvedValue(details('MEMBER', {
+        managed: true, writeMode: 'STAFF', canChangeWriteMode: true, origin: { type: 'COMMUNITY', slug: 'trail', name: 'Trail' },
+      }))
+      const { unmount } = renderPanel()
+      expect(await screen.findByRole('checkbox', { name: 'Solo la moderación puede escribir' })).toBeChecked()
+      unmount()
+
+      service.getGroupDetailsRequest.mockResolvedValue(details('MEMBER', {
+        managed: true, writeMode: 'ALL', canChangeWriteMode: true, origin: { type: 'EVENT', id: 'e1', name: 'Quedada' },
+      }))
+      renderPanel()
+      expect(await screen.findByRole('checkbox', { name: 'Solo la organizadora puede escribir' })).not.toBeChecked()
+    })
   })
 })

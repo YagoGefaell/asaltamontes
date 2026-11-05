@@ -14,6 +14,19 @@ import GroupInfoPanel from "./components/GroupInfoPanel";
 
 import { ConversationsContext } from "../../features/messages/hooks/conversations.context";
 
+// T37: with "Solo la moderación puede escribir" on, the composer gives way to who still writes
+const LOCKED_TEXT = {
+  COMMUNITY: "Solo la moderación puede escribir en este chat",
+  EVENT: "Solo la organizadora puede escribir en este chat",
+};
+const GROUP_LOCKED_TEXT = "Solo las administradoras pueden escribir en este chat";
+const OPEN_TO_ALL = { canWrite: true, lockedText: "" };
+const writeAccessOf = (details) => ({
+  // An older server sends no canWrite: everybody writes, as before T37
+  canWrite: details?.canWrite !== false,
+  lockedText: LOCKED_TEXT[details?.origin?.type] || GROUP_LOCKED_TEXT,
+});
+
 const Messages = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -73,6 +86,7 @@ const Messages = () => {
 
   // Owner or moderator of the community that manages the open chat (T20d): the server says it, with the group details
   const [moderationRole, setModerationRole] = useState(null);
+  const [writeAccess, setWriteAccess] = useState(OPEN_TO_ALL);
   const [groupParticipants, setGroupParticipants] = useState(null);
   const [messageToDelete, setMessageToDelete] = useState(null);
   const [deletingMessage, setDeletingMessage] = useState(false);
@@ -121,6 +135,7 @@ const Messages = () => {
   const selectedChatIsGroup = selectedChat?.type === "GROUP";
   useEffect(() => {
     setModerationRole(null);
+    setWriteAccess(OPEN_TO_ALL);
     setGroupParticipants(null);
     setMessageToDelete(null);
     if (!selectedChatId || !selectedChatIsGroup) return undefined;
@@ -130,6 +145,7 @@ const Messages = () => {
       .then((details) => {
         if (cancelled) return;
         setModerationRole(details?.canModerateMessages ? (details.moderationRole ?? "MODERATOR") : null);
+        setWriteAccess(writeAccessOf(details));
         setGroupParticipants({
           count: details?.participantCount ?? 0,
           names: (details?.participants?.content ?? []).map((p) => (p.fullName || p.username || "").trim().split(" ")[0]),
@@ -138,6 +154,18 @@ const Messages = () => {
       .catch(() => {});
     return () => { cancelled = true; };
   }, [selectedChatId, selectedChatIsGroup]);
+
+  // The mode changed while the chat is open (a WRITE_MODE_CHANGED system message arrived): ask again whether she writes
+  const lastWriteModeNotice = [...currentMessages].reverse()
+    .find((message) => message.systemPayload?.action === "WRITE_MODE_CHANGED")?.id ?? null;
+  useEffect(() => {
+    if (!lastWriteModeNotice || !selectedChatId || !selectedChatIsGroup) return undefined;
+    let cancelled = false;
+    getGroupDetailsRequest(selectedChatId, { page: 0, size: 1 })
+      .then((details) => { if (!cancelled) setWriteAccess(writeAccessOf(details)); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [lastWriteModeNotice, selectedChatId, selectedChatIsGroup]);
 
   const confirmDeleteMessage = useCallback(async () => {
     if (!messageToDelete || !selectedChatId) return;
@@ -500,6 +528,8 @@ const Messages = () => {
           groupParticipants={groupParticipants}
           moderationRole={moderationRole}
           onDeleteMessage={setMessageToDelete}
+          canWrite={writeAccess.canWrite}
+          lockedText={writeAccess.lockedText}
           onSelectedAvatarError={() => {
             setSelectedChat((prev) => (prev ? { ...prev, avatarUrl: null } : prev));
           }}

@@ -141,6 +141,43 @@ describe('Messages (BUG-052)', () => {
     })
   })
 
+  describe('Solo la moderación puede escribir (T37)', () => {
+    const chat = { id: 'c1', type: 'GROUP', name: 'Comunidad', avatar: 'C', unreadCount: 0 }
+    const base = {
+      chats: [chat], setChats: vi.fn(), setActiveChatId: vi.fn(), upsertConversation: vi.fn(),
+      ensurePrivateConversation: vi.fn(), createGroupConversation: vi.fn(),
+      loadConversationMessages: vi.fn().mockResolvedValue(undefined), loadOlderMessages: vi.fn(),
+      historyPaging: { c1: { hasMore: false } }, historyError: {}, loadingChats: false,
+      chatsPaging: { hasMore: false, loading: false }, loadMoreChats: vi.fn(), errorChats: null,
+      chatError: null, clearChatError: vi.fn(), markMessageDeleted: vi.fn(),
+    }
+    const tree = (messages) => (
+      <MemoryRouter initialEntries={[{ pathname: '/messages', state: { selectedConversation: { conversationId: 'c1', type: 'GROUP' } } }]}>
+        <ConversationsContext.Provider value={{ ...base, chatMessages: { c1: messages } }}><Messages /></ConversationsContext.Provider>
+      </MemoryRouter>
+    )
+
+    it('replaces the composer when the chat says she cannot write, and asks again when the mode changes', async () => {
+      window.HTMLElement.prototype.scrollIntoView = vi.fn()
+      const hello = { id: 'm1', senderUsername: 'bea', content: 'hola', sentAt: '2026-10-22T10:00:00Z' }
+      service.getGroupDetailsRequest.mockResolvedValue({
+        canWrite: false, writeMode: 'STAFF', origin: { type: 'COMMUNITY', slug: 'c', name: 'Comunidad' },
+      })
+      const { rerender } = render(tree([hello]))
+
+      expect(await screen.findByText('Solo la moderación puede escribir en este chat')).toBeInTheDocument()
+      expect(screen.queryByLabelText('Mensaje')).not.toBeInTheDocument()
+
+      // The moderation opens it again: the system message arrives and the composer comes back
+      service.getGroupDetailsRequest.mockResolvedValue({ canWrite: true, writeMode: 'ALL', origin: { type: 'COMMUNITY' } })
+      rerender(tree([hello, {
+        id: 'm2', type: 'SYSTEM', content: 'Ahora todas pueden escribir en este chat', sentAt: '2026-10-22T10:01:00Z',
+        systemPayload: { action: 'WRITE_MODE_CHANGED', writeMode: 'ALL' },
+      }]))
+      expect(await screen.findByLabelText('Mensaje')).toBeInTheDocument()
+    })
+  })
+
   describe('leaving a chat (T29v)', () => {
     const chat = { id: 'c1', type: 'GROUP', name: 'Trail Vigo', avatar: 'T', unreadCount: 0 }
 

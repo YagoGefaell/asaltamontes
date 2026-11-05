@@ -51,4 +51,13 @@ describe('systemMessageText of an event chat (T21)', () => {
     expect(text).toContain('07:30')
     expect(systemMessageText(message({ action: 'EVENT_UPDATED', changed: ['city'] }), 'bea')).toBe('Ha cambiado el lugar de la quedada')
   })
+
+  it('tells who may write (T37): the moderation of a community, an admin by name, or herself', () => {
+    expect(systemMessageText(message({ action: 'WRITE_MODE_CHANGED', writeMode: 'STAFF' }), 'bea'))
+      .toBe('La moderación ha limitado quién puede escribir')
+    expect(systemMessageText(message({ action: 'WRITE_MODE_CHANGED', actor: 'ana', writeMode: 'STAFF' }), 'bea'))
+      .toBe('@ana ha limitado quién puede escribir')
+    expect(systemMessageText(message({ action: 'WRITE_MODE_CHANGED', actor: 'bea', writeMode: 'ALL' }), 'bea'))
+      .toBe('Has permitido que todas escriban')
+  })
 })

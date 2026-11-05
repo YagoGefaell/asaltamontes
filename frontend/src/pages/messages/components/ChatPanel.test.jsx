@@ -423,4 +423,12 @@ describe('ChatPanel', () => {
       expect(observers.length).toBe(created)
     })
   })
+
+  it('without permission to write shows who writes instead of the composer (T37)', () => {
+    renderPanel({ canWrite: false, lockedText: 'Solo la moderación puede escribir en este chat' })
+
+    expect(screen.getByRole('status')).toHaveTextContent('Solo la moderación puede escribir en este chat')
+    expect(screen.queryByLabelText('Mensaje')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Enviar mensaje' })).not.toBeInTheDocument()
+  })
 })

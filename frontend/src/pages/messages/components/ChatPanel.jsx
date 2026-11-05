@@ -74,6 +74,8 @@ const ChatPane = ({
   groupParticipants = null,
   moderationRole = null,
   onDeleteMessage,
+  canWrite = true,
+  lockedText = "Solo la moderación puede escribir en este chat",
   onSelectedAvatarError,
   websocketConnected,
   websocketStatus = "connected",
@@ -355,32 +357,37 @@ const ChatPane = ({
       {sendError && (
         <p className="message-send-error" role="alert">{sendError}</p>
       )}
-      <div className="message-input">
-        <textarea
-          ref={inputRef}
-          rows={1}
-          placeholder="Escribe un mensaje..."
-          maxLength={CHAT.MAX_MESSAGE_LENGTH}
-          aria-label="Mensaje"
-          value={draftMessage}
-          onChange={(e) => onDraftChange(e.target.value)}
-          onKeyDown={handleInputKeyDown}
-        />
-        {draftMessage.length >= COUNTER_THRESHOLD && (
-          <span className="message-counter" aria-live="polite">
-            {draftMessage.length}/{CHAT.MAX_MESSAGE_LENGTH}
-          </span>
-        )}
-        <button
-          type="button"
-          className="message-send-btn"
-          onClick={onSendMessage}
-          disabled={!draftMessage.trim() || !websocketConnected}
-          aria-label="Enviar mensaje"
-        >
-          <FaPaperPlane aria-hidden="true" />
-        </button>
-      </div>
+      {!canWrite ? (
+        // T37: "Solo la moderación puede escribir": she reads, and the composer gives way to the reason
+        <p className="message-input message-input--locked" role="status">{lockedText}</p>
+      ) : (
+        <div className="message-input">
+          <textarea
+            ref={inputRef}
+            rows={1}
+            placeholder="Escribe un mensaje..."
+            maxLength={CHAT.MAX_MESSAGE_LENGTH}
+            aria-label="Mensaje"
+            value={draftMessage}
+            onChange={(e) => onDraftChange(e.target.value)}
+            onKeyDown={handleInputKeyDown}
+          />
+          {draftMessage.length >= COUNTER_THRESHOLD && (
+            <span className="message-counter" aria-live="polite">
+              {draftMessage.length}/{CHAT.MAX_MESSAGE_LENGTH}
+            </span>
+          )}
+          <button
+            type="button"
+            className="message-send-btn"
+            onClick={onSendMessage}
+            disabled={!draftMessage.trim() || !websocketConnected}
+            aria-label="Enviar mensaje"
+          >
+            <FaPaperPlane aria-hidden="true" />
+          </button>
+        </div>
+      )}
     </>
   );
 };

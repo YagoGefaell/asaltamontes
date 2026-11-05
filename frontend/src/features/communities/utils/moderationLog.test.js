@@ -14,4 +14,11 @@ describe('describeEntry', () => {
   it('does not break on an unknown action', () => {
     expect(describeEntry({ action: 'NEW_THING', actorUsername: 'ana' }).text).toContain('@ana')
   })
+
+  it('tells the write mode of the chat in the sentence, not as a reason (T37)', () => {
+    expect(describeEntry({ action: 'CHAT_WRITE_MODE_CHANGED', actorUsername: 'ana', reason: 'STAFF' }))
+      .toEqual({ text: '@ana dejó el chat en «Solo la moderación puede escribir»', detail: null })
+    expect(describeEntry({ action: 'CHAT_WRITE_MODE_CHANGED', actorUsername: 'ana', reason: 'ALL' }).text)
+      .toBe('@ana permitió que todas escriban en el chat')
+  })
 })
