@@ -119,7 +119,7 @@ class PostInteractionIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void whoCanLike_membersAndTheMuted_notNonMembers_neverTheBannedOrTheBlocked() throws Exception {
+    void whoCanLike_membersAndTheMuted_notNonMembers_neverTheBanned_andABlockChangesNothing() throws Exception {
         UserAccount owner = testData.createUser();
         UserAccount member = testData.createUser();
         UserAccount muted = testData.createUser();
@@ -142,13 +142,14 @@ class PostInteractionIT extends AbstractIntegrationTest {
         // The outsider can see it (public community) but not like
         getPost(outsider, id).andExpect(status().isOk());
 
-        // A block in either direction hides the post, so there is nothing to like (also for the owner of the community)
+        // A community post is signed by the community (D-032): a block with whoever wrote it changes nothing, or the
+        // answer would tell who she is
         mockMvc.perform(post("/api/users/" + owner.getUsername() + "/block").with(auth.bearer(member))).andExpect(status().is2xxSuccessful());
-        unlike(member, id).andExpect(status().isNotFound());
+        unlike(member, id).andExpect(status().isOk());
         UserAccount friend = testData.createUser();
         join(community, friend);
         mockMvc.perform(post("/api/users/" + friend.getUsername() + "/block").with(auth.bearer(owner))).andExpect(status().is2xxSuccessful());
-        like(friend, id).andExpect(status().isNotFound());
+        like(friend, id).andExpect(status().isOk());
     }
 
     @Test

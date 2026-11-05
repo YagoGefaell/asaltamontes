@@ -15,12 +15,14 @@ import jakarta.persistence.TypedQuery;
 
 /**
  * Every read of posts goes through here, so the visibility rule lives in one place and is applied in the query
- * (not in memory). A viewer sees a post when it is not deleted, its author has no block with her in either
- * direction (D-022) and either
+ * (not in memory). A viewer sees a post when it is not deleted and either
  * <ul>
  *   <li>it is in a community she is not banned from and that is public, or private and she is a member (D-025), or</li>
- *   <li>it is on a profile she may see ({@code PROFILE_VISIBLE}: a public profile, herself or an accepted follower).</li>
+ *   <li>it is on a profile she may see ({@code PROFILE_VISIBLE}: a public profile, herself or an accepted follower)
+ *       and its author has no block with her in either direction (D-022).</li>
  * </ul>
+ * A block does not hide community posts: they are signed by the community (D-032), and hiding the ones of a blocked
+ * moderator would tell who wrote each of them (Yago, 2026-11-05). Comments, messages and profiles keep the block.
  * Each page is one query for the posts (author, community, like and delete flags included) and one for the photos
  * of those posts, whatever the page size: no N+1.
  *
@@ -36,10 +38,14 @@ public class PostQueryRepository {
     /** What a page is restricted to besides visibility. */
     public enum Scope { FEED, COMMUNITY, PROFILE, EXPLORE }
 
-    /** A post row as the database returns it; the service turns it into a DTO. {@code postId} is internal. */
+    /**
+     * A post row as the database returns it; the service turns it into a DTO. {@code postId} is internal. The author
+     * columns are read for every post, but a community post only sends them to the staff of that community (D-032).
+     */
     public record PostRow(Long postId, UUID publicId, String body, Instant createdAt, long likeCount, long commentCount,
                           String authorUsername, String authorFullName, String authorPicture,
-                          String communitySlug, String communityName, boolean communityVerified, boolean likedByMe, boolean canDelete,
+                          String communitySlug, String communityName, String communityImageUrl, boolean communityVerified,
+                          boolean likedByMe, boolean canDelete,
                           boolean staff, Long authorId, Long communityId) {
     }
 
@@ -71,14 +77,15 @@ public class PostQueryRepository {
     /**
      * D-026: moderating inside her own community the owner and the moderators see everything, also what a block
      * (in either direction) would hide. Only used where the viewer is moderating (the wall of the community and one
-     * post to read or delete); the feed, profiles, explore and interacting keep the block.
+     * post to read or delete); the feed, profiles, explore and interacting keep the block. Since D-032 a block no longer
+     * hides community posts from anybody, so for posts this is already covered; it stays as the statement of D-026.
      */
     private static final String MODERATION_BYPASS = " OR (p.communityId IS NOT NULL AND " + STAFF + ")";
 
     private static final String SELECT = """
             SELECT new io.github.yagogefaell.asaltamontes.post.repository.PostQueryRepository$PostRow(
                 p.id, p.publicId, p.body, p.createdAt, p.likeCount, p.commentCount,
-                u.username, pr.fullName, pr.profilePictureUrl, c.slug, c.name,
+                u.username, pr.fullName, pr.profilePictureUrl, c.slug, c.name, c.imageUrl,
                 (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END),
                 (CASE WHEN EXISTS (SELECT 1 FROM PostLike l WHERE l.postId = p.id AND l.userId = :viewer)
                       THEN true ELSE false END),
@@ -90,7 +97,7 @@ public class PostQueryRepository {
             LEFT JOIN u.profile pr
             LEFT JOIN Community c ON c.id = p.communityId
             WHERE p.deletedAt IS NULL AND u.deletionRequestedAt IS NULL
-              AND (NOT EXISTS (
+              AND (p.communityId IS NOT NULL OR NOT EXISTS (
                   SELECT 1 FROM UserBlock b
                   WHERE (b.blocker.id = :viewer AND b.blocked.id = p.authorId)
                      OR (b.blocked.id = :viewer AND b.blocker.id = p.authorId))@BYPASS@)
