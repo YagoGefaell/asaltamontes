@@ -28,6 +28,7 @@ import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLim
 import io.github.yagogefaell.asaltamontes.media.domain.MediaPurpose;
 import io.github.yagogefaell.asaltamontes.media.service.MediaReferenceService;
 import io.github.yagogefaell.asaltamontes.message.domain.ChatType;
+import io.github.yagogefaell.asaltamontes.message.domain.ChatWriteMode;
 import io.github.yagogefaell.asaltamontes.message.domain.Conversation;
 import io.github.yagogefaell.asaltamontes.message.domain.ConversationParticipant;
 import io.github.yagogefaell.asaltamontes.message.domain.ManagedBy;
@@ -78,6 +79,7 @@ public class GroupService {
     private final CommunityRepository communityRepository;
     private final EventRepository eventRepository;
     private final UserActionLimiter limiter;
+    private final ChatWritePolicy writePolicy;
     private final int maxGroupSize;
 
     public GroupService(ConversationRepository conversationRepository,
@@ -91,6 +93,7 @@ public class GroupService {
                         CommunityRepository communityRepository,
                         EventRepository eventRepository,
                         UserActionLimiter limiter,
+                        ChatWritePolicy writePolicy,
                         @Value("${asaltamontes.chat.max-group-size:100}") int maxGroupSize) {
         this.conversationRepository = conversationRepository;
         this.participantRepository = participantRepository;
@@ -103,6 +106,7 @@ public class GroupService {
         this.communityRepository = communityRepository;
         this.eventRepository = eventRepository;
         this.limiter = limiter;
+        this.writePolicy = writePolicy;
         this.maxGroupSize = maxGroupSize;
     }
 
@@ -170,6 +174,35 @@ public class GroupService {
             }
         }
         conversationRepository.save(conversation);
+        return details(access, 0, DEFAULT_PARTICIPANT_PAGE);
+    }
+
+    /**
+     * "Solo la moderación puede escribir" (T37, D-033): only the staff of the chat switches it (the owner and moderators
+     * of its community, the organizer of its event, the admins of a manual group); anyone else in the chat gets a 403.
+     * Every participant sees a system message (the composer changes without reloading) and a community chat records it
+     * in its moderation log. Setting the mode it already has changes nothing.
+     */
+    @Transactional
+    public GroupDetailsDto setWriteMode(UUID conversationId, ChatWriteMode mode, UserAccount user) {
+        Access access = access(conversationId, user.getId(), true, false);
+        Conversation conversation = access.conversation();
+        if (!writePolicy.isStaff(conversation, user.getId())) {
+            throw new ForbiddenException(switch (conversation.getManagedBy()) {
+                case COMMUNITY -> "Solo la propietaria y las moderadoras pueden cambiarlo";
+                case EVENT -> "Solo la organizadora puede cambiarlo";
+                case NONE -> "Solo las administradoras del grupo pueden hacerlo";
+            });
+        }
+        if (conversation.getWriteMode() != mode) {
+            conversation.setWriteMode(mode);
+            conversationRepository.save(conversation);
+            boolean staffOnly = mode == ChatWriteMode.STAFF;
+            postSystem(conversation, user.getId(), "WRITE_MODE_CHANGED",
+                    staffOnly ? "La moderación ha limitado quién puede escribir" : "Ahora todas pueden escribir en este chat",
+                    payload("WRITE_MODE_CHANGED", user.getUsername(), null, Map.of("writeMode", mode.name())), now());
+            writePolicy.logChange(conversation, user.getId(), mode);
+        }
         return details(access, 0, DEFAULT_PARTICIPANT_PAGE);
     }
 
@@ -395,6 +428,8 @@ public class GroupService {
                 moderationRole != null,
                 moderationRole,
                 origin(conversation),
+                conversation.getWriteMode(),
+                writePolicy.canWrite(conversation, access.me().getUser().getId()),
                 participants);
     }
 

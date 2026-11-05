@@ -1285,7 +1285,7 @@
           { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
         ],
         "responses": {
-          "200": { "description": "GroupDetailsDto { id, name, imageUrl, imageMediaId, participantCount, myRole (ADMIN|MEMBER), historyVisibleToNew, managed, canModerateMessages (T20d: owner or moderator of the community that manages the chat), moderationRole (T20e: OWNER|MODERATOR|null, same community), origin (T29r: null in manual groups; { type: COMMUNITY|EVENT, slug (community) | id (event, public uuid), name } for a managed one), participants: Spring Page of { username, fullName, profilePictureUrl, role, joinedAt } }" },
+          "200": { "description": "GroupDetailsDto { id, name, imageUrl, imageMediaId, participantCount, myRole (ADMIN|MEMBER), historyVisibleToNew, managed, canModerateMessages (T20d: owner or moderator of the community that manages the chat), moderationRole (T20e: OWNER|MODERATOR|null, same community), origin (T29r: null in manual groups; { type: COMMUNITY|EVENT, slug (community) | id (event, public uuid), name } for a managed one), writeMode (T37: ALL|STAFF), canWrite (T37: whether the caller may write with that mode; muting and a switched-off community chat are still answered when sending), participants: Spring Page of { username, fullName, profilePictureUrl, role, joinedAt } }" },
           "404": { "description": "Unknown, foreign or not a group" }
         }
       },
@@ -1308,6 +1308,22 @@
           "403": { "description": "The caller is not an admin" },
           "404": { "description": "Unknown, foreign or not a group" },
           "409": { "description": "Este grupo se gestiona automáticamente (historyVisibleToNew in a managed group)" }
+        }
+      }
+    },
+    "/api/conversations/{conversationId}/write-mode": {
+      "put": {
+        "summary": "\"Solo la moderación puede escribir\" on (STAFF) or off (ALL) in a group chat (T37, D-033)",
+        "description": "Only the staff of the chat: the owner and moderators (not banned) of the community that manages it, the organizer of its event, or the admins of a manual group. With STAFF anyone else in the chat gets 403 \"Solo la moderación puede escribir en este chat\" when sending (WebSocket error on /user/queue/errors). A change posts a SYSTEM message with action WRITE_MODE_CHANGED and writeMode, so connected clients switch the composer; a community chat also records CHAT_WRITE_MODE_CHANGED in its moderation log (reason STAFF|ALL). Setting the current mode changes nothing. Private chats have no mode (404, like a chat she is not in).",
+        "tags": ["Conversations"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "conversationId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["writeMode"], "properties": { "writeMode": { "type": "string", "enum": ["ALL", "STAFF"] } } } } } },
+        "responses": {
+          "200": { "description": "GroupDetailsDto with the new writeMode" },
+          "400": { "description": "Missing or unknown writeMode" },
+          "403": { "description": "In the chat but not its staff" },
+          "404": { "description": "Not a participant, unknown chat or a private chat" }
         }
       }
     },
@@ -3117,7 +3133,7 @@
           "content": { "type": "string", "example": "Nos vemos a las 7 en el parque" },
           "sentAt": { "type": "string", "format": "date-time", "example": "2026-03-24T10:16:00" },
           "type": { "type": "string", "enum": ["USER", "SYSTEM"] },
-          "systemPayload": { "type": "object", "nullable": true, "description": "SYSTEM messages (T12): { action: MEMBER_ADDED | MEMBER_REMOVED | MEMBER_LEFT | ROLE_CHANGED | ADMIN_ASSIGNED | GROUP_RENAMED | GROUP_IMAGE_CHANGED | HISTORY_VISIBILITY_CHANGED, actor?, targets?: [username], name?, role?, removed?, visible? }. Clients compose the text from it; `content` is a Spanish fallback.", "example": { "action": "MEMBER_ADDED", "actor": "ana", "targets": ["marta"] } },
+          "systemPayload": { "type": "object", "nullable": true, "description": "SYSTEM messages (T12): { action: MEMBER_ADDED | MEMBER_REMOVED | MEMBER_LEFT | ROLE_CHANGED | ADMIN_ASSIGNED | GROUP_RENAMED | GROUP_IMAGE_CHANGED | HISTORY_VISIBILITY_CHANGED | WRITE_MODE_CHANGED, actor?, targets?: [username], name?, role?, removed?, visible?, writeMode? (T37: ALL|STAFF) }. Clients compose the text from it; `content` is a Spanish fallback.", "example": { "action": "MEMBER_ADDED", "actor": "ana", "targets": ["marta"] } },
           "cursor": { "type": "string", "description": "Opaque token of this message, to use as `before` / `after` in the history", "example": "bXwxNzc0MzQ..." },
           "authorRole": { "type": "string", "nullable": true, "enum": ["OWNER", "MODERATOR"], "description": "T20e. Only in the chat that a community manages: the author is, today, the owner or a moderator of it. Null for plain members, other chats and SYSTEM messages. Public on purpose; also present in messages that arrive over the WebSocket." },
           "senderAvatarUrl": { "type": "string", "nullable": true, "description": "T29q. Current profile picture of the author; null when she has none and in SYSTEM messages. Also in the WebSocket frame." },

@@ -1,6 +1,6 @@
 # T37 — Chats en los que solo escribe la moderación
 
-- **Estado:** pendiente (spec de Yago 2026-11-04)
+- **Estado:** pendiente (spec de Yago 2026-11-04). T37a (backend) hecha: `PUT /api/conversations/{id}/write-mode`, `GroupDetailsDto.writeMode/canWrite`, mensaje de sistema `WRITE_MODE_CHANGED`, `CHAT_WRITE_MODE_CHANGED` en el log de moderación
 - **Fase:** pulido de la demo
 - **Depende de:** —
 - **Rama sugerida:** `feat/T37a-chat-write-mode` (backend), `feat/T37b-chat-write-mode-front`

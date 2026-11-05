@@ -12,5 +12,7 @@ public enum ModerationAction {
     REQUEST_APPROVED,
     REQUEST_REJECTED,
     COMMUNITY_UPDATED,
-    MESSAGE_DELETED
+    MESSAGE_DELETED,
+    /** T37: the chat of the community passed to "only the moderation writes" or back; the reason holds STAFF or ALL. */
+    CHAT_WRITE_MODE_CHANGED
 }

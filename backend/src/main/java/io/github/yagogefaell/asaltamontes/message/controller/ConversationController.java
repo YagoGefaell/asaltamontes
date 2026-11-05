@@ -18,6 +18,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.github.yagogefaell.asaltamontes.message.dto.AddParticipantsDto;
 import io.github.yagogefaell.asaltamontes.message.dto.GroupDetailsDto;
 import io.github.yagogefaell.asaltamontes.message.dto.UpdateRoleDto;
+import io.github.yagogefaell.asaltamontes.message.dto.UpdateWriteModeDto;
 import io.github.yagogefaell.asaltamontes.message.service.GroupService;
 import io.github.yagogefaell.asaltamontes.message.service.UpdateGroupReader;
 import jakarta.validation.Valid;
@@ -30,6 +31,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -159,6 +161,15 @@ public class ConversationController {
             @RequestBody JsonNode body) {
         // The raw JSON tells an absent field (no change) from an explicit null (clears it), D-020
         return ResponseEntity.ok(groupService.update(conversationId, updateGroupReader.read(body), currentUser));
+    }
+
+    /** T37: "Solo la moderación puede escribir" on (STAFF) or off (ALL); only the staff of the chat. */
+    @PutMapping("/{conversationId}/write-mode")
+    public ResponseEntity<GroupDetailsDto> setWriteMode(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable UUID conversationId,
+            @Valid @RequestBody UpdateWriteModeDto body) {
+        return ResponseEntity.ok(groupService.setWriteMode(conversationId, body.writeMode(), currentUser));
     }
 
     @PostMapping("/{conversationId}/participants")
