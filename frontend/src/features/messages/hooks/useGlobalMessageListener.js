@@ -11,7 +11,7 @@ const safeUnsubscribe = (subscription) => {
   }
 };
 
-// onMessageDeleted ({ conversationId, messageId }, T20d): a moderator deleted a message of a community chat
+// onMessageDeleted ({ conversationId, messageId, reason: "AUTHOR" | "MODERATION" }, T20d, T29ad): a message was deleted
 // onConversationRemoved ({ conversationId, reason: "REMOVED" | "LEFT" }, T12): a chat has to leave the list
 export function useGlobalMessageListener(websocketClient, websocketConnected, onMessageReceived, onError = logChatError, onConversationRemoved = null, onMessageDeleted = null) {
   const subscriptionRef = useRef(null);

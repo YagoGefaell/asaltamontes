@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { canDeleteMessage } from './messageModeration.js'
+import { canDeleteMessage, deletedMessageText } from './messageModeration.js'
 
 const by = (senderUsername, authorRole) => ({ id: 'm', senderUsername, authorRole, type: 'USER' })
 
 describe('canDeleteMessage', () => {
-  it('offers nothing to a plain member', () => {
-    expect(canDeleteMessage(by('bea'), { moderationRole: null, currentUsername: 'ana' })).toBe(false)
+  it('offers a plain member only her own messages (D-030)', () => {
+    const ctx = { moderationRole: null, currentUsername: 'ana' }
+    expect(canDeleteMessage(by('bea'), ctx)).toBe(false)
+    expect(canDeleteMessage(by('ana'), ctx)).toBe(true)
   })
 
   it('lets the owner delete anyone, moderators included', () => {
@@ -27,5 +29,13 @@ describe('canDeleteMessage', () => {
     const ctx = { moderationRole: 'OWNER', currentUsername: 'ana' }
     expect(canDeleteMessage({ type: 'SYSTEM' }, ctx)).toBe(false)
     expect(canDeleteMessage({ ...by('bea'), deleted: true }, ctx)).toBe(false)
+  })
+})
+
+describe('deletedMessageText', () => {
+  it('tells a deletion by moderation from one by the author', () => {
+    expect(deletedMessageText({ deleted: true, deletedReason: 'MODERATION' })).toBe('Mensaje eliminado por moderación')
+    expect(deletedMessageText({ deleted: true, deletedReason: 'AUTHOR' })).toBe('Mensaje eliminado')
+    expect(deletedMessageText({ deleted: true })).toBe('Mensaje eliminado')
   })
 })

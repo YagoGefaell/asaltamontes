@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ChatPane from './ChatPanel.jsx'
 import { groupSubtitle } from '../../../features/messages/utils/groupSubtitle'
@@ -245,43 +245,133 @@ describe('ChatPanel', () => {
     })
   })
 
-  describe('moderation delete (T20d)', () => {
+  describe('message menu (T29ac) and deletion (T20d, T29ad)', () => {
     const messages = [
       { id: 'm1', senderUsername: 'bea', content: 'hola', sentAt: '2026-10-22T10:00:00Z' },
-      { id: 'm2', senderUsername: 'cris', content: '', deleted: true, sentAt: '2026-10-22T10:01:00Z' },
+      { id: 'm2', senderUsername: 'cris', content: '', deleted: true, deletedReason: 'MODERATION', sentAt: '2026-10-22T10:01:00Z' },
+      { id: 'm3', senderUsername: 'ana', content: 'mío', sentAt: '2026-10-22T10:02:00Z' },
     ]
     const group = { id: 1, name: 'Comunidad', type: 'GROUP' }
+    const items = () => screen.getAllByRole('menuitem').map((item) => item.textContent)
 
-    it('offers the delete action only to moderation, and reports the message', () => {
-      const onDeleteMessage = vi.fn()
-      const { unmount } = renderPanel({ selectedChat: group, currentMessages: messages })
+    afterEach(() => vi.useRealTimers())
+
+    it('has no delete button next to the messages any more', () => {
+      renderPanel({ selectedChat: group, currentMessages: messages, moderationRole: 'OWNER', onDeleteMessage: vi.fn() })
+
       expect(screen.queryByRole('button', { name: /Eliminar mensaje/ })).not.toBeInTheDocument()
-      unmount()
-
-      renderPanel({ selectedChat: group, currentMessages: messages, moderationRole: 'OWNER', onDeleteMessage })
-      fireEvent.click(screen.getByRole('button', { name: 'Eliminar mensaje de bea' }))
-
-      expect(onDeleteMessage).toHaveBeenCalledWith(messages[0])
-      // the already deleted one has no action
-      expect(screen.getAllByRole('button', { name: /Eliminar mensaje/ })).toHaveLength(1)
     })
 
-    it('shows no role labels and hides the delete action where the server would refuse (T20e)', () => {
+    it('opens the menu after a long press, not on a short tap or a scroll', () => {
+      vi.useFakeTimers()
+      renderPanel({ selectedChat: group, currentMessages: messages, onDeleteMessage: vi.fn(), onOpenAuthorProfile: vi.fn() })
+      const bubble = screen.getByText('hola')
+
+      fireEvent.pointerDown(bubble, { button: 0, clientX: 50, clientY: 50 })
+      act(() => vi.advanceTimersByTime(200))
+      fireEvent.pointerUp(bubble)
+      act(() => vi.advanceTimersByTime(500))
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+
+      fireEvent.pointerDown(bubble, { button: 0, clientX: 50, clientY: 50 })
+      fireEvent.pointerMove(bubble, { clientX: 50, clientY: 90 })
+      act(() => vi.advanceTimersByTime(600))
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+
+      fireEvent.pointerDown(bubble, { button: 0, clientX: 50, clientY: 50 })
+      act(() => vi.advanceTimersByTime(500))
+      expect(screen.getByRole('menu', { name: 'Opciones del mensaje' })).toBeInTheDocument()
+    })
+
+    it('opens with right click or Enter and offers copy and profile on a message of another', () => {
+      const onOpenAuthorProfile = vi.fn()
+      renderPanel({ selectedChat: group, currentMessages: messages, onDeleteMessage: vi.fn(), onOpenAuthorProfile })
+
+      fireEvent.contextMenu(screen.getByText('hola'))
+      expect(items()).toEqual(['Copiar texto', 'Ver perfil'])
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Ver perfil' }))
+      expect(onOpenAuthorProfile).toHaveBeenCalledWith('bea')
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+
+      fireEvent.keyDown(screen.getByText('hola'), { key: 'Enter' })
+      expect(screen.getByRole('menu')).toBeInTheDocument()
+    })
+
+    it('offers no Ver perfil in a private chat: the header opens it', () => {
+      renderPanel({ currentMessages: [messages[0]], onOpenAuthorProfile: vi.fn() })
+
+      fireEvent.contextMenu(screen.getByText('hola'))
+      expect(items()).toEqual(['Copiar texto'])
+    })
+
+    it('lets the author delete her own message without being moderation (D-030)', () => {
+      const onDeleteMessage = vi.fn()
+      renderPanel({ selectedChat: group, currentMessages: messages, onDeleteMessage, onOpenAuthorProfile: vi.fn() })
+
+      fireEvent.contextMenu(screen.getByText('mío'))
+      expect(items()).toEqual(['Copiar texto', 'Eliminar'])
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Eliminar' }))
+
+      expect(onDeleteMessage).toHaveBeenCalledWith(messages[2])
+    })
+
+    it('offers Eliminar on others only where the server would allow it (T20e)', () => {
       const staff = [
         { id: 'm1', senderUsername: 'bea', content: 'hola', authorRole: 'OWNER', sentAt: '2026-10-22T10:00:00Z' },
         { id: 'm2', senderUsername: 'cris', content: 'ey', authorRole: 'MODERATOR', sentAt: '2026-10-22T10:01:00Z' },
         { id: 'm3', senderUsername: 'dani', content: 'buenas', sentAt: '2026-10-22T10:02:00Z' },
       ]
       renderPanel({ selectedChat: group, currentMessages: staff, moderationRole: 'MODERATOR', onDeleteMessage: vi.fn() })
+      const offersDelete = (text) => {
+        fireEvent.contextMenu(screen.getByText(text))
+        const offered = screen.queryByRole('menuitem', { name: 'Eliminar' }) !== null
+        fireEvent.keyDown(document, { key: 'Escape' })
+        return offered
+      }
 
       expect(screen.queryByText('Propietaria')).not.toBeInTheDocument()
-      expect(screen.queryByText('Moderadora')).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Eliminar mensaje de bea' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: 'Eliminar mensaje de cris' })).not.toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Eliminar mensaje de dani' })).toBeInTheDocument()
+      expect(offersDelete('hola')).toBe(false)
+      expect(offersDelete('ey')).toBe(false)
+      expect(offersDelete('buenas')).toBe(true)
     })
 
-    it('shows a deleted message as a moderation notice, for everybody', () => {
+    it('copies the text and says so', async () => {
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+      renderPanel({ selectedChat: group, currentMessages: messages })
+
+      fireEvent.contextMenu(screen.getByText('hola'))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Copiar texto' }))
+
+      expect(writeText).toHaveBeenCalledWith('hola')
+      expect(await screen.findByText('Texto copiado')).toBeInTheDocument()
+    })
+
+    it('closes the menu when its message is deleted meanwhile', () => {
+      const { rerender } = renderPanel({ selectedChat: group, currentMessages: messages })
+      fireEvent.contextMenu(screen.getByText('hola'))
+      expect(screen.getByRole('menu')).toBeInTheDocument()
+
+      rerender(
+        <ChatPane
+          selectedChat={group}
+          currentMessages={[{ ...messages[0], deleted: true, content: '', deletedReason: 'AUTHOR' }]}
+          currentUsername="ana"
+          draftMessage=""
+          onDraftChange={vi.fn()}
+          onSendMessage={vi.fn()}
+          onLeaveChat={vi.fn()}
+          onOpenUserProfile={vi.fn()}
+          onSelectedAvatarError={vi.fn()}
+          websocketConnected
+          messagesEndRef={{ current: null }}
+        />,
+      )
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+      expect(screen.getByText('Mensaje eliminado')).toBeInTheDocument()
+    })
+
+    it('tells a deletion by moderation from one by the author', () => {
       renderPanel({ selectedChat: group, currentMessages: messages })
 
       expect(screen.getByText('Mensaje eliminado por moderación')).toBeInTheDocument()
