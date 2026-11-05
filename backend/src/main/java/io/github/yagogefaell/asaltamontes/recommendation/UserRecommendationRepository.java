@@ -63,19 +63,30 @@ public class UserRecommendationRepository {
         ),
         follows_me AS (
             -- T32f: she follows me and I do not follow her back (the ones I follow are filtered out below)
+            -- The ones I already follow are left out before the cap, or a very followed user could get none
             SELECT f.follower_id AS uid FROM user_follow f
             WHERE f.following_id = :user
+              AND NOT EXISTS (SELECT 1 FROM user_follow own WHERE own.follower_id = :user AND own.following_id = f.follower_id)
             ORDER BY f.follower_id
             LIMIT :edgeLimit
         ),
         events_together AS (
-            -- T32f: going to the same quedadas, past (since :since) or coming; cancelled ones do not count
-            SELECT o.user_id AS uid, LEAST(count(*), 3) AS n
-            FROM event_attendees mine
-            JOIN events ev ON ev.id = mine.event_id AND ev.status = 'SCHEDULED' AND ev.starts_at >= :since
-            JOIN event_attendees o ON o.event_id = mine.event_id AND o.user_id <> :user AND o.status = 'GOING'
-            WHERE mine.user_id = :user AND mine.status = 'GOING'
-            GROUP BY o.user_id
+            -- T32f: going to the same quedadas, past (since :since) or coming; cancelled ones do not count. Only quedadas
+            -- she can see NOW (the rule of EventService.canView: a live organizer, and public or her community without a
+            -- ban), so a recommendation never tells who goes to one that is closed to her. Capped like fof.
+            SELECT e.uid, LEAST(count(*), 3) AS n
+            FROM (SELECT o.user_id AS uid
+                  FROM event_attendees mine
+                  JOIN events ev ON ev.id = mine.event_id AND ev.status = 'SCHEDULED' AND ev.starts_at >= :since
+                  JOIN users org ON org.id = ev.organizer_id AND org.deletion_requested_at IS NULL AND org.deleted_at IS NULL
+                  JOIN event_attendees o ON o.event_id = mine.event_id AND o.user_id <> :user AND o.status = 'GOING'
+                  WHERE mine.user_id = :user AND mine.status = 'GOING'
+                    AND (ev.visibility = 'PUBLIC'
+                         OR EXISTS (SELECT 1 FROM community_members cm
+                                    WHERE cm.community_id = ev.community_id AND cm.user_account_id = :user
+                                      AND cm.status <> 'BANNED'))
+                  LIMIT :edgeLimit) e
+            GROUP BY e.uid
         ),
         interactions AS (
             -- T32f: her likes and comments since :since on PROFILE posts only: a community post is signed by the
