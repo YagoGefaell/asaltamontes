@@ -13,6 +13,10 @@ const ACTION_TEXT = {
   REQUEST_REJECTED: (a, t) => `${a} rechazó la solicitud de ${t}`,
   MESSAGE_DELETED: (a, t) => `${a} borró un mensaje de ${t}`,
   COMMUNITY_UPDATED: (a) => `${a} editó los datos de la comunidad`,
+  // T37: the reason holds the new mode, so it is part of the sentence and not a «Motivo»
+  CHAT_WRITE_MODE_CHANGED: (a, _t, reason) => (reason === "STAFF"
+    ? `${a} dejó el chat en «Solo la moderación puede escribir»`
+    : `${a} permitió que todas escriban en el chat`),
 };
 
 // COMMUNITY_UPDATED stores the changed fields in `reason`; the others a free text from the moderator
@@ -22,9 +26,10 @@ export function describeEntry(entry) {
   const text = (ACTION_TEXT[entry.action] || ((a) => `${a} hizo una acción de moderación`))(
     user(entry.actorUsername),
     user(entry.targetUsername),
+    entry.reason,
   );
   let detail = null;
-  if (entry.reason) {
+  if (entry.reason && entry.action !== "CHAT_WRITE_MODE_CHANGED") {
     detail = entry.action === "COMMUNITY_UPDATED"
       ? `Cambios: ${entry.reason.split(",").map((f) => FIELD_LABEL[f] || f).join(", ")}`
       : `Motivo: ${entry.reason}`;

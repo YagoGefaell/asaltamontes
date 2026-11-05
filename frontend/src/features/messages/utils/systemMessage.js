@@ -51,6 +51,13 @@ export function systemMessageText(message, currentUsername) {
         return `${actorIsMe ? "Activaste" : `${actor} activó`} que las nuevas participantes vean el historial`;
       }
       return `${actorIsMe ? "Desactivaste" : `${actor} desactivó`} que las nuevas participantes vean el historial`;
+    case "WRITE_MODE_CHANGED": {
+      // T37: a community chat sends no actor ("la moderación"); a group says which admin, an event its organizer
+      const who = !payload.actor ? "La moderación ha" : actorIsMe ? "Has" : `${actor} ha`;
+      return payload.writeMode === "STAFF"
+        ? `${who} limitado quién puede escribir`
+        : `${who} permitido que todas escriban`;
+    }
     case "EVENT_CANCELLED":
       return payload.reason ? `La quedada se ha cancelado: ${payload.reason}` : "La quedada se ha cancelado";
     case "EVENT_UPDATED": {

@@ -422,6 +422,14 @@ body.chat-open .bottom-nav {
   flex-shrink: 0;
 }
 
+.message-input--locked {
+  margin: 0;
+  justify-content: center;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
 .message-input textarea {
   flex: 1;
   padding: 10px 12px;

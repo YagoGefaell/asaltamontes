@@ -17,6 +17,7 @@ import {
   getGroupDetailsRequest,
   leaveGroupRequest,
   removeParticipantRequest,
+  setWriteModeRequest,
   updateGroupRequest,
 } from "../../../features/messages/services/messages.service.js";
 import "./GroupInfoPanel.css";
@@ -24,6 +25,13 @@ import "./GroupInfoPanel.css";
 const PAGE_SIZE = 20;
 
 const ORIGIN_LABEL = { COMMUNITY: "Chat de la comunidad", EVENT: "Chat de la quedada" };
+
+// T37: who still writes with the mode on, named after the kind of chat
+const WRITE_MODE_LABEL = {
+  COMMUNITY: "Solo la moderación puede escribir",
+  EVENT: "Solo la organizadora puede escribir",
+};
+const GROUP_WRITE_MODE_LABEL = "Solo las administradoras pueden escribir";
 
 /**
  * "Info del grupo" (T12, T29r): foto y nombre arriba (editables en el sitio por las administradoras), ajustes,
@@ -210,6 +218,10 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
     applyDetails(await updateGroupRequest(conversationId, { groupMediaId: mediaId || null }));
   });
 
+  const changeWriteMode = (event) => run(async () => {
+    applyDetails(await setWriteModeRequest(conversationId, event.target.checked ? "STAFF" : "ALL"));
+  });
+
   const changeHistory = (event) => run(async () => {
     applyDetails(await updateGroupRequest(conversationId, { historyVisibleToNew: event.target.checked }));
   });
@@ -351,6 +363,16 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
               </span>
               <FaChevronRight className="group-info__chevron" aria-hidden="true" />
             </button>
+          )}
+
+          {details.canChangeWriteMode && (
+            <div className="group-info__setting">
+              <ToggleSwitch
+                checked={details.writeMode === "STAFF"}
+                onChange={changeWriteMode}
+                label={WRITE_MODE_LABEL[origin?.type] || GROUP_WRITE_MODE_LABEL}
+              />
+            </div>
           )}
 
           {isAdmin && !managed && (

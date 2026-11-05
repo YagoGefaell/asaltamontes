@@ -125,6 +125,15 @@ export async function updateGroupRequest(conversationId, changes) {
   }
 }
 
+// T37: "Solo la moderación puede escribir" on (STAFF) or off (ALL); answers the group details
+export async function setWriteModeRequest(conversationId, writeMode) {
+  try {
+    return await apiClient.put(`/api/conversations/${conversationId}/write-mode`, { writeMode });
+  } catch (error) {
+    throw new Error(error.message || "No se pudo cambiar quién puede escribir");
+  }
+}
+
 export async function addParticipantsRequest(conversationId, usernames) {
   try {
     return await apiClient.post(`/api/conversations/${conversationId}/participants`, { usernames });
