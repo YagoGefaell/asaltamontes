@@ -12,6 +12,7 @@ import ConfirmSheet from '../../shared/ui/ConfirmSheet.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
 import SectionCard from '../../shared/ui/SectionCard.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
+import LoadMore from '../../shared/ui/LoadMore'
 
 const NOTE_MAX = 500
 const isWebLink = (link) => /^https?:\/\/\S+$/i.test(link ?? '')
@@ -190,7 +191,7 @@ export default function AdminVerifications() {
 
       {hasMore && (
         <div className="admin-more">
-          <Button variant="ghost" loading={loading} onClick={loadMore}>Cargar más</Button>
+          <LoadMore hasMore loading={loading} onLoadMore={loadMore} />
         </div>
       )}
 

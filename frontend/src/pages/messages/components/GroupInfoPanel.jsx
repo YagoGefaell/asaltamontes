@@ -21,6 +21,7 @@ import {
   updateGroupRequest,
 } from "../../../features/messages/services/messages.service.js";
 import "./GroupInfoPanel.css";
+import LoadMore from "../../../shared/ui/LoadMore";
 
 const PAGE_SIZE = 20;
 
@@ -425,11 +426,7 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
               );
             })}
           </ul>
-          {hasMore && (
-            <Button variant="ghost" size="small" onClick={loadMore} disabled={loadingMore}>
-              {loadingMore ? "Cargando…" : "Cargar más"}
-            </Button>
-          )}
+          <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} />
 
           {!managed && (
             <button type="button" className="group-info__leave" onClick={() => setConfirmLeave(true)} disabled={busy}>

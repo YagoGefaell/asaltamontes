@@ -23,6 +23,7 @@ import { communityPath } from '../../features/communities/utils/communityPath.js
 import { VerifiedBadge } from '../../shared/ui/VerifiedBadge.jsx'
 import '../../features/events/components/EventActions.css'
 import './EventDetail.css'
+import LoadMore from '../../shared/ui/LoadMore'
 
 // Leaflet only downloads when an event with coordinates is opened
 const EventMap = lazy(() => import('../../features/events/components/EventMap.jsx'))
@@ -92,7 +93,7 @@ function Attendees({ eventId, count, refreshKey }) {
           </li>
         ))}
       </ul>
-      {hasMore && <Button variant="ghost" onClick={loadMore} loading={loadingMore}>Cargar más</Button>}
+      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} />
       <Button variant="ghost" onClick={() => setExpanded(false)}>Ver menos</Button>
     </>
   )

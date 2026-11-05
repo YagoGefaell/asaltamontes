@@ -12,6 +12,7 @@ import EventCard from "../../features/events/components/EventCard";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import { getCommunityMembersPageRequest } from "../../features/communities/services/communities.service";
 import { isStaff } from "../../features/communities/utils/communityErrors";
+import LoadMore from "../../shared/ui/LoadMore";
 
 // Above this many members the list gets a search field
 export const MEMBERS_SEARCH_THRESHOLD = 20;
@@ -77,9 +78,7 @@ export function CommunityEventsTab({ community, section }) {
           <EventCard event={event} />
         </div>
       ))}
-      {!loading && !error && hasMore && (
-        <Button variant="ghost" className="pf-more" onClick={loadMore} loading={loadingMore}>Cargar más</Button>
-      )}
+      {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
     </div>
   );
 }
@@ -128,9 +127,7 @@ export function CommunityMembersTab({ community }) {
           profilePictureUrl={member.profilePictureUrl}
         />
       ))}
-      {ready && hasMore && (
-        <Button variant="ghost" className="pf-more" onClick={loadMore} loading={loadingMore}>Cargar más</Button>
-      )}
+      {ready && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
     </div>
   );
 }

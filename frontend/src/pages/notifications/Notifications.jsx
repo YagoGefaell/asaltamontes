@@ -12,6 +12,7 @@ import FollowUserButton from "../../shared/components/FollowUserButton";
 import Avatar from "../../shared/ui/Avatar";
 import EmptyState from "../../shared/ui/EmptyState";
 import PageHeader from "../../shared/ui/PageHeader";
+import LoadMore from "../../shared/ui/LoadMore";
 
 const Notifications = () => {
   const navigate = useNavigate();
@@ -89,13 +90,7 @@ const Notifications = () => {
         })}
       </ul>
 
-      {hasMore && (
-        <div className="notif-more">
-          <button type="button" disabled={loading} onClick={loadMore}>
-            {loading ? "Cargando…" : "Cargar más"}
-          </button>
-        </div>
-      )}
+      <LoadMore hasMore={hasMore} loading={loading} onLoadMore={loadMore} className="notif-more" />
     </div>
   );
 };

@@ -8,7 +8,6 @@ import Button from "../../shared/forms/Button";
 import Skeleton from "../../shared/ui/Skeleton";
 import PostCard from "../../features/posts/components/PostCard";
 import { getFeedRequest } from "../../features/posts/services/posts.service";
-import { useLoadMoreOnView } from "../../features/posts/hooks/useLoadMoreOnView";
 import { useCursorList } from "../../features/communities/hooks/useCursorList";
 import Avatar from "../../shared/ui/Avatar";
 import CommunityName from "../../shared/ui/VerifiedBadge";
@@ -19,6 +18,7 @@ import { getRecommendedCommunitiesRequest } from "../../features/communities/ser
 import { communityPath } from "../../features/communities/utils/communityPath";
 import { ConversationsContext } from "../../features/messages/hooks/conversations.context";
 import { useNotifications } from "../../features/notifications/hooks/useNotifications";
+import LoadMore from "../../shared/ui/LoadMore";
 
 const formatCount = (n) => (n > 9 ? "9+" : n);
 const SUGGESTED_COMMUNITIES = 10;
@@ -103,7 +103,6 @@ const Home = () => {
   const suggested = useCursorList(fetchRecommended);
 
   const { items: posts, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(getFeedRequest);
-  const sentinelRef = useLoadMoreOnView(loadMore, hasMore && !loadingMore);
   const hasPeople = !people.loading && people.items.length > 0;
   const hasCommunities = !suggested.loading && suggested.items.length > 0;
 
@@ -164,11 +163,7 @@ const Home = () => {
           {rowAfter(index)}
         </Fragment>
       ))}
-      {!loading && !error && hasMore && (
-        <div ref={sentinelRef} className="home-more">
-          <Button variant="ghost" onClick={loadMore} loading={loadingMore}>Cargar más</Button>
-        </div>
-      )}
+      {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="home-more" />}
 
       {closingRows && hasPeople && <SuggestedUsers items={people.items} />}
       {closingRows && hasCommunities && <RecommendedCommunities items={suggested.items} />}

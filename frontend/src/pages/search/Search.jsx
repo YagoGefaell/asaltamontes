@@ -17,6 +17,7 @@ import SearchField from "../../shared/ui/SearchField";
 import EmptyState from "../../shared/ui/EmptyState";
 import Skeleton from "../../shared/ui/Skeleton";
 import Button from "../../shared/forms/Button";
+import LoadMore from "../../shared/ui/LoadMore";
 
 const DEBOUNCE_MS = 300;
 const ALL_PREVIEW = 3;
@@ -50,7 +51,7 @@ function EventSkeleton() {
 }
 
 /**
- * A block of results: title, rows (skeleton / error / items) and "Ver todas" or "Cargar más".
+ * A block of results: title, rows (skeleton / error / items) and "Ver todas", or more loading by itself at the end (T39).
  * The visible title only shows in "Todo": inside a tab it would repeat the tab's name.
  */
 function ResultSection({ title, showTitle, section, render, skeleton, preview, onSeeAll, hideWhenEmpty }) {
@@ -72,10 +73,8 @@ function ResultSection({ title, showTitle, section, render, skeleton, preview, o
       {!loading && !error && preview && (items.length > preview || hasMore) && (
         <Button variant="ghost" className="search-section__more" onClick={onSeeAll}>Ver todas</Button>
       )}
-      {!loading && !error && !preview && hasMore && (
-        <Button variant="ghost" className="search-section__more" onClick={loadMore} loading={loadingMore}>
-          Cargar más
-        </Button>
+      {!loading && !error && !preview && (
+        <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="search-section__more" />
       )}
     </section>
   );
