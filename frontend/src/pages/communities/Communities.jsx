@@ -19,6 +19,7 @@ import EmptyState from "../../shared/ui/EmptyState";
 import Avatar from "../../shared/ui/Avatar";
 import CommunityName from "../../shared/ui/VerifiedBadge";
 import Skeleton from "../../shared/ui/Skeleton";
+import LoadMore from "../../shared/ui/LoadMore";
 
 const SKELETON_ROWS = 4;
 const SUGGESTIONS = 5;
@@ -229,10 +230,8 @@ const Communities = () => {
           </ul>
         )}
 
-        {!mine.loading && !mine.error && mine.hasMore && (
-          <Button variant="ghost" className="communities-load-more" onClick={mine.loadMore} loading={mine.loadingMore}>
-            Cargar más
-          </Button>
+        {!mine.loading && !mine.error && (
+          <LoadMore hasMore={mine.hasMore} loading={mine.loadingMore} onLoadMore={mine.loadMore} className="communities-load-more" />
         )}
       </section>
 

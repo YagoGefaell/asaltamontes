@@ -16,6 +16,7 @@ import AdminFeedback from './AdminFeedback.jsx'
 import AdminInvites from './AdminInvites.jsx'
 import AdminVerifications from './AdminVerifications.jsx'
 import './Admin.css'
+import LoadMore from '../../shared/ui/LoadMore'
 
 const STATUSES = ['OPEN', 'DISMISSED', 'ACTIONED']
 
@@ -70,7 +71,7 @@ function ReportQueue({ status, type }) {
 
       {hasMore && (
         <div className="admin-more">
-          <Button variant="ghost" loading={loading} onClick={loadMore}>Cargar más</Button>
+          <LoadMore hasMore loading={loading} onLoadMore={loadMore} />
         </div>
       )}
     </>

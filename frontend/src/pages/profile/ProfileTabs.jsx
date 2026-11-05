@@ -12,6 +12,7 @@ import { useEvents } from "../../features/events/hooks/useEvents";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import { getUserEventsRequest } from "../../features/events/services/events.service";
 import { getMyCommunitiesRequest, getUserCommunitiesRequest } from "../../features/communities/services/communities.service";
+import LoadMore from "../../shared/ui/LoadMore";
 
 function Rows({ count = 2, height }) {
   return (
@@ -81,9 +82,7 @@ export function ProfileEvents({ username = null }) {
           <EventCard event={event} onChange={replace} />
         </div>
       ))}
-      {!loading && !error && hasMore && (
-        <Button variant="ghost" className="pf-more" onClick={loadMore} loading={loadingMore}>Cargar más</Button>
-      )}
+      {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
     </div>
   );
 }
@@ -109,9 +108,7 @@ export function ProfileCommunities({ username = null }) {
         />
       )}
       {!loading && !error && items.map((community) => <CommunityRow key={community.id} community={community} />)}
-      {!loading && !error && hasMore && (
-        <Button variant="ghost" className="pf-more" onClick={loadMore} loading={loadingMore}>Cargar más</Button>
-      )}
+      {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
     </div>
   );
 }

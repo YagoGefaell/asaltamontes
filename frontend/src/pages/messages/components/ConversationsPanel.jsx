@@ -4,6 +4,7 @@ import PageHeader from "../../../shared/ui/PageHeader";
 import EmptyState from "../../../shared/ui/EmptyState";
 import Button from "../../../shared/forms/Button";
 import { formatters } from "../../../utils/helpers";
+import LoadMore from "../../../shared/ui/LoadMore";
 
 const ConversationsPane = ({
   loadingChats,
@@ -103,15 +104,14 @@ const ConversationsPane = ({
           );
         })}
 
-        {!loadingChats && !errorChats && hasMoreChats && (
-          <Button
-            variant="ghost"
+        {!loadingChats && !errorChats && (
+          <LoadMore
+            hasMore={hasMoreChats}
+            loading={loadingMoreChats}
+            onLoadMore={onLoadMoreChats}
+            label="Cargar más conversaciones"
             className="contacts-load-more"
-            onClick={onLoadMoreChats}
-            disabled={loadingMoreChats}
-          >
-            {loadingMoreChats ? "Cargando…" : "Cargar más conversaciones"}
-          </Button>
+          />
         )}
       </div>
     </>

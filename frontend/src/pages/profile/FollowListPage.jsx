@@ -6,6 +6,7 @@ import SearchField from "../../shared/ui/SearchField";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import Loading from "../../shared/components/Loading";
 import "./FollowersFollowing.css";
+import LoadMore from "../../shared/ui/LoadMore";
 
 function FollowListPage({ 
   type, 
@@ -125,16 +126,8 @@ function FollowListPage({
                   />
                 ))}
                 
-                {!searchTerm && hasMore && (
-                  <div className="load-more-container">
-                    <button 
-                      className="load-more-btn" 
-                      onClick={handleLoadMore}
-                      disabled={loadingMore}
-                    >
-                      {loadingMore ? "Cargando..." : "Cargar más"}
-                    </button>
-                  </div>
+                {!searchTerm && (
+                  <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={handleLoadMore} />
                 )}
               </>
             ) : (

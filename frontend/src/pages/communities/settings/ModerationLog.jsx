@@ -8,6 +8,7 @@ import { getModerationLogRequest } from "../../../features/communities/services/
 import { describeEntry } from "../../../features/communities/utils/moderationLog";
 import { communityErrorMessage } from "../../../features/communities/utils/communityErrors";
 import "./CommunityModeration.css";
+import LoadMore from "../../../shared/ui/LoadMore";
 
 export default function ModerationLog({ community }) {
   const fetchPage = useCallback((before) => getModerationLogRequest(community.id, before), [community.id]);
@@ -37,9 +38,7 @@ export default function ModerationLog({ community }) {
           );
         })}
       </ul>
-      {list.hasMore && (
-        <Button variant="secondary" onClick={list.loadMore} loading={list.loadingMore}>Cargar más</Button>
-      )}
+      <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoadMore={list.loadMore} variant="secondary" />
     </>
   );
 }

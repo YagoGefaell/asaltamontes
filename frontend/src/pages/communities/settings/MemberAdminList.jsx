@@ -16,6 +16,7 @@ import {
 } from "../../../features/communities/services/communities.service";
 import { communityErrorMessage } from "../../../features/communities/utils/communityErrors";
 import "./CommunityModeration.css";
+import LoadMore from "../../../shared/ui/LoadMore";
 
 const ROLE_LABEL = { OWNER: "Propietaria", MODERATOR: "Moderadora" };
 const REASON_MAX = 300;
@@ -197,9 +198,7 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
           );
         })}
       </ul>
-      {hasMore && (
-        <Button variant="secondary" onClick={loadMore} loading={loadingMore}>Cargar más</Button>
-      )}
+      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} variant="secondary" />
 
       <ConfirmSheet
         open={!!banTarget}

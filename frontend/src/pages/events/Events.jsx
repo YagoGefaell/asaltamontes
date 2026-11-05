@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FaList, FaMapMarkedAlt, FaPlus, FaSlidersH } from 'react-icons/fa'
 import { useEvents } from '../../features/events/hooks/useEvents.js'
@@ -11,6 +11,7 @@ import Skeleton from '../../shared/ui/Skeleton.jsx'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
 import Button from '../../shared/forms/Button.jsx'
 import './Events.css'
+import LoadMore from '../../shared/ui/LoadMore'
 
 
 export default function Events() {
@@ -27,18 +28,6 @@ export default function Events() {
     (updated) => setEvents((prev) => prev.map((e) => (e.id === updated.id ? { ...e, ...updated } : e))),
     [setEvents],
   )
-
-  // Infinite scroll: load the next page when the sentinel comes into view
-  const sentinelRef = useRef(null)
-  useEffect(() => {
-    const node = sentinelRef.current
-    if (!node || !hasMore || typeof IntersectionObserver === 'undefined') return undefined
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) loadMore()
-    }, { rootMargin: '200px' })
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [hasMore, loadMore, events.length])
 
   return (
     <div className="events-page">
@@ -93,12 +82,7 @@ export default function Events() {
 
         {!loading && events.map((event) => <EventCard key={event.id} event={event} onChange={(updated) => replaceEvent(updated)} />)}
 
-        {!loading && hasMore && (
-          <>
-            <div ref={sentinelRef} aria-hidden="true" />
-            <Button variant="ghost" onClick={loadMore} loading={loadingMore}>Cargar más</Button>
-          </>
-        )}
+        {!loading && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} />}
       </div>}
     </div>
   )

@@ -4,9 +4,10 @@ import EmptyState from "../../../shared/ui/EmptyState";
 import Skeleton from "../../../shared/ui/Skeleton";
 import { useCursorList } from "../../communities/hooks/useCursorList";
 import PostCard from "./PostCard";
+import LoadMore from "../../../shared/ui/LoadMore";
 
 /**
- * «Publicaciones» tab of a profile or a community (T22b): the full publications as a list, with «Cargar más».
+ * «Publicaciones» tab of a profile or a community (T22b): the full publications as a list, that loads more by itself at the end (T39).
  * `fetchPage(before)` -> { items, nextBefore } must be stable (useCallback) or the list reloads on every render.
  */
 export default function PostsTab({ panelId, tabId, fetchPage, emptyTitle, emptyDescription, emptyAction }) {
@@ -32,9 +33,7 @@ export default function PostsTab({ panelId, tabId, fetchPage, emptyTitle, emptyD
       {!loading && !error && items.map((post) => (
         <PostCard key={post.id} post={post} onDeleted={(deleted) => removeItem((item) => item.id === deleted.id)} />
       ))}
-      {!loading && !error && hasMore && (
-        <Button variant="ghost" className="pf-more" onClick={loadMore} loading={loadingMore}>Cargar más</Button>
-      )}
+      {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
     </div>
   );
 }

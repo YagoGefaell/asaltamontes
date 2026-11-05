@@ -11,7 +11,7 @@ vi.mock('../../posts/services/posts.service', () => ({
     nextBefore: null,
   }),
 }))
-vi.mock('../../posts/hooks/useLoadMoreOnView', () => ({ useLoadMoreOnView: () => ({ current: null }) }))
+vi.mock('../../../shared/hooks/useLoadMoreOnView', () => ({ useLoadMoreOnView: () => ({ current: null }) }))
 
 import ExploreGrid from './ExploreGrid.jsx'
 

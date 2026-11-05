@@ -6,6 +6,7 @@ import Button from '../../shared/forms/Button.jsx'
 import { Chip, ChipRow } from '../../shared/ui/Chip.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
+import LoadMore from '../../shared/ui/LoadMore'
 
 const CATEGORY_LABELS = { BUG: 'Algo no funciona', IDEA: 'Idea', OTRO: 'Otra cosa' }
 const FILTERS = [
@@ -101,7 +102,7 @@ export default function AdminFeedback() {
 
       {hasMore && (
         <div className="admin-more">
-          <Button variant="ghost" loading={loading} onClick={loadMore}>Cargar más</Button>
+          <LoadMore hasMore loading={loading} onLoadMore={loadMore} />
         </div>
       )}
     </>

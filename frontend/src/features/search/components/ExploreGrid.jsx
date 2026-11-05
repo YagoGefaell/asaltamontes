@@ -5,13 +5,12 @@ import EmptyState from "../../../shared/ui/EmptyState";
 import Skeleton from "../../../shared/ui/Skeleton";
 import { useCursorList } from "../../communities/hooks/useCursorList";
 import { getExplorePostsRequest } from "../../posts/services/posts.service";
-import { useLoadMoreOnView } from "../../posts/hooks/useLoadMoreOnView";
 import "./ExploreGrid.css";
+import LoadMore from "../../../shared/ui/LoadMore";
 
 /** Search without text (T22c): 3-column grid of photo posts to discover; each tile opens the publication. */
 export default function ExploreGrid() {
   const { items, loading, loadingMore, error, hasMore, loadMore, reload } = useCursorList(getExplorePostsRequest);
-  const sentinelRef = useLoadMoreOnView(loadMore, hasMore && !loadingMore);
 
   if (loading) {
     return (
@@ -45,11 +44,7 @@ export default function ExploreGrid() {
           </li>
         ))}
       </ul>
-      {hasMore && (
-        <div ref={sentinelRef} className="explore-more">
-          <Button variant="ghost" onClick={loadMore} loading={loadingMore}>Cargar más</Button>
-        </div>
-      )}
+      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="explore-more" />
     </>
   );
 }

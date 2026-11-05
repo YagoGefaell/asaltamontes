@@ -12,6 +12,7 @@ import { useCursorList } from "../../communities/hooks/useCursorList";
 import { COMMENT_BODY_MAX, createCommentRequest, deleteCommentRequest, getCommentsRequest } from "../services/posts.service";
 import { formatAge } from "../../notifications/utils/notificationText";
 import "./PostComments.css";
+import LoadMore from "../../../shared/ui/LoadMore";
 
 function sendError(error) {
   if (error.status === 429) return "Estás comentando muy rápido. Inténtalo de nuevo en un rato.";
@@ -20,7 +21,7 @@ function sendError(error) {
 }
 
 /**
- * Comments of a publication (T22b): oldest first, «Cargar más» with the `after` cursor, the field to
+ * Comments of a publication (T22b): oldest first, more load by themselves at the end (T39) with the `after` cursor, the field to
  * write at the end. «Eliminar» follows each comment's `canDelete` (hers, moderation or the owner of the profile post, D-027).
  * `onCountChange(delta)` keeps the counter of the card in sync.
  */
@@ -116,8 +117,8 @@ export default function PostComments({ postId, onCountChange }) {
           })}
         </ul>
       )}
-      {!loading && !error && hasMore && (
-        <Button variant="ghost" className="post-comments__more" onClick={loadMore} loading={loadingMore}>Cargar más comentarios</Button>
+      {!loading && !error && (
+        <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} label="Cargar más comentarios" className="post-comments__more" />
       )}
       </div>
 

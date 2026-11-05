@@ -9,6 +9,7 @@ import BottomSheet from '../../shared/ui/BottomSheet.jsx'
 import ConfirmSheet from '../../shared/ui/ConfirmSheet.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
+import LoadMore from '../../shared/ui/LoadMore'
 
 const EXPIRY_OPTIONS = [
   { value: '', label: 'No caduca' },
@@ -202,7 +203,7 @@ export default function AdminInvites({ creating, onCloseCreator }) {
 
       {hasMore && (
         <div className="admin-more">
-          <Button variant="ghost" loading={loading} onClick={loadMore}>Cargar más</Button>
+          <LoadMore hasMore loading={loading} onLoadMore={loadMore} />
         </div>
       )}
 

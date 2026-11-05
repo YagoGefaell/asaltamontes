@@ -14,6 +14,7 @@ import {
 } from "../../../features/communities/services/communities.service";
 import { communityErrorMessage } from "../../../features/communities/utils/communityErrors";
 import "./CommunityModeration.css";
+import LoadMore from "../../../shared/ui/LoadMore";
 
 const formatDate = (iso) => (iso ? new Date(iso).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" }) : "");
 
@@ -45,9 +46,7 @@ function ListShell({ list, empty, error, children }) {
     <>
       <FormError message={error} />
       <ul className="moderation-list">{children}</ul>
-      {list.hasMore && (
-        <Button variant="secondary" onClick={list.loadMore} loading={list.loadingMore}>Cargar más</Button>
-      )}
+      <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoadMore={list.loadMore} variant="secondary" />
     </>
   );
 }
