@@ -13,6 +13,8 @@ const UserCard = ({
   profilePictureUrl, 
   showFollowButton = false,
   isFollowing = false,
+  isFollowRequested = false,
+  isPrivate = false,
   onFollowToggle = null,
   showChatButton = false,
   onChatClick = null,
@@ -67,9 +69,9 @@ const UserCard = ({
           <FollowUserButton
             userId={username}
             initialIsFollowing={isFollowing}
+            initialIsRequested={isFollowRequested}
+            isPrivate={isPrivate}
             onToggle={onFollowToggle}
-            followLabel="Seguir"
-            unfollowLabel="Siguiendo"
           />
         </div>
       )}

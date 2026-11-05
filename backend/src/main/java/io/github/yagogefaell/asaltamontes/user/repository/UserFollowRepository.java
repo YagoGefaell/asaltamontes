@@ -57,7 +57,10 @@ public interface UserFollowRepository extends JpaRepository<UserFollow, Long> {
                 SELECT 1 FROM UserFollow f2
                 WHERE f2.follower.id = :currentUserId
                 AND f2.following.id = u.id
-            ) THEN true ELSE false END
+            ) THEN true ELSE false END,
+            (CASE WHEN EXISTS (SELECT 1 FROM FollowRequest fr WHERE fr.follower.id = :currentUserId AND fr.followed.id = u.id)
+                  THEN true ELSE false END),
+            (CASE WHEN u.profile.isPublicProfile = false THEN true ELSE false END)
         )
         FROM UserFollow f
         JOIN f.following u
@@ -83,7 +86,10 @@ public interface UserFollowRepository extends JpaRepository<UserFollow, Long> {
                 SELECT 1 FROM UserFollow f2
                 WHERE f2.follower.id = :currentUserId
                 AND f2.following.id = u.id
-            ) THEN true ELSE false END
+            ) THEN true ELSE false END,
+            (CASE WHEN EXISTS (SELECT 1 FROM FollowRequest fr WHERE fr.follower.id = :currentUserId AND fr.followed.id = u.id)
+                  THEN true ELSE false END),
+            (CASE WHEN u.profile.isPublicProfile = false THEN true ELSE false END)
         )
         FROM UserFollow f
         JOIN f.follower u

@@ -95,8 +95,11 @@ class UserRecommendationsIT extends AbstractIntegrationTest {
                 .filter(n -> n.get("username").asText().equals(priv.getUsername())).findFirst().orElseThrow();
 
         assertThat(card.fieldNames()).toIterable()
-                .containsExactlyInAnyOrder("username", "fullName", "profilePictureUrl", "isFollowing");
+                .containsExactlyInAnyOrder("username", "fullName", "profilePictureUrl", "isFollowing", "isFollowRequested", "isPrivate");
         assertThat(card.get("isFollowing").asBoolean()).isFalse();
+        // BUG-102: the card says it is private, so the button asks to follow instead of following
+        assertThat(card.get("isPrivate").asBoolean()).isTrue();
+        assertThat(card.get("isFollowRequested").asBoolean()).isFalse();
     }
 
     // ---- order ----

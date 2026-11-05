@@ -21,7 +21,10 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
             u.username,
             p.fullName,
             p.profilePictureUrl,
-            (CASE WHEN f.id IS NOT NULL THEN true ELSE false END)
+            (CASE WHEN f.id IS NOT NULL THEN true ELSE false END),
+            (CASE WHEN EXISTS (SELECT 1 FROM FollowRequest fr WHERE fr.follower.id = :userId AND fr.followed.id = u.id)
+                  THEN true ELSE false END),
+            (CASE WHEN p.isPublicProfile = false THEN true ELSE false END)
         )
         FROM UserAccount u
         LEFT JOIN u.profile p
@@ -45,7 +48,10 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
             u.username,
             p.fullName,
             p.profilePictureUrl,
-            (CASE WHEN f.id IS NOT NULL THEN true ELSE false END)
+            (CASE WHEN f.id IS NOT NULL THEN true ELSE false END),
+            (CASE WHEN EXISTS (SELECT 1 FROM FollowRequest fr WHERE fr.follower.id = :userId AND fr.followed.id = u.id)
+                  THEN true ELSE false END),
+            (CASE WHEN p.isPublicProfile = false THEN true ELSE false END)
         )
         FROM UserAccount u
         LEFT JOIN u.profile p

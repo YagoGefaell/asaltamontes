@@ -78,8 +78,9 @@ const Notifications = () => {
                   <FollowUserButton
                     userId={actor.username}
                     initialIsFollowing={Boolean(actor.followedByMe)}
+                    initialIsRequested={Boolean(actor.followRequestedByMe)}
+                    isPrivate={Boolean(actor.privateProfile)}
                     followLabel="Seguir también"
-                    unfollowLabel="Siguiendo"
                   />
                 </div>
               )}

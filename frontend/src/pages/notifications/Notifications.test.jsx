@@ -5,8 +5,10 @@ import Notifications from './Notifications.jsx'
 import { NotificationsContext } from '../../features/notifications/hooks/notifications.context'
 
 vi.mock('../../shared/components/FollowUserButton', () => ({
-  default: ({ userId, initialIsFollowing, followLabel, unfollowLabel }) => (
-    <button type="button">{initialIsFollowing ? unfollowLabel : followLabel} {userId}</button>
+  default: ({ userId, initialIsFollowing, initialIsRequested, isPrivate, followLabel }) => (
+    <button type="button" data-private={String(Boolean(isPrivate))}>
+      {initialIsFollowing ? 'Siguiendo' : initialIsRequested ? 'Solicitado' : followLabel} {userId}
+    </button>
   ),
 }))
 
@@ -77,6 +79,13 @@ describe('Notifications page', () => {
     expect(screen.getByText('Seguir también ana')).toBeTruthy()
     expect(screen.getByText('Siguiendo bea')).toBeTruthy()
     expect(screen.getAllByText(/Seguir también|Siguiendo/)).toHaveLength(2)
+  })
+
+  it('a follow-back to a private profile already asked for says so (BUG-102)', () => {
+    const requested = { ...follower, id: 'n4', actor: { ...follower.actor, username: 'cris', followRequestedByMe: true, privateProfile: true } }
+    renderPage({ items: [requested] })
+
+    expect(screen.getByText('Solicitado cris')).toHaveAttribute('data-private', 'true')
   })
 
   it('a click marks it as read and goes to its target', () => {
