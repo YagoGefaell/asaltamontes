@@ -71,6 +71,16 @@ describe('Home: crear publicación', () => {
     expect(screen.getByRole('link', { name: 'Nueva publicación' })).toHaveAttribute('href', '/posts/new')
     expect(screen.queryByRole('button', { name: 'Crear' })).toBeNull()
   })
+
+  it('has no logo: the + on the left, notifications and messages on the right (T29al)', () => {
+    renderHome()
+    expect(screen.queryByRole('img', { name: 'Asaltamontes Female' })).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: 'Inicio' })).toBeTruthy()
+    const header = document.querySelector('.page-header')
+    const order = [...header.querySelectorAll('a')].map((link) => link.getAttribute('aria-label'))
+    expect(order).toEqual(['Nueva publicación', 'Notificaciones', 'Mensajes'])
+    expect(screen.getByRole('link', { name: 'Nueva publicación' }).closest('.page-header__actions--leading')).toBeTruthy()
+  })
 })
 
 describe('Home content', () => {

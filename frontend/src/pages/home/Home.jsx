@@ -19,7 +19,6 @@ import { getRecommendedCommunitiesRequest } from "../../features/communities/ser
 import { communityPath } from "../../features/communities/utils/communityPath";
 import { ConversationsContext } from "../../features/messages/hooks/conversations.context";
 import { useNotifications } from "../../features/notifications/hooks/useNotifications";
-import logo from "../../assets/logo01.png";
 
 const formatCount = (n) => (n > 9 ? "9+" : n);
 const SUGGESTED_COMMUNITIES = 10;
@@ -122,12 +121,14 @@ const Home = () => {
   return (
     <div className="home-container">
       <PageHeader
-        title={<img className="home-header__logo" src={logo} alt="Asaltamontes Female" />}
+        title={<span className="home-header__title">Inicio</span>}
+        leadingActions={
+          <HeaderLink to="/posts/new" label="Nueva publicación" count={0}>
+            <FaPlus aria-hidden="true" />
+          </HeaderLink>
+        }
         actions={
           <>
-            <HeaderLink to="/posts/new" label="Nueva publicación" count={0}>
-              <FaPlus aria-hidden="true" />
-            </HeaderLink>
             <HeaderLink to="/notifications" label="Notificaciones" count={unreadNotifications}>
               <FaBell aria-hidden="true" />
             </HeaderLink>
