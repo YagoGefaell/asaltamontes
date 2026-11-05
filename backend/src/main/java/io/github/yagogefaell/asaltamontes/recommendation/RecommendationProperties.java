@@ -34,15 +34,23 @@ public class RecommendationProperties {
     private double communitySizeWeight = 10;
 
     /** Users: people followed by people she follows (up to 5). */
-    private double userCircleWeight = 35;
+    private double userCircleWeight = 20;
     /** Users: communities shared, neither banned (up to 3). */
-    private double userSharedCommunitiesWeight = 25;
+    private double userSharedCommunitiesWeight = 15;
     /** Users: same city. */
-    private double userCityWeight = 20;
+    private double userCityWeight = 10;
     /** Users: same running level. */
-    private double userLevelWeight = 10;
+    private double userLevelWeight = 5;
     /** Users: ln(1 + followers), relative to the most followed candidate. */
-    private double userFollowersWeight = 10;
+    private double userFollowersWeight = 5;
+    /** Users (T32f): she follows me and I do not follow her back. */
+    private double userFollowsMeWeight = 30;
+    /** Users (T32f): quedadas we both go to (up to 3), since {@link #behaviourWindowDays}. */
+    private double userEventsTogetherWeight = 25;
+    /** Users (T32f): my likes and comments on her profile posts (up to 5), since {@link #behaviourWindowDays}. */
+    private double userInteractionWeight = 15;
+    /** T32f: how far back what she does (quedadas, likes, comments) counts. */
+    private int behaviourWindowDays = 90;
     /** Users: cap on the follower-of-follower edges read, so a very connected user cannot make the query heavy. */
     private int userEdgeLimit = 5000;
     /** Users: candidates taken per shared community (the most followed). */
