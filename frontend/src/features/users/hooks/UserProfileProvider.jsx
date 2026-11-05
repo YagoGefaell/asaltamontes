@@ -1,71 +1,52 @@
-import { useState, useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../auth/hooks/useAuth.js";
 import { getMeRequest, updateUserProfileRequest, getUsersByUsername, getUserByUsername } from "../services/users.service.js";
+import { queryKeys } from "../../../lib/query/queryKeys";
+import { STALE } from "../../../lib/query/queryClient";
 import { UserProfileContext } from "./user.context";
 
+/**
+ * Her own profile (T36a): read from the data cache, so coming back to a screen does not ask /api/users/me again for a
+ * few minutes; following someone or editing the profile refreshes it (lib/query/invalidations.js).
+ */
 export function UserProfileProvider({ children }) {
     const { isAuthenticated } = useAuth();
-    const [userProfile, setUserProfile] = useState(null);
-    const [loading, setLoading] = useState(true);
-  
-    useEffect(() => {
-        if (!isAuthenticated) {
-          setUserProfile(null);
-          setLoading(false);
-          return;
-        }
-    
-        const fetchProfile = async () => {
-          setLoading(true);
-          try {
-            const data = await getMeRequest();
-            setUserProfile(data || null);
-          } catch {
-            setUserProfile(null);
-          } finally {
-            setLoading(false);
-          }
-        };
-    
-        fetchProfile();
-    }, [isAuthenticated]);
+    const queryClient = useQueryClient();
+    const { data, isPending } = useQuery({
+      queryKey: queryKeys.me(),
+      queryFn: getMeRequest,
+      enabled: isAuthenticated,
+      staleTime: STALE.me,
+    });
+    const userProfile = isAuthenticated ? data ?? null : null;
+    const loading = isAuthenticated && isPending;
 
     const updateUserProfile = async (profileData) => {
-      setLoading(true);
-
       try {
         const updatedData = await updateUserProfileRequest(profileData);
-        setUserProfile(updatedData);
-        setLoading(false);
+        // The answer is the profile as it is now: no need to ask for it again
+        queryClient.setQueryData(queryKeys.me(), updatedData);
         return updatedData;
       } catch {
-        setLoading(false);
         return null;
       }
     };
 
     const searchUsersByUsername = async (query) => {
-      setLoading(true);
-
       try {
-        const users = await getUsersByUsername(query);
-        setLoading(false);
-        return users;
+        return await getUsersByUsername(query);
       } catch {
-        setLoading(false);
         throw "Error al buscar usuarias";
       }
     };
 
     const getUserProfile = async (username) => {
       try {
-        const user = await getUserByUsername(username);
-        return user;
+        return await getUserByUsername(username);
       } catch {
         throw "Error al obtener información de la usuaria";
       }
     };
-
 
   return (
     <UserProfileContext.Provider value={{ userProfile, loading, updateUserProfile, searchUsersByUsername, getUserProfile }}>
