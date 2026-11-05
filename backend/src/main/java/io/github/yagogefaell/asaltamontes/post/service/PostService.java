@@ -134,7 +134,7 @@ public class PostService {
     @Transactional(readOnly = true)
     public PostDto get(UserAccount viewer, UUID publicId) {
         PostRow row = queries.one(viewer.getId(), publicId, true).orElseThrow(() -> new NotFoundException(POST_NOT_FOUND));
-        return assemble(List.of(row)).get(0);
+        return assemble(List.of(row), viewer.getId()).get(0);
     }
 
     @Transactional(readOnly = true)
@@ -386,11 +386,11 @@ public class PostService {
             PostRow last = items.get(items.size() - 1);
             next = OpaqueCursor.encode(OpaqueCursor.POST, LocalDateTime.ofInstant(last.createdAt(), ZoneOffset.UTC), last.publicId());
         }
-        return new CursorPageDto<>(assemble(items), next);
+        return new CursorPageDto<>(assemble(items, viewer.getId()), next);
     }
 
     /** Adds the photos (one query for the whole page) and turns the rows into DTOs. */
-    private List<PostDto> assemble(List<PostRow> rows) {
+    private List<PostDto> assemble(List<PostRow> rows, Long viewerId) {
         Map<Long, List<MediaUrlsDto>> mediaByPost = new LinkedHashMap<>();
         for (MediaRow m : queries.media(rows.stream().map(PostRow::postId).toList())) {
             String prefix = MediaPurpose.POST_IMAGE.pathSegment() + "/" + m.mediaId() + "/";
@@ -401,9 +401,18 @@ public class PostService {
         }
         return rows.stream().map(r -> new PostDto(
                 r.publicId(), r.body(), r.createdAt(),
-                new PostDto.Author(r.authorUsername(), r.authorFullName(), r.authorPicture()),
-                r.communitySlug() == null ? null : new PostDto.Community(r.communitySlug(), r.communityName(), r.communityVerified()),
+                showsAuthor(r, viewerId) ? new PostDto.Author(r.authorUsername(), r.authorFullName(), r.authorPicture()) : null,
+                r.communitySlug() == null ? null
+                        : new PostDto.Community(r.communitySlug(), r.communityName(), r.communityImageUrl(), r.communityVerified()),
                 mediaByPost.getOrDefault(r.postId(), List.of()),
                 r.likeCount(), r.commentCount(), r.likedByMe(), r.canDelete())).toList();
+    }
+
+    /**
+     * D-032: a community post is signed by the community. Who wrote it reaches only the owner and the moderators of
+     * that community (and herself); profile posts always carry their author.
+     */
+    private static boolean showsAuthor(PostRow row, Long viewerId) {
+        return row.communityId() == null || row.staff() || row.authorId().equals(viewerId);
     }
 }

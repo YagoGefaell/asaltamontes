@@ -36,10 +36,14 @@ public class PostQueryRepository {
     /** What a page is restricted to besides visibility. */
     public enum Scope { FEED, COMMUNITY, PROFILE, EXPLORE }
 
-    /** A post row as the database returns it; the service turns it into a DTO. {@code postId} is internal. */
+    /**
+     * A post row as the database returns it; the service turns it into a DTO. {@code postId} is internal. The author
+     * columns are read for every post, but a community post only sends them to the staff of that community (D-032).
+     */
     public record PostRow(Long postId, UUID publicId, String body, Instant createdAt, long likeCount, long commentCount,
                           String authorUsername, String authorFullName, String authorPicture,
-                          String communitySlug, String communityName, boolean communityVerified, boolean likedByMe, boolean canDelete,
+                          String communitySlug, String communityName, String communityImageUrl, boolean communityVerified,
+                          boolean likedByMe, boolean canDelete,
                           boolean staff, Long authorId, Long communityId) {
     }
 
@@ -78,7 +82,7 @@ public class PostQueryRepository {
     private static final String SELECT = """
             SELECT new io.github.yagogefaell.asaltamontes.post.repository.PostQueryRepository$PostRow(
                 p.id, p.publicId, p.body, p.createdAt, p.likeCount, p.commentCount,
-                u.username, pr.fullName, pr.profilePictureUrl, c.slug, c.name,
+                u.username, pr.fullName, pr.profilePictureUrl, c.slug, c.name, c.imageUrl,
                 (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END),
                 (CASE WHEN EXISTS (SELECT 1 FROM PostLike l WHERE l.postId = p.id AND l.userId = :viewer)
                       THEN true ELSE false END),

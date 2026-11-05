@@ -6,7 +6,11 @@ import java.util.UUID;
 
 import io.github.yagogefaell.asaltamontes.media.dto.MediaUrlsDto;
 
-/** A publication as the viewer sees it. {@code community} is null for a post on a profile. */
+/**
+ * A publication as the viewer sees it. {@code community} is null for a post on a profile. A community post is signed
+ * by the community (D-032): {@code author} is null unless the viewer is the owner or a moderator of that community,
+ * or wrote it herself.
+ */
 public record PostDto(
         UUID id,
         String body,
@@ -22,6 +26,6 @@ public record PostDto(
     public record Author(String username, String fullName, String profilePictureUrl) {
     }
 
-    public record Community(String slug, String name, boolean verified) {
+    public record Community(String slug, String name, String imageUrl, boolean verified) {
     }
 }
