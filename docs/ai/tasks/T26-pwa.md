@@ -15,7 +15,7 @@ Que las testers (50–100 en la demo) instalen la app en el móvil como si fuera
 - `frontend/public/` solo tiene `favicon.png`. `index.html` no tiene `manifest`, `theme-color`, `apple-touch-icon` ni `viewport-fit=cover`; el `<link rel="icon">` apunta a `/public/favicon.png` (ruta incorrecta en el build, se corrige en T26a). Tipografía Inter cargada desde Google Fonts (origen externo).
 - `vite.config.js`: solo `@vitejs/plugin-react-swc`; sin `vite-plugin-pwa`. No hay service worker en `src/`.
 - `frontend/nginx.conf` (T07a): `/assets/*` inmutable 1 año, `index.html` con `no-cache`, `/api/`, `/auth/`, `/ws-asaltamontes` y `/media/` en el mismo origen. Cualquier fichero nuevo en la raíz (`sw.js`, `manifest.webmanifest`, `registerSW.js`) cae en el `location /` de la SPA: hay que darle cabeceras de caché propias.
-- Fotos de publicaciones (T23d1, PR #181): URL firmada con caducidad (`?e=...&s=...`) bajo `/media/post-image/`, `Cache-Control: private, max-age=300` a propósito para que una foto retirada deje de verse en minutos. Un service worker que las cachee rompería esa garantía de privacidad.
+- Fotos de publicaciones (T23d1, PR #181): URL firmada con caducidad (`?e=...&s=...`) bajo `/media/post-image/`, `Cache-Control: private, max-age=3600` (era 300 hasta el 2026-11-05) para que una foto retirada deje de verse como mucho en una hora. Un service worker que las cachee rompería esa garantía de privacidad.
 - HTTPS (D-013): hoy el servidor es solo HTTP en la LAN. Un service worker y la instalación completa (Android Chrome, iOS Add to Home Screen) exigen **contexto seguro**; solo `localhost` está exento. T07c (Tailscale + `tailscale serve`) es de Yago.
 
 ## Principios del service worker (prudente)
@@ -54,7 +54,7 @@ Que las testers (50–100 en la demo) instalen la app en el móvil como si fuera
 **Criterios de aceptación**
 - [ ] Tras instalar y cargar una vez, la app abre el shell en modo avión (muestra "Sin conexión", no datos).
 - [ ] En Cache Storage solo hay entradas del precache (ninguna de `/api`, `/auth`, `/media`).
-- [ ] Una foto con URL firmada se vuelve a pedir a la red tras `max-age=300` (el SW no la intercepta).
+- [ ] Una foto con URL firmada se vuelve a pedir a la red tras `max-age=3600` (el SW no la intercepta).
 - [ ] Desplegar una versión nueva muestra el aviso; al aceptar se recarga y el SW nuevo toma el control; al rechazar no se pierde lo que se está escribiendo.
 - [ ] Con `VITE_PWA_DISABLED=true` no se emite `sw.js`.
 

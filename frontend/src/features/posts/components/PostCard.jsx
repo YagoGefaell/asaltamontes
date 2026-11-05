@@ -111,7 +111,17 @@ export default function PostCard({ post, openComments = false, onDeleted }) {
       {media.length > 0 && (
         <div className={`post-card__media post-card__media--${media.length}`}>
           {media.map((photo, index) => (
-            <img key={photo.large || index} src={media.length === 1 ? photo.large : photo.medium} alt="" loading="lazy" />
+            // The browser picks 640 or 1280 px by the width it shows and the density of the screen (T36x): a single photo
+            // takes the whole card, in a grid each one about half
+            <img
+              key={photo.large || index}
+              src={media.length === 1 ? photo.large : photo.medium}
+              srcSet={`${photo.medium} 640w, ${photo.large} 1280w`}
+              sizes={media.length === 1 ? "(max-width: 480px) 100vw, 480px" : "(max-width: 480px) 50vw, 240px"}
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
           ))}
         </div>
       )}

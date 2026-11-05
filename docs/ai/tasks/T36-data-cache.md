@@ -17,7 +17,7 @@ Decisión: **D-031** (TanStack Query, usado con criterio).
 ## Contexto (`main` a 2026-11-04)
 - Sin capa de datos compartida: cada página llama a su `service` en un `useEffect` y guarda el resultado en su estado. Al desmontarse, lo pierde.
 - Contextos propios: `UserProfileContext` (perfil propio), `ConversationsContext` (chats, con WebSocket) y `NotificationsContext`. Cada uno se actualiza por su lado.
-- Imágenes privadas de publicaciones: la URL firmada es estable durante una ventana (`MediaUrlSigner`: caducidad redondeada a la ventana), pero nginx las sirve con `Cache-Control: private, max-age=300`. Pasados 5 minutos, el navegador las pide otra vez aunque la URL no haya cambiado.
+- Imágenes privadas de publicaciones: la URL firmada es estable durante una ventana (`MediaUrlSigner`: caducidad redondeada a la ventana), y nginx las sirve con `Cache-Control: private, max-age=3600` (era 300; Yago, 2026-11-05, PR `perf/T36x-image-cache`). En el feed, la foto usa `srcset` (640/1280) para que cada móvil baje el tamaño que necesita.
 
 ## Principios (D-031)
 1. **La caché no puede esconder contenido nuevo.** Lo que cambia a menudo se vuelve a pedir siempre al entrar en la pantalla (feed, notificaciones, lista de chats, detalle de quedada con plazas). Mientras llega la respuesta, se muestra lo que ya había, sin pantalla en blanco ni *skeleton*.
