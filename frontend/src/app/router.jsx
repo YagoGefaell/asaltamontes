@@ -83,7 +83,8 @@ export function AppRouter() {
       >
         {/* ---- Rutas con MainLayout ---- */}
         <Route path="/" element={<MainLayout />}>
-          <Route index element={<Home />} />
+          {/* One address for Inicio, so its tab is highlighted from the first screen (T29ao) */}
+          <Route index element={<Navigate to="/home" replace />} />
           <Route path="home" element={<Home />} />
           <Route path="me" element={<Profile />} />
           <Route path="users/:username" element={<UserProfile />} />

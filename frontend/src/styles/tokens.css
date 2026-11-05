@@ -30,8 +30,10 @@
   /* Tamano tactil minimo */
   --touch-min: 44px;
 
-  /* Alto de la barra inferior, zona segura del iPhone incluida (NavBar.css): el hueco que deja el contenido */
-  --bottom-nav-height: calc(45px + 1.2rem + env(safe-area-inset-bottom));
+  /* Barra inferior (T29ao): la barra mide exactamente esto (NavBar.css) y el contenido deja este hueco más un
+     margen (MainLayout.css), así que nunca queda nada debajo. --bottom-nav-bar es la parte visible, sin la zona segura */
+  --bottom-nav-bar: 52px;
+  --bottom-nav-height: calc(var(--bottom-nav-bar) + env(safe-area-inset-bottom));
 
   /* Colores semanticos (claro) */
   --on-primary: #fff;

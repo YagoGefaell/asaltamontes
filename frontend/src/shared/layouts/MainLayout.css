@@ -1,4 +1,5 @@
-/* Con barra inferior, el último elemento de la pantalla queda por encima de ella, zona segura incluida (T29x) */
+/* Con barra inferior, el último elemento de la pantalla queda por encima de ella, zona segura incluida (T29x),
+   con un margen para que no quede pegado a la barra (T29ao) */
 .main-layout--with-nav {
-  padding-bottom: var(--bottom-nav-height);
+  padding-bottom: calc(var(--bottom-nav-height) + var(--space-4));
 }
