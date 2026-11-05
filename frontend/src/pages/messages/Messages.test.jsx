@@ -62,9 +62,11 @@ describe('Messages (BUG-052)', () => {
     ]
 
     // Long press / right click on the bubble opens its menu (T29ac)
+    // «Eliminar» on someone else's message needs the moderation role, which arrives with the group details: wait for
+    // it instead of assuming it is there (it failed in CI when the details came after the long press)
     async function chooseDelete(text) {
       fireEvent.contextMenu(await screen.findByText(text))
-      fireEvent.click(screen.getByRole('menuitem', { name: 'Eliminar' }))
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Eliminar' }))
     }
 
     function renderOpenChat(canModerateMessages) {
