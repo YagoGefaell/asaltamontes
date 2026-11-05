@@ -8,7 +8,9 @@ vi.mock('../../features/communities/services/communities.service.js', () => ({
   getCommunitiesRequest: vi.fn(),
 }))
 vi.mock('../../shared/components/CommunityJoinButton', () => ({ default: () => <button type="button">Unirse</button> }))
-vi.mock('../../shared/components/CommunityRequestButton', () => ({ default: () => <button type="button">Solicitar</button> }))
+vi.mock('../../shared/components/CommunityRequestButton', () => ({
+  default: ({ joinRequested }) => <button type="button">{joinRequested ? 'Solicitud enviada' : 'Solicitar unirse'}</button>,
+}))
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock('react-router-dom', async (orig) => ({ ...(await orig()), useNavigate: () => navigate }))
 
@@ -142,6 +144,17 @@ describe('Communities: tus comunidades (T29i)', () => {
     // T29v: only the + of the header creates; the empty state is just text
     expect(screen.getByRole('link', { name: 'Crear comunidad' })).toHaveAttribute('href', '/communities/new')
     expect(screen.queryByRole('button', { name: 'Crear comunidad' })).not.toBeInTheDocument()
+  })
+
+  it('a private suggestion already asked to join says so after reloading (BUG-102)', async () => {
+    getCommunitiesRequest.mockResolvedValue(page([
+      { id: 'p1', name: 'Club privado', slug: 'club', role: null, memberCount: 9, city: 'Vigo', visibility: 'PRIVATE', joinRequested: true },
+      { id: 'p2', name: 'Otro privado', slug: 'otro', role: null, memberCount: 4, city: 'Vigo', visibility: 'PRIVATE', joinRequested: false },
+    ]))
+    renderPage({ city: 'Vigo' })
+    await screen.findByText('Club privado')
+    expect(screen.getByRole('button', { name: 'Solicitud enviada' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Solicitar unirse' })).toBeInTheDocument()
   })
 
   it('with none and no city on the profile: no suggestions request', async () => {

@@ -141,7 +141,7 @@ function Suggestions({ city }) {
             </Link>
             <div className="community-row__action">
               {community.visibility === "PRIVATE" ? (
-                <CommunityRequestButton communityId={community.id} />
+                <CommunityRequestButton communityId={community.id} joinRequested={Boolean(community.joinRequested)} />
               ) : (
                 <CommunityJoinButton communityId={community.id} role={community.role} joinLabel="Unirse" memberLabel="Miembro" />
               )}

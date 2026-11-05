@@ -19,3 +19,4 @@ El perfil usa `ProfileFollowButton`, que tiene tres estados: Seguir o Solicitar,
 ## Arreglo
 - **API:** `UserSearchDto` (búsqueda, seguidoras, seguidas y recomendaciones) gana `isFollowRequested` e `isPrivate`. `ActorDto` (notificaciones) gana `followRequestedByMe` y `privateProfile`.
 - **Frontend:** `FollowUserButton` pasa a usar `ProfileFollowButton`, con los mismos tres estados en toda la app. El estado lo decide la respuesta del servidor.
+- **Comunidades privadas (pregunta de Yago en #239):** la búsqueda de comunidades (`CommunitySearchDto`) gana `joinRequested`, y la fila de Comunidades se lo pasa a `CommunityRequestButton`. Así, al recargar sigue saliendo «Solicitud enviada» en vez de «Solicitar unirse». Las recomendadas de Inicio solo son públicas (T32a), así que ahí no pasa.

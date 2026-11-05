@@ -85,7 +85,7 @@ class CommunityRecommendationsIT extends AbstractIntegrationTest {
 
         assertThat(first.get("role").isNull()).isTrue();
         assertThat(first.fieldNames()).toIterable().containsExactlyInAnyOrder(
-                "id", "name", "slug", "imageUrl", "role", "memberCount", "visibility", "city", "province", "verified");
+                "id", "name", "slug", "imageUrl", "role", "memberCount", "visibility", "city", "province", "verified", "joinRequested");
     }
 
     // ---- order ----

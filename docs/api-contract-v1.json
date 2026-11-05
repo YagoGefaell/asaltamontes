@@ -1433,7 +1433,7 @@
     "/api/communities": {
       "get": {
         "summary": "Search communities (T19)",
-        "description": "Filters combine with AND. city and province are case-insensitive exact matches. Items: id, name, slug, imageUrl, role (null unless an unbanned member), memberCount (ACTIVE+MUTED only), visibility PUBLIC|PRIVATE, city, province.",
+        "description": "Filters combine with AND. city and province are case-insensitive exact matches. Items: id, name, slug, imageUrl, role (null unless an unbanned member), memberCount (ACTIVE+MUTED only), visibility PUBLIC|PRIVATE, city, province, verified, joinRequested (BUG-102: the caller asked to join this private community and is waiting).",
         "tags": [
           "Communities"
         ],

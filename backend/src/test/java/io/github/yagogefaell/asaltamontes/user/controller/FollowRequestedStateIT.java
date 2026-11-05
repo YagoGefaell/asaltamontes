@@ -74,6 +74,35 @@ class FollowRequestedStateIT extends AbstractIntegrationTest {
         assertThat(actor.get("followedByMe").asBoolean()).isFalse();
     }
 
+    @Test
+    void theSearchOfCommunities_tellsAPendingRequestToJoinAPrivateOne() throws Exception {
+        UserAccount owner = testData.createUser();
+        UserAccount ana = testData.createUser();
+        io.github.yagogefaell.asaltamontes.community.domain.Community club = testData.createCommunity(owner);
+        mockMvc.perform(patch("/api/communities/" + club.getPublicId()).with(auth.bearer(owner))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"visibility\":\"PRIVATE\"}")).andExpect(status().isOk());
+
+        assertThat(community(ana, club.getName()).get("joinRequested").asBoolean()).isFalse();
+        mockMvc.perform(post("/api/communities/" + club.getPublicId() + "/join").with(auth.bearer(ana))).andExpect(status().isAccepted());
+
+        JsonNode found = community(ana, club.getName());
+        assertThat(found.get("joinRequested").asBoolean()).isTrue();
+        assertThat(found.get("role").isNull()).isTrue();
+        // Only her own request: the owner sees no pending request of hers in the list
+        assertThat(community(owner, club.getName()).get("joinRequested").asBoolean()).isFalse();
+    }
+
+    private JsonNode community(UserAccount viewer, String name) throws Exception {
+        JsonNode page = objectMapper.readTree(mockMvc.perform(get("/api/communities").param("query", name).with(auth.bearer(viewer)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        for (JsonNode c : page.get("content")) {
+            if (c.get("name").asText().equals(name)) {
+                return c;
+            }
+        }
+        throw new AssertionError(name + " is not in " + page);
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private JsonNode find(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder request,
