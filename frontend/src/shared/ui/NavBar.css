@@ -1,4 +1,5 @@
-/* --- CONTENEDOR GENERAL --- */
+/* Barra inferior (T29ao): 52 px más la zona segura, el mismo token que el hueco que deja el contenido. La pestaña
+   activa solo cambia el color del icono, sin fondo ni otro tamaño */
 .bottom-nav {
   position: fixed;
   bottom: 0;
@@ -6,53 +7,49 @@
   transform: translateX(-50%);
   width: 100%;
   max-width: 480px;
+  height: var(--bottom-nav-height);
+  box-sizing: border-box;
+  padding: 0 0 env(safe-area-inset-bottom);
 
   background: var(--surface);
   border-top: 1px solid var(--border-soft);
-  box-shadow: 0 -2px 10px var(--shadow-color);
 
   display: flex;
+  align-items: center;
   justify-content: space-around;
-  padding: 0.6rem 0;
-  padding-bottom: calc(0.6rem + env(safe-area-inset-bottom));
 
   z-index: 999;
 }
 
-/* --- LINKS --- */
 .bottom-nav a {
   color: var(--text-muted);
-  font-size: var(--text-2xl);
   display: flex;
   align-items: center;
   justify-content: center;
-
   flex: 1 1 0;
   max-width: 72px;
+  height: 100%;
   min-height: var(--touch-min);
-  height: 45px;
-
-  border-radius: var(--radius-md);
-  transition: color 0.2s ease, background-color 0.2s ease;
-  position: relative;
+  transition: color 0.2s ease;
 }
 
-/* --- ESTADO ACTIVO (estilo Duolingo) --- */
 .bottom-nav a.active {
   color: var(--primary);
-  background: var(--primary-soft);
 }
 
-/* --- HOVER (solo en desktop) --- */
+.bottom-nav a:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: -4px;
+  border-radius: var(--radius-md);
+}
+
 @media (hover: hover) {
   .bottom-nav a:hover {
-    background: var(--hover-color);
     color: var(--primary);
   }
 }
 
-/* --- ICONOS --- */
 .bottom-nav svg {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
 }
