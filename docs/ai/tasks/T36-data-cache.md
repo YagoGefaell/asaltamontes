@@ -1,6 +1,6 @@
 # T36 — Caché de datos compartida y sincronización entre pantallas
 
-- **Estado:** pendiente (spec de Yago 2026-11-04; refinar cada sub-PR mirando el código de ese momento)
+- **Estado:** en curso. **T36a hecha** (PR `refactor/T36a-query-client`): `@tanstack/react-query` 5.104.5, `lib/query/` (cliente, claves, mapa de invalidaciones con test, vaciado al cerrar sesión), perfil propio y ajeno en caché, seguir invalida. T36e cubierta por `perf/T36x-image-cache`. Pendiente aparte (toca la autenticación, D-012): `AuthProvider` pide `/api/users/me` por su cuenta al cargar; unificarlo con la caché necesita el OK de Yago
 - **Fase:** pulido de la demo (antes de invitar a las corredoras)
 - **Depende de:** —
 - **Rama sugerida:** `refactor/T36a-query-client`, `refactor/T36b-…` (una por sub-PR)

@@ -1,51 +1,40 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { getUserByUsername } from "../../features/users/services/users.service";
 import { useAuth } from "../../features/auth/hooks/useAuth";
+import { queryKeys } from "../../lib/query/queryKeys";
+import { STALE } from "../../lib/query/queryClient";
 import Profile from "./Profile";
 
+/**
+ * Somebody else's profile (T36a): from the data cache, so going back to it shows it at once and refreshes it if it is
+ * older than half a minute; following her refreshes it (lib/query/invalidations.js).
+ */
 function UserProfile() {
   const { username } = useParams();
   const { currentUser } = useAuth();
   const navigate = useNavigate();
-  const [userProfile, setUserProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const isMe = Boolean(currentUser && username && currentUser.username === username);
 
   useEffect(() => {
-    const fetchUserProfile = async () => {
-      if (currentUser && currentUser.username === username) {
-        navigate("/me");
-        return;
-      }
-      if (!username) {
-        navigate("/search");
-        return;
-      }
+    if (!username) navigate("/search");
+    else if (isMe) navigate("/me");
+  }, [username, isMe, navigate]);
 
-      setLoading(true);
-      setError(null);
-      
-      try {
-        const userData = await getUserByUsername(username);
-        setUserProfile(userData);
-      } catch (err) {
-        console.error("Error fetching user profile:", err);
-        setError(err.message || "Error al cargar el perfil");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchUserProfile();
-  }, [username, navigate, currentUser]);
+  const { data, isPending, error } = useQuery({
+    queryKey: queryKeys.user(username),
+    queryFn: () => getUserByUsername(username),
+    enabled: Boolean(username) && !isMe,
+    staleTime: STALE.profile,
+  });
 
   return (
     <Profile
-      userData={userProfile}
+      userData={data ?? null}
       isOwnProfile={false}
-      loading={loading}
-      error={error}
+      loading={isPending && !error}
+      error={error ? error.message || "Error al cargar el perfil" : null}
       onBack={() => navigate(-1)}
     />
   );

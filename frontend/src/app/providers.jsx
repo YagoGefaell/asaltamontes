@@ -1,4 +1,8 @@
+import { useState } from "react";
 import { BrowserRouter } from "react-router-dom";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { createQueryClient } from "../lib/query/queryClient";
+import QueryCacheReset from "../lib/query/QueryCacheReset.jsx";
 import AuthProvider from "../features/auth/hooks/AuthProvider.jsx";
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { UserProfileProvider } from "../features/users/hooks/UserProfileProvider.jsx";
@@ -8,12 +12,16 @@ import { ConversationsProvider } from "../features/messages/components/conversat
 
 export function Providers({ children }) {
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  // One cache per app instance (T36, D-031)
+  const [queryClient] = useState(createQueryClient);
 
   return (
     <GoogleOAuthProvider clientId={googleClientId}>
       <BrowserRouter>
         <ScrollToTop />
+        <QueryClientProvider client={queryClient}>
         <AuthProvider>
+          <QueryCacheReset />
           <UserProfileProvider>
             <ConversationsProvider>
               <NotificationsProvider>
@@ -22,6 +30,7 @@ export function Providers({ children }) {
             </ConversationsProvider>
           </UserProfileProvider>
         </AuthProvider>
+        </QueryClientProvider>
       </BrowserRouter>
     </GoogleOAuthProvider>
   );

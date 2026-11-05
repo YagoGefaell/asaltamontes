@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { followUserRequest, unfollowUserRequest } from '../services/users.service'
+import { useInvalidate } from '../../../lib/query/useInvalidate'
 import '../../../shared/components/FollowUserButton.css'
 
 /**
@@ -10,6 +11,7 @@ import '../../../shared/components/FollowUserButton.css'
  */
 export default function ProfileFollowButton({ username, isFollowing = false, isFollowRequested = false, isPrivate = false, followLabel = 'Seguir', onChange }) {
   const { incrementFollowing, decrementFollowing } = useAuth()
+  const invalidate = useInvalidate()
   const [state, setState] = useState(isFollowing ? 'following' : isFollowRequested ? 'requested' : 'none')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -31,6 +33,8 @@ export default function ProfileFollowButton({ username, isFollowing = false, isF
         setState('none')
         onChange?.('none')
       }
+      // T36a: her counters and the other profile, wherever they are shown
+      invalidate('follow', username)
     } catch (err) {
       setError(err?.message || (typeof err === 'string' ? err : 'No se ha podido completar la acción'))
     } finally {
