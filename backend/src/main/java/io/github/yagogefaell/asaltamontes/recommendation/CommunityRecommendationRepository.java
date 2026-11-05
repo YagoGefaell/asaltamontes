@@ -40,6 +40,33 @@ public class CommunityRecommendationRepository {
             WHERE f.follower_id = :user
             GROUP BY m.community_id
         ),
+        went AS (
+            -- T32g: communities of the quedadas she went to (or goes to) since :since
+            SELECT ev.community_id, LEAST(count(*), 3) AS n
+            FROM event_attendees a JOIN events ev ON ev.id = a.event_id
+            WHERE a.user_id = :user AND a.status = 'GOING' AND ev.status = 'SCHEDULED' AND ev.starts_at >= :since
+              AND ev.community_id IS NOT NULL
+            GROUP BY ev.community_id
+        ),
+        my_types AS (
+            -- T32g: the kinds of quedada she goes to (MEETUP, TRAINING, RACE, TRIP)
+            SELECT DISTINCT ev.type
+            FROM event_attendees a JOIN events ev ON ev.id = a.event_id
+            WHERE a.user_id = :user AND a.status = 'GOING' AND ev.starts_at >= :since
+        ),
+        liked AS (
+            -- T32g: her likes and comments since :since on posts of the community
+            SELECT x.community_id, LEAST(count(*), 5) AS n
+            FROM (
+                SELECT p.community_id FROM post_likes l JOIN posts p ON p.id = l.post_id
+                WHERE l.user_id = :user AND l.created_at >= :since AND p.community_id IS NOT NULL AND p.deleted_at IS NULL
+                UNION ALL
+                SELECT p.community_id FROM post_comments cm JOIN posts p ON p.id = cm.post_id
+                WHERE cm.author_id = :user AND cm.created_at >= :since AND cm.deleted_at IS NULL
+                  AND p.community_id IS NOT NULL AND p.deleted_at IS NULL
+            ) x
+            GROUP BY x.community_id
+        ),
         eligible AS (
             SELECT c.id, c.public_id, c.name, c.slug, c.image_url, c.member_count, c.visibility, c.city, c.province,
                    (c.verified_at IS NOT NULL) AS verified,
@@ -50,11 +77,15 @@ public class CommunityRecommendationRepository {
                             OR (me.city <> '' AND lower(c.province) = me.city) THEN 0.4
                        ELSE 0.0
                    END AS proximity,
-                   COALESCE(ci.n, 0) AS circle_n
+                   COALESCE(ci.n, 0) AS circle_n,
+                   COALESCE(w.n, 0) AS went_n,
+                   COALESCE(li.n, 0) AS liked_n
             FROM communities c
             CROSS JOIN me
             LEFT JOIN community_activity_stats s ON s.community_id = c.id
             LEFT JOIN circle ci ON ci.community_id = c.id
+            LEFT JOIN went w ON w.community_id = c.id
+            LEFT JOIN liked li ON li.community_id = c.id
             WHERE c.visibility = 'PUBLIC'
               AND NOT EXISTS (SELECT 1 FROM community_members m WHERE m.community_id = c.id AND m.user_account_id = :user)
               AND NOT EXISTS (SELECT 1 FROM community_join_requests r WHERE r.community_id = c.id AND r.user_id = :user)
@@ -74,7 +105,8 @@ public class CommunityRecommendationRepository {
         ),
         candidates AS (
             SELECT * FROM ranked
-            WHERE proximity > 0 OR circle_n > 0 OR by_activity <= :candidateLimit OR by_size <= :candidateLimit
+            WHERE proximity > 0 OR circle_n > 0 OR went_n > 0 OR liked_n > 0
+               OR by_activity <= :candidateLimit OR by_size <= :candidateLimit
         ),
         scored AS (
             SELECT k.*,
@@ -84,8 +116,20 @@ public class CommunityRecommendationRepository {
                        + :wCircle * k.circle_n / 5.0
                        + :wSize * COALESCE(ln(1 + k.member_count) / NULLIF(max(ln(1 + k.member_count)) OVER (), 0), 0)
                              * CASE WHEN k.raw_activity > 0 THEN 1.0 ELSE 0.2 END
+                       + :wWent * k.went_n / 3.0
+                       + :wAffinity * (CASE WHEN st.type_match THEN 0.5 ELSE 0.0 END + CASE WHEN st.level_match THEN 0.5 ELSE 0.0 END)
+                       + :wVerified * CASE WHEN k.verified THEN 1.0 ELSE 0.0 END
+                       + :wInteraction * k.liked_n / 5.0
                    ) * 100)::int AS score
             FROM candidates k
+            -- T32g: does the community run the kind and level of quedada she does? Its quedadas since :since
+            LEFT JOIN LATERAL (
+                SELECT COALESCE(bool_or(ev.type IN (SELECT type FROM my_types)), false) AS type_match,
+                       COALESCE(bool_or(ev.level IS NOT NULL
+                                        AND ev.level = (SELECT running_level FROM user_profiles WHERE user_id = :user)), false) AS level_match
+                FROM events ev
+                WHERE ev.community_id = k.id AND ev.status = 'SCHEDULED' AND ev.starts_at >= :since
+            ) st ON true
         )
         SELECT public_id, name, slug, image_url, member_count, visibility, city, province, verified, score
         FROM scored
@@ -111,6 +155,11 @@ public class CommunityRecommendationRepository {
                 .addValue("wActivity", properties.getCommunityActivityWeight())
                 .addValue("wCircle", properties.getCommunityCircleWeight())
                 .addValue("wSize", properties.getCommunitySizeWeight())
+                .addValue("wWent", properties.getCommunityWentWeight())
+                .addValue("wAffinity", properties.getCommunityAffinityWeight())
+                .addValue("wVerified", properties.getCommunityVerifiedWeight())
+                .addValue("wInteraction", properties.getCommunityInteractionWeight())
+                .addValue("since", Timestamp.valueOf(LocalDateTime.now().minusDays(properties.getCommunityBehaviourWindowDays())))
                 .addValue("hasCursor", cursor != null)
                 .addValue("cursorScore", cursor == null ? 0 : cursor.score())
                 .addValue("cursorId", cursor == null ? new UUID(0, 0) : UUID.fromString(cursor.key()))
