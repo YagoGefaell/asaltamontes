@@ -1,6 +1,6 @@
 # T40 — Notificaciones agrupadas (por fechas, solicitudes aparte y acciones repetidas)
 
-- **Estado:** pendiente (preguntas resueltas por Yago el 2026-11-06)
+- **Estado:** en curso — T40b y T40a hechas (PRs feat/T40b-follow-requests-screen y feat/T40a-notification-sections); pendiente T40c (preguntas resueltas por Yago el 2026-11-06)
 - **Fase:** pulido de la demo
 - **Depende de:** T18 (notificaciones), BUG-105 (o se resuelve dentro de T40b)
 - **Rama sugerida:** `feat/T40a-notification-sections`, `feat/T40b-follow-requests-screen`, `feat/T40c-notification-aggregation`

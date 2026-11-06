@@ -148,14 +148,11 @@
   }
 }
 
-/* A follow request has its Accept / Reject buttons on a second line, inside the row */
-.notification-item--request {
-  flex-wrap: wrap;
-}
-
-.notification-item--request > .fra,
-.notification-item--request > .fra-result {
-  flex: 0 0 100%;
-  box-sizing: border-box;
-  padding-right: 0;
+/* Cabeceras de fecha (T40a) */
+.notif-section__title {
+  margin: 0;
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--text-color);
 }

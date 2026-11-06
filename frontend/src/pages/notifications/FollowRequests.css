@@ -1,0 +1,13 @@
+.follow-requests-page {
+  background: var(--background);
+  min-height: 100vh;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding-bottom: var(--space-6);
+}
+
+.follow-requests-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
