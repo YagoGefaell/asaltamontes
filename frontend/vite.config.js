@@ -18,7 +18,11 @@ const sameOrigin = (target, options = {}) => ({
   },
 })
 
+// Lo que se enseña como versión en Ajustes (BUG-106): el día de la compilación
+const appVersion = new Date().toISOString().slice(0, 10)
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(appVersion) },
   plugins: [react(), VitePWA(pwaOptions(process.env))],
   server: {
     proxy: {

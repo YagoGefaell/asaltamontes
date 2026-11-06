@@ -7,6 +7,7 @@ import { useIsStaff } from "../../features/admin/hooks/useIsStaff";
 import { LEGAL_DOCUMENTS, LEGAL_ORDER } from "../../features/legal/legalDocuments";
 import FormError from "../../shared/forms/FormError";
 import { useInstallApp } from "../../features/pwa/useInstallApp";
+import AppVersionRow from "../../features/pwa/AppVersionRow";
 
 export default function SettingsMenu() {
   const navigate = useNavigate();
@@ -80,6 +81,7 @@ export default function SettingsMenu() {
               </li>
             ))}
           </ul>
+          {section.title === "Aplicación" && <AppVersionRow />}
         </div>
       ))}
       <button type="button" className="logout-button" onClick={handleLogout}>

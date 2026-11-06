@@ -5,6 +5,9 @@ const registerSW = vi.hoisted(() => vi.fn())
 vi.mock('virtual:pwa-register', () => ({ registerSW }))
 
 import PwaStatus from './PwaStatus.jsx'
+import { PwaUpdateProvider } from '../../features/pwa/PwaUpdateProvider.jsx'
+
+const renderStatus = () => render(<PwaUpdateProvider><PwaStatus /></PwaUpdateProvider>)
 
 let onNeedRefresh
 const updateSW = vi.fn()
@@ -24,13 +27,13 @@ beforeEach(() => {
 
 describe('PwaStatus', () => {
   it('renders nothing while online and up to date', () => {
-    const { container } = render(<PwaStatus />)
+    const { container } = renderStatus()
     expect(container).toBeEmptyDOMElement()
     expect(registerSW).toHaveBeenCalledTimes(1)
   })
 
   it('shows the update notice, and only reloads when the user accepts', () => {
-    render(<PwaStatus />)
+    renderStatus()
     act(() => onNeedRefresh())
     expect(screen.getByText('Versión nueva')).toBeInTheDocument()
     expect(updateSW).not.toHaveBeenCalled()
@@ -41,7 +44,7 @@ describe('PwaStatus', () => {
   })
 
   it('"Más tarde" hides the notice without updating', () => {
-    render(<PwaStatus />)
+    renderStatus()
     act(() => onNeedRefresh())
     fireEvent.click(screen.getByRole('button', { name: 'Más tarde' }))
     expect(screen.queryByText('Versión nueva')).not.toBeInTheDocument()
@@ -50,7 +53,7 @@ describe('PwaStatus', () => {
 
   it('shows "Sin conexión" when offline and hides it when the network is back', () => {
     setOnline(false)
-    render(<PwaStatus />)
+    renderStatus()
     expect(screen.getByText(/Sin conexión/)).toBeInTheDocument()
 
     setOnline(true)
@@ -61,7 +64,7 @@ describe('PwaStatus', () => {
   })
 
   it('reacts to going offline', () => {
-    render(<PwaStatus />)
+    renderStatus()
     setOnline(false)
     act(() => {
       window.dispatchEvent(new Event('offline'))
@@ -77,7 +80,7 @@ describe('PwaStatus', () => {
         opts = o
         return updateSW
       })
-      render(<PwaStatus />)
+      renderStatus()
       const registration = { update: vi.fn().mockResolvedValue(undefined) }
       opts.onRegisteredSW('/sw.js', registration)
 

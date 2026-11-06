@@ -1,6 +1,6 @@
 # BUG-106 — Si se pospone una actualización de la app, no hay forma de instalarla después
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR fix/BUG-106)
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código)
 - **Área:** frontend/pwa

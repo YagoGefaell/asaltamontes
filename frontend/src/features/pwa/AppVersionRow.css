@@ -1,0 +1,30 @@
+.app-version-row {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  padding: 0.9rem 1rem;
+  margin-bottom: 0.6rem;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  box-shadow: 0 2px 4px var(--shadow-color);
+}
+
+.app-version-row__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-version-row__title {
+  font-weight: 500;
+}
+
+.app-version-row__detail,
+.app-version-row__status {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
