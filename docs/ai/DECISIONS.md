@@ -200,3 +200,6 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** T37. Columna `conversations.write_mode` (`ALL`/`STAFF`), comprobación en el servidor al enviar y en el compositor; cambia permisos (`security-reviewer`).
 - **Detalles (revisión de seguridad de T37a, 2026-11-05):** una moderadora silenciada no cuenta como equipo: no puede escribir, así que tampoco puede activar el modo. En un chat de comunidad, el mensaje de sistema dice «la moderación» sin decir quién (el registro de moderación guarda a la autora). Cada cambio llega a todo el chat, así que tiene un límite por usuaria (20 por hora).
 
+## D-034 · Editar mensajes propios durante 15 minutos (2026-11-06)
+- **Decisión (Yago):** la autora puede editar el texto de sus mensajes en cualquier chat durante **15 minutos** desde que lo envió, desde el menú del mensaje (mantener pulsado). El mensaje muestra «Editado» junto a la hora. Como WhatsApp.
+- **Consecuencias:** T41 (a futuro, sin fecha). Solo texto, solo la autora (la moderación no edita mensajes ajenos, borra). Las denuncias ya guardan la copia del texto (`reports.content_snapshot`), así que editar no borra la prueba de una denuncia hecha.

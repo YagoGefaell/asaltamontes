@@ -112,6 +112,8 @@ T29b+ (una PR por pantalla, ver [T29](tasks/T29-design-system.md)): se hacen cua
 
 **Sexta ronda y tareas de producto (2026-11-04, Yago)**: T29al–T29an (cabecera de Inicio, Ajustes de usuaria y de comunidad), [T36](tasks/T36-data-cache.md) (caché y sincronización entre pantallas, D-031), [T37](tasks/T37-chat-write-mode.md) (chats en los que solo escribe la moderación, D-033) y [T38](tasks/T38-community-posts-as-community.md) (publicaciones firmadas por la comunidad, D-032). Orden sugerido: T29al → T38 → T37 → T29am/T29an → T36 (la más grande, por partes).
 
+**Séptima ronda (2026-11-06, Yago con la app en el móvil)**: [T40](tasks/T40-notifications-grouping.md) (notificaciones por fechas, solicitudes de seguimiento en su pantalla y acciones repetidas agrupadas; T40b → T40a → T40c), T29ap (modo oscuro negro y feed sin divisorias), T29aq (quitar el interruptor del chat de comunidad), T29ar (mensaje destacado al abrir su menú), T29ae ampliada (compositor del chat anclado abajo en iPhone) ([T29](tasks/T29-design-system.md), «Séptima ronda») y los bugs BUG-105 y BUG-106. Orden sugerido: BUG-105 → T29ae → BUG-106 → T29aq → T29ar → T29ap → T40. A futuro, [T41](tasks/T41-edit-messages.md) (editar mensajes, D-034).
+
 ## Descubrimiento y confianza (después de T22)
 
 | # | Tarea | Depende de | Paralelizable con | Cierra bugs |
@@ -124,6 +126,6 @@ Specs refinadas (2026-11-01), pendientes de las preguntas de Yago. Orden recomen
 ## Bugs sueltos (no cubiertos por ninguna tarea)
 
 Se arreglan en PRs `fix/BUG-xxx-*` independientes, intercaladas según severidad (ver `WORKFLOW.md` §8):
-BUG-006, BUG-007, BUG-031, BUG-038, BUG-94, BUG-96, BUG-97, BUG-98, BUG-99.
+BUG-006, BUG-007, BUG-031, BUG-038, BUG-94, BUG-96, BUG-97, BUG-98, BUG-99, BUG-105, BUG-106.
 
 **Ronda 2026-10-28**: T20e (rol de autora en mensajes), T31b ([backend perfil ajeno e Inicio](tasks/T31b-profile-and-home-backend.md), D-023), T31c + T29i ([pestaña Comunidades](tasks/T29i-communities-tab.md)).
