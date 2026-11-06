@@ -420,6 +420,8 @@ public class GroupService {
         Page<ParticipantDto> participants = participantRepository.findParticipantPage(conversation.getId(),
                 PageRequest.of(Math.max(page, 0), pageSize));
         CommunityRole moderationRole = moderationRole(conversation, access.me().getUser());
+        boolean chatDisabled = conversation.getManagedBy() == ManagedBy.COMMUNITY
+                && communityRepository.findById(conversation.getManagedRefId()).map(c -> !c.isChatEnabled()).orElse(false);
         return new GroupDetailsDto(
                 conversation.getPublicId(),
                 conversation.getGroupName(),
@@ -433,7 +435,8 @@ public class GroupService {
                 moderationRole,
                 origin(conversation),
                 conversation.getWriteMode(),
-                writePolicy.canWrite(conversation, access.me().getUser().getId()),
+                !chatDisabled && writePolicy.canWrite(conversation, access.me().getUser().getId()),
+                chatDisabled,
                 writePolicy.isStaff(conversation, access.me().getUser().getId()),
                 participants);
     }

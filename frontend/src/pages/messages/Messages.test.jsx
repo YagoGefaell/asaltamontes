@@ -178,6 +178,18 @@ describe('Messages (BUG-052)', () => {
       }]))
       expect(await screen.findByLabelText('Mensaje')).toBeInTheDocument()
     })
+
+    it('a community chat switched off says so instead of showing the composer, with no error (T29aq)', async () => {
+      window.HTMLElement.prototype.scrollIntoView = vi.fn()
+      service.getGroupDetailsRequest.mockResolvedValue({
+        canWrite: false, chatDisabled: true, writeMode: 'ALL', origin: { type: 'COMMUNITY', slug: 'c', name: 'Comunidad' },
+      })
+      render(tree([]))
+
+      expect(await screen.findByText('El chat de esta comunidad está desactivado')).toBeInTheDocument()
+      expect(screen.queryByLabelText('Mensaje')).not.toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    })
   })
 
   describe('leaving a chat (T29v)', () => {
