@@ -7,6 +7,7 @@ import { useIsStaff } from "../../features/admin/hooks/useIsStaff";
 import { LEGAL_DOCUMENTS, LEGAL_ORDER } from "../../features/legal/legalDocuments";
 import FormError from "../../shared/forms/FormError";
 import { useInstallApp } from "../../features/pwa/useInstallApp";
+import { usePwaUpdate } from "../../hooks/usePwaUpdate";
 
 export default function SettingsMenu() {
   const navigate = useNavigate();
@@ -14,6 +15,7 @@ export default function SettingsMenu() {
   const [error, setError] = useState("");
   const isStaff = useIsStaff();
   const { standalone } = useInstallApp();
+  const { needRefresh } = usePwaUpdate();
   const isAdmin = useIsAdmin(isStaff === "staff");
 
   const handleLogout = async () => {
@@ -46,6 +48,7 @@ export default function SettingsMenu() {
       title: "Aplicación",
       items: [
         ...(standalone ? [] : [{ label: "Instalar app", path: "/settings/install" }]),
+        { label: "Versión de la app", path: "/settings/version", detail: needRefresh ? "Actualización disponible" : "" },
         { label: "Enviar feedback", path: "/settings/feedback" },
       ],
     },
@@ -74,6 +77,7 @@ export default function SettingsMenu() {
                 ) : (
                   <Link to={item.path} className="settings-item">
                     <span>{item.label}</span>
+                    {item.detail && <span className="settings-item__detail">{item.detail}</span>}
                     <span className="arrow" aria-hidden="true">›</span>
                   </Link>
                 )}

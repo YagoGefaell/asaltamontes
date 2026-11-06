@@ -6,9 +6,9 @@ import './PwaStatus.css'
 /** T26b: aviso de versión nueva y de falta de conexión. Franja sobre la barra inferior, sin ventanas ni toasts. */
 export default function PwaStatus() {
   const online = useOnlineStatus()
-  const { needRefresh, update, dismiss } = usePwaUpdate()
+  const { noticeVisible, update, dismiss } = usePwaUpdate()
 
-  if (online && !needRefresh) return null
+  if (online && !noticeVisible) return null
 
   return (
     <div className="pwa-status">
@@ -17,7 +17,7 @@ export default function PwaStatus() {
           Sin conexión. Puede que no esté al día.
         </p>
       )}
-      {needRefresh && (
+      {noticeVisible && (
         <div className="pwa-status__row" role="status">
           <span className="pwa-status__text">Versión nueva</span>
           <Button size="small" variant="ghost" onClick={update}>Actualizar</Button>

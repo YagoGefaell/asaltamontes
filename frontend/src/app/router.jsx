@@ -45,6 +45,7 @@ import PrivacySettings from "../pages/settings/PrivacySettings.jsx";
 import NotificationSettings from "../pages/settings/NotificationSettings.jsx";
 import FeedbackSettings from "../pages/settings/FeedbackSettings.jsx";
 import InstallSettings from "../pages/settings/InstallSettings.jsx";
+import AppVersionRow from "../features/pwa/AppVersionRow.jsx";
 import SecuritySettings from "../pages/settings/SecuritySettings.jsx";
 import SettingsMenu from "../pages/settings/SettingsMenu.jsx";
 import SettingsPage from "../shared/layouts/SettingsPage.jsx";
@@ -205,6 +206,15 @@ export function AppRouter() {
           element={
             <SettingsPage title="Enviar feedback" backTo="/settings">
               <FeedbackSettings />
+            </SettingsPage>
+          }
+        />
+
+        <Route
+          path="/settings/version"
+          element={
+            <SettingsPage title="Versión de la app" backTo="/settings">
+              <AppVersionRow />
             </SettingsPage>
           }
         />
