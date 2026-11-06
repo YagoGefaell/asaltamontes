@@ -8,7 +8,7 @@ const KEYBOARD_MIN_DELTA = 150
  * Mientras `active`, publica la altura visible real (descontando el teclado) en `--vv-height` y marca
  * `<html data-keyboard="open">`. En iOS Safari el teclado no redimensiona el viewport de diseño: sin esto
  * el compositor del chat queda tapado y la página salta. `100dvh` no basta porque no reacciona al teclado.
- * Las hojas de estilo usan `var(--vv-height, 100dvh)`.
+ * También publica `--vv-offset-top` (T29ae). Las hojas de estilo usan `var(--vv-height, 100dvh)`.
  */
 export function useVisualViewport(active = true) {
   useEffect(() => {
@@ -18,11 +18,12 @@ export function useVisualViewport(active = true) {
 
     const sync = () => {
       root.style.setProperty('--vv-height', `${Math.round(vv.height)}px`)
+      // iOS desplaza el viewport visual dentro del de diseño al enfocar: el contenedor lo sigue para quedar anclado.
+      root.style.setProperty('--vv-offset-top', `${Math.round(vv.offsetTop)}px`)
       const keyboardOpen = window.innerHeight - vv.height > KEYBOARD_MIN_DELTA
       if (keyboardOpen) root.dataset.keyboard = 'open'
       else delete root.dataset.keyboard
-      // iOS desplaza el viewport visual al enfocar el input: lo devolvemos arriba para que no se descuadre la cabecera.
-      if (keyboardOpen && vv.offsetTop > 0) window.scrollTo(0, 0)
+      if (vv.offsetTop > 0) window.scrollTo(0, 0)
     }
 
     sync()
@@ -32,6 +33,7 @@ export function useVisualViewport(active = true) {
       vv.removeEventListener('resize', sync)
       vv.removeEventListener('scroll', sync)
       root.style.removeProperty('--vv-height')
+      root.style.removeProperty('--vv-offset-top')
       delete root.dataset.keyboard
     }
   }, [active])
