@@ -45,6 +45,16 @@ describe('Notifications page', () => {
     getFollowRequestsRequest.mockResolvedValue({ totalElements: 0, content: [] })
   })
 
+  it('groups the notifications under date headers and skips the empty sections (T40a)', () => {
+    const day = 86_400_000
+    const old = { ...cancelled, id: 'n9', createdAt: new Date(Date.now() - 40 * day).toISOString() }
+    renderPage({ items: [follower, cancelled, old] })
+
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Hoy', 'Anteriores'])
+    const today = screen.getByRole('heading', { name: 'Hoy' }).closest('section')
+    expect(today.textContent).toContain('Ana Ruiz ha empezado a seguirte')
+  })
+
   it('shows the empty state', () => {
     renderPage({})
     expect(screen.getByText('No tienes notificaciones')).toBeTruthy()

@@ -11,6 +11,7 @@ import FollowRequestsRow from "../../features/users/components/FollowRequestsRow
 import FollowUserButton from "../../shared/components/FollowUserButton";
 import Avatar from "../../shared/ui/Avatar";
 import EmptyState from "../../shared/ui/EmptyState";
+import { groupByDate } from "../../features/notifications/utils/notificationSections";
 import PageHeader from "../../shared/ui/PageHeader";
 import LoadMore from "../../shared/ui/LoadMore";
 
@@ -55,41 +56,46 @@ const Notifications = () => {
         <EmptyState title="No tienes notificaciones" description="Aquí verás quién te sigue y las novedades de tus quedadas y grupos." />
       )}
 
-      <ul className="notifications-list">
-        {items.map((notification) => {
-          const { text, detail } = notificationText(notification);
-          const unread = fresh.has(notification.id) || !notification.readAt;
-          const actor = notification.actor;
-          return (
-            <li key={notification.id} className={`notification-item${unread ? " unread" : ""}`}>
-              <button type="button" className="notif-main" onClick={() => open(notification)}>
-                {actor ? (
-                  <Avatar src={actor.profilePictureUrl} name={actor.fullName || actor.username} size="sm" />
-                ) : (
-                  <span className="notif-icon" aria-hidden="true">🔔</span>
-                )}
-                <span className="notif-content">
-                  <span className="notif-text">{text}</span>
-                  {detail && <span className="notif-detail">{detail}</span>}
-                  <span className="notif-time">{formatAge(notification.createdAt)}</span>
-                </span>
-                {unread && <span className="notif-dot" aria-label="Nueva" />}
-              </button>
-              {notification.type === "NEW_FOLLOWER" && actor && (
-                <div className="notif-action">
-                  <FollowUserButton
-                    userId={actor.username}
-                    initialIsFollowing={Boolean(actor.followedByMe)}
-                    initialIsRequested={Boolean(actor.followRequestedByMe)}
-                    isPrivate={Boolean(actor.privateProfile)}
-                    followLabel="Seguir también"
-                  />
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {groupByDate(items).map((section) => (
+        <section key={section.key} className="notif-section" aria-labelledby={`notif-section-${section.key}`}>
+          <h2 id={`notif-section-${section.key}`} className="notif-section__title">{section.label}</h2>
+          <ul className="notifications-list">
+            {section.items.map((notification) => {
+              const { text, detail } = notificationText(notification);
+              const unread = fresh.has(notification.id) || !notification.readAt;
+              const actor = notification.actor;
+              return (
+                <li key={notification.id} className={`notification-item${unread ? " unread" : ""}`}>
+                  <button type="button" className="notif-main" onClick={() => open(notification)}>
+                    {actor ? (
+                      <Avatar src={actor.profilePictureUrl} name={actor.fullName || actor.username} size="sm" />
+                    ) : (
+                      <span className="notif-icon" aria-hidden="true">🔔</span>
+                    )}
+                    <span className="notif-content">
+                      <span className="notif-text">{text}</span>
+                      {detail && <span className="notif-detail">{detail}</span>}
+                      <span className="notif-time">{formatAge(notification.createdAt)}</span>
+                    </span>
+                    {unread && <span className="notif-dot" aria-label="Nueva" />}
+                  </button>
+                  {notification.type === "NEW_FOLLOWER" && actor && (
+                    <div className="notif-action">
+                      <FollowUserButton
+                        userId={actor.username}
+                        initialIsFollowing={Boolean(actor.followedByMe)}
+                        initialIsRequested={Boolean(actor.followRequestedByMe)}
+                        isPrivate={Boolean(actor.privateProfile)}
+                        followLabel="Seguir también"
+                      />
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
 
       <LoadMore hasMore={hasMore} loading={loading} onLoadMore={loadMore} className="notif-more" />
     </div>
