@@ -23,7 +23,6 @@
   font-weight: 500;
 }
 
-.app-version-row__detail,
 .app-version-row__status {
   font-size: var(--text-sm);
   color: var(--text-muted);
