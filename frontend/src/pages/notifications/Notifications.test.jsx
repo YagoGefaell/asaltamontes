@@ -103,6 +103,13 @@ describe('Notifications page', () => {
       expect(screen.queryByText('Solicitudes de seguimiento')).toBeNull()
     })
 
+    it('does not say there are no notifications while somebody waits for an answer', async () => {
+      getFollowRequestsRequest.mockResolvedValue({ totalElements: 1, content: [{ username: 'ana_trail' }] })
+      renderPage({ items: [] })
+      expect(await screen.findByText('Solicitudes de seguimiento')).toBeTruthy()
+      expect(screen.queryByText('No tienes notificaciones')).toBeNull()
+    })
+
     it('still clears the counter when the only unread ones are requests', () => {
       getFollowRequestsRequest.mockResolvedValue({ totalElements: 0, content: [] })
       renderPage({ items: [request], unreadCount: 1 })

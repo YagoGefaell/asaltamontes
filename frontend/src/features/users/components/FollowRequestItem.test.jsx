@@ -17,33 +17,33 @@ beforeEach(() => vi.clearAllMocks())
 describe('FollowRequestItem', () => {
   it('shows who asks, with a link to her profile and two distinct buttons', () => {
     renderItem()
-    expect(screen.getByText('Ana Ruiz')).toBeTruthy()
+    expect(screen.getByText('Ana Ruiz quiere seguirte')).toBeTruthy()
     expect(screen.getByText('@ana')).toBeTruthy()
     expect(screen.getByRole('link').getAttribute('href')).toBe('/users/ana')
-    expect(screen.getByRole('button', { name: 'Confirmar la solicitud de ana' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Eliminar la solicitud de ana' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Aceptar la solicitud de ana' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Rechazar la solicitud de ana' })).toBeTruthy()
   })
 
-  it('confirms in place and counts one more follower', async () => {
+  it('accepts in place and counts one more follower', async () => {
     decideFollowRequest.mockResolvedValue(true)
     renderItem()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar la solicitud de ana' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Aceptar la solicitud de ana' }))
 
-    expect((await screen.findByRole('status')).textContent).toBe('Solicitud confirmada')
+    expect((await screen.findByRole('status')).textContent).toBe('Solicitud aceptada')
     expect(decideFollowRequest).toHaveBeenCalledWith('ana', 'approve')
     expect(incrementFollowers).toHaveBeenCalledTimes(1)
     expect(onResolved).toHaveBeenCalledWith('ana')
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('deletes in place without touching the counter', async () => {
+  it('rejects in place without touching the counter', async () => {
     decideFollowRequest.mockResolvedValue(true)
     renderItem()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar la solicitud de ana' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rechazar la solicitud de ana' }))
 
-    expect((await screen.findByRole('status')).textContent).toBe('Solicitud eliminada')
+    expect((await screen.findByRole('status')).textContent).toBe('Solicitud rechazada')
     expect(decideFollowRequest).toHaveBeenCalledWith('ana', 'reject')
     expect(incrementFollowers).not.toHaveBeenCalled()
   })
@@ -52,7 +52,7 @@ describe('FollowRequestItem', () => {
     decideFollowRequest.mockResolvedValue(false)
     renderItem()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar la solicitud de ana' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Aceptar la solicitud de ana' }))
 
     expect((await screen.findByRole('status')).textContent).toBe('Solicitud ya resuelta')
     expect(incrementFollowers).not.toHaveBeenCalled()
@@ -62,10 +62,10 @@ describe('FollowRequestItem', () => {
     decideFollowRequest.mockRejectedValue(new Error('No se ha podido completar la acción'))
     renderItem()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar la solicitud de ana' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Aceptar la solicitud de ana' }))
 
     expect((await screen.findByRole('alert')).textContent).toBe('No se ha podido completar la acción')
     expect(onResolved).not.toHaveBeenCalled()
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar la solicitud de ana' }).disabled).toBe(false))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Aceptar la solicitud de ana' }).disabled).toBe(false))
   })
 })

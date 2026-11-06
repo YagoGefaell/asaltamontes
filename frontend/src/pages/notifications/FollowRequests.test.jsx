@@ -20,20 +20,20 @@ describe('FollowRequests screen (T40b)', () => {
     ]))
     renderPage()
 
-    expect(await screen.findByText('Ana Ruiz')).toBeTruthy()
+    expect(await screen.findByText('Ana Ruiz quiere seguirte')).toBeTruthy()
     expect(screen.getByText('@bea')).toBeTruthy()
     expect(getFollowRequestsRequest).toHaveBeenCalledWith(0, 20)
   })
 
-  it('confirming or deleting stays in the row without reloading the list', async () => {
+  it('accepting or rejecting stays in the row without reloading the list', async () => {
     getFollowRequestsRequest.mockResolvedValue(page([{ username: 'ana', fullName: 'Ana Ruiz' }, { username: 'bea', fullName: 'Bea Gil' }]))
     decideFollowRequest.mockResolvedValue(true)
     renderPage()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar la solicitud de ana' }))
-    expect(await screen.findByText('Solicitud confirmada')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar la solicitud de bea' }))
-    expect(await screen.findByText('Solicitud eliminada')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'Aceptar la solicitud de ana' }))
+    expect(await screen.findByText('Solicitud aceptada')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Rechazar la solicitud de bea' }))
+    expect(await screen.findByText('Solicitud rechazada')).toBeTruthy()
 
     expect(decideFollowRequest).toHaveBeenCalledWith('ana', 'approve')
     expect(decideFollowRequest).toHaveBeenCalledWith('bea', 'reject')
@@ -52,6 +52,6 @@ describe('FollowRequests screen (T40b)', () => {
 
     expect((await screen.findByRole('alert')).textContent).toContain('Sin conexión')
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
-    await waitFor(() => expect(screen.getByText('Ana Ruiz')).toBeTruthy())
+    await waitFor(() => expect(screen.getByText('Ana Ruiz quiere seguirte')).toBeTruthy())
   })
 })

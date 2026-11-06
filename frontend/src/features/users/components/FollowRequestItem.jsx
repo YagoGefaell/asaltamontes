@@ -3,18 +3,19 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/hooks/useAuth'
 import Avatar from '../../../shared/ui/Avatar'
 import Button from '../../../shared/forms/Button'
+import { formatAge } from '../../notifications/utils/notificationText'
 import { decideFollowRequest } from '../services/users.service'
 import './FollowRequestItem.css'
 
-const RESULT_TEXT = { accepted: 'Solicitud confirmada', rejected: 'Solicitud eliminada', gone: 'Solicitud ya resuelta' }
+const RESULT_TEXT = { accepted: 'Solicitud aceptada', rejected: 'Solicitud rechazada', gone: 'Solicitud ya resuelta' }
 
 /**
- * A person who asked to follow her private profile (T23a, T40b): «Confirmar» / «Eliminar». The row resolves in place:
- * loading and error inline, then a one-line result. Confirming counts one more follower for the session.
+ * A person who asked to follow her private profile (T23a, T40b): «Aceptar» / «Rechazar». The row resolves in place:
+ * loading and error inline, then a one-line result. Accepting counts one more follower for the session.
  */
 export default function FollowRequestItem({ request, onResolved }) {
   const { incrementFollowers } = useAuth()
-  const { username, fullName, profilePictureUrl } = request
+  const { username, fullName, profilePictureUrl, createdAt } = request
   const name = fullName || username
   const [busy, setBusy] = useState(null)
   const [result, setResult] = useState(null)
@@ -38,10 +39,10 @@ export default function FollowRequestItem({ request, onResolved }) {
   return (
     <li className="fri">
       <Link to={`/users/${username}`} className="fri__who">
-        <Avatar src={profilePictureUrl} name={name} size="md" />
+        <Avatar src={profilePictureUrl} name={name} size="sm" />
         <span className="fri__text">
-          <span className="fri__name">{name}</span>
-          <span className="fri__username">@{username}</span>
+          <span className="fri__name">{name} quiere seguirte</span>
+          <span className="fri__detail">@{username}{createdAt ? ` · ${formatAge(createdAt)}` : ''}</span>
         </span>
       </Link>
       {result ? (
@@ -49,12 +50,12 @@ export default function FollowRequestItem({ request, onResolved }) {
       ) : (
         <div className="fri__buttons">
           <Button size="small" variant="primary" loading={busy === 'approve'} disabled={busy !== null} onClick={() => decide('approve')}
-            aria-label={`Confirmar la solicitud de ${username}`}>
-            Confirmar
+            aria-label={`Aceptar la solicitud de ${username}`}>
+            Aceptar
           </Button>
           <Button size="small" variant="outline" loading={busy === 'reject'} disabled={busy !== null} onClick={() => decide('reject')}
-            aria-label={`Eliminar la solicitud de ${username}`}>
-            Eliminar
+            aria-label={`Rechazar la solicitud de ${username}`}>
+            Rechazar
           </Button>
         </div>
       )}

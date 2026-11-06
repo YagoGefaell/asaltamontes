@@ -8,6 +8,7 @@ import {
   notificationText,
 } from "../../features/notifications/utils/notificationText";
 import FollowRequestsRow from "../../features/users/components/FollowRequestsRow";
+import { useFollowRequestsSummary } from "../../features/users/hooks/useFollowRequestsSummary";
 import FollowUserButton from "../../shared/components/FollowUserButton";
 import Avatar from "../../shared/ui/Avatar";
 import EmptyState from "../../shared/ui/EmptyState";
@@ -20,6 +21,7 @@ const Notifications = () => {
   const { items: all, unreadCount, hasMore, loading, error, loadMore, refresh, markRead, markAllRead } = useNotifications();
   // The requests live in their own row and screen (T40b); here only the rest
   const items = all.filter((n) => n.type !== "FOLLOW_REQUEST");
+  const requests = useFollowRequestsSummary();
 
   // Everything is marked as read on entering (the Home counter clears), but what was new stays highlighted for the visit
   const [fresh, setFresh] = useState(() => new Set());
@@ -50,9 +52,9 @@ const Notifications = () => {
         </div>
       )}
 
-      <FollowRequestsRow />
+      <FollowRequestsRow total={requests.total} latest={requests.latest} />
 
-      {!error && !loading && items.length === 0 && (
+      {!error && !loading && items.length === 0 && requests.total === 0 && (
         <EmptyState title="No tienes notificaciones" description="Aquí verás quién te sigue y las novedades de tus quedadas y grupos." />
       )}
 
