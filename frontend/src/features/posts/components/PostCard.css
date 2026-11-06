@@ -1,7 +1,6 @@
 .post-card {
   background: var(--surface);
-  border-bottom: 1px solid var(--border-soft);
-  padding: var(--space-3) 0;
+  padding: var(--space-3) 0 var(--space-5);
 }
 
 .post-card__header {
