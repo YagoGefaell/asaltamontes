@@ -94,8 +94,28 @@
   background: var(--background-alt);
 }
 
+/* A single photo, like Instagram (T29ah): its own proportion, but never more than 4:5 tall nor more than 1.91:1 wide,
+   cropped from the centre. The container query units are relative to the width of the post. */
+.post-card__media-link {
+  display: block;
+  color: inherit;
+}
+
+.post-card__media--1 {
+  container-type: inline-size;
+}
+
 .post-card__media--1 img {
-  max-height: 520px;
+  height: auto;
+  min-height: 52.36cqw; /* 1.91:1 */
+  max-height: 125cqw; /* 4:5 */
+}
+
+/* In the post itself: the whole photo */
+.post-card__media--detail.post-card__media--1 img {
+  min-height: 0;
+  max-height: none;
+  object-fit: contain;
 }
 
 .post-card__media--2,

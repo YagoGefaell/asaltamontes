@@ -33,6 +33,19 @@ const renderCard = (over = {}, props = {}) =>
 beforeEach(() => vi.clearAllMocks())
 
 describe('PostCard', () => {
+  it('the photo leads to the whole post in the feed, and is not a link in the post itself (T29ah)', () => {
+    const { unmount } = renderCard({ community: null })
+    const link = screen.getByRole('link', { name: 'Ver la publicación completa' })
+    expect(link).toHaveAttribute('href', '/posts/p1')
+    expect(link.querySelector('.post-card__media img')).not.toBeNull()
+    expect(document.querySelector('.post-card__media--detail')).toBeNull()
+    unmount()
+
+    render(<MemoryRouter><PostCard post={post} detail /></MemoryRouter>)
+    expect(screen.queryByRole('link', { name: 'Ver la publicación completa' })).toBeNull()
+    expect(document.querySelector('.post-card__media--detail')).not.toBeNull()
+  })
+
   it('shows the author of a profile post, text, photo and counters', () => {
     renderCard({ community: null })
     expect(screen.getByRole('link', { name: 'Ana Ruiz' })).toHaveAttribute('href', '/users/ana')

@@ -44,7 +44,7 @@ export default function PostDetail() {
         </div>
       )}
       {!loading && post && (
-        <PostCard post={post} openComments={searchParams.get("comments") === "1"} onDeleted={() => navigate(-1)} />
+        <PostCard post={post} detail openComments={searchParams.get("comments") === "1"} onDeleted={() => navigate(-1)} />
       )}
     </div>
   );
