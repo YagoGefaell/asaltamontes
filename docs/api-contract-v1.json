@@ -3091,7 +3091,7 @@
             "type": "object",
             "nullable": true,
             "description": "Who did it; null for system notifications (WAITLIST_PROMOTED, EVENT_REMINDER)",
-            "properties": { "username": { "type": "string" }, "fullName": { "type": "string", "nullable": true }, "profilePictureUrl": { "type": "string", "nullable": true }, "followedByMe": { "type": "boolean", "description": "Whether the caller already follows the actor" }, "followRequestedByMe": { "type": "boolean", "description": "BUG-102: the caller asked to follow the actor's private profile and is waiting" }, "privateProfile": { "type": "boolean", "description": "BUG-102: following the actor needs her approval" } }
+            "properties": { "username": { "type": "string" }, "fullName": { "type": "string", "nullable": true }, "profilePictureUrl": { "type": "string", "nullable": true }, "followedByMe": { "type": "boolean", "description": "Whether the caller already follows the actor" }, "followRequestedByMe": { "type": "boolean", "description": "BUG-102: the caller asked to follow the actor's private profile and is waiting" }, "followRequestPending": { "type": "boolean", "description": "BUG-105: the actor asked to follow the caller and the request is still pending" }, "privateProfile": { "type": "boolean", "description": "BUG-102: following the actor needs her approval" } }
           },
           "target": {
             "type": "object",

@@ -1,6 +1,6 @@
 # BUG-105 — La notificación de solicitud de seguimiento vuelve a mostrar «Aceptar» tras aceptarla
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR fix/BUG-105)
 - **Severidad:** media
 - **Confianza:** confirmado (Yago en la app + lectura de código)
 - **Área:** frontend/notifications · backend/notification
