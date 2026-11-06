@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Notifications from './Notifications.jsx'
@@ -11,6 +11,9 @@ vi.mock('../../shared/components/FollowUserButton', () => ({
     </button>
   ),
 }))
+
+const getFollowRequestsRequest = vi.hoisted(() => vi.fn())
+vi.mock('../../features/users/services/users.service', () => ({ getFollowRequestsRequest }))
 
 const actions = { loadMore: vi.fn(), refresh: vi.fn(), markRead: vi.fn(), markAllRead: vi.fn() }
 
@@ -37,7 +40,10 @@ const cancelled = {
 }
 
 describe('Notifications page', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.clearAllMocks()
+    getFollowRequestsRequest.mockResolvedValue({ totalElements: 0, content: [] })
+  })
 
   it('shows the empty state', () => {
     renderPage({})
@@ -55,28 +61,43 @@ describe('Notifications page', () => {
     expect(screen.queryByRole('button', { name: 'Marcar todas como leídas' })).toBeNull()
   })
 
-  it('answers a follow request inside its own row, even if she already follows the requester (T23a)', () => {
+  describe('follow requests (T40b)', () => {
     const request = {
-      id: 'n3', type: 'FOLLOW_REQUEST', actor: { username: 'bea', fullName: 'Bea Gil', followedByMe: true, followRequestPending: true },
+      id: 'n3', type: 'FOLLOW_REQUEST', actor: { username: 'bea', fullName: 'Bea Gil', followRequestPending: true },
       target: { type: 'USER', ref: 'bea' }, payload: {}, readAt: null, createdAt: new Date().toISOString(),
     }
-    renderPage({ items: [request] })
 
-    expect(screen.getByText('Bea Gil quiere seguirte')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Aceptar la solicitud de bea' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Rechazar la solicitud de bea' })).toBeTruthy()
-  })
+    it('keeps the requests out of the list; they come as one row with the real total', async () => {
+      getFollowRequestsRequest.mockResolvedValue({ totalElements: 5, content: [{ username: 'ana_trail', fullName: 'Ana Trail' }] })
+      renderPage({ items: [request, follower] })
 
-  it('offers no buttons for a follow request that is no longer pending (BUG-105)', () => {
-    const resolved = {
-      id: 'n4', type: 'FOLLOW_REQUEST', actor: { username: 'eva', fullName: 'Eva Gil', followRequestPending: false },
-      target: { type: 'USER', ref: 'eva' }, payload: {}, readAt: null, createdAt: new Date().toISOString(),
-    }
-    renderPage({ items: [resolved] })
+      expect(screen.queryByText('Bea Gil quiere seguirte')).toBeNull()
+      expect(screen.queryByRole('button', { name: /solicitud de bea/ })).toBeNull()
+      expect(screen.getByText('Ana Ruiz ha empezado a seguirte')).toBeTruthy()
 
-    expect(screen.getByText('Eva Gil quiere seguirte')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Aceptar la solicitud de eva' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Rechazar la solicitud de eva' })).toBeNull()
+      const row = await screen.findByRole('link', { name: /Solicitudes de seguimiento, 5/ })
+      expect(row.getAttribute('href')).toBe('/notifications/requests')
+      expect(screen.getByText('ana_trail y 4 más')).toBeTruthy()
+      expect(getFollowRequestsRequest).toHaveBeenCalledWith(0, 1)
+    })
+
+    it('shows the only requester by name, and nothing at all with no pending requests', async () => {
+      getFollowRequestsRequest.mockResolvedValue({ totalElements: 1, content: [{ username: 'ana_trail' }] })
+      const { unmount } = renderPage({ items: [follower] })
+      expect(await screen.findByText('ana_trail')).toBeTruthy()
+      unmount()
+
+      getFollowRequestsRequest.mockResolvedValue({ totalElements: 0, content: [] })
+      renderPage({ items: [follower] })
+      await waitFor(() => expect(getFollowRequestsRequest).toHaveBeenCalledTimes(2))
+      expect(screen.queryByText('Solicitudes de seguimiento')).toBeNull()
+    })
+
+    it('still clears the counter when the only unread ones are requests', () => {
+      getFollowRequestsRequest.mockResolvedValue({ totalElements: 0, content: [] })
+      renderPage({ items: [request], unreadCount: 1 })
+      expect(actions.markAllRead).toHaveBeenCalledTimes(1)
+    })
   })
 
   it('does not mark anything when nothing is unread', () => {

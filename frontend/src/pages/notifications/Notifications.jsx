@@ -7,7 +7,7 @@ import {
   notificationDestination,
   notificationText,
 } from "../../features/notifications/utils/notificationText";
-import FollowRequestActions from "../../features/users/components/FollowRequestActions";
+import FollowRequestsRow from "../../features/users/components/FollowRequestsRow";
 import FollowUserButton from "../../shared/components/FollowUserButton";
 import Avatar from "../../shared/ui/Avatar";
 import EmptyState from "../../shared/ui/EmptyState";
@@ -16,13 +16,15 @@ import LoadMore from "../../shared/ui/LoadMore";
 
 const Notifications = () => {
   const navigate = useNavigate();
-  const { items, hasMore, loading, error, loadMore, refresh, markRead, markAllRead } = useNotifications();
+  const { items: all, unreadCount, hasMore, loading, error, loadMore, refresh, markRead, markAllRead } = useNotifications();
+  // The requests live in their own row and screen (T40b); here only the rest
+  const items = all.filter((n) => n.type !== "FOLLOW_REQUEST");
 
   // Everything is marked as read on entering (the Home counter clears), but what was new stays highlighted for the visit
   const [fresh, setFresh] = useState(() => new Set());
   const unseen = items.filter((n) => !n.readAt && !fresh.has(n.id)).map((n) => n.id);
   if (unseen.length > 0) setFresh(new Set([...fresh, ...unseen]));
-  const hasUnread = items.some((n) => !n.readAt);
+  const hasUnread = unreadCount > 0 || all.some((n) => !n.readAt);
   useEffect(() => {
     if (hasUnread) markAllRead();
   }, [hasUnread, markAllRead]);
@@ -47,6 +49,8 @@ const Notifications = () => {
         </div>
       )}
 
+      <FollowRequestsRow />
+
       {!error && !loading && items.length === 0 && (
         <EmptyState title="No tienes notificaciones" description="Aquí verás quién te sigue y las novedades de tus quedadas y grupos." />
       )}
@@ -57,7 +61,7 @@ const Notifications = () => {
           const unread = fresh.has(notification.id) || !notification.readAt;
           const actor = notification.actor;
           return (
-            <li key={notification.id} className={`notification-item${unread ? " unread" : ""}${notification.type === "FOLLOW_REQUEST" ? " notification-item--request" : ""}`}>
+            <li key={notification.id} className={`notification-item${unread ? " unread" : ""}`}>
               <button type="button" className="notif-main" onClick={() => open(notification)}>
                 {actor ? (
                   <Avatar src={actor.profilePictureUrl} name={actor.fullName || actor.username} size="sm" />
@@ -71,9 +75,6 @@ const Notifications = () => {
                 </span>
                 {unread && <span className="notif-dot" aria-label="Nueva" />}
               </button>
-              {notification.type === "FOLLOW_REQUEST" && actor?.followRequestPending && (
-                <FollowRequestActions username={actor.username} />
-              )}
               {notification.type === "NEW_FOLLOWER" && actor && (
                 <div className="notif-action">
                   <FollowUserButton

@@ -98,6 +98,15 @@ export async function decideFollowRequest(username, decision) {
   }
 }
 
+// Pending requests to follow my private profile, newest first: a page with `totalElements` (T40b)
+export async function getFollowRequestsRequest(page = 0, size = 20) {
+  try {
+    return await apiClient.get(`/api/users/me/follow-requests?page=${page}&size=${size}`)
+  } catch (error) {
+    throw new Error(error.message || "No se han podido cargar las solicitudes")
+  }
+}
+
 export async function unfollowUserRequest(username) {
   try {
     const result = await apiClient.delete(`/api/users/follow/${username}`)
