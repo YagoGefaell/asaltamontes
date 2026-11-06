@@ -19,12 +19,14 @@ const LOCKED_TEXT = {
   COMMUNITY: "Solo la moderación puede escribir en este chat",
   EVENT: "Solo la organizadora puede escribir en este chat",
 };
+const CHAT_DISABLED_TEXT = "El chat de esta comunidad está desactivado";
 const GROUP_LOCKED_TEXT = "Solo las administradoras pueden escribir en este chat";
 const OPEN_TO_ALL = { canWrite: true, lockedText: "" };
 const writeAccessOf = (details) => ({
   // An older server sends no canWrite: everybody writes, as before T37
   canWrite: details?.canWrite !== false,
-  lockedText: LOCKED_TEXT[details?.origin?.type] || GROUP_LOCKED_TEXT,
+  // T29aq: communities whose chat was switched off before the switch left the UI keep saying so
+  lockedText: details?.chatDisabled ? CHAT_DISABLED_TEXT : LOCKED_TEXT[details?.origin?.type] || GROUP_LOCKED_TEXT,
 });
 
 const Messages = () => {

@@ -3,6 +3,7 @@ package io.github.yagogefaell.asaltamontes.message.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -146,6 +147,27 @@ class ChatWriteModeIT extends AbstractIntegrationTest {
         long before = systemMessages(group);
         writeMode(admin, group, "STAFF").andExpect(status().isOk());
         assertThat(systemMessages(group)).isEqualTo(before);
+    }
+
+    @Test
+    void aCommunityChatSwitchedOff_isReportedAsDisabled_andNobodyCanWrite() throws Exception {
+        UserAccount owner = testData.createUser();
+        UserAccount member = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        mockMvc.perform(post("/api/communities/" + community.getPublicId() + "/join").with(auth.bearer(member))).andExpect(status().isCreated());
+        UUID chat = UUID.fromString(json(mockMvc.perform(get("/api/communities/" + community.getPublicId() + "/chat")
+                .with(auth.bearer(owner)))).get("conversationId").asText());
+        assertThat(json(groupDetails(member, chat)).get("chatDisabled").asBoolean()).isFalse();
+        assertThat(json(groupDetails(member, chat)).get("canWrite").asBoolean()).isTrue();
+
+        mockMvc.perform(patch("/api/communities/" + community.getPublicId()).with(auth.bearer(owner))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"chatEnabled\":false}")).andExpect(status().isOk());
+
+        for (UserAccount who : new UserAccount[] {member, owner}) {
+            JsonNode details = json(groupDetails(who, chat));
+            assertThat(details.get("chatDisabled").asBoolean()).isTrue();
+            assertThat(details.get("canWrite").asBoolean()).isFalse();
+        }
     }
 
     @Test
