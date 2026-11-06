@@ -1,6 +1,6 @@
 # T40 — Notificaciones agrupadas (por fechas, solicitudes aparte y acciones repetidas)
 
-- **Estado:** pendiente (spec a validar con Yago: ver «Preguntas»)
+- **Estado:** pendiente (preguntas resueltas por Yago el 2026-11-06)
 - **Fase:** pulido de la demo
 - **Depende de:** T18 (notificaciones), BUG-105 (o se resuelve dentro de T40b)
 - **Rama sugerida:** `feat/T40a-notification-sections`, `feat/T40b-follow-requests-screen`, `feat/T40c-notification-aggregation`
@@ -33,7 +33,7 @@ Que Notificaciones se lea de un vistazo aunque haya mucha actividad: secciones p
 - Una notificación por **(destinataria, tipo, objetivo)** mientras siga **sin leer**. Si llega otra igual, no se crea una fila: se actualiza la existente (sube `created_at`, guarda las 2 o 3 últimas actoras y el total). Una vez leída, la siguiente acción abre un grupo nuevo.
 - Tipos agrupables: `EVENT_JOINED` (por quedada), `POST_COMMENT` (por publicación), `COMMUNITY_JOIN_REQUEST` (por comunidad), `NEW_FOLLOWER` (sin objetivo: «ana_trail, marta y 98 más empezaron a seguirte»). El resto, uno a uno.
 - Texto: «ana_trail y 99 personas más se han apuntado a *Subida al Pindo*». Avatares apilados (2) en la fila.
-- **BD:** migración Flyway (`/new-migration`) con `actor_count int not null default 1` y las últimas actoras en `payload` (o tabla aparte si se quieren listar todas: ver preguntas). Índice parcial único `(recipient_id, type, target_ref) WHERE read_at IS NULL AND type IN (…)` y `INSERT … ON CONFLICT … DO UPDATE` en el lote existente, sin consultas por destinataria (las quedadas grandes notifican a muchas a la vez).
+- **BD:** migración Flyway (`/new-migration`) con `actor_count int not null default 1` y las últimas actoras en `payload` (sin tabla aparte, decisión de Yago). Índice parcial único `(recipient_id, type, target_ref) WHERE read_at IS NULL AND type IN (…)` y `INSERT … ON CONFLICT … DO UPDATE` en el lote existente, sin consultas por destinataria (las quedadas grandes notifican a muchas a la vez).
 - Bloqueos (T13) y cuentas borradas: una actora bloqueada no aparece en el grupo ni en el total que ve la destinataria.
 - WebSocket: la actualización de un grupo se envía como la notificación con el mismo `id`; `mergeNotifications` la sustituye y la sube arriba en vez de ignorarla.
 
@@ -51,10 +51,10 @@ Que Notificaciones se lea de un vistazo aunque haya mucha actividad: secciones p
 - Frontend: agrupación por fechas con fechas fijas; fila de solicitudes (con y sin pendientes); pantalla de solicitudes; sustitución de un grupo que llega por WebSocket.
 - Backend (T40c): IT de agregación (misma quedada, otra quedada, después de leer, con una actora bloqueada) y de la migración con datos existentes.
 
-## Preguntas para Yago
-1. **Ventana del grupo:** «mientras siga sin leer» (propuesta, como Instagram) o por periodo fijo (p. ej. un grupo por día).
-2. **Ver quiénes:** ¿al tocar «ana_trail y 99 más» se abre la lista completa (necesita guardar todas las actoras) o basta con ir a la quedada/publicación, donde ya se ven asistentes y comentarios? Propuesta: ir al objetivo, sin tabla nueva.
-3. **Retención:** ¿se mantienen 90 días las leídas y 180 las no leídas o se acortan (p. ej. 30/90) ahora que la sección «Anteriores» existe?
+## Decisiones de Yago (2026-11-06)
+1. **Ventana del grupo:** mientras siga sin leer; la siguiente acción tras leerla abre un grupo nuevo.
+2. **Al tocar un grupo** se va al objetivo (quedada, publicación, comunidad o, para `NEW_FOLLOWER`, la lista de seguidoras). No se guarda la lista completa de actoras: basta `actor_count` y las 2 o 3 últimas en `payload`.
+3. **Retención:** se queda como está (90 días las leídas, 180 las no leídas).
 
 ## Notas y riesgos
 - T40c toca el `INSERT` en lote de `NotificationService`: es la parte con más riesgo (concurrencia con dos acciones a la vez sobre el mismo grupo; el `ON CONFLICT DO UPDATE` lo resuelve sin bloqueos largos).

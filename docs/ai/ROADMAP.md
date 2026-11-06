@@ -112,7 +112,7 @@ T29b+ (una PR por pantalla, ver [T29](tasks/T29-design-system.md)): se hacen cua
 
 **Sexta ronda y tareas de producto (2026-11-04, Yago)**: T29al–T29an (cabecera de Inicio, Ajustes de usuaria y de comunidad), [T36](tasks/T36-data-cache.md) (caché y sincronización entre pantallas, D-031), [T37](tasks/T37-chat-write-mode.md) (chats en los que solo escribe la moderación, D-033) y [T38](tasks/T38-community-posts-as-community.md) (publicaciones firmadas por la comunidad, D-032). Orden sugerido: T29al → T38 → T37 → T29am/T29an → T36 (la más grande, por partes).
 
-**Séptima ronda (2026-11-06, Yago con la app en el móvil)**: [T40](tasks/T40-notifications-grouping.md) (notificaciones por fechas, solicitudes de seguimiento en su pantalla y acciones repetidas agrupadas; T40b → T40a → T40c), T29ap (modo oscuro negro y feed sin divisorias), T29aq (quitar el interruptor del chat de comunidad) ([T29](tasks/T29-design-system.md), «Séptima ronda») y los bugs BUG-105 y BUG-106. Orden sugerido: BUG-105 → BUG-106 → T29aq → T29ap → T40.
+**Séptima ronda (2026-11-06, Yago con la app en el móvil)**: [T40](tasks/T40-notifications-grouping.md) (notificaciones por fechas, solicitudes de seguimiento en su pantalla y acciones repetidas agrupadas; T40b → T40a → T40c), T29ap (modo oscuro negro y feed sin divisorias), T29aq (quitar el interruptor del chat de comunidad), T29ar (mensaje destacado al abrir su menú), T29ae ampliada (compositor del chat anclado abajo en iPhone) ([T29](tasks/T29-design-system.md), «Séptima ronda») y los bugs BUG-105 y BUG-106. Orden sugerido: BUG-105 → T29ae → BUG-106 → T29aq → T29ar → T29ap → T40. A futuro, [T41](tasks/T41-edit-messages.md) (editar mensajes, D-034).
 
 ## Descubrimiento y confianza (después de T22)
 
