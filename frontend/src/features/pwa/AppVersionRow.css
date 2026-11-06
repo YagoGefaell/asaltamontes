@@ -13,17 +13,28 @@
   box-shadow: 0 2px 4px var(--shadow-color);
 }
 
-.app-version-row__text {
+.app-version-row__list {
+  align-self: stretch;
+  margin: 0;
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  gap: var(--space-2);
 }
 
-.app-version-row__title {
-  font-weight: 500;
+.app-version-row__item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
-.app-version-row__status {
-  font-size: var(--text-sm);
+.app-version-row__item dt {
   color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.app-version-row__item dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }

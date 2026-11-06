@@ -56,11 +56,24 @@ describe('AppVersionRow (BUG-106)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Actualizar ahora' })).toBeInTheDocument())
   })
 
+  it('shows the build, the state, the last check and how the app is used', async () => {
+    renderApp()
+    expect(screen.getByText('Compilación')).toBeInTheDocument()
+    expect(screen.getByText('Al día')).toBeInTheDocument()
+    expect(screen.getByText('En esta sesión, aún no')).toBeInTheDocument()
+    expect(screen.getByText('Navegador')).toBeInTheDocument()
+
+    const registration = { update: vi.fn().mockResolvedValue(undefined), installing: null, waiting: null }
+    act(() => opts.onRegisteredSW('/sw.js', registration))
+    fireEvent.click(screen.getByRole('button', { name: 'Buscar actualizaciones' }))
+    expect(await screen.findByText('ahora')).toBeInTheDocument()
+  })
+
   it('offline: does not pretend the app is up to date', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     renderApp()
     fireEvent.click(screen.getByRole('button', { name: 'Buscar actualizaciones' }))
-    expect(screen.getAllByText('Sin conexión').length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/Sin conexión/).length).toBeGreaterThan(0)
     expect(screen.queryByText('Ya tienes la última versión')).not.toBeInTheDocument()
   })
 })

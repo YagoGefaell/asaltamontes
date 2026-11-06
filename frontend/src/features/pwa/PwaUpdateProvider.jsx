@@ -3,10 +3,10 @@ import { registerSW } from 'virtual:pwa-register'
 
 import { PwaUpdateContext, UPDATE_CHECK_MS } from './pwaUpdateContext.js'
 
-function watchForUpdates(registration) {
+function watchForUpdates(registration, onChecked) {
   if (!registration) return
   const check = () => {
-    if (navigator.onLine) registration.update().catch(() => {})
+    if (navigator.onLine) registration.update().then(onChecked, () => {})
   }
   setInterval(check, UPDATE_CHECK_MS)
   document.addEventListener('visibilitychange', () => {
@@ -33,6 +33,7 @@ export function PwaUpdateProvider({ children }) {
   const [noticeDismissed, setNoticeDismissed] = useState(false)
   // 'idle' | 'checking' | 'upToDate' | 'offline'
   const [checkState, setCheckState] = useState('idle')
+  const [lastCheckedAt, setLastCheckedAt] = useState(null)
   const updateSW = useRef(null)
   const registration = useRef(null)
 
@@ -41,7 +42,7 @@ export function PwaUpdateProvider({ children }) {
       onNeedRefresh: () => setNeedRefresh(true),
       onRegisteredSW: (_url, reg) => {
         registration.current = reg
-        watchForUpdates(reg)
+        watchForUpdates(reg, () => setLastCheckedAt(new Date()))
       },
     })
   }, [])
@@ -60,6 +61,7 @@ export function PwaUpdateProvider({ children }) {
       await reg?.update()
       if (reg?.installing) await settled(reg.installing)
       if (reg?.waiting) setNeedRefresh(true)
+      setLastCheckedAt(new Date())
       setCheckState('upToDate')
     } catch {
       setCheckState('idle')
@@ -67,8 +69,8 @@ export function PwaUpdateProvider({ children }) {
   }, [])
 
   const value = useMemo(
-    () => ({ needRefresh, noticeVisible: needRefresh && !noticeDismissed, checkState, update, dismiss, checkForUpdates }),
-    [needRefresh, noticeDismissed, checkState, update, dismiss, checkForUpdates],
+    () => ({ needRefresh, noticeVisible: needRefresh && !noticeDismissed, checkState, lastCheckedAt, update, dismiss, checkForUpdates }),
+    [needRefresh, noticeDismissed, checkState, lastCheckedAt, update, dismiss, checkForUpdates],
   )
   return <PwaUpdateContext.Provider value={value}>{children}</PwaUpdateContext.Provider>
 }

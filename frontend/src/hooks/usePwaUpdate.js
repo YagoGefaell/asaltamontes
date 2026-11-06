@@ -7,6 +7,7 @@ const NO_PWA = {
   needRefresh: false,
   noticeVisible: false,
   checkState: 'idle',
+  lastCheckedAt: null,
   update: () => {},
   dismiss: () => {},
   checkForUpdates: () => {},
