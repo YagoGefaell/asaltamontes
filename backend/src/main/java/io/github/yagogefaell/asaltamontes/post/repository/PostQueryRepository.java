@@ -172,6 +172,20 @@ public class PostQueryRepository {
     }
 
     /**
+     * Explorar (T32d): these posts, with the usual visibility and the Explorar rule (a photo, not in her home feed),
+     * in any order; the caller orders them by the score. One query whatever the page size.
+     */
+    public List<PostRow> exploreRows(Long viewerId, List<Long> postIds) {
+        if (postIds.isEmpty()) {
+            return List.of();
+        }
+        return entityManager.createQuery(select(false) + EXPLORE_ONLY + " AND p.id IN :ids", PostRow.class)
+                .setParameter("viewer", viewerId)
+                .setParameter("ids", postIds)
+                .getResultList();
+    }
+
+    /**
      * One post if the viewer may see it. {@code moderating}: she is reading or deleting, so the owner and the
      * moderators of its community also get what a block hides (D-026); to interact it is {@code false}.
      */

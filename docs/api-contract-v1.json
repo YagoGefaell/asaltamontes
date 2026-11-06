@@ -2791,7 +2791,7 @@
     "/api/explore/posts": {
       "get": {
         "summary": "Grid of Search: posts with a photo from public communities and profiles (T22a2)",
-        "description": "To discover what she does not follow: only posts with at least one photo, from public communities (she is not banned from) and from profiles she may see (every profile until T23), without what is already in her home feed (her communities, herself and the people she follows) and without users blocked in either direction (D-026 does not apply here). Newest first. Posts of private communities never appear, not even for their members.",
+        "description": "To discover what she does not follow: only posts with at least one photo, from public communities (she is not banned from) and from profiles she may see (every profile until T23), without what is already in her home feed (her communities, herself and the people she follows) and without users blocked in either direction (D-026 does not apply here). Best first for her (T32d): a score of recency (14 days), popularity (likes + 2 x comments), same city as the community or the author and likes from people she follows; the 500 most recent candidates are scored. The cursor (nextBefore) carries the score: it moves with time, so between pages a post may repeat or be missed (deduplicate by id); a cursor from before T32d is a 400. Posts of private communities never appear, not even for their members.",
         "tags": ["Posts"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [

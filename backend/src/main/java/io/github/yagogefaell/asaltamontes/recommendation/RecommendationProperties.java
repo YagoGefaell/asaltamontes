@@ -51,6 +51,18 @@ public class RecommendationProperties {
     private double userInteractionWeight = 15;
     /** T32f: how far back what she does (quedadas, likes, comments) counts. */
     private int behaviourWindowDays = 90;
+    /** Explorar (T32d): recency, linear from 1 (now) to 0 at {@link #exploreRecencyDays}. */
+    private double exploreRecencyWeight = 40;
+    /** Explorar (T32d): ln(1 + likes + 2 x comments), relative to the most popular candidate. */
+    private double explorePopularityWeight = 25;
+    /** Explorar (T32d): the community or the author is in her city. */
+    private double exploreProximityWeight = 15;
+    /** Explorar (T32d): likes from people she follows (up to 5). */
+    private double exploreCircleWeight = 20;
+    /** Explorar (T32d): days after which a post gets nothing for being recent. */
+    private int exploreRecencyDays = 14;
+    /** Explorar (T32d): how many of the most recent photo posts are scored. */
+    private int exploreCandidateLimit = 500;
     /** Users: cap on the follower-of-follower edges read, so a very connected user cannot make the query heavy. */
     private int userEdgeLimit = 5000;
     /** Users: candidates taken per shared community (the most followed). */
