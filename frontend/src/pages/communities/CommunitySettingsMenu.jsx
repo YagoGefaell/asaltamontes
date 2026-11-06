@@ -2,7 +2,7 @@ import "./CommunitySettingsMenu.css";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useCommunityDetail } from "../../features/communities/hooks/useCommunityDetail";
 import { communityPath } from "../../features/communities/utils/communityPath";
-import { deleteCommunityRequest, getCommunityChatRequest, setCommunityChatEnabledRequest } from "../../features/communities/services/communities.service";
+import { deleteCommunityRequest } from "../../features/communities/services/communities.service";
 import { useEffect, useState } from "react";
 import ConfirmSheet from "../../shared/ui/ConfirmSheet";
 import FormError from "../../shared/forms/FormError";
@@ -21,29 +21,6 @@ export default function CommunitySettingsMenu() {
   const [error, setError] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  // null until known: the chat of the community can be switched off by the moderation (T20)
-  const [chatEnabled, setChatEnabled] = useState(null);
-
-  useEffect(() => {
-    if (!community?.id || community.role !== 'OWNER') return;
-    let cancelled = false;
-    getCommunityChatRequest(community.id)
-      .then((chat) => { if (!cancelled) setChatEnabled(Boolean(chat.enabled)); })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [community?.id, community?.role]);
-
-  const handleToggleChat = async () => {
-    const next = !chatEnabled;
-    setError("");
-    try {
-      await setCommunityChatEnabledRequest(community.id, next);
-      setChatEnabled(next);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
-
   const isOwner = community?.role === 'OWNER';
   const { request: verification, loading: verificationLoading } = useVerificationRequest(slug, isOwner);
   const verificationDetail = verificationLoading ? "" : VERIFICATION_LABEL[verificationState(community?.verified, verification)];
@@ -80,11 +57,6 @@ export default function CommunitySettingsMenu() {
       : []),
     { label: "Expulsadas", to: to("banned") },
     { label: "Registro de moderación", to: to("log") },
-    ...(!isOwner || chatEnabled === null ? [] : [{
-      label: chatEnabled ? "Desactivar el chat de la comunidad" : "Activar el chat de la comunidad",
-      action: handleToggleChat,
-      isAction: true,
-    }]),
   ];
 
   const sections = [

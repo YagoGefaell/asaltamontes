@@ -270,8 +270,8 @@ const ChatPane = ({
         )}
         {historyStatus === "loaded" && currentMessages.length === 0 && (
           <EmptyState
-            title={`Empieza la conversación con @${selectedChat.name}`}
-            description="Escribe el primer mensaje abajo."
+            title={canWrite ? `Empieza la conversación con @${selectedChat.name}` : "Todavía no hay mensajes"}
+            description={canWrite ? "Escribe el primer mensaje abajo." : undefined}
           />
         )}
 

@@ -1,3 +1,26 @@
+/* T29ae: con un chat abierto el documento no se desplaza (ni sin teclado): solo la lista de mensajes hace scroll
+   y el compositor queda anclado abajo. */
+html:has(body.chat-open),
+body.chat-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body.chat-open {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+}
+
+body.chat-open .messages-page {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  transform: translateY(var(--vv-offset-top, 0px));
+  overflow: hidden;
+}
+
 .messages-page {
   display: flex;
   flex-direction: column;
