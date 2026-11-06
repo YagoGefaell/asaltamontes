@@ -10,7 +10,6 @@
   border: none;
   border-radius: 0;
   -webkit-tap-highlight-color: transparent;
-  border-bottom: 1px solid var(--border-color);
 }
 
 @media (hover: hover) {
