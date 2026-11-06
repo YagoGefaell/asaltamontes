@@ -75,6 +75,34 @@ class FollowRequestedStateIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void theActorOfAFollowRequest_isPendingOnlyUntilItIsResolved() throws Exception {
+        UserAccount secret = testData.createUser();
+        setPublic(secret, false);
+        UserAccount bea = testData.createUser();
+        UserAccount eva = testData.createUser();
+        follow(bea, secret);
+        follow(eva, secret);
+
+        assertThat(awaitActor(secret, "FOLLOW_REQUEST").get("followRequestPending").asBoolean()).isTrue();
+
+        mockMvc.perform(post("/api/users/me/follow-requests/" + bea.getUsername() + "/approve").with(auth.bearer(secret)))
+                .andExpect(status().is2xxSuccessful());
+        mockMvc.perform(post("/api/users/me/follow-requests/" + eva.getUsername() + "/reject").with(auth.bearer(secret)))
+                .andExpect(status().is2xxSuccessful());
+
+        JsonNode page = objectMapper.readTree(mockMvc.perform(get("/api/notifications").with(auth.bearer(secret)))
+                .andReturn().getResponse().getContentAsString());
+        int seen = 0;
+        for (JsonNode n : page.get("items")) {
+            if (n.get("type").asText().equals("FOLLOW_REQUEST")) {
+                seen++;
+                assertThat(n.get("actor").get("followRequestPending").asBoolean()).isFalse();
+            }
+        }
+        assertThat(seen).isEqualTo(2);
+    }
+
+    @Test
     void theSearchOfCommunities_tellsAPendingRequestToJoinAPrivateOne() throws Exception {
         UserAccount owner = testData.createUser();
         UserAccount ana = testData.createUser();
@@ -118,12 +146,16 @@ class FollowRequestedStateIT extends AbstractIntegrationTest {
     }
 
     private JsonNode awaitNewFollower(UserAccount recipient) {
+        return awaitActor(recipient, "NEW_FOLLOWER");
+    }
+
+    private JsonNode awaitActor(UserAccount recipient, String type) {
         JsonNode[] actor = new JsonNode[1];
         await().atMost(Duration.ofSeconds(10)).until(() -> {
             JsonNode page = objectMapper.readTree(mockMvc.perform(get("/api/notifications").with(auth.bearer(recipient)))
                     .andReturn().getResponse().getContentAsString());
             for (JsonNode n : page.get("items")) {
-                if (n.get("type").asText().equals("NEW_FOLLOWER")) {
+                if (n.get("type").asText().equals(type)) {
                     actor[0] = n.get("actor");
                     return true;
                 }

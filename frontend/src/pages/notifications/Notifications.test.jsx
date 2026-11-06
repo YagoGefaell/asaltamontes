@@ -57,7 +57,7 @@ describe('Notifications page', () => {
 
   it('answers a follow request inside its own row, even if she already follows the requester (T23a)', () => {
     const request = {
-      id: 'n3', type: 'FOLLOW_REQUEST', actor: { username: 'bea', fullName: 'Bea Gil', followedByMe: true },
+      id: 'n3', type: 'FOLLOW_REQUEST', actor: { username: 'bea', fullName: 'Bea Gil', followedByMe: true, followRequestPending: true },
       target: { type: 'USER', ref: 'bea' }, payload: {}, readAt: null, createdAt: new Date().toISOString(),
     }
     renderPage({ items: [request] })
@@ -65,6 +65,18 @@ describe('Notifications page', () => {
     expect(screen.getByText('Bea Gil quiere seguirte')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Aceptar la solicitud de bea' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Rechazar la solicitud de bea' })).toBeTruthy()
+  })
+
+  it('offers no buttons for a follow request that is no longer pending (BUG-105)', () => {
+    const resolved = {
+      id: 'n4', type: 'FOLLOW_REQUEST', actor: { username: 'eva', fullName: 'Eva Gil', followRequestPending: false },
+      target: { type: 'USER', ref: 'eva' }, payload: {}, readAt: null, createdAt: new Date().toISOString(),
+    }
+    renderPage({ items: [resolved] })
+
+    expect(screen.getByText('Eva Gil quiere seguirte')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Aceptar la solicitud de eva' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Rechazar la solicitud de eva' })).toBeNull()
   })
 
   it('does not mark anything when nothing is unread', () => {
