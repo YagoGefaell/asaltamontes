@@ -177,7 +177,7 @@ describe('useVisualViewport', () => {
   afterEach(() => { delete window.visualViewport })
 
   it('publishes the visible height and flags the open keyboard', () => {
-    const { resize } = mockViewport(window.innerHeight)
+    const { vv, resize } = mockViewport(window.innerHeight)
     const { unmount } = renderHook(() => useVisualViewport(true))
     const root = document.documentElement
     expect(root.dataset.keyboard).toBeUndefined()
@@ -186,8 +186,13 @@ describe('useVisualViewport', () => {
     expect(root.style.getPropertyValue('--vv-height')).toBe(`${window.innerHeight - 300}px`)
     expect(root.dataset.keyboard).toBe('open')
 
+    vv.offsetTop = 40
+    resize(window.innerHeight - 300)
+    expect(root.style.getPropertyValue('--vv-offset-top')).toBe('40px')
+
     unmount()
     expect(root.style.getPropertyValue('--vv-height')).toBe('')
+    expect(root.style.getPropertyValue('--vv-offset-top')).toBe('')
     expect(root.dataset.keyboard).toBeUndefined()
   })
 
