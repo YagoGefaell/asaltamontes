@@ -691,6 +691,45 @@ body.chat-open .bottom-nav {
   outline-offset: 2px;
 }
 
+/* While the menu of a message is open (T29ar): its bubble grows a little and the rest of the chat dims */
+.message--pressable {
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.message--active {
+  position: relative;
+  z-index: 1;
+  transform: scale(1.03);
+  box-shadow: 0 4px 14px var(--shadow-color);
+}
+
+.message-line.sent .message--active {
+  transform-origin: right center;
+}
+
+.message-line.received .message--active {
+  transform-origin: left center;
+}
+
+.messages--menu-open .message-row {
+  transition: opacity 150ms ease;
+}
+
+.messages--menu-open .message-row:not(:has(.message--active)) {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message--pressable,
+  .messages--menu-open .message-row {
+    transition: none;
+  }
+
+  .message--active {
+    transform: none;
+  }
+}
+
 .message-deleted {
   font-style: italic;
 }

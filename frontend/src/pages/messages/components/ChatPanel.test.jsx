@@ -283,6 +283,21 @@ describe('ChatPanel', () => {
       expect(screen.getByRole('menu', { name: 'Opciones del mensaje' })).toBeInTheDocument()
     })
 
+    it('highlights the message whose menu is open and dims the chat, and goes back when it closes (T29ar)', () => {
+      renderPanel({ selectedChat: group, currentMessages: messages, onDeleteMessage: vi.fn(), onOpenAuthorProfile: vi.fn() })
+      const log = screen.getByRole('log')
+      expect(log.className).not.toContain('messages--menu-open')
+
+      fireEvent.contextMenu(screen.getByText('hola'))
+      expect(screen.getByText('hola').className).toContain('message--active')
+      expect(screen.getByText('mío').className).not.toContain('message--active')
+      expect(log.className).toContain('messages--menu-open')
+
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(screen.getByText('hola').className).not.toContain('message--active')
+      expect(log.className).not.toContain('messages--menu-open')
+    })
+
     it('opens with right click or Enter and offers copy and profile on a message of another', () => {
       const onOpenAuthorProfile = vi.fn()
       renderPanel({ selectedChat: group, currentMessages: messages, onDeleteMessage: vi.fn(), onOpenAuthorProfile })

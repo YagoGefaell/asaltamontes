@@ -28,7 +28,7 @@ const CONNECTION_NOTICES = {
 };
 
 // One message bubble: long press, right click or Enter opens its menu (T29ac)
-const MessageBubble = ({ message, isSent, onOpenMenu }) => {
+const MessageBubble = ({ message, isSent, active, onOpenMenu }) => {
   const open = useCallback((point) => onOpenMenu(message, point), [message, onOpenMenu]);
   const pressHandlers = useLongPress(open);
 
@@ -41,7 +41,7 @@ const MessageBubble = ({ message, isSent, onOpenMenu }) => {
 
   return (
     <div
-      className={`message message--pressable ${isSent ? "sent" : "received"}`}
+      className={`message message--pressable ${isSent ? "sent" : "received"}${active ? " message--active" : ""}`}
       role="button"
       tabIndex={0}
       aria-haspopup="menu"
@@ -237,7 +237,7 @@ const ChatPane = ({
       </PageHeader>
 
       <div
-        className="messages"
+        className={`messages${menuMessage ? " messages--menu-open" : ""}`}
         ref={containerRef}
         role="log"
         aria-live="polite"
@@ -323,7 +323,7 @@ const ChatPane = ({
                     )
                   )}
                   <div className="message-body">
-                    <MessageBubble message={message} isSent={isSent} onOpenMenu={openMessageMenu} />
+                    <MessageBubble message={message} isSent={isSent} active={menuMessage?.id === message.id} onOpenMenu={openMessageMenu} />
                   </div>
                 </div>
               )}
