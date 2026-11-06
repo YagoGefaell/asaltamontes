@@ -17,9 +17,14 @@ import "./PostCard.css";
 /**
  * Publication (T22b): author and community, text, photos, like and comments. «Eliminar» only when
  * the API says `canDelete`. A community post is signed by the community (T38, D-032): its picture, name and seal;
- * the API sends `author` only to the staff of that community (and to herself), shown as «Publicado por @usuaria». The comment button opens the comments in a bottom sheet (`openComments`: already open).
+ * the API sends `author` only to the staff of that community (and to herself), shown as «Publicado por @usuaria». In the feed and the profiles a photo is cropped between 1.91:1 and 4:5 and opens `/posts/:id` (T29ah); with `detail` it shows whole. The comment button opens the comments in a bottom sheet (`openComments`: already open).
  */
-export default function PostCard({ post, openComments = false, onDeleted }) {
+// In the feed the photo leads to the whole post, where it shows uncropped (T29ah)
+function PhotoLink({ to, enabled, children }) {
+  return enabled ? <Link to={to} className="post-card__media-link" aria-label="Ver la publicación completa">{children}</Link> : children;
+}
+
+export default function PostCard({ post, openComments = false, detail = false, onDeleted }) {
   const [commentCount, setCommentCount] = useState(post.commentCount);
   const [commentsOpen, setCommentsOpen] = useState(openComments);
   const [likedByMe, setLikedByMe] = useState(post.likedByMe);
@@ -109,21 +114,23 @@ export default function PostCard({ post, openComments = false, onDeleted }) {
       <p className="post-card__body">{post.body}</p>
 
       {media.length > 0 && (
-        <div className={`post-card__media post-card__media--${media.length}`}>
-          {media.map((photo, index) => (
-            // The browser picks 640 or 1280 px by the width it shows and the density of the screen (T36x): a single photo
-            // takes the whole card, in a grid each one about half
-            <img
-              key={photo.large || index}
-              src={media.length === 1 ? photo.large : photo.medium}
-              srcSet={`${photo.medium} 640w, ${photo.large} 1280w`}
-              sizes={media.length === 1 ? "(max-width: 480px) 100vw, 480px" : "(max-width: 480px) 50vw, 240px"}
-              alt=""
-              loading="lazy"
-              decoding="async"
-            />
-          ))}
-        </div>
+        <PhotoLink to={`/posts/${post.id}`} enabled={!detail}>
+          <div className={`post-card__media post-card__media--${media.length}${detail ? " post-card__media--detail" : ""}`}>
+            {media.map((photo, index) => (
+              // The browser picks 640 or 1280 px by the width it shows and the density of the screen (T36x): a single photo
+              // takes the whole card, in a grid each one about half
+              <img
+                key={photo.large || index}
+                src={media.length === 1 ? photo.large : photo.medium}
+                srcSet={`${photo.medium} 640w, ${photo.large} 1280w`}
+                sizes={media.length === 1 ? "(max-width: 480px) 100vw, 480px" : "(max-width: 480px) 50vw, 240px"}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+            ))}
+          </div>
+        </PhotoLink>
       )}
 
       <footer className="post-card__actions">
