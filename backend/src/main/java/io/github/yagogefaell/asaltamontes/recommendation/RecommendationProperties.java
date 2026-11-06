@@ -25,13 +25,23 @@ public class RecommendationProperties {
     private int maxLimit = 30;
 
     /** Communities: same city = 1, same province = 0.4. */
-    private double communityProximityWeight = 30;
+    private double communityProximityWeight = 20;
     /** Communities: ln(1 + 2 posts + 3 events + messages / 20), relative to the most active candidate. */
-    private double communityActivityWeight = 27.5;
+    private double communityActivityWeight = 20;
     /** Communities: followed members (up to 5). */
-    private double communityCircleWeight = 22.5;
+    private double communityCircleWeight = 15;
     /** Communities: ln(1 + members); x0.2 when there is no activity (big and dead scores little). */
-    private double communitySizeWeight = 10;
+    private double communitySizeWeight = 5;
+    /** Communities (T32g): quedadas of the community she went to or goes to (up to 3). */
+    private double communityWentWeight = 20;
+    /** Communities (T32g): it runs her kind of quedada (half) and her level (half). */
+    private double communityAffinityWeight = 10;
+    /** Communities (T32g): Verificada seal (T33). */
+    private double communityVerifiedWeight = 5;
+    /** Communities (T32g): her likes and comments on its posts (up to 5). */
+    private double communityInteractionWeight = 10;
+    /** Communities (T32g): how far back what she does counts. */
+    private int communityBehaviourWindowDays = 90;
 
     /** Users: people followed by people she follows (up to 5). */
     private double userCircleWeight = 20;
