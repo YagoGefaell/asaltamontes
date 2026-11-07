@@ -201,3 +201,7 @@
 .admin-verification__unverify {
   margin: var(--space-4);
 }
+
+.admin-filter {
+  padding: var(--space-3) var(--space-4) 0;
+}

@@ -3,16 +3,16 @@ import { useAdminFeedback } from '../../features/admin/hooks/useAdminFeedback.js
 import { markFeedbackSeenRequest } from '../../features/admin/services/feedback.service.js'
 import { formatDateTime } from '../../features/admin/utils/reportLabels.js'
 import Button from '../../shared/forms/Button.jsx'
-import { Chip, ChipRow } from '../../shared/ui/Chip.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import LoadMore from '../../shared/ui/LoadMore'
+import Tabs from '../../shared/ui/Tabs.jsx'
 
 const CATEGORY_LABELS = { BUG: 'Algo no funciona', IDEA: 'Idea', OTRO: 'Otra cosa' }
 const FILTERS = [
-  { value: 'NEW', label: 'Nuevos' },
-  { value: 'SEEN', label: 'Vistos' },
-  { value: '', label: 'Todos' },
+  { id: 'NEW', label: 'Nuevos' },
+  { id: 'SEEN', label: 'Vistos' },
+  { id: 'ALL', label: 'Todos' },
 ]
 
 function FeedbackRow({ item, onSeen }) {
@@ -57,15 +57,11 @@ function FeedbackRow({ item, onSeen }) {
 /** Feedback list of the staff (T25d). */
 export default function AdminFeedback() {
   const [status, setStatus] = useState('NEW')
-  const { items, hasMore, loading, error, loadMore, retry, patch } = useAdminFeedback(status || undefined)
+  const { items, hasMore, loading, error, loadMore, retry, patch } = useAdminFeedback(status === 'ALL' ? undefined : status)
 
   return (
     <>
-      <ChipRow label="Filtrar comentarios">
-        {FILTERS.map(({ value, label }) => (
-          <Chip key={value || 'all'} selected={status === value} onClick={() => setStatus(value)}>{label}</Chip>
-        ))}
-      </ChipRow>
+      <Tabs tabs={FILTERS} value={status} onChange={setStatus} label="Filtrar comentarios" idPrefix="feedback-tab" />
 
       {error && (
         <div className="admin-error" role="alert">

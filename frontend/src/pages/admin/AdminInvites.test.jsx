@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import Admin from './Admin.jsx'
+import AdminInvitesScreen from './AdminInvitesScreen.jsx'
+import { AdminOnlyGuard } from '../../app/guards/AdminOnlyGuard.jsx'
 import * as service from '../../features/admin/services/admin.service.js'
 
 vi.mock('../../features/admin/services/admin.service.js', () => ({
@@ -26,24 +27,27 @@ const invite = (over = {}) => ({
 })
 const page = (items, nextBefore = null) => ({ items, hasMore: Boolean(nextBefore), nextBefore })
 
-const open = (url = '/admin?tab=invites') => render(
-  <MemoryRouter initialEntries={[url]}>
-    <Routes><Route path="/admin" element={<Admin />} /></Routes>
+const open = () => render(
+  <MemoryRouter initialEntries={['/admin/invites']}>
+    <Routes>
+      <Route element={<AdminOnlyGuard />}><Route path="/admin/invites" element={<AdminInvitesScreen />} /></Route>
+      <Route path="/admin/reports" element={<p>denuncias</p>} />
+    </Routes>
   </MemoryRouter>,
 )
 
-describe('Admin invitations tab (T25b)', () => {
+describe('Admin invitations screen (T25b, T29af)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     service.getAdminReportsRequest.mockResolvedValue({ items: [], hasMore: false, nextBefore: null })
   })
 
-  it('does not offer the tab to a moderator, even with ?tab=invites', async () => {
+  it('sends a moderator typing /admin/invites to the reports', async () => {
     service.getAdminInvitesRequest.mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
     open()
 
-    expect(await screen.findByText('No hay denuncias abiertas')).toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'Invitaciones' })).toBeNull()
+    expect(await screen.findByText('denuncias')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Invitaciones' })).toBeNull()
   })
 
   it('lists invitations with uses, expiry, who used them and status', async () => {
