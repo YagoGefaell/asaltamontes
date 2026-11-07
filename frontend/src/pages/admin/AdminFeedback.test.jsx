@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import Admin from './Admin.jsx'
+import AdminFeedbackScreen from './AdminFeedbackScreen.jsx'
 import * as feedbackService from '../../features/admin/services/feedback.service.js'
 import * as service from '../../features/admin/services/admin.service.js'
 
@@ -28,12 +28,12 @@ const item = (over = {}) => ({
 const page = (items, nextBefore = null) => ({ items, hasMore: Boolean(nextBefore), nextBefore })
 
 const open = () => render(
-  <MemoryRouter initialEntries={['/admin?tab=feedback']}>
-    <Routes><Route path="/admin" element={<Admin />} /></Routes>
+  <MemoryRouter initialEntries={['/admin/feedback']}>
+    <Routes><Route path="/admin/feedback" element={<AdminFeedbackScreen />} /></Routes>
   </MemoryRouter>,
 )
 
-describe('Admin feedback tab (T25d)', () => {
+describe('Admin feedback screen (T25d, T29af)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     service.getAdminReportsRequest.mockResolvedValue(page([]))
@@ -45,8 +45,7 @@ describe('Admin feedback tab (T25d)', () => {
     open()
 
     expect(await screen.findByText('No carga el mapa')).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: 'Feedback' })).toBeInTheDocument()
-    expect(screen.queryByRole('tab', { name: 'Invitaciones' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Feedback' })).toBeInTheDocument()
     expect(screen.getByText(/@ana/)).toBeInTheDocument()
     expect(feedbackService.getAdminFeedbackRequest).toHaveBeenLastCalledWith({ status: 'NEW', before: undefined })
   })

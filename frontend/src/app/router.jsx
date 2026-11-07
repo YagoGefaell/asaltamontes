@@ -2,7 +2,11 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import AuthGuard from "./guards/AuthGuard.jsx";
 import PublicOnlyGuard from "./guards/PublicOnlyGuard.jsx";
 import { AdminGuard } from "./guards/adminGuard.jsx";
-import Admin from "../pages/admin/Admin.jsx";
+import { AdminOnlyGuard } from "./guards/AdminOnlyGuard.jsx";
+import AdminReports from "../pages/admin/AdminReports.jsx";
+import AdminFeedbackScreen from "../pages/admin/AdminFeedbackScreen.jsx";
+import AdminVerificationsScreen from "../pages/admin/AdminVerificationsScreen.jsx";
+import AdminInvitesScreen from "../pages/admin/AdminInvitesScreen.jsx";
 import AdminReportDetail from "../pages/admin/AdminReportDetail.jsx";
 
 import MainLayout from "../shared/layouts/MainLayout.jsx";
@@ -110,8 +114,14 @@ export function AppRouter() {
 
         {/* ---- Panel de moderación (ADMIN y MODERATOR; el backend manda) ---- */}
         <Route element={<AdminGuard />}>
-          <Route path="/admin" element={<Admin />} />
+          <Route path="/admin" element={<Navigate to="/admin/reports" replace />} />
+          <Route path="/admin/reports" element={<AdminReports />} />
           <Route path="/admin/reports/:id" element={<AdminReportDetail />} />
+          <Route path="/admin/feedback" element={<AdminFeedbackScreen />} />
+          <Route element={<AdminOnlyGuard />}>
+            <Route path="/admin/verifications" element={<AdminVerificationsScreen />} />
+            <Route path="/admin/invites" element={<AdminInvitesScreen />} />
+          </Route>
         </Route>
 
         {/* ---- Rutas de Followers/Following (sin navbar) ---- */}

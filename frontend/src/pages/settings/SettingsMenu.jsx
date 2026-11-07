@@ -54,9 +54,11 @@ export default function SettingsMenu() {
     },
     ...(isStaff === "staff"
       ? [{ title: "Moderación", items: [
-          { label: "Denuncias", path: "/admin" },
-          { label: "Feedback", path: "/admin?tab=feedback" },
-          ...(isAdmin === "admin" ? [{ label: "Invitaciones", path: "/admin?tab=invites" }] : []),
+          { label: "Denuncias", path: "/admin/reports" },
+          { label: "Feedback", path: "/admin/feedback" },
+          ...(isAdmin === "admin"
+            ? [{ label: "Verificaciones", path: "/admin/verifications" }, { label: "Invitaciones", path: "/admin/invites" }]
+            : []),
         ] }]
       : []),
   ];

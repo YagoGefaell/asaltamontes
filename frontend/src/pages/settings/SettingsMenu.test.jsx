@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import SettingsMenu from './SettingsMenu.jsx'
+import * as admin from '../../features/admin/services/admin.service.js'
 
 const logout = vi.fn()
 const navigate = vi.fn()
@@ -14,11 +15,18 @@ vi.mock('react-router-dom', async (importOriginal) => ({
   useNavigate: () => navigate,
 }))
 
+vi.mock('../../features/admin/services/admin.service.js', () => ({
+  getAdminReportsRequest: vi.fn(),
+  getAdminInvitesRequest: vi.fn(),
+}))
+
 describe('SettingsMenu', () => {
   beforeEach(() => {
     logout.mockReset()
     navigate.mockReset()
     pwa.needRefresh = false
+    admin.getAdminReportsRequest.mockReset().mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
+    admin.getAdminInvitesRequest.mockReset().mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
   })
 
   it('logs out at once, without a confirmation', async () => {
@@ -79,5 +87,31 @@ describe('SettingsMenu', () => {
     for (const gone of ['Cursos', 'Score en LinkedIn', 'Duolingo for Schools', 'Escoge un plan', 'Centro de ayuda']) {
       expect(screen.queryByText(gone)).toBeNull()
     }
+  })
+
+  it('has no Moderación section for someone who is not staff', async () => {
+    admin.getAdminReportsRequest.mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
+    render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
+    await waitFor(() => expect(admin.getAdminReportsRequest).toHaveBeenCalled())
+    expect(screen.queryByText('Moderación')).toBeNull()
+  })
+
+  it('gives a moderator one row per section, each to its own screen, without the ADMIN ones', async () => {
+    admin.getAdminReportsRequest.mockResolvedValue({ items: [] })
+    admin.getAdminInvitesRequest.mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
+    render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
+    expect(await screen.findByRole('link', { name: /Denuncias/ })).toHaveAttribute('href', '/admin/reports')
+    expect(screen.getByRole('link', { name: /^Feedback/ })).toHaveAttribute('href', '/admin/feedback')
+    await waitFor(() => expect(admin.getAdminInvitesRequest).toHaveBeenCalled())
+    expect(screen.queryByRole('link', { name: /Verificaciones/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Invitaciones/ })).toBeNull()
+  })
+
+  it('adds Verificaciones and Invitaciones for an ADMIN', async () => {
+    admin.getAdminReportsRequest.mockResolvedValue({ items: [] })
+    admin.getAdminInvitesRequest.mockResolvedValue({ items: [] })
+    render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
+    expect(await screen.findByRole('link', { name: /Verificaciones/ })).toHaveAttribute('href', '/admin/verifications')
+    expect(screen.getByRole('link', { name: /Invitaciones/ })).toHaveAttribute('href', '/admin/invites')
   })
 })

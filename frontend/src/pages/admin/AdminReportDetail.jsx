@@ -40,7 +40,7 @@ function Field({ label, children }) {
 
 function AdminReportDetail() {
   const { id } = useParams()
-  const goBack = useBack('/admin')
+  const goBack = useBack('/admin/reports')
   const [report, setReport] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [sheet, setSheet] = useState(null) // 'dismiss' | 'remove' | 'suspend' | null

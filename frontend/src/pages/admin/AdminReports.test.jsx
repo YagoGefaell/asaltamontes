@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import Admin from './Admin.jsx'
+import AdminReports from './AdminReports.jsx'
 import AdminReportDetail from './AdminReportDetail.jsx'
 import { AdminGuard } from '../../app/guards/adminGuard.jsx'
 import * as service from '../../features/admin/services/admin.service.js'
@@ -39,9 +39,9 @@ const page = (items, extra = {}) => ({ items, hasMore: false, nextBefore: null, 
 
 function renderAdmin() {
   return render(
-    <MemoryRouter initialEntries={['/admin']}>
+    <MemoryRouter initialEntries={['/admin/reports']}>
       <Routes>
-        <Route path="/admin" element={<Admin />} />
+        <Route path="/admin/reports" element={<AdminReports />} />
         <Route path="/admin/reports/:id" element={<AdminReportDetail />} />
       </Routes>
     </MemoryRouter>,
@@ -53,7 +53,7 @@ function renderDetail() {
     <MemoryRouter initialEntries={['/admin/reports/r1']}>
       <Routes>
         <Route path="/admin/reports/:id" element={<AdminReportDetail />} />
-        <Route path="/admin" element={<p>cola</p>} />
+        <Route path="/admin/reports" element={<p>cola</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -237,5 +237,20 @@ describe('AdminGuard', () => {
     service.getAdminReportsRequest.mockRejectedValue(Object.assign(new Error('Acceso denegado'), { status: 403 }))
     renderGuard()
     expect(await screen.findByText('inicio')).toBeTruthy()
+  })
+})
+
+describe('Moderation routes (T29af)', () => {
+  it('redirects /admin to the reports', async () => {
+    service.getAdminReportsRequest.mockResolvedValue(page([]))
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <Routes>
+          <Route path="/admin" element={<Navigate to="/admin/reports" replace />} />
+          <Route path="/admin/reports" element={<AdminReports />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('heading', { name: 'Denuncias' })).toBeTruthy()
   })
 })
