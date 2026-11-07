@@ -327,8 +327,11 @@ class CommunityModerationIT extends AbstractIntegrationTest {
 
         // The owner and the moderator are told, once per requester
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
-            assertThat(notifications(owner, "COMMUNITY_JOIN_REQUEST")).isEqualTo(2);
-            assertThat(notifications(mod, "COMMUNITY_JOIN_REQUEST")).isEqualTo(2);
+            // T40c: one group per staff member with the two requesters in it
+            assertThat(notifications(owner, "COMMUNITY_JOIN_REQUEST")).isEqualTo(1);
+            assertThat(notifications(mod, "COMMUNITY_JOIN_REQUEST")).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT sum(actor_count) FROM notifications WHERE recipient_id = ? AND type = 'COMMUNITY_JOIN_REQUEST'",
+                    Integer.class, owner.getId())).isEqualTo(2);
         });
         assertThat(notifications(member, "COMMUNITY_JOIN_REQUEST")).isZero();
 

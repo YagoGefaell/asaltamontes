@@ -12,5 +12,5 @@ public record NotificationRow(UUID publicId, Long recipientId, NotificationType 
                               String actorFullName, String actorPicture, boolean actorFollowedByRecipient,
                               boolean actorRequestedByRecipient, boolean actorPrivate,
                               NotificationTargetType targetType,
-                              String targetRef, Map<String, Object> payload, Instant readAt, Instant createdAt) {
+                              String targetRef, Map<String, Object> payload, int actorCount, Instant readAt, Instant createdAt) {
 }
