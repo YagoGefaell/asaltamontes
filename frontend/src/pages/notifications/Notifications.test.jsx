@@ -73,7 +73,7 @@ describe('Notifications page', () => {
 
   describe('follow requests (T40b)', () => {
     const request = {
-      id: 'n3', type: 'FOLLOW_REQUEST', actor: { username: 'bea', fullName: 'Bea Gil', followRequestPending: true },
+      id: 'n3', type: 'FOLLOW_REQUEST', actor: { username: 'bea', fullName: 'Bea Gil' },
       target: { type: 'USER', ref: 'bea' }, payload: {}, readAt: null, createdAt: new Date().toISOString(),
     }
 

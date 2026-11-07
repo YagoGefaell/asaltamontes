@@ -21,7 +21,7 @@ Con perfil privado, alguien pide seguirte. En Notificaciones pulsas «Aceptar» 
 3. A sale a Inicio y vuelve a Notificaciones → otra vez «Aceptar» / «Rechazar».
 
 ## Arreglo propuesto
-- **Backend:** `ActorDto` gana `followRequestPending` (la actora tiene una solicitud pendiente hacia la destinataria), calculado en el mismo enriquecimiento que `followedByMe`, en lote para la página (sin N+1).
+- **Backend (retirado después, sin uso tras T40b):** `ActorDto` ganaba `followRequestPending` (la actora tiene una solicitud pendiente hacia la destinataria), calculado en el mismo enriquecimiento que `followedByMe`, en lote para la página (sin N+1).
 - **Frontend:** solo se muestran los botones si `actor.followRequestPending`. Si no, la fila queda como texto: «X empezó a seguirte» si ya la sigue (`followsMe`, si hace falta otro campo) o sin acción si se rechazó o se retiró.
 - Tras decidir, actualizar la notificación en el estado del provider (o en la caché de T36) para que no dependa del componente montado.
 - Tests: IT del DTO (pendiente → true; aceptada, rechazada o retirada → false) y test de la página (sin botones cuando no está pendiente; al volver a montar sigue sin botones).

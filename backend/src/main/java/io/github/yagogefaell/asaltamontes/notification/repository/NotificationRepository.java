@@ -22,7 +22,6 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             n.publicId, n.recipientId, n.type, a.username, p.fullName, p.profilePictureUrl,
             CASE WHEN EXISTS (SELECT 1 FROM UserFollow f WHERE f.follower.id = n.recipientId AND f.following.id = n.actorId) THEN true ELSE false END,
             CASE WHEN EXISTS (SELECT 1 FROM FollowRequest fr WHERE fr.follower.id = n.recipientId AND fr.followed.id = n.actorId) THEN true ELSE false END,
-            CASE WHEN EXISTS (SELECT 1 FROM FollowRequest fq WHERE fq.follower.id = n.actorId AND fq.followed.id = n.recipientId) THEN true ELSE false END,
             CASE WHEN p.isPublicProfile = false THEN true ELSE false END,
             n.targetType, n.targetRef, n.payload, n.readAt, n.createdAt)
         FROM Notification n
