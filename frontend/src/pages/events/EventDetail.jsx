@@ -24,6 +24,7 @@ import { VerifiedBadge } from '../../shared/ui/VerifiedBadge.jsx'
 import '../../features/events/components/EventActions.css'
 import './EventDetail.css'
 import LoadMore from '../../shared/ui/LoadMore'
+import useBack from '../../shared/hooks/useBack'
 
 // Leaflet only downloads when an event with coordinates is opened
 const EventMap = lazy(() => import('../../features/events/components/EventMap.jsx'))
@@ -102,6 +103,7 @@ function Attendees({ eventId, count, refreshKey }) {
 export default function EventDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const goBack = useBack('/events')
   const { currentUser } = useAuth()
   const { event, setEvent, loading, error, refetch } = useEvent(id)
   const [waitlistPosition, setWaitlistPosition] = useState(null)
@@ -168,7 +170,7 @@ export default function EventDetail() {
   return (
     <div className="event-detail">
       <PageHeader
-        onBack={() => navigate('/events')}
+        onBack={goBack}
         backLabel="Volver a las quedadas"
         actions={(
           <>

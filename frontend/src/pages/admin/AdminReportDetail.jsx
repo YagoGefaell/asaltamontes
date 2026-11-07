@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import {
   dismissReportRequest,
   getAdminReportRequest,
@@ -20,6 +20,7 @@ import ConfirmSheet from '../../shared/ui/ConfirmSheet.jsx'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import './Admin.css'
+import useBack from '../../shared/hooks/useBack'
 
 const NOTE_MAX = 1000
 const MAX_DAYS = 3650
@@ -39,7 +40,7 @@ function Field({ label, children }) {
 
 function AdminReportDetail() {
   const { id } = useParams()
-  const navigate = useNavigate()
+  const goBack = useBack('/admin')
   const [report, setReport] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [sheet, setSheet] = useState(null) // 'dismiss' | 'remove' | 'suspend' | null
@@ -103,7 +104,7 @@ function AdminReportDetail() {
 
   return (
     <div className="admin-page">
-      <PageHeader title="Denuncia" onBack={() => navigate('/admin')} />
+      <PageHeader title="Denuncia" onBack={goBack} />
 
       <main className="admin-detail">
         {loadError && <p className="admin-error" role="alert">{loadError}</p>}

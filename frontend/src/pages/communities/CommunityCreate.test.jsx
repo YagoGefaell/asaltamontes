@@ -9,7 +9,7 @@ vi.mock('react-router-dom', async (orig) => ({ ...(await orig()), useNavigate: (
 import CommunityCreate from './CommunityCreate.jsx'
 import { createCommunityRequest } from '../../features/communities/services/communities.service.js'
 
-const renderPage = () => render(<MemoryRouter><CommunityCreate /></MemoryRouter>)
+const renderPage = () => render(<MemoryRouter initialEntries={["/communities", "/communities/new"]}><CommunityCreate /></MemoryRouter>)
 
 describe('CommunityCreate (/communities/new)', () => {
   beforeEach(() => vi.clearAllMocks())
@@ -32,7 +32,7 @@ describe('CommunityCreate (/communities/new)', () => {
     expect(navigate).not.toHaveBeenCalled()
   })
 
-  it('goes back with the arrow', () => {
+  it('goes back with the arrow (to where she came from)', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
     expect(navigate).toHaveBeenCalledWith(-1)

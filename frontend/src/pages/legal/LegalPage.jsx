@@ -1,4 +1,5 @@
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
+import useBack from "../../shared/hooks/useBack";
 import PageHeader from "../../shared/ui/PageHeader.jsx";
 import {
   LEGAL_DOCUMENTS,
@@ -11,13 +12,10 @@ import "./LegalPage.css";
 /** Public legal page (/legal/:doc). Works with or without a session. */
 export default function LegalPage() {
   const { doc } = useParams();
-  const navigate = useNavigate();
+  const goBack = useBack("/");
   const legalDoc = Object.hasOwn(LEGAL_DOCUMENTS, doc) ? LEGAL_DOCUMENTS[doc] : null;
 
   if (!legalDoc) return <Navigate to="/legal/terminos" replace />;
-
-  // Back to where she came from; opened in a new tab (no history) it goes home
-  const goBack = () => (window.history.length > 1 ? navigate(-1) : navigate("/"));
 
   return (
     <div className="legal-page">

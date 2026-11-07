@@ -20,10 +20,12 @@ import CommunityRequestButton from "../../shared/components/CommunityRequestButt
 import CommunityChatButton from "../../features/communities/components/CommunityChatButton";
 import ReportMenu from "../../features/reports/components/ReportMenu";
 import { useAuth } from "../../features/auth/hooks/useAuth";
+import useBack from "../../shared/hooks/useBack";
 
 function CommunityProfile() {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const goBack = useBack("/communities");
   const { currentUser } = useAuth();
   const { community, setCommunity, loading, error } = useCommunityDetail(slug);
   const [tab, setTab] = useState("posts");
@@ -71,7 +73,7 @@ function CommunityProfile() {
   if (error || !community) {
     return (
       <div className="community-profile-page">
-        <PageHeader title="Comunidad" onBack={() => navigate(-1)} />
+        <PageHeader title="Comunidad" onBack={goBack} />
         <FormError message={error || "Comunidad no encontrada"} />
       </div>
     );
@@ -91,7 +93,7 @@ function CommunityProfile() {
     <div className="profile-page community-profile-page">
       <PageHeader
         title={community.name}
-        onBack={() => navigate(-1)}
+        onBack={goBack}
         actions={(
           <>
             {canManage && (

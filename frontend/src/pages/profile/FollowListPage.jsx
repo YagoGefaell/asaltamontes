@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import UserCard from "../../shared/ui/UserCard";
 import PageHeader from "../../shared/ui/PageHeader";
 import SearchField from "../../shared/ui/SearchField";
@@ -7,6 +6,7 @@ import { useAuth } from "../../features/auth/hooks/useAuth";
 import Loading from "../../shared/components/Loading";
 import "./FollowersFollowing.css";
 import LoadMore from "../../shared/ui/LoadMore";
+import useBack from "../../shared/hooks/useBack";
 
 function FollowListPage({ 
   type, 
@@ -16,7 +16,7 @@ function FollowListPage({
   searchPlaceholder,
   username = null
 }) {
-  const navigate = useNavigate();
+  const goBack = useBack("/search");
   const { currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -86,7 +86,7 @@ function FollowListPage({
 
   return (
     <div className={`${type}-page`}>
-      <PageHeader title={title} onBack={() => navigate(-1)} />
+      <PageHeader title={title} onBack={goBack} />
 
       <div className="follow-list__search">
         <SearchField

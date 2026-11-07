@@ -12,11 +12,12 @@ import Skeleton from '../../shared/ui/Skeleton.jsx'
 import Button from '../../shared/forms/Button.jsx'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
 import './EventDetail.css'
+import useBack from '../../shared/hooks/useBack'
 
 function Header({ title }) {
-  const navigate = useNavigate()
+  const goBack = useBack('/events')
   return (
-    <PageHeader title={title} onBack={() => navigate(-1)} backLabel="Volver" />
+    <PageHeader title={title} onBack={goBack} backLabel="Volver" />
   )
 }
 

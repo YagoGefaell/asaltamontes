@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { getFollowRequestsRequest } from "../../features/users/services/users.service";
 import FollowRequestItem from "../../features/users/components/FollowRequestItem";
 import EmptyState from "../../shared/ui/EmptyState";
@@ -7,6 +6,7 @@ import PageHeader from "../../shared/ui/PageHeader";
 import LoadMore from "../../shared/ui/LoadMore";
 import Loading from "../../shared/components/Loading";
 import "./FollowRequests.css";
+import useBack from "../../shared/hooks/useBack";
 
 const PAGE_SIZE = 20;
 
@@ -15,7 +15,7 @@ const PAGE_SIZE = 20;
  * What she decides stays in the row until she leaves; the list is the real state of the requests, not of notifications.
  */
 const FollowRequests = () => {
-  const navigate = useNavigate();
+  const goBack = useBack("/notifications");
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -43,7 +43,7 @@ const FollowRequests = () => {
 
   return (
     <div className="follow-requests-page">
-      <PageHeader title="Solicitudes de seguimiento" onBack={() => navigate(-1)} />
+      <PageHeader title="Solicitudes de seguimiento" onBack={goBack} />
 
       {loading && <Loading />}
 
