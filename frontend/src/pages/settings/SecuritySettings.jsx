@@ -33,6 +33,12 @@ export default function SecuritySettings() {
           </Link>
         </li>
         <li>
+          <Link to="/settings/password" className="settings-item">
+            <span>Cambiar contraseña</span>
+            <span className="arrow" aria-hidden="true">›</span>
+          </Link>
+        </li>
+        <li>
           <Link to="/settings/export" className="settings-item">
             <span>Descargar mis datos</span>
             <span className="arrow" aria-hidden="true">›</span>

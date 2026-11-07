@@ -21,6 +21,7 @@ import ConfirmEmailChange from "../pages/access/ConfirmEmailChange.jsx";
 import DeleteAccount from "../pages/settings/DeleteAccount.jsx";
 import AccountDeleted from "../pages/access/AccountDeleted.jsx";
 import ChangeEmail from "../pages/settings/ChangeEmail.jsx";
+import ChangePassword from "../pages/settings/ChangePassword.jsx";
 import ExportData from "../pages/settings/ExportData.jsx";
 import VerifyEmailRequired from "../pages/access/VerifyEmailRequired.jsx";
 import VerifyEmailSettings from "../pages/settings/VerifyEmailSettings.jsx";
@@ -173,6 +174,15 @@ export function AppRouter() {
           element={
             <SettingsPage title="Cambiar email" backTo="/settings/security">
               <ChangeEmail />
+            </SettingsPage>
+          }
+        />
+
+        <Route
+          path="/settings/password"
+          element={
+            <SettingsPage title="Cambiar contraseña" backTo="/settings/security">
+              <ChangePassword />
             </SettingsPage>
           }
         />
