@@ -131,6 +131,7 @@ function CommunityProfile() {
         <p className="pf-name">
           {community.name}
           {community.verified && <VerifiedBadge />}
+          {community.role === "OWNER" && <span className="pf-role-label">Eres la propietaria</span>}
         </p>
         {community.verified && <p className="pf-verified-note">Comunidad verificada por Asaltamontes</p>}
         {community.description && <p className="pf-bio">{community.description}</p>}
@@ -153,7 +154,7 @@ function CommunityProfile() {
             joinRequested={community.joinRequested}
             onRequested={() => setCommunity((prev) => ({ ...prev, joinRequested: true }))}
           />
-        ) : (
+        ) : community.role === "OWNER" ? null : (
           <CommunityJoinButton
             communityId={community.id}
             role={community.role}
