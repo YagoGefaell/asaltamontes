@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FaPlus } from 'react-icons/fa'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useIsAdmin } from '../../features/admin/hooks/useIsAdmin.js'
 import { useAdminReports } from '../../features/admin/hooks/useAdminReports.js'
 import { REASON_LABELS, STATUS_LABELS, TYPE_LABELS, formatDateTime } from '../../features/admin/utils/reportLabels.js'
@@ -17,6 +17,7 @@ import AdminInvites from './AdminInvites.jsx'
 import AdminVerifications from './AdminVerifications.jsx'
 import './Admin.css'
 import LoadMore from '../../shared/ui/LoadMore'
+import useBack from '../../shared/hooks/useBack'
 
 const STATUSES = ['OPEN', 'DISMISSED', 'ACTIONED']
 
@@ -79,7 +80,7 @@ function ReportQueue({ status, type }) {
 }
 
 function Admin() {
-  const navigate = useNavigate()
+  const goBack = useBack('/settings')
   const [searchParams, setSearchParams] = useSearchParams()
   const isAdmin = useIsAdmin() === 'admin'
   // Invitations are for ADMIN only: a moderator (or a link typed by hand) stays on the reports
@@ -105,7 +106,7 @@ function Admin() {
     <div className="admin-page">
       <PageHeader
         title="Moderación"
-        onBack={() => navigate('/settings')}
+        onBack={goBack}
         actions={tab === 'invites' ? (
           <button type="button" onClick={() => setCreatingInvite(true)} aria-label="Crear invitación" title="Crear invitación">
             <FaPlus aria-hidden="true" />

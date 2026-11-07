@@ -2,10 +2,12 @@ import { useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useCommunityDetail } from "../../features/communities/hooks/useCommunityDetail";
 import CommunityProfileDetail from "./CommunityProfileDetail";
+import useBack from "../../shared/hooks/useBack";
 
 function CommunityProfile() {
   const { slug } = useParams();
   const navigate = useNavigate();
+  const goBack = useBack("/communities");
   const { community, loading, error, refetch } = useCommunityDetail(slug);
 
   const isMember = community?.isMember || false;
@@ -23,7 +25,7 @@ function CommunityProfile() {
       loading={loading}
       error={error}
       isMember={isMember}
-      onBack={() => navigate(-1)}
+      onBack={goBack}
       onRefetch={refetch}
     />
   );

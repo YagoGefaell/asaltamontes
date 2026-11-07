@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import Button from "../../shared/forms/Button";
 import PageHeader from "../../shared/ui/PageHeader";
 import Skeleton from "../../shared/ui/Skeleton";
 import PostCard from "../../features/posts/components/PostCard";
 import { getPostRequest } from "../../features/posts/services/posts.service";
 import "./PostDetail.css";
+import useBack from "../../shared/hooks/useBack";
 
 /** One publication (T22b). Reached after publishing and from the POST_COMMENT notification, which opens the comments. */
 export default function PostDetail() {
   const { id } = useParams();
-  const navigate = useNavigate();
+  const goBack = useBack("/home");
   const [searchParams] = useSearchParams();
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -35,7 +36,7 @@ export default function PostDetail() {
 
   return (
     <div className="post-detail">
-      <PageHeader title="Publicación" onBack={() => navigate(-1)} backLabel="Volver" />
+      <PageHeader title="Publicación" onBack={goBack} backLabel="Volver" />
       {loading && <div className="post-detail__skeleton"><Skeleton height="260px" /></div>}
       {!loading && error && (
         <div className="post-detail__error" role="alert">
@@ -44,7 +45,7 @@ export default function PostDetail() {
         </div>
       )}
       {!loading && post && (
-        <PostCard post={post} detail openComments={searchParams.get("comments") === "1"} onDeleted={() => navigate(-1)} />
+        <PostCard post={post} detail openComments={searchParams.get("comments") === "1"} onDeleted={goBack} />
       )}
     </div>
   );

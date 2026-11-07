@@ -6,6 +6,7 @@ import { useAuth } from "../../features/auth/hooks/useAuth";
 import { queryKeys } from "../../lib/query/queryKeys";
 import { STALE } from "../../lib/query/queryClient";
 import Profile from "./Profile";
+import useBack from "../../shared/hooks/useBack";
 
 /**
  * Somebody else's profile (T36a): from the data cache, so going back to it shows it at once and refreshes it if it is
@@ -15,6 +16,7 @@ function UserProfile() {
   const { username } = useParams();
   const { currentUser } = useAuth();
   const navigate = useNavigate();
+  const goBack = useBack("/search");
   const isMe = Boolean(currentUser && username && currentUser.username === username);
 
   useEffect(() => {
@@ -35,7 +37,7 @@ function UserProfile() {
       isOwnProfile={false}
       loading={isPending && !error}
       error={error ? error.message || "Error al cargar el perfil" : null}
-      onBack={() => navigate(-1)}
+      onBack={goBack}
     />
   );
 }

@@ -13,6 +13,7 @@ import GroupCreatorPanel from "./components/GroupCreatorPanel";
 import GroupInfoPanel from "./components/GroupInfoPanel";
 
 import { ConversationsContext } from "../../features/messages/hooks/conversations.context";
+import useBack from "../../shared/hooks/useBack";
 
 // T37: with "Solo la moderación puede escribir" on, the composer gives way to who still writes
 const LOCKED_TEXT = {
@@ -31,6 +32,7 @@ const writeAccessOf = (details) => ({
 
 const Messages = () => {
   const navigate = useNavigate();
+  const goBack = useBack("/home");
   const location = useLocation();
   const { currentUser, sendMessage, websocketConnected, websocketStatus } = useAuth();
 
@@ -469,7 +471,7 @@ const Messages = () => {
           chats={chats}
           onEnterChat={handleEnterChat}
           onCreateGroup={openGroupCreator}
-          onBack={() => navigate(-1)}
+          onBack={goBack}
           creatingGroup={creatingGroup}
           hasMoreChats={chatsPaging.hasMore}
           loadingMoreChats={chatsPaging.loading}

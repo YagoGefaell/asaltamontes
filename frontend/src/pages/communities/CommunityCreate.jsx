@@ -4,10 +4,12 @@ import { useNavigate } from "react-router-dom";
 import { createCommunityRequest } from "../../features/communities/services/communities.service.js";
 import { communityPath } from "../../features/communities/utils/communityPath.js";
 import CommunityCreatorPanel from "./components/CommunityCreatorPanel";
+import useBack from "../../shared/hooks/useBack";
 
 /** Own screen to create a community (`/communities/new`); on success she lands in the new one. */
 export default function CommunityCreate() {
   const navigate = useNavigate();
+  const goBack = useBack("/communities");
   const [creating, setCreating] = useState(false);
 
   const handleSubmit = useCallback(
@@ -28,7 +30,7 @@ export default function CommunityCreate() {
   return (
     <CommunityCreatorPanel
       creatingCommunity={creating}
-      onClose={() => navigate(-1)}
+      onClose={goBack}
       onSubmitCommunity={handleSubmit}
     />
   );

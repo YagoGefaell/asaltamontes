@@ -15,9 +15,11 @@ import EmptyState from "../../shared/ui/EmptyState";
 import { groupByDate } from "../../features/notifications/utils/notificationSections";
 import PageHeader from "../../shared/ui/PageHeader";
 import LoadMore from "../../shared/ui/LoadMore";
+import useBack from "../../shared/hooks/useBack";
 
 const Notifications = () => {
   const navigate = useNavigate();
+  const goBack = useBack("/home");
   const { items: all, unreadCount, hasMore, loading, error, loadMore, refresh, markRead, markAllRead } = useNotifications();
   // The requests live in their own row and screen (T40b); here only the rest
   const items = all.filter((n) => n.type !== "FOLLOW_REQUEST");
@@ -42,7 +44,7 @@ const Notifications = () => {
     <div className="notifications-page">
       <PageHeader
         title="Notificaciones"
-        onBack={() => navigate(-1)}
+        onBack={goBack}
       />
 
       {error && (

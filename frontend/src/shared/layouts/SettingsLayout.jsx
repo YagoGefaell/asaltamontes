@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import useBack from "../hooks/useBack";
 import PageHeader from "../ui/PageHeader";
 import "./SettingsLayout.css";
 
@@ -7,11 +7,11 @@ export default function SettingsLayout({
   backTo = "/",
   children,
 }) {
-  const navigate = useNavigate();
+  const goBack = useBack(backTo);
 
   return (
     <div className="settings-container">
-      <PageHeader title={title} onBack={() => navigate(backTo)} backLabel="Volver" />
+      <PageHeader title={title} onBack={goBack} backLabel="Volver" />
 
       <main className="settings-content">{children}</main>
     </div>

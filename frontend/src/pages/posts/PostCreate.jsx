@@ -8,6 +8,7 @@ import PostPhotosPicker from "../../features/posts/components/PostPhotosPicker";
 import { POST_BODY_MAX, createPostRequest } from "../../features/posts/services/posts.service";
 import { getOrganizableCommunitiesRequest } from "../../features/communities/services/communities.service";
 import "./PostCreate.css";
+import useBack from "../../shared/hooks/useBack";
 
 const PROFILE = "";
 
@@ -24,6 +25,7 @@ function submitError(error) {
 /** Create a publication (T22b) on its own screen: where (her profile or a community she moderates), text and up to 4 photos. */
 export default function PostCreate() {
   const navigate = useNavigate();
+  const goBack = useBack("/home");
   const [communities, setCommunities] = useState([]);
   const [destination, setDestination] = useState(PROFILE);
   const [body, setBody] = useState("");
@@ -68,7 +70,7 @@ export default function PostCreate() {
 
   return (
     <div className="post-create">
-      <PageHeader title="Nueva publicación" onBack={() => navigate(-1)} backLabel="Volver" />
+      <PageHeader title="Nueva publicación" onBack={goBack} backLabel="Volver" />
       <form className="post-create__form" onSubmit={submit} noValidate>
         <Input as="select" id="post-destination" label="Publicar en" aria-label="Publicar en" value={destination} onChange={(e) => setDestination(e.target.value)}>
           <option value={PROFILE}>Mi perfil</option>
