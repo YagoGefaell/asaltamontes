@@ -4,16 +4,19 @@ import { useAdminReports } from '../../features/admin/hooks/useAdminReports.js'
 import { REASON_LABELS, STATUS_LABELS, TYPE_LABELS, formatDateTime } from '../../features/admin/utils/reportLabels.js'
 import Button from '../../shared/forms/Button.jsx'
 import Input from '../../shared/forms/Input.jsx'
-import BottomSheet from '../../shared/ui/BottomSheet.jsx'
-import { Chip, ChipRow } from '../../shared/ui/Chip.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import './Admin.css'
 import LoadMore from '../../shared/ui/LoadMore'
 import useBack from '../../shared/hooks/useBack'
+import Tabs from '../../shared/ui/Tabs.jsx'
 
-const STATUSES = ['OPEN', 'DISMISSED', 'ACTIONED']
+const STATUS_TABS = [
+  { id: 'OPEN', label: 'Abiertas' },
+  { id: 'DISMISSED', label: 'Descartadas' },
+  { id: 'ACTIONED', label: 'Resueltas' },
+]
 
 function ReportQueue({ status, type }) {
   const { items, hasMore, loading, error, loadMore, retry } = useAdminReports({ status, type })
@@ -77,51 +80,21 @@ function AdminReports() {
   const goBack = useBack('/settings')
   const [status, setStatus] = useState('OPEN')
   const [type, setType] = useState('')
-  const [sheetOpen, setSheetOpen] = useState(false)
-  const [draftType, setDraftType] = useState('')
-
-  const openSheet = () => {
-    setDraftType(type)
-    setSheetOpen(true)
-  }
-  const apply = (next) => {
-    setType(next)
-    setSheetOpen(false)
-  }
-
   return (
     <div className="admin-page">
       <PageHeader title="Denuncias" onBack={goBack} />
 
-      <ChipRow label="Filtrar denuncias">
-        {STATUSES.map((value) => (
-          <Chip key={value} selected={status === value} onClick={() => setStatus(value)}>
-            {value === 'OPEN' ? 'Abiertas' : value === 'DISMISSED' ? 'Descartadas' : 'Resueltas'}
-          </Chip>
-        ))}
-        <Chip selected={Boolean(type)} onClick={openSheet}>{type ? 'Filtros · 1' : 'Filtros'}</Chip>
-      </ChipRow>
-
-      <ReportQueue key={`${status}|${type}`} status={status} type={type || undefined} />
-
-      <BottomSheet
-        open={sheetOpen}
-        title="Filtros"
-        onClose={() => setSheetOpen(false)}
-        footer={(
-          <>
-            <Button variant="primary" onClick={() => apply(draftType)}>Aplicar</Button>
-            <Button variant="ghost" onClick={() => apply('')}>Quitar filtros</Button>
-          </>
-        )}
-      >
-        <Input as="select" id="admin-type-filter" label="Tipo de contenido" value={draftType} onChange={(event) => setDraftType(event.target.value)}>
+      <Tabs tabs={STATUS_TABS} value={status} onChange={setStatus} label="Filtrar denuncias" idPrefix="reports-tab" />
+      <div className="admin-filter">
+        <Input as="select" id="admin-type-filter" label="Tipo de contenido" value={type} onChange={(event) => setType(event.target.value)}>
           <option value="">Todos</option>
           {Object.entries(TYPE_LABELS).map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
           ))}
         </Input>
-      </BottomSheet>
+      </div>
+
+      <ReportQueue key={`${status}|${type}`} status={status} type={type || undefined} />
     </div>
   )
 }

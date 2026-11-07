@@ -69,13 +69,11 @@ describe('Admin queue', () => {
     expect(await screen.findByText(/Publicación · Spam/)).toBeTruthy()
     expect(service.getAdminReportsRequest).toHaveBeenLastCalledWith({ status: 'OPEN', type: undefined, before: undefined })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Descartadas' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Descartadas' }))
     await waitFor(() =>
       expect(service.getAdminReportsRequest).toHaveBeenLastCalledWith({ status: 'DISMISSED', type: undefined, before: undefined }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
     fireEvent.change(screen.getByLabelText('Tipo de contenido'), { target: { value: 'EVENT' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
     await waitFor(() =>
       expect(service.getAdminReportsRequest).toHaveBeenLastCalledWith({ status: 'DISMISSED', type: 'EVENT', before: undefined }))
   })

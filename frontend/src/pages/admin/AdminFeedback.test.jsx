@@ -80,7 +80,7 @@ describe('Admin feedback screen (T25d, T29af)', () => {
     expect(await screen.findByText('Otro')).toBeInTheDocument()
     expect(feedbackService.getAdminFeedbackRequest).toHaveBeenLastCalledWith({ status: 'NEW', before: 'c1' })
 
-    fireEvent.click(screen.getByRole('button', { name: 'Vistos' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Vistos' }))
     expect(await screen.findByText('No hay comentarios aquí')).toBeInTheDocument()
     expect(feedbackService.getAdminFeedbackRequest).toHaveBeenLastCalledWith({ status: 'SEEN', before: undefined })
   })
