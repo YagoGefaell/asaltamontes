@@ -1,6 +1,6 @@
 # T24 — Verificación de email, reset de contraseña y borrar/exportar cuenta
 
-- **Estado:** en curso — T24a (backend), T24a2 (front de la verificación) y T24b (backend) y T24b2 (front del reset y del cambio de email) hechos en sus PRs; T24c hecho (backend) y T24c2 (front del borrado) hecho; T24d hecho (backend) y T24d2 (front) hecho
+- **Estado:** en curso — T24a (backend), T24a2 (front de la verificación) y T24b (backend) y T24b2 (front del reset y del cambio de email) hechos en sus PRs; T24c hecho (backend) y T24c2 (front del borrado) hecho; T24d hecho (backend) y T24d2 (front) hecho; T24f (cambiar contraseña desde Ajustes) hecho
 - **Fase:** 4 — Seguridad y cuentas
 - **Depende de:** T06
 - **Rama sugerida:** `feat/T24-account-lifecycle`
@@ -30,6 +30,7 @@ El ciclo de vida completo de una cuenta, con lo que exige el RGPD: verificar el 
 | **T24c** | Borrar cuenta (confirmación con contraseña; Google: reautenticación reciente) y resolución de BUG-065/068 | T23c (destino de datos) |
 | **T24c2** | Front de T24c: Ajustes → Seguridad → «Eliminar cuenta» (`/settings/delete-account`, hoy ruta muerta/enlace de Ajustes: comprobar #121). Explica los 14 días («tu cuenta se desactiva y se oculta; si vuelves a iniciar sesión antes de la fecha, se recupera; después se borra para siempre») y qué se borra. Pide la contraseña; para cuentas solo-Google (el front aún no lo sabe: hace falta `hasPassword` en `/api/users/me`) lanza de nuevo el flujo de Google con `prompt=login` y envía `googleCode`. `POST /api/users/me/deletion` → 202 `{scheduledFor}`: cerrar sesión en el cliente (el backend ya limpió la cookie), pantalla de despedida con la fecha. Errores: 403 «No hemos podido confirmar que seas tú», 409 (única administradora), 429 con `Retry-After`. En el login, nada nuevo: iniciar sesión recupera la cuenta (el correo de «sigue activa» avisa). Con `/ui-review` | T24c |
 | **T24d** (hecho, backend) | Exportar datos (JSON) | T22a |
+| **T24f** (hecho) | Ajustes → Seguridad → «Cambiar contraseña» (`/settings/password`), pedida por Yago el 2026-11-07. Solo frontend: envía el enlace de «¿Olvidaste tu contraseña?» (`POST /auth/forgot-password`, T24b) al email de la cuenta; la contraseña nueva se elige en `/reset-password`, que ya cierra todas las sesiones. Cuentas solo-Google (`hasPassword=false`): texto que explica que no tienen contraseña, sin botón. Errores en línea: 429 con `Retry-After`, resto genérico. Con `/ui-review` | T24b2 |
 | **T24d2** (hecho) | Front: Ajustes → Seguridad → «Descargar mis datos» (`GET /api/users/me/export` con el token, guardar el blob como archivo; errores 401/429 con `Retry-After`; texto que explique qué incluye). Con `/ui-review` | T24d |
 
 | **T24a2** | Front de la verificación: pantalla «Verifica tu email» a la que redirige el 403, con «Reenviar» (cooldown; también en Ajustes, `POST /api/users/me/verification-email`), página pública `/verify-email?token=` (`POST /auth/verify-email`) y mensaje del error `403 code=EMAIL_NOT_VERIFIED`. Con `/ui-review` | T24a |
