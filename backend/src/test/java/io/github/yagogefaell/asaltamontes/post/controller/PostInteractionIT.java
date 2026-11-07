@@ -403,15 +403,21 @@ class PostInteractionIT extends AbstractIntegrationTest {
         comment(bea, id, "dos").andExpect(status().isCreated());
         comment(carla, id, "tres").andExpect(status().isCreated());
 
-        List<JsonNode> items = awaitNotifications(ana, 2);
+        // T40c: one group for the post; bea counts once however many comments she writes
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            List<JsonNode> now = notifications(ana);
+            assertThat(now).hasSize(1);
+            assertThat(now.get(0).get("actorCount").asInt()).isEqualTo(2);
+        });
+        List<JsonNode> items = notifications(ana);
         assertThat(items).extracting(n -> n.get("type").asText()).containsOnly("POST_COMMENT");
-        assertThat(items).extracting(n -> n.get("actor").get("username").asText())
-                .containsExactlyInAnyOrder(bea.getUsername(), carla.getUsername());
+        assertThat(items.get(0).get("recentActors")).extracting(n -> n.get("username").asText())
+                .containsExactly(carla.getUsername(), bea.getUsername());
         assertThat(items.get(0).get("target").get("type").asText()).isEqualTo("POST");
         assertThat(items.get(0).get("target").get("ref").asText()).isEqualTo(id);
         // Give a late third one the chance to show up before asserting there is none
         Thread.sleep(300);
-        assertThat(notifications(ana)).hasSize(2);
+        assertThat(notifications(ana)).hasSize(1);
         assertThat(notifications(bea)).isEmpty();
     }
 

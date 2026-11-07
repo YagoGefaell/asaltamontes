@@ -67,14 +67,10 @@ public class NotificationListener {
     @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onUserFollowed(UserFollowed event) {
-        safely("NEW_FOLLOWER", () -> {
-            String username = userAccountRepository.findById(event.followerId()).map(u -> u.getUsername()).orElse(null);
-            if (username == null) {
-                return;
-            }
-            deliver(new NewNotification(NotificationType.NEW_FOLLOWER, event.followerId(), NotificationTargetType.USER,
-                    username, Map.of()), List.of(event.followedId()));
-        });
+        // Grouped (T40c): the target is the followed one's own profile (her followers), not each follower's
+        safely("NEW_FOLLOWER", () -> userAccountRepository.findById(event.followedId()).ifPresent(followed ->
+                deliver(new NewNotification(NotificationType.NEW_FOLLOWER, event.followerId(), NotificationTargetType.USER,
+                        followed.getUsername(), Map.of()), List.of(event.followedId()))));
     }
 
     /** To the owner of the private profile; the requester is the actor, the target her own username (inbox). */

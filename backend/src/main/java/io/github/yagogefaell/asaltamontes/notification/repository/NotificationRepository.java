@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -23,28 +22,50 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             CASE WHEN EXISTS (SELECT 1 FROM UserFollow f WHERE f.follower.id = n.recipientId AND f.following.id = n.actorId) THEN true ELSE false END,
             CASE WHEN EXISTS (SELECT 1 FROM FollowRequest fr WHERE fr.follower.id = n.recipientId AND fr.followed.id = n.actorId) THEN true ELSE false END,
             CASE WHEN p.isPublicProfile = false THEN true ELSE false END,
-            n.targetType, n.targetRef, n.payload, n.readAt, n.createdAt)
+            n.targetType, n.targetRef, n.payload, n.actorCount, n.readAt, n.createdAt)
         FROM Notification n
         LEFT JOIN UserAccount a ON a.id = n.actorId
         LEFT JOIN a.profile p
         """;
 
-    /** T18: hidden at read time (nothing is deleted) when the recipient blocked the actor; unblocking brings them back. */
-    String NOT_FROM_BLOCKED = """
-          AND NOT EXISTS (SELECT 1 FROM UserBlock b WHERE b.blocker.id = n.recipientId AND b.blocked.id = n.actorId)
+    /**
+     * T18/T40c: hidden at read time (nothing is deleted) when the recipient blocked the actor; unblocking brings them
+     * back. A grouped row (it has {@code recentActorIds}) stays while at least one of its latest actors is not blocked;
+     * the others are decided by their actor.
+     */
+    String VISIBLE = """
+          AND CASE WHEN n.payload->'recentActorIds' IS NULL
+              THEN NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = n.recipient_id AND b.blocked_id = n.actor_id)
+              ELSE EXISTS (SELECT 1 FROM jsonb_array_elements_text(n.payload->'recentActorIds') AS x(id)
+                           WHERE NOT EXISTS (SELECT 1 FROM user_blocks b
+                                             WHERE b.blocker_id = n.recipient_id AND b.blocked_id = CAST(x.id AS bigint)))
+              END
         """;
 
-    @Query(ROW + " WHERE n.recipientId = :recipientId " + NOT_FROM_BLOCKED + " ORDER BY n.createdAt DESC, n.id DESC")
-    List<NotificationRow> findFirstPage(@Param("recipientId") Long recipientId, Limit limit);
+    /** Ids of the visible page, newest first; {@link #findRowsByPublicIds} loads them. */
+    @Query(value = "SELECT n.public_id FROM notifications n WHERE n.recipient_id = :recipientId " + VISIBLE
+            + " ORDER BY n.created_at DESC, n.id DESC LIMIT :lim", nativeQuery = true)
+    List<UUID> findFirstPageIds(@Param("recipientId") Long recipientId, @Param("lim") int limit);
 
-    @Query(ROW + """
-        WHERE n.recipientId = :recipientId
-          AND (n.createdAt < :beforeAt OR (n.createdAt = :beforeAt AND n.id < :beforeId))
-        """ + NOT_FROM_BLOCKED + """
-        ORDER BY n.createdAt DESC, n.id DESC
+    @Query(value = "SELECT n.public_id FROM notifications n WHERE n.recipient_id = :recipientId "
+            + " AND (n.created_at < :beforeAt OR (n.created_at = :beforeAt AND n.id < :beforeId)) " + VISIBLE
+            + " ORDER BY n.created_at DESC, n.id DESC LIMIT :lim", nativeQuery = true)
+    List<UUID> findPageBeforeIds(@Param("recipientId") Long recipientId, @Param("beforeAt") Instant beforeAt,
+                                 @Param("beforeId") Long beforeId, @Param("lim") int limit);
+
+    /** The actors of grouped notifications (internal ids in, internal ids out; they never leave the service). */
+    @Query("""
+        SELECT new io.github.yagogefaell.asaltamontes.notification.repository.ActorRow(
+            a.id, a.username, p.fullName, p.profilePictureUrl, CASE WHEN p.isPublicProfile = false THEN true ELSE false END)
+        FROM UserAccount a LEFT JOIN a.profile p WHERE a.id IN :ids AND a.deletedAt IS NULL
         """)
-    List<NotificationRow> findPageBefore(@Param("recipientId") Long recipientId, @Param("beforeAt") Instant beforeAt,
-                                         @Param("beforeId") Long beforeId, Limit limit);
+    List<ActorRow> findActors(@Param("ids") Collection<Long> ids);
+
+    @Query("""
+        SELECT new io.github.yagogefaell.asaltamontes.notification.repository.BlockPair(b.blocker.id, b.blocked.id)
+        FROM UserBlock b WHERE b.blocker.id IN :blockerIds AND b.blocked.id IN :blockedIds
+        """)
+    List<BlockPair> findBlocks(@Param("blockerIds") Collection<Long> blockerIds, @Param("blockedIds") Collection<Long> blockedIds);
 
     @Query(ROW + " WHERE n.publicId IN :publicIds")
     List<NotificationRow> findRowsByPublicIds(@Param("publicIds") Collection<UUID> publicIds);
@@ -52,7 +73,9 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     /** Only her own notifications: the cursor of someone else's, or a missing one, is simply not found. */
     Optional<Notification> findByPublicIdAndRecipientId(UUID publicId, Long recipientId);
 
-    @Query("SELECT COUNT(n) FROM Notification n WHERE n.recipientId = :recipientId AND n.readAt IS NULL " + NOT_FROM_BLOCKED)
+    /** Counts groups, not actions (T40c). */
+    @Query(value = "SELECT count(*) FROM notifications n WHERE n.recipient_id = :recipientId AND n.read_at IS NULL " + VISIBLE,
+            nativeQuery = true)
     long countUnread(@Param("recipientId") Long recipientId);
 
     long countByRecipientIdAndPublicIdIn(Long recipientId, Collection<UUID> publicIds);
@@ -65,10 +88,22 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Query("UPDATE Notification n SET n.readAt = :now WHERE n.recipientId = :recipientId AND n.readAt IS NULL")
     int markAllRead(@Param("recipientId") Long recipientId, @Param("now") Instant now);
 
-    /** Among {@code recipientIds}, those who already got a notification of this type from the actor since {@code since}. */
-    @Query("SELECT DISTINCT n.recipientId FROM Notification n WHERE n.actorId = :actorId AND n.type = :type AND n.recipientId IN :recipientIds AND n.createdAt > :since")
-    List<Long> findRecipientsNotifiedBy(@Param("actorId") Long actorId, @Param("type") NotificationType type,
-                                        @Param("recipientIds") Collection<Long> recipientIds, @Param("since") Instant since);
+    /**
+     * Among {@code recipientIds}, those who already got a notification of this type from the actor since {@code since}.
+     * In a group (T40c) the actor may no longer be the row's latest one, so her place in {@code recentActorIds} counts too.
+     */
+    default List<Long> findRecipientsNotifiedBy(Long actorId, NotificationType type, Collection<Long> recipientIds, Instant since) {
+        return findRecipientsNotifiedBy(actorId, "[" + actorId + "]", type.name(), recipientIds, since);
+    }
+
+    @Query(value = """
+        SELECT DISTINCT n.recipient_id FROM notifications n
+        WHERE n.type = :type AND n.recipient_id IN (:recipientIds) AND n.created_at > :since
+          AND (n.actor_id = :actorId OR COALESCE(n.payload->'recentActorIds', CAST('[]' AS jsonb)) @> CAST(:actorJson AS jsonb))
+        """, nativeQuery = true)
+    List<Long> findRecipientsNotifiedBy(@Param("actorId") Long actorId, @Param("actorJson") String actorJson,
+                                        @Param("type") String type, @Param("recipientIds") Collection<Long> recipientIds,
+                                        @Param("since") Instant since);
 
     @Modifying
     @Query("DELETE FROM Notification n WHERE n.type = :type AND n.targetRef = :targetRef AND n.readAt IS NULL AND n.recipientId IN :recipientIds")

@@ -56,7 +56,9 @@ class NotificationsIT extends AbstractIntegrationTest {
         assertThat(item.get("type").asText()).isEqualTo("NEW_FOLLOWER");
         assertThat(item.get("actor").get("username").asText()).isEqualTo(ana.getUsername());
         assertThat(item.get("target").get("type").asText()).isEqualTo("USER");
-        assertThat(item.get("target").get("ref").asText()).isEqualTo(ana.getUsername());
+        // T40c: grouped, so the target is the followed one's own profile (her followers)
+        assertThat(item.get("target").get("ref").asText()).isEqualTo(bea.getUsername());
+        assertThat(item.get("actorCount").asInt()).isEqualTo(1);
         assertThat(item.get("readAt").isNull()).isTrue();
         assertThat(item.has("recipientId")).isFalse();
         assertThat(items(ana)).isEmpty();
@@ -83,10 +85,11 @@ class NotificationsIT extends AbstractIntegrationTest {
 
         unfollow(ana, bea);
         follow(ana, bea);
-        // A different follower in between proves the async queue has drained past the repeated follow
+        // A different follower in between proves the async queue has drained past the repeated follow; it joins the group
         UserAccount cris = testData.createUser();
         follow(cris, bea);
-        assertThat(awaitItems(bea, 2)).hasSize(2);
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(items(bea).get(0).get("actorCount").asInt()).isEqualTo(2));
+        assertThat(items(bea)).hasSize(1);
 
         mockMvc.perform(post("/api/notifications/read").with(auth.bearer(bea))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"all\":true}")).andExpect(status().isNoContent());
@@ -95,7 +98,10 @@ class NotificationsIT extends AbstractIntegrationTest {
         // Within the cooldown it does not ping her again; a different follower still does
         UserAccount dora = testData.createUser();
         follow(dora, bea);
-        assertThat(awaitItems(bea, 3)).hasSize(3);
+        // Read: a new group with only dora (ana is still within the cooldown)
+        List<JsonNode> now = awaitItems(bea, 2);
+        assertThat(now.get(0).get("actorCount").asInt()).isEqualTo(1);
+        assertThat(now.get(0).get("actor").get("username").asText()).isEqualTo(dora.getUsername());
     }
 
     @Test
@@ -108,12 +114,18 @@ class NotificationsIT extends AbstractIntegrationTest {
         join(bea, event);
         join(cris, event);
 
-        List<JsonNode> items = awaitItems(organizer, 2);
-        JsonNode waitlisted = items.stream().filter(i -> i.get("actor").get("username").asText().equals(cris.getUsername())).findFirst().orElseThrow();
-        JsonNode going = items.stream().filter(i -> i.get("actor").get("username").asText().equals(bea.getUsername())).findFirst().orElseThrow();
+        // T40c: both are in one group; the payload is the latest one's (cris is on the waitlist)
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(items(organizer).get(0).get("actorCount").asInt()).isEqualTo(2));
+        List<JsonNode> items = awaitItems(organizer, 1);
+        JsonNode waitlisted = items.get(0);
+        assertThat(waitlisted.get("actor").get("username").asText()).isEqualTo(cris.getUsername());
+        UUID other = newEvent(organizer, 5);
+        join(bea, other);
+        JsonNode going = awaitItems(organizer, 2).get(0);
+        assertThat(going.get("actor").get("username").asText()).isEqualTo(bea.getUsername());
         assertThat(going.get("type").asText()).isEqualTo("EVENT_JOINED");
         assertThat(going.get("target").get("type").asText()).isEqualTo("EVENT");
-        assertThat(going.get("target").get("ref").asText()).isEqualTo(event.toString());
+        assertThat(going.get("target").get("ref").asText()).isEqualTo(other.toString());
         assertThat(going.get("payload").get("timeZone").asText()).isEqualTo("Asia/Tokyo");
         assertThat(Instant.parse(going.get("payload").get("startsAt").asText())).isAfter(Instant.now());
         assertThat(going.get("payload").get("title").asText()).startsWith("Quedada");
@@ -131,7 +143,7 @@ class NotificationsIT extends AbstractIntegrationTest {
         UUID event = newEvent(organizer, 2);
         join(bea, event);
         join(cris, event);
-        awaitItems(organizer, 2);
+        awaitOrganizerActions(organizer, 2);
 
         patchEvent(organizer, event, Map.of("description", "Solo cambia la descripción"));
         Instant newStart = Instant.now().plus(5, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MICROS);
@@ -144,7 +156,7 @@ class NotificationsIT extends AbstractIntegrationTest {
             assertThat(item.get("payload").get("timeZone").asText()).isEqualTo("Asia/Tokyo");
             assertThat(Instant.parse(item.get("payload").get("startsAt").asText())).isEqualTo(newStart);
         }
-        // The organizer only has the two EVENT_JOINED
+        // The organizer only has the EVENT_JOINED group
         assertThat(items(organizer)).extracting(i -> i.get("type").asText()).containsOnly("EVENT_JOINED");
     }
 
@@ -160,7 +172,7 @@ class NotificationsIT extends AbstractIntegrationTest {
         }
         UserAccount left = going.remove(0);
         mockMvc.perform(post("/api/events/" + event + "/leave").with(auth.bearer(left))).andExpect(status().isOk());
-        awaitCount(organizer, 20);
+        awaitOrganizerActions(organizer, 20);
 
         mockMvc.perform(post("/api/events/" + event + "/cancel").with(auth.bearer(organizer))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Viento\"}")).andExpect(status().isOk());
@@ -272,7 +284,7 @@ class NotificationsIT extends AbstractIntegrationTest {
         UUID event = newEvent(organizer, 5);
         join(bea, event);
         join(cris, event);
-        awaitItems(organizer, 2);
+        awaitOrganizerActions(organizer, 2);
 
         // The organizer blocks bea: bea joined before, but the edit does not reach her; cris is still told
         mockMvc.perform(post("/api/users/{u}/block", bea.getUsername()).with(auth.bearer(organizer))).andExpect(status().isNoContent());
@@ -509,6 +521,13 @@ class NotificationsIT extends AbstractIntegrationTest {
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** The organizer's EVENT_JOINED are one group (T40c): wait until it adds up to this many joins. */
+    private void awaitOrganizerActions(UserAccount organizer, int expected) {
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(jdbc.queryForObject(
+                "SELECT coalesce(sum(actor_count), 0) FROM notifications WHERE recipient_id = ? AND type = 'EVENT_JOINED'",
+                Integer.class, organizer.getId())).isEqualTo(expected));
     }
 
     private void awaitCount(UserAccount user, int expected) {

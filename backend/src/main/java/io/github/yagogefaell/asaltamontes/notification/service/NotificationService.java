@@ -14,7 +14,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import org.springframework.data.domain.Limit;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -38,6 +37,8 @@ import io.github.yagogefaell.asaltamontes.notification.dto.NotificationPageDto;
 import io.github.yagogefaell.asaltamontes.notification.dto.NotificationPreferencesDto;
 import io.github.yagogefaell.asaltamontes.notification.dto.TargetDto;
 import io.github.yagogefaell.asaltamontes.notification.dto.UpdatePreferencesRequest;
+import io.github.yagogefaell.asaltamontes.notification.repository.ActorRow;
+import io.github.yagogefaell.asaltamontes.notification.repository.BlockPair;
 import io.github.yagogefaell.asaltamontes.notification.repository.NotificationPreferenceRepository;
 import io.github.yagogefaell.asaltamontes.notification.repository.NotificationRepository;
 import io.github.yagogefaell.asaltamontes.notification.repository.NotificationRow;
@@ -71,6 +72,30 @@ public class NotificationService {
 
     private record Slot(UUID publicId, Long recipientId) {
     }
+
+    /** Internal ids of the latest actors of a group, in {@code payload}; stripped before anything leaves the API. */
+    static final String RECENT_ACTORS = "recentActorIds";
+    private static final int RECENT_KEPT = 3;
+
+    /** The predicate and the list of types are those of {@code uk_notifications_group_unread} (V34). */
+    private static final String GROUP_UPSERT = """
+            INSERT INTO notifications (public_id, recipient_id, actor_id, type, target_type, target_ref, payload, created_at, actor_count)
+            SELECT t.public_id, t.recipient_id, ?, ?, ?, ?, ?::jsonb, ?, 1
+            FROM unnest(?::uuid[], ?::bigint[]) AS t(public_id, recipient_id)
+            ON CONFLICT (recipient_id, type, target_ref)
+                WHERE read_at IS NULL AND type IN ('EVENT_JOINED', 'POST_COMMENT', 'COMMUNITY_JOIN_REQUEST', 'NEW_FOLLOWER')
+            DO UPDATE SET
+                created_at = EXCLUDED.created_at,
+                actor_id = EXCLUDED.actor_id,
+                actor_count = notifications.actor_count + 1,
+                payload = jsonb_set(notifications.payload || EXCLUDED.payload, '{recentActorIds}',
+                    jsonb_build_array(EXCLUDED.actor_id) || (
+                        SELECT COALESCE(jsonb_agg(e.v ORDER BY e.i), '[]'::jsonb) FROM (
+                            SELECT v, i FROM jsonb_array_elements(COALESCE(notifications.payload->'recentActorIds', '[]'::jsonb))
+                                WITH ORDINALITY AS o(v, i) ORDER BY i LIMIT 2) AS e))
+            WHERE NOT (COALESCE(notifications.payload->'recentActorIds', '[]'::jsonb) @> to_jsonb(EXCLUDED.actor_id))
+            RETURNING public_id
+            """;
 
     private final NotificationRepository notificationRepository;
     private final NotificationPreferenceRepository preferenceRepository;
@@ -114,12 +139,24 @@ public class NotificationService {
             notificationRepository.deleteUnread(notification.type(), notification.targetRef(), recipients);
         }
 
-        String payload = json(notification.payload());
         Timestamp now = Timestamp.from(Instant.now().truncatedTo(ChronoUnit.MICROS));
+        // Ascending ids: two concurrent batches lock the rows they share in the same order
         List<Slot> slots = new ArrayList<>(recipients.size());
-        recipients.forEach(r -> slots.add(new Slot(UuidV7.next(), r)));
+        recipients.stream().sorted().forEach(r -> slots.add(new Slot(UuidV7.next(), r)));
 
-        // ON CONFLICT DO NOTHING: the unique partial indexes are the dedupe; the update count says what was inserted
+        boolean grouped = notification.type().isGrouped() && notification.actorId() != null && notification.targetRef() != null;
+        List<UUID> affected = grouped ? upsertGrouped(notification, slots, now) : insertPlain(notification, slots, now);
+        if (affected.isEmpty()) {
+            return List.of();
+        }
+        return toDtos(notificationRepository.findRowsByPublicIds(affected)).stream()
+                .map(dto -> new Delivery(dto.recipientId(), dto.dto()))
+                .toList();
+    }
+
+    /** ON CONFLICT DO NOTHING: the unique partial indexes are the dedupe; the update count says what was inserted. */
+    private List<UUID> insertPlain(NewNotification notification, List<Slot> slots, Timestamp now) {
+        String payload = json(notification.payload());
         int[][] counts = jdbcTemplate.batchUpdate("""
                 INSERT INTO notifications (public_id, recipient_id, actor_id, type, target_type, target_ref, payload, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?)
@@ -134,7 +171,6 @@ public class NotificationService {
                     statement.setString(7, payload);
                     statement.setTimestamp(8, now);
                 });
-
         List<UUID> inserted = new ArrayList<>();
         int index = 0;
         for (int[] chunk : counts) {
@@ -145,12 +181,36 @@ public class NotificationService {
                 index++;
             }
         }
-        if (inserted.isEmpty()) {
-            return List.of();
+        return inserted;
+    }
+
+    /**
+     * T40c: one statement per chunk and no query per recipient. A recipient without an unread group gets a new row;
+     * one with it gets {@code created_at} raised, the count incremented and the latest actors rotated (newest first,
+     * at most 3), keeping the row's id. If the actor is already among the latest ones nothing changes (follow, unfollow,
+     * follow again; the same person commenting twice). Returns the public ids of the rows inserted or updated.
+     */
+    private List<UUID> upsertGrouped(NewNotification notification, List<Slot> slots, Timestamp now) {
+        Map<String, Object> payloadMap = new LinkedHashMap<>(notification.payload() == null ? Map.of() : notification.payload());
+        payloadMap.put(RECENT_ACTORS, List.of(notification.actorId()));
+        String payload = json(payloadMap);
+        List<UUID> affected = new ArrayList<>();
+        for (int from = 0; from < slots.size(); from += INSERT_BATCH) {
+            List<Slot> chunk = slots.subList(from, Math.min(slots.size(), from + INSERT_BATCH));
+            affected.addAll(jdbcTemplate.query(connection -> {
+                var statement = connection.prepareStatement(GROUP_UPSERT);
+                statement.setLong(1, notification.actorId());
+                statement.setString(2, notification.type().name());
+                statement.setString(3, notification.targetType() == null ? null : notification.targetType().name());
+                statement.setString(4, notification.targetRef());
+                statement.setString(5, payload);
+                statement.setTimestamp(6, now);
+                statement.setArray(7, connection.createArrayOf("uuid", chunk.stream().map(Slot::publicId).toArray()));
+                statement.setArray(8, connection.createArrayOf("bigint", chunk.stream().map(Slot::recipientId).toArray()));
+                return statement;
+            }, (rs, i) -> rs.getObject(1, UUID.class)));
         }
-        return notificationRepository.findRowsByPublicIds(inserted).stream()
-                .map(row -> new Delivery(row.recipientId(), toDto(row)))
-                .toList();
+        return affected;
     }
 
     /** Newest first. {@code before} is an opaque cursor naming one of her own notifications (400 otherwise). */
@@ -158,21 +218,25 @@ public class NotificationService {
     public NotificationPageDto list(Long userId, String before, int limit) {
         int pageSize = Math.clamp(limit, 1, MAX_PAGE);
         OpaqueCursor cursor = OpaqueCursor.decode(before, OpaqueCursor.NOTIFICATION);
-        Limit fetch = Limit.of(pageSize + 1);
-        List<NotificationRow> rows;
+        List<UUID> ids;
         if (cursor == null) {
-            rows = notificationRepository.findFirstPage(userId, fetch);
+            ids = notificationRepository.findFirstPageIds(userId, pageSize + 1);
         } else {
             // The position comes from her own row, not from the token, which only names it
             Notification at = notificationRepository.findByPublicIdAndRecipientId(cursor.publicId(), userId)
                     .orElseThrow(() -> new BadRequestException("Cursor no válido"));
-            rows = notificationRepository.findPageBefore(userId, at.getCreatedAt(), at.getId(), fetch);
+            ids = notificationRepository.findPageBeforeIds(userId, at.getCreatedAt(), at.getId(), pageSize + 1);
         }
-        boolean hasMore = rows.size() > pageSize;
-        List<NotificationRow> page = rows.subList(0, Math.min(pageSize, rows.size()));
-        NotificationRow last = hasMore ? page.get(page.size() - 1) : null;
+        boolean hasMore = ids.size() > pageSize;
+        List<UUID> pageIds = ids.subList(0, Math.min(pageSize, ids.size()));
+        Map<UUID, NotificationRow> byId = new LinkedHashMap<>();
+        if (!pageIds.isEmpty()) {
+            notificationRepository.findRowsByPublicIds(pageIds).forEach(row -> byId.put(row.publicId(), row));
+        }
+        List<NotificationRow> page = pageIds.stream().map(byId::get).filter(java.util.Objects::nonNull).toList();
+        NotificationRow last = hasMore && !page.isEmpty() ? page.get(page.size() - 1) : null;
         return new NotificationPageDto(
-                page.stream().map(NotificationService::toDto).toList(),
+                toDtos(page).stream().map(DtoWithRecipient::dto).toList(),
                 hasMore,
                 last == null ? null : OpaqueCursor.encode(OpaqueCursor.NOTIFICATION,
                         LocalDateTime.ofInstant(last.createdAt(), ZoneOffset.UTC), last.publicId()));
@@ -250,13 +314,76 @@ public class NotificationService {
         }
     }
 
-    static NotificationDto toDto(NotificationRow row) {
-        ActorDto actor = row.actorUsername() == null ? null
-                : new ActorDto(row.actorUsername(), row.actorFullName(), row.actorPicture(),
-                        row.actorFollowedByRecipient(), row.actorRequestedByRecipient(), row.actorPrivate());
-        TargetDto target = row.targetType() == null ? null : new TargetDto(row.targetType(), row.targetRef());
-        return new NotificationDto(row.publicId(), row.type(), actor, target,
-                row.payload() == null ? Map.of() : row.payload(), row.readAt(), row.createdAt());
+    private record DtoWithRecipient(Long recipientId, NotificationDto dto) {
+    }
+
+    /**
+     * Builds the DTOs of a set of rows. For grouped ones (T40c) the latest actors are resolved and the ones the
+     * recipient blocked are left out of the list and of the total; a group left with nobody visible is dropped.
+     * The internal ids in the payload never go out.
+     */
+    private List<DtoWithRecipient> toDtos(List<NotificationRow> rows) {
+        Set<Long> recipientIds = new LinkedHashSet<>();
+        Set<Long> actorIds = new LinkedHashSet<>();
+        for (NotificationRow row : rows) {
+            List<Long> recent = recentActorIds(row);
+            if (recent != null) {
+                recipientIds.add(row.recipientId());
+                actorIds.addAll(recent);
+            }
+        }
+        Map<Long, ActorRow> actors = new java.util.HashMap<>();
+        Set<BlockPair> blocks = new java.util.HashSet<>();
+        if (!actorIds.isEmpty()) {
+            notificationRepository.findActors(actorIds).forEach(a -> actors.put(a.id(), a));
+            blocks.addAll(notificationRepository.findBlocks(recipientIds, actorIds));
+        }
+        List<DtoWithRecipient> result = new ArrayList<>(rows.size());
+        for (NotificationRow row : rows) {
+            List<Long> recent = recentActorIds(row);
+            TargetDto target = row.targetType() == null ? null : new TargetDto(row.targetType(), row.targetRef());
+            Map<String, Object> payload = new LinkedHashMap<>(row.payload() == null ? Map.of() : row.payload());
+            payload.remove(RECENT_ACTORS);
+            if (recent == null) {
+                ActorDto actor = row.actorUsername() == null ? null
+                        : new ActorDto(row.actorUsername(), row.actorFullName(), row.actorPicture(),
+                                row.actorFollowedByRecipient(), row.actorRequestedByRecipient(), row.actorPrivate());
+                result.add(new DtoWithRecipient(row.recipientId(), new NotificationDto(row.publicId(), row.type(), actor,
+                        target, payload, Math.max(1, row.actorCount()), actor == null ? List.of() : List.of(actor),
+                        row.readAt(), row.createdAt())));
+                continue;
+            }
+            long blocked = recent.stream().filter(id -> blocks.contains(new BlockPair(row.recipientId(), id))).count();
+            List<ActorDto> visible = new ArrayList<>();
+            for (int i = 0; i < recent.size(); i++) {
+                Long id = recent.get(i);
+                ActorRow actor = actors.get(id);
+                if (actor == null || blocks.contains(new BlockPair(row.recipientId(), id))) {
+                    continue;
+                }
+                // The follow flags were computed for the row's latest actor only
+                visible.add(i == 0
+                        ? new ActorDto(actor.username(), actor.fullName(), actor.picture(), row.actorFollowedByRecipient(),
+                                row.actorRequestedByRecipient(), actor.privateProfile())
+                        : new ActorDto(actor.username(), actor.fullName(), actor.picture(), false, false, actor.privateProfile()));
+            }
+            if (visible.isEmpty()) {
+                continue;
+            }
+            int count = (int) Math.max(visible.size(), row.actorCount() - blocked);
+            result.add(new DtoWithRecipient(row.recipientId(), new NotificationDto(row.publicId(), row.type(), visible.get(0),
+                    target, payload, count, visible, row.readAt(), row.createdAt())));
+        }
+        return result;
+    }
+
+    /** The latest actors of a grouped row, newest first; null for rows that are not groups (or predate them). */
+    private static List<Long> recentActorIds(NotificationRow row) {
+        Object value = row.payload() == null ? null : row.payload().get(RECENT_ACTORS);
+        if (!(value instanceof List<?> list)) {
+            return null;
+        }
+        return list.stream().filter(java.util.Objects::nonNull).map(o -> ((Number) o).longValue()).limit(RECENT_KEPT).toList();
     }
 
     private String json(Map<String, Object> payload) {

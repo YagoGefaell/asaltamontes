@@ -51,6 +51,10 @@ public class Notification extends PublicIdEntity {
     @Column(nullable = false, updatable = false, columnDefinition = "jsonb")
     private Map<String, Object> payload;
 
+    /** T40c: people behind a grouped notification (1 for the rest). Written by the upsert of the service. */
+    @Column(name = "actor_count", nullable = false, insertable = false, updatable = false)
+    private int actorCount;
+
     @Column(name = "read_at")
     private Instant readAt;
 
