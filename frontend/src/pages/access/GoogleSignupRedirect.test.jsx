@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Access from './Access.jsx'
 import Login from './Login.jsx'
 import Register from './Register.jsx'
+import { TERMS_VERSION } from '../../features/legal/legalDocuments.js'
 import { getRegistrationModeRequest } from '../../features/auth/services/auth.service.js'
 
 const loginWithGoogle = vi.fn()
@@ -83,5 +84,12 @@ describe('Google sign-up from Access/Login (BUG-112)', () => {
     fireEvent.click(screen.getByText('Continuar con Google'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Google falló')
     expect(screen.queryByRole('heading', { name: 'Crear Cuenta' })).toBeNull()
+  })
+
+  it.each(['/', '/login'])('%s sends the accepted terms version with the Google code', async (start) => {
+    loginWithGoogle.mockResolvedValue({})
+    open(start)
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar con Google' }))
+    await waitFor(() => expect(loginWithGoogle).toHaveBeenCalledWith('oauth-code', undefined, TERMS_VERSION))
   })
 })
