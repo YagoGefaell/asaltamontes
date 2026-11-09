@@ -25,9 +25,14 @@
   list-style: none;
   margin: 0 0 var(--space-4);
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.moderation-list > li + li {
+  border-top: 1px solid var(--border-soft);
 }
 
 .moderation-item {
@@ -36,10 +41,6 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
-  background: var(--surface);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
 }
 
 .moderation-item__info {
