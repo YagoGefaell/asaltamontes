@@ -32,40 +32,64 @@ describe('MemberAdminList', () => {
     service.getCommunityMembersPageRequest.mockResolvedValue({ items: members, hasMore: false })
   })
 
-  it('owner sees every action and the muted mark', async () => {
+  const openSheet = (name) => {
+    fireEvent.click(screen.getByRole('button', { name: `Opciones de ${name}` }))
+    return screen.getByRole('dialog')
+  }
+  const sheetButtons = (dialog) => Array.from(dialog.querySelectorAll('button')).map((b) => b.textContent)
+
+  it('rows have no action buttons and the owner sees the actions in the sheet', async () => {
     wrap(<MemberAdminList community={{ id: 'c1', role: 'OWNER' }} />)
     expect(await screen.findByText('Silenciada')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Quitar moderación' })).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Transferir propiedad' })).toHaveLength(2)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Expulsar' })).toBeNull()
+    expect(sheetButtons(openSheet('Ana'))).toEqual(
+      expect.arrayContaining(['Quitar moderación', 'Silenciar', 'Transferir propiedad', 'Expulsar']),
+    )
   })
 
   it('moderator cannot act on another moderator', async () => {
     wrap(<MemberAdminList community={{ id: 'c1', role: 'MODERATOR' }} />)
     await screen.findByText('Eva')
-    expect(screen.getAllByRole('button', { name: 'Expulsar' })).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: 'Hacer moderadora' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Transferir propiedad' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Opciones de Ana' })).toBeNull()
+    const buttons = sheetButtons(openSheet('Eva'))
+    expect(buttons).toEqual(expect.arrayContaining(['Quitar silencio', 'Expulsar']))
+    expect(buttons).not.toContain('Hacer moderadora')
+    expect(buttons).not.toContain('Transferir propiedad')
   })
 
   it('expels with a reason and removes her from the list', async () => {
     service.banMemberRequest.mockResolvedValue(null)
     wrap(<MemberAdminList community={{ id: 'c1', role: 'OWNER' }} />)
     await screen.findByText('Eva')
-    fireEvent.click(screen.getAllByRole('button', { name: 'Expulsar' })[1])
+    fireEvent.click(within_dialog_in(openSheet('Eva'), 'Expulsar'))
     fireEvent.change(screen.getByLabelText('Motivo (opcional)'), { target: { value: 'spam' } })
     fireEvent.click(within_dialog('Expulsar'))
     await waitFor(() => expect(service.banMemberRequest).toHaveBeenCalledWith('c1', 'eva', 'spam'))
     await waitFor(() => expect(screen.queryByText('Eva')).toBeNull())
   })
 
+  it('toggles moderation from the sheet and closes it', async () => {
+    service.setMemberRoleRequest.mockResolvedValue(null)
+    wrap(<MemberAdminList community={{ id: 'c1', role: 'OWNER' }} />)
+    await screen.findByText('Ana')
+    fireEvent.click(within_dialog_in(openSheet('Ana'), 'Quitar moderación'))
+    await waitFor(() => expect(service.setMemberRoleRequest).toHaveBeenCalledWith('c1', 'ana', 'MEMBER'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   it('shows a clear message when the action is forbidden', async () => {
     service.muteMemberRequest.mockRejectedValue(Object.assign(new Error('x'), { status: 404 }))
     wrap(<MemberAdminList community={{ id: 'c1', role: 'OWNER' }} />)
     await screen.findByText('Ana')
-    fireEvent.click(screen.getAllByRole('button', { name: /Silenciar/ })[0])
+    fireEvent.click(within_dialog_in(openSheet('Ana'), 'Silenciar'))
     expect(await screen.findByText(/no tienes permiso para gestionarlo/)).toBeInTheDocument()
   })
 })
+
+function within_dialog_in(dialog, name) {
+  return Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === name)
+}
 
 function within_dialog(name) {
   const dialog = screen.getByRole('dialog')
