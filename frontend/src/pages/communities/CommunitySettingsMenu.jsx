@@ -1,5 +1,6 @@
 import "./CommunitySettingsMenu.css";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { SettingsAction, SettingsGroup, SettingsLink } from "../../shared/ui/SettingsRows";
+import { useParams, useNavigate } from "react-router-dom";
 import { useCommunityDetail } from "../../features/communities/hooks/useCommunityDetail";
 import { communityPath } from "../../features/communities/utils/communityPath";
 import { deleteCommunityRequest } from "../../features/communities/services/communities.service";
@@ -50,59 +51,28 @@ export default function CommunitySettingsMenu() {
 
   const to = (section) => communityPath(community, `/settings/${section}`);
 
-  const management = [
-    { label: "Miembros", to: to("members") },
-    ...(community?.visibility === 'PRIVATE'
-      ? [{ label: "Solicitudes de unión", to: to("requests") }]
-      : []),
-    { label: "Expulsadas", to: to("banned") },
-    { label: "Registro de moderación", to: to("log") },
-  ];
-
-  const sections = [
-    {
-      title: "Información",
-      items: [
-        { label: "Editar comunidad", to: to("edit") },
-        ...(isOwner ? [{ label: "Verificación", detail: verificationDetail, to: to("verification") }] : []),
-      ],
-    },
-    { title: "Gestión", items: management },
-    ...(isOwner
-      ? [{
-          title: "Peligro",
-          items: [{ label: "Borrar comunidad", action: () => setConfirmingDelete(true), isDanger: true }],
-        }]
-      : []),
-  ];
-
   if (loading || !community) return <Loading />;
 
   return (
     <div className="community-settings-menu">
-      {sections.map((section) => (
-        <div key={section.title} className="settings-section">
-          <h3 className="section-title">{section.title}</h3>
-          <ul className="section-list">
-            {section.items.map((item) => (
-              <li key={item.label}>
-                {item.to ? (
-                  <Link to={item.to} className="settings-item">
-                    <span>{item.label}</span>
-                    {item.detail && <span className="settings-item__detail">{item.detail}</span>}
-                    <span className="arrow" aria-hidden="true">›</span>
-                  </Link>
-                ) : (
-                  <button type="button" className={`settings-item ${item.isDanger ? 'danger-item' : ''}`} onClick={item.action}>
-                    <span>{item.label}</span>
-                    <span className="arrow" aria-hidden="true">›</span>
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      <SettingsGroup title="Información">
+        <SettingsLink label="Editar comunidad" to={to("edit")} />
+        {isOwner && <SettingsLink label="Verificación" detail={verificationDetail} to={to("verification")} />}
+      </SettingsGroup>
+      <SettingsGroup title="Gestión">
+        <SettingsLink label="Miembros" to={to("members")} />
+        {community.visibility === "PRIVATE" && <SettingsLink label="Solicitudes de unión" to={to("requests")} />}
+        <SettingsLink label="Expulsadas" to={to("banned")} />
+        <SettingsLink label="Registro de moderación" to={to("log")} />
+      </SettingsGroup>
+      {isOwner && (
+        <SettingsAction
+          label="Borrar comunidad"
+          description="Se borra para todas sus miembros y no se puede deshacer."
+          danger
+          onClick={() => setConfirmingDelete(true)}
+        />
+      )}
       <FormError message={confirmingDelete ? "" : error} />
       <ConfirmSheet
         open={confirmingDelete}

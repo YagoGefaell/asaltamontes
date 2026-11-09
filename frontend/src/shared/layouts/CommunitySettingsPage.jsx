@@ -7,7 +7,7 @@ function CommunitySettingsPage({ children }) {
   
   return (
     <SettingsLayout 
-      title="Ajustes de Comunidad" 
+      title="Ajustes de la comunidad" 
       backTo={section ? `${base}/settings` : base}
     >
       {children}
