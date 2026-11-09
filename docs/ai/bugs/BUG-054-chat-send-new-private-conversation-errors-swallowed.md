@@ -1,6 +1,6 @@
 # BUG-054 — Al enviar el primer mensaje a una usuaria, si falla la creación de la conversación no pasa nada (sin error)
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código)
 - **Área:** frontend/chat
@@ -23,3 +23,8 @@ Relacionado: mientras dura el `await` el borrador no se vacía, así que dos "En
 
 ## Arreglo propuesto
 En el `catch`, `setSendError(error.message || "No se ha podido iniciar la conversación")`. En `ensurePrivateConversation`, caer a "crear" solo si el GET devuelve `null` (404) y propagar el resto. Bloquear `handleSendMessage` con un `sending` mientras dura el `await`. Tests.
+
+## Resolución
+- El `catch` de `handleSendMessage` ya mostraba el error (bloqueos, T29) antes de esta PR; se cubre con test y se unifica el mensaje.
+- `ensurePrivateConversation` ya no silencia el fallo del `GET /private/{user}`: solo el 404 (`null`) lleva a crear.
+- `handleSendMessage` ignora un segundo envío mientras se crea la conversación (`creatingChatRef`).

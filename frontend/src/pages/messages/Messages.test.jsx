@@ -2,10 +2,11 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
+const auth = vi.hoisted(() => ({ sendMessage: vi.fn(() => true) }))
 vi.mock('../../features/auth/hooks/useAuth', () => ({
   useAuth: () => ({
     currentUser: { username: 'ana' },
-    sendMessage: vi.fn(),
+    sendMessage: auth.sendMessage,
     websocketConnected: true,
     websocketStatus: 'connected',
   }),
@@ -246,6 +247,51 @@ describe('Messages (BUG-052)', () => {
 
       await waitFor(() => expect(screen.queryByRole('button', { name: 'Volver' })).not.toBeInTheDocument())
       expect(screen.queryByText('Pestaña Comunidades')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('first message to a user without a conversation (BUG-054)', () => {
+    function renderNewChat(ensurePrivateConversation) {
+      window.HTMLElement.prototype.scrollIntoView = vi.fn()
+      const value = {
+        chats: [], setChats: vi.fn(), chatMessages: {}, setActiveChatId: vi.fn(),
+        upsertConversation: vi.fn(), ensurePrivateConversation, createGroupConversation: vi.fn(),
+        loadConversationMessages: vi.fn().mockResolvedValue(undefined), loadOlderMessages: vi.fn(),
+        historyPaging: {}, historyError: {}, loadingChats: false,
+        chatsPaging: { hasMore: false, loading: false }, loadMoreChats: vi.fn(),
+        errorChats: null, chatError: null, clearChatError: vi.fn(),
+      }
+      render(
+        <MemoryRouter initialEntries={[{ pathname: '/messages', state: { selectedConversation: { username: 'bea' } } }]}>
+          <ConversationsContext.Provider value={value}><Messages /></ConversationsContext.Provider>
+        </MemoryRouter>,
+      )
+    }
+
+    it('shows the error and keeps the draft when creating the conversation fails', async () => {
+      renderNewChat(vi.fn().mockRejectedValue(new Error('Error creando conversación')))
+      const input = await screen.findByLabelText('Mensaje')
+      fireEvent.change(input, { target: { value: 'hola' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }))
+
+      expect(await screen.findByText('Error creando conversación')).toBeInTheDocument()
+      expect(input).toHaveValue('hola')
+    })
+
+    it('publishes the message once when send is triggered twice while the conversation is being created', async () => {
+      auth.sendMessage.mockClear()
+      let resolveEnsure
+      const ensure = vi.fn(() => new Promise((resolve) => { resolveEnsure = resolve }))
+      renderNewChat(ensure)
+      const input = await screen.findByLabelText('Mensaje')
+      fireEvent.change(input, { target: { value: 'hola' } })
+      const send = screen.getByRole('button', { name: 'Enviar mensaje' })
+      fireEvent.click(send)
+      fireEvent.click(send)
+      resolveEnsure({ id: 'c9', type: 'INDIVIDUAL', name: 'bea', avatar: 'B', unreadCount: 0 })
+
+      await waitFor(() => expect(auth.sendMessage).toHaveBeenCalledTimes(1))
+      expect(ensure).toHaveBeenCalledTimes(1)
     })
   })
 })

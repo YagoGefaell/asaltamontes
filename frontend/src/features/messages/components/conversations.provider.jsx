@@ -153,14 +153,8 @@ export const ConversationsProvider = ({ children }) => {
       throw new Error("Usuaria de destino no válida");
     }
 
-    let existingConversation = null;
-
-    try {
-      existingConversation = await getPrivateConversationRequest(recipientUsername);
-    } catch {
-      // Si falla la búsqueda, intentamos crear para no bloquear el primer mensaje.
-      existingConversation = null;
-    }
+    // A 404 comes back as null (no conversation yet -> create it); any other failure propagates
+    const existingConversation = await getPrivateConversationRequest(recipientUsername);
 
     if (existingConversation?.conversationId) {
       const mappedExistingChat = {

@@ -33,7 +33,7 @@ vi.mock('../services/messages.service.js', () => ({
 
 import { ConversationsProvider } from './conversations.provider.jsx'
 import { ConversationsContext } from '../hooks/conversations.context'
-import { getConversationMessagesRequest, getMyConversationsRequest, markConversationReadRequest } from '../services/messages.service.js'
+import { createPrivateConversationRequest, getConversationMessagesRequest, getMyConversationsRequest, getPrivateConversationRequest, markConversationReadRequest } from '../services/messages.service.js'
 
 function renderProvider() {
   auth.isAuthenticated = true
@@ -287,5 +287,28 @@ describe('ConversationsProvider moderation deletes (T20d)', () => {
     act(() => listener.onDeleted({ conversationId: 9, messageId: 1 }))
 
     expect(ctx.current.chatMessages).toEqual({})
+  })
+})
+
+describe('ensurePrivateConversation lookup failure (BUG-054)', () => {
+  it('propagates a lookup error other than "not found" instead of trying to create', async () => {
+    vi.clearAllMocks()
+    getPrivateConversationRequest.mockRejectedValueOnce(new Error('Error obteniendo conversación privada'))
+    const ctx = renderProvider()
+
+    await expect(ctx.current.ensurePrivateConversation({ id: null, name: 'bea' }))
+      .rejects.toThrow('Error obteniendo conversación privada')
+    expect(createPrivateConversationRequest).not.toHaveBeenCalled()
+  })
+
+  it('creates the conversation when the lookup finds none (404 -> null)', async () => {
+    vi.clearAllMocks()
+    getPrivateConversationRequest.mockResolvedValueOnce(null)
+    createPrivateConversationRequest.mockResolvedValueOnce({ conversationId: 'c1', type: 'INDIVIDUAL', username: 'bea' })
+    const ctx = renderProvider()
+
+    const chat = await ctx.current.ensurePrivateConversation({ id: null, name: 'bea' })
+
+    expect(chat.id).toBe('c1')
   })
 })
