@@ -1,0 +1,129 @@
+.settings-group {
+  margin: 0 0 var(--space-5);
+}
+
+.settings-group__title {
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.settings-group__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.settings-group__list > li + li {
+  border-top: 1px solid var(--border-soft);
+}
+
+.settings-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: 0.75rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.settings-row:focus-visible,
+.settings-action__button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .settings-row:hover {
+    background: var(--pressed-color);
+    color: var(--on-primary);
+  }
+
+  .settings-row:hover .settings-row__description,
+  .settings-row:hover .settings-row__detail {
+    color: inherit;
+  }
+}
+
+.settings-row__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-row__description {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.settings-row__detail {
+  flex-shrink: 0;
+  max-width: 50%;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.settings-row__chevron {
+  flex-shrink: 0;
+  font-size: var(--text-xl);
+  opacity: 0.6;
+}
+
+.settings-row__check {
+  flex-shrink: 0;
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.settings-row--danger {
+  color: var(--error);
+}
+
+.settings-action {
+  margin: 0 0 var(--space-5);
+}
+
+.settings-action__button {
+  display: block;
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: 0 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-action__button--danger {
+  color: var(--error);
+}
+
+.settings-action__description {
+  margin: 0;
+  padding: 0 1rem;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

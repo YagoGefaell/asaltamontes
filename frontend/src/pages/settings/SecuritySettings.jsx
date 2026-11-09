@@ -1,8 +1,9 @@
 import "./SettingsMenu.css";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import FormError from "../../shared/forms/FormError";
+import { SettingsAction, SettingsGroup, SettingsLink } from "../../shared/ui/SettingsRows";
 import { logoutEverywhereRequest } from "../../features/auth/services/auth.service";
 
 export default function SecuritySettings() {
@@ -25,36 +26,20 @@ export default function SecuritySettings() {
 
   return (
     <div className="settings-menu">
-      <ul className="section-list">
-        <li>
-          <Link to="/settings/email" className="settings-item">
-            <span>Cambiar email</span>
-            <span className="arrow" aria-hidden="true">›</span>
-          </Link>
-        </li>
-        <li>
-          <Link to="/settings/password" className="settings-item">
-            <span>Cambiar contraseña</span>
-            <span className="arrow" aria-hidden="true">›</span>
-          </Link>
-        </li>
-        <li>
-          <Link to="/settings/export" className="settings-item">
-            <span>Descargar mis datos</span>
-            <span className="arrow" aria-hidden="true">›</span>
-          </Link>
-        </li>
-        <li>
-          <button type="button" className="settings-item" onClick={handleLogoutEverywhere}>
-            <span>Cerrar sesión en todos los dispositivos</span>
-            <span className="arrow" aria-hidden="true">›</span>
-          </button>
-        </li>
-      </ul>
+      <SettingsGroup title="Acceso">
+        <SettingsLink to="/settings/email" label="Cambiar email" />
+        <SettingsLink to="/settings/password" label="Cambiar contraseña" />
+      </SettingsGroup>
+      <SettingsAction
+        label="Cerrar sesión en todos los dispositivos"
+        description="Cierra tu sesión en el móvil, el ordenador y cualquier otro sitio donde la tengas abierta."
+        onClick={handleLogoutEverywhere}
+      />
       <FormError message={error} />
-      <button type="button" className="logout-button" onClick={() => navigate("/settings/delete-account")}>
-        Eliminar cuenta
-      </button>
+      <SettingsGroup title="Tus datos">
+        <SettingsLink to="/settings/export" label="Descargar mis datos" />
+        <SettingsLink to="/settings/delete-account" label="Eliminar cuenta" danger />
+      </SettingsGroup>
     </div>
   );
 }

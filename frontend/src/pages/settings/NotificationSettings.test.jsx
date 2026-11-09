@@ -48,4 +48,14 @@ describe('NotificationSettings', () => {
     await waitFor(() => expect(follower.checked).toBe(true))
     expect(await screen.findByText('No se pudo')).toBeTruthy()
   })
+
+  it('groups the switches by what they are about', async () => {
+    renderPage()
+    await screen.findByLabelText('Alguien empieza a seguirme')
+
+    const titles = screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
+    expect(titles).toEqual(['Personas', 'Quedadas', 'Chats y grupos', 'Publicaciones'])
+    const quedadas = screen.getByRole('heading', { name: 'Quedadas' }).closest('section')
+    expect(quedadas.querySelectorAll('input[type="checkbox"]')).toHaveLength(5)
+  })
 })

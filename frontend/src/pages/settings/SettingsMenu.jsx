@@ -1,10 +1,11 @@
 import "./SettingsMenu.css";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useIsAdmin } from "../../features/admin/hooks/useIsAdmin";
 import { useIsStaff } from "../../features/admin/hooks/useIsStaff";
 import { LEGAL_DOCUMENTS, LEGAL_ORDER } from "../../features/legal/legalDocuments";
+import { SettingsAction, SettingsGroup, SettingsLink } from "../../shared/ui/SettingsRows";
 import FormError from "../../shared/forms/FormError";
 import { useInstallApp } from "../../features/pwa/useInstallApp";
 import { usePwaUpdate } from "../../hooks/usePwaUpdate";
@@ -66,31 +67,13 @@ export default function SettingsMenu() {
   return (
     <div className="settings-menu">
       {sections.map((section) => (
-        <div key={section.title} className="settings-section">
-          <h3 className="section-title">{section.title}</h3>
-          <ul className="section-list">
-            {section.items.map((item) => (
-              <li key={item.label}>
-                {item.onSelect ? (
-                  <button type="button" className="settings-item" onClick={item.onSelect}>
-                    <span>{item.label}</span>
-                    <span className="arrow" aria-hidden="true">›</span>
-                  </button>
-                ) : (
-                  <Link to={item.path} className="settings-item">
-                    <span>{item.label}</span>
-                    {item.detail && <span className="settings-item__detail">{item.detail}</span>}
-                    <span className="arrow" aria-hidden="true">›</span>
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <SettingsGroup key={section.title} title={section.title}>
+          {section.items.map((item) => (
+            <SettingsLink key={item.label} to={item.path} label={item.label} detail={item.detail} />
+          ))}
+        </SettingsGroup>
       ))}
-      <button type="button" className="logout-button" onClick={handleLogout}>
-        Cerrar sesión
-      </button>
+      <SettingsAction label="Cerrar sesión" description="Sales de este dispositivo." danger onClick={handleLogout} />
       <FormError message={error} />
     </div>
   );

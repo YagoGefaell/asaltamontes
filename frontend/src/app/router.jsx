@@ -48,6 +48,8 @@ import PostDetail from "../pages/posts/PostDetail.jsx";
 import ReportPage from "../pages/report/ReportPage.jsx";
 import EditProfile from "../pages/settings/EditProfile.jsx";
 import PrivacySettings from "../pages/settings/PrivacySettings.jsx";
+import DmPolicySettings from "../pages/settings/DmPolicySettings.jsx";
+import BlockedUsers from "../pages/settings/BlockedUsers.jsx";
 import NotificationSettings from "../pages/settings/NotificationSettings.jsx";
 import FeedbackSettings from "../pages/settings/FeedbackSettings.jsx";
 import InstallSettings from "../pages/settings/InstallSettings.jsx";
@@ -156,6 +158,24 @@ export function AppRouter() {
           element={
             <SettingsPage title="Privacidad" backTo="/settings">
               <PrivacySettings />
+            </SettingsPage>
+          }
+        />
+
+        <Route
+          path="/settings/privacy/messages"
+          element={
+            <SettingsPage title="Quién puede escribirme" backTo="/settings/privacy">
+              <DmPolicySettings />
+            </SettingsPage>
+          }
+        />
+
+        <Route
+          path="/settings/privacy/blocked"
+          element={
+            <SettingsPage title="Usuarias bloqueadas" backTo="/settings/privacy">
+              <BlockedUsers />
             </SettingsPage>
           }
         />

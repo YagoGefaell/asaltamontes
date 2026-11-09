@@ -1,99 +1,53 @@
+import "./SettingsMenu.css";
 import "./PrivacySettings.css";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useUserProfile } from "../../features/users/hooks/useUserProfile";
-import { getBlockedUsersRequest, unblockUserRequest } from "../../features/users/services/users.service";
-import Avatar from "../../shared/ui/Avatar";
+import { getBlockedUsersRequest } from "../../features/users/services/users.service";
+import { SettingsGroup, SettingsLink, SettingsToggle } from "../../shared/ui/SettingsRows";
 import FormError from "../../shared/forms/FormError";
-
-const DM_POLICY_OPTIONS = [
-  { value: "EVERYONE", label: "Cualquier usuaria" },
-  { value: "FOLLOWING", label: "Solo usuarias a las que sigo" },
-  { value: "MUTUALS", label: "Solo usuarias que nos seguimos mutuamente" },
-  { value: "NOBODY", label: "Nadie" },
-];
+import { DM_POLICY_OPTIONS } from "./dmPolicyOptions";
 
 export default function PrivacySettings() {
   const { userProfile, updateUserProfile } = useUserProfile();
   const [error, setError] = useState("");
-  const [blocked, setBlocked] = useState([]);
-  const [hasMore, setHasMore] = useState(false);
-  const [page, setPage] = useState(0);
-  const [loading, setLoading] = useState(true);
-
-  const load = useCallback(async (pageToLoad) => {
-    setLoading(true);
-    setError("");
-    try {
-      const result = await getBlockedUsersRequest(pageToLoad);
-      setBlocked((current) => (pageToLoad === 0 ? result.content : [...current, ...result.content]));
-      setHasMore(!result.last);
-      setPage(pageToLoad);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [blockedCount, setBlockedCount] = useState(null);
 
   useEffect(() => {
-    load(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    let cancelled = false;
+    // One item is enough: the page carries the total
+    getBlockedUsersRequest(0, 1)
+      .then((result) => !cancelled && setBlockedCount(result.totalElements ?? result.content.length))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const handlePolicyChange = async (event) => {
+  const handlePrivateChange = async (event) => {
     setError("");
-    const updated = await updateUserProfile({ dmPolicy: event.target.value });
-    if (!updated) setError("No se ha podido guardar la preferencia");
+    const updated = await updateUserProfile({ isPublicProfile: !event.target.checked });
+    if (!updated) setError("No se ha podido guardar el cambio");
   };
 
-  const handleUnblock = async (username) => {
-    setError("");
-    try {
-      await unblockUserRequest(username);
-      setBlocked((current) => current.filter((user) => user.username !== username));
-    } catch (err) {
-      setError(err.message);
-    }
-  };
+  const policy = DM_POLICY_OPTIONS.find((option) => option.value === (userProfile?.dmPolicy || "EVERYONE"));
 
   return (
-    <div className="privacy-settings">
+    <div className="settings-menu">
       <FormError message={error} />
-      <section>
-        <h3>Quién puede escribirme</h3>
-        <p className="privacy-hint">
-          Solo afecta a los chats nuevos: los que ya tienes siguen funcionando.
-        </p>
-        <select
-          aria-label="Quién puede escribirme"
-          value={userProfile?.dmPolicy || "EVERYONE"}
-          onChange={handlePolicyChange}
-        >
-          {DM_POLICY_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
-          ))}
-        </select>
-      </section>
-
-      <section>
-        <h3>Usuarias bloqueadas</h3>
-        {!loading && blocked.length === 0 && (
-          <p className="privacy-hint">No has bloqueado a nadie.</p>
-        )}
-        <ul className="blocked-list">
-          {blocked.map((user) => (
-            <li key={user.username}>
-              <Avatar src={user.profilePictureUrl} name={user.fullName || user.username} size="sm" />
-              <span className="blocked-name">@{user.username}</span>
-              <button type="button" onClick={() => handleUnblock(user.username)}>Desbloquear</button>
-            </li>
-          ))}
-        </ul>
-        {hasMore && (
-          <button type="button" disabled={loading} onClick={() => load(page + 1)}>Ver más</button>
-        )}
-      </section>
-
+      <SettingsGroup title="Tu perfil">
+        <SettingsToggle
+          label="Perfil privado"
+          description="Quien quiera seguirte necesitará tu aprobación para ver tus publicaciones y quedadas."
+          checked={userProfile ? !userProfile.isPublicProfile : false}
+          onChange={handlePrivateChange}
+        />
+      </SettingsGroup>
+      <SettingsGroup title="Contacto">
+        <SettingsLink to="/settings/privacy/messages" label="Quién puede escribirme" detail={policy?.short} />
+      </SettingsGroup>
+      <SettingsGroup title="Bloqueos">
+        <SettingsLink to="/settings/privacy/blocked" label="Usuarias bloqueadas" detail={blockedCount ?? ""} />
+      </SettingsGroup>
     </div>
   );
 }

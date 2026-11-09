@@ -12,6 +12,7 @@
 
 .slider {
   position: relative;
+  flex-shrink: 0; /* en una fila de ajustes nunca se aplasta */
   width: 50px;
   height: 26px;
   background-color: var(--track-off);

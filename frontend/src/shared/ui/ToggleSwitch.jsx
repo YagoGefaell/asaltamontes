@@ -1,11 +1,15 @@
 import "./ToggleSwitch.css";
 
-export default function ToggleSwitch({ checked, onChange, label }) {
+/**
+ * Switch. `as="span"` lets a settings row (itself a label) wrap it; `ariaLabel` names it when it has no visible text.
+ */
+export default function ToggleSwitch({ checked, onChange, label, ariaLabel, as = "label" }) {
+  const Tag = as;
   return (
-    <label className="toggle-switch">
-      <input type="checkbox" checked={checked} onChange={onChange} />
+    <Tag className="toggle-switch">
+      <input type="checkbox" checked={checked} onChange={onChange} aria-label={ariaLabel} />
       <span className="slider" />
       {label && <span className="label-text">{label}</span>}
-    </label>
+    </Tag>
   );
 }
