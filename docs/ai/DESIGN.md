@@ -115,6 +115,7 @@ Principios, por orden:
 - **Filas de Ajustes** (Yago, 2026-11-04), igual en los de usuaria y en los de comunidad:
   - **Lista agrupada**: secciones con título y filas separadas por una línea, no tarjetas sueltas.
   - **El chevron (›) solo en filas que abren otra pantalla**, también si son rojas («Eliminar cuenta ›»).
+  - **Tres puntos (⋯) en filas que abren un desplegable u hoja de acciones** (Yago, 2026-11-09), p. ej. las filas de Miembros: sugiere «más opciones» y no «otra pantalla».
   - **Una acción directa** («Cerrar sesión en todos los dispositivos», «Cerrar sesión») va como **botón de texto sin chevron**, con una línea que explica qué hace; la destructiva en rojo y **sin caja ni fondo**.
   - **Un sí/no** es una fila con el texto a la izquierda (hasta 2 líneas) y un `ToggleSwitch` de ancho fijo a la derecha, que nunca se aplasta.
   - **Elegir entre opciones** («Quién puede escribirme»): fila con el valor actual a la derecha que abre su pantalla con la lista de opciones. Sin `select` sueltos.

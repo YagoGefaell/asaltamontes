@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Avatar from "../../../shared/ui/Avatar";
-import Button from "../../../shared/forms/Button";
+import BottomSheet from "../../../shared/ui/BottomSheet";
+import { FaEllipsisH } from "react-icons/fa";
 import EmptyState from "../../../shared/ui/EmptyState";
 import Input from "../../../shared/forms/Input";
 import ConfirmSheet from "../../../shared/ui/ConfirmSheet";
@@ -34,6 +35,7 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(null);
+  const [selected, setSelected] = useState(null);
   const [banTarget, setBanTarget] = useState(null);
   const [reason, setReason] = useState("");
   const [transferTarget, setTransferTarget] = useState(null);
@@ -106,6 +108,13 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
     );
   };
 
+  // Closes the actions sheet and hands the member to the chosen action
+  const pick = (action) => {
+    const member = selected;
+    setSelected(null);
+    action(member);
+  };
+
   const closeBan = () => {
     if (busy) return;
     setBanTarget(null);
@@ -162,43 +171,67 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
           const isModerator = member.role === "MODERATOR";
           const canModerate = member.role !== "OWNER" && (isOwner || !isModerator);
           const muted = member.status === "MUTED";
-          const disabled = busy === member.username;
-          return (
-            <li key={member.username} className="moderation-item">
-              <Avatar src={member.profilePictureUrl} name={member.fullName || member.username} size="md" />
+          const name = member.fullName || member.username;
+          const content = (
+            <>
+              <Avatar src={member.profilePictureUrl} name={name} size="md" />
               <div className="moderation-item__info">
-                <strong>{member.fullName || member.username}</strong>
+                <strong>{name}</strong>
                 <span className="moderation-item__meta">@{member.username}</span>
                 <span className="moderation-item__badges">
                   {ROLE_LABEL[member.role] && <span className="moderation-badge">{ROLE_LABEL[member.role]}</span>}
                   {muted && <span className="moderation-badge moderation-badge--warning">Silenciada</span>}
                 </span>
               </div>
-              {canModerate && (
-                <div className="moderation-item__actions">
-                  {isOwner && (
-                    <Button variant="outline" size="small" disabled={disabled} onClick={() => toggleModerator(member)}>
-                      {isModerator ? "Quitar moderación" : "Hacer moderadora"}
-                    </Button>
-                  )}
-                  <Button variant="outline" size="small" disabled={disabled} onClick={() => toggleMute(member)}>
-                    {muted ? "Quitar silencio" : "Silenciar"}
-                  </Button>
-                  <Button variant="danger" size="small" disabled={disabled} onClick={() => setBanTarget(member)}>
-                    Expulsar
-                  </Button>
-                  {isOwner && (
-                    <Button variant="ghost" size="small" disabled={disabled} onClick={() => setTransferTarget(member)}>
-                      Transferir propiedad
-                    </Button>
-                  )}
-                </div>
+            </>
+          );
+          return (
+            <li key={member.username}>
+              {canModerate ? (
+                <button
+                  type="button"
+                  className="moderation-item moderation-item--button"
+                  onClick={() => { setActionError(""); setSelected(member); }}
+                  aria-label={`Opciones de ${name}`}
+                >
+                  {content}
+                  <FaEllipsisH className="moderation-item__more" aria-hidden="true" />
+                </button>
+              ) : (
+                <div className="moderation-item">{content}</div>
               )}
             </li>
           );
         })}
       </ul>
       <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} variant="secondary" />
+
+      <BottomSheet
+        open={!!selected}
+        title={selected ? `@${selected.username}` : ""}
+        onClose={() => setSelected(null)}
+      >
+        {selected && (
+          <div className="moderation-actions">
+            {isOwner && (
+              <button type="button" className="moderation-actions__item" disabled={!!busy} onClick={() => pick(toggleModerator)}>
+                {selected.role === "MODERATOR" ? "Quitar moderación" : "Hacer moderadora"}
+              </button>
+            )}
+            <button type="button" className="moderation-actions__item" disabled={!!busy} onClick={() => pick(toggleMute)}>
+              {selected.status === "MUTED" ? "Quitar silencio" : "Silenciar"}
+            </button>
+            {isOwner && (
+              <button type="button" className="moderation-actions__item" disabled={!!busy} onClick={() => pick(setTransferTarget)}>
+                Transferir propiedad
+              </button>
+            )}
+            <button type="button" className="moderation-actions__item moderation-actions__item--danger" disabled={!!busy} onClick={() => pick(setBanTarget)}>
+              Expulsar
+            </button>
+          </div>
+        )}
+      </BottomSheet>
 
       <ConfirmSheet
         open={!!banTarget}
