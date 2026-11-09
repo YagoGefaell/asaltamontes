@@ -1,9 +1,9 @@
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import RegisterForm from "../../features/auth/components/RegisterForm.jsx";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx';
 import Input from "../../shared/forms/Input.jsx";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRegistrationMode } from "../../features/auth/hooks/useRegistrationMode.js";
 import { isInviteError, isTermsError } from "../../features/auth/services/auth.service.js";
 import { REGISTER_RULES, validateForm } from "../../utils/validation.js";
@@ -20,6 +20,8 @@ const TERMS_MESSAGE = "Para crear la cuenta tienes que aceptar los términos y l
 
 const Register = () => {
   const navigate = useNavigate();
+  // Access/Login send her here when Google found no account (BUG-112)
+  const fromGoogle = useLocation().state?.fromGoogle === true;
   const { register, loginWithGoogle } = useAuth();
 
   const mode = useRegistrationMode();
@@ -32,6 +34,7 @@ const Register = () => {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsError, setTermsError] = useState("");
   const showInvite = mode === "INVITE_ONLY" || inviteCode !== "";
+  const inviteFocused = useRef(false);
 
   useEffect(() => {
     if (!searchParams.has("invite")) return;
@@ -39,6 +42,16 @@ const Register = () => {
     next.delete("invite");
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
+
+  // Point her at the first thing to fill in: the code when it is needed, else the terms
+  useEffect(() => {
+    if (!fromGoogle || inviteFocused.current || !mode) return;
+    const target = mode === "INVITE_ONLY" ? document.getElementById("invite-code") : null;
+    if (target) {
+      inviteFocused.current = true;
+      target.focus();
+    }
+  }, [fromGoogle, mode, showInvite]);
 
   const cleanCode = () => inviteCode.replace(/\s+/g, "");
 
@@ -127,6 +140,14 @@ const Register = () => {
     <div className="register-container has-legal-footer">
       <h2 className="register-title">Crear Cuenta</h2>
       <p className="register-subtitle">Únete a Asaltamontes Female 💖</p>
+
+      {fromGoogle && mode && (
+        <p className="register-google-notice" role="status">
+          {mode === "OPEN"
+            ? "Aún no tienes cuenta. Para crearla con Google, acepta los términos y vuelve a pulsar «Continuar con Google»."
+            : "Aún no tienes cuenta. Para crearla con Google, escribe tu código de invitación, acepta los términos y vuelve a pulsar «Continuar con Google»."}
+        </p>
+      )}
 
       {showInvite && (
         <div className="register-invite">

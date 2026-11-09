@@ -23,11 +23,13 @@ function Login() {
     }
   };
 
-  // A new email cannot sign up with Google without an invitation (T25)
+  // A new email cannot sign up with Google without the code/terms (T25): Register collects them first
   const handleGoogleError = (err) => {
-    setErrorMessage(isInviteError(err) || isTermsError(err)
-      ? "No hay ninguna cuenta con ese email. Créala desde «Crear cuenta» (con tu código de invitación, si te hace falta)."
-      : err.message);
+    if (isInviteError(err) || isTermsError(err)) {
+      navigate("/register", { state: { fromGoogle: true } });
+      return;
+    }
+    setErrorMessage(err.message);
   };
 
   const handleRegisterRedirect = () => {

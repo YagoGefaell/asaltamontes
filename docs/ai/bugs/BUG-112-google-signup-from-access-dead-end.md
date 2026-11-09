@@ -1,6 +1,6 @@
 # BUG-112 — Google en Access/Login no permite crear cuenta y el mensaje no lleva a ninguna parte
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** frontend/auth

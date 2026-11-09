@@ -13,11 +13,13 @@ const Access = () => {
   const navigate = useNavigate();
   const [googleError, setGoogleError] = useState("");
 
-  // A new email cannot sign up with Google without an invitation (T25): send her to the form with the code field
+  // A new email cannot sign up with Google without the code/terms (T25): Register collects them first
   const handleGoogleError = (err) => {
-    setGoogleError(isInviteError(err) || isTermsError(err)
-      ? "No hay ninguna cuenta con ese email. Créala desde «Crear cuenta» (con tu código de invitación, si te hace falta)."
-      : err.message);
+    if (isInviteError(err) || isTermsError(err)) {
+      navigate("/register", { state: { fromGoogle: true } });
+      return;
+    }
+    setGoogleError(err.message);
   };
 
   return (
