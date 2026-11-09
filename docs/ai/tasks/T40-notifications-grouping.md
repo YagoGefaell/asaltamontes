@@ -1,6 +1,6 @@
 # T40 — Notificaciones agrupadas (por fechas, solicitudes aparte y acciones repetidas)
 
-- **Estado:** en curso — T40b y T40a hechas (PRs feat/T40b-follow-requests-screen y feat/T40a-notification-sections); T40c1 (backend) hecha en la PR feat/T40c-notification-aggregation; pendiente T40c2 (frontend)
+- **Estado:** hecho (T40a, T40b, T40c1 y T40c2 en sus PRs)
 - **Fase:** pulido de la demo
 - **Depende de:** T18 (notificaciones), BUG-105 (o se resuelve dentro de T40b)
 - **Rama sugerida:** `feat/T40a-notification-sections`, `feat/T40b-follow-requests-screen`, `feat/T40c-notification-aggregation` (T40c1), `feat/T40c2-notification-groups-ui`
@@ -40,7 +40,7 @@ Que Notificaciones se lea de un vistazo aunque haya mucha actividad: secciones p
 - **DTO / WebSocket:** `NotificationDto` añade `actorCount` y `recentActors` (`ActorDto`, por `username`; `actor` es la primera). Las actualizaciones de un grupo se envían por WebSocket con el mismo `id`.
 - **Cambio visible para el frontend:** `NEW_FOLLOWER` lleva ahora `target = USER / username de la destinataria` (antes el de la seguidora): hasta T40c2 la fila abre el propio perfil.
 
-#### T40c2 — Frontend (pendiente)
+#### T40c2 — Frontend (hecha)
 - Texto: «ana_trail y 99 personas más se han apuntado a *Subida al Pindo*» (con `actorCount`, `recentActors` y `payload`). Avatares apilados (2) en la fila.
 - Al tocar: objetivo (quedada, publicación, comunidad); `NEW_FOLLOWER` con `actorCount` 1 → perfil de la actora, con más → la lista de seguidoras propia (`target.ref` es su `username`).
 - `mergeNotifications` (WebSocket y páginas): si llega un `id` ya presente, **sustituye** la fila y la sube arriba en vez de ignorarla.
@@ -53,7 +53,7 @@ Que Notificaciones se lea de un vistazo aunque haya mucha actividad: secciones p
 ## Criterios de aceptación
 - [ ] T40a: secciones correctas en los límites (medianoche, día 7, día 30) y con páginas que cruzan secciones.
 - [ ] T40b: ninguna `FOLLOW_REQUEST` en la lista; la fila muestra el total real y desaparece al resolver todas; en `/notifications/requests` aceptar o eliminar persiste al salir y volver.
-- [x] T40c1 (backend) / [ ] T40c2 (frontend): 100 apuntadas a una quedada sin leer dejan **1** fila con total 100; tras leerla, la siguiente abre una fila nueva; el contador de no leídas cuenta grupos, no acciones.
+- [x] T40c1 (backend) / [x] T40c2 (frontend): 100 apuntadas a una quedada sin leer dejan **1** fila con total 100; tras leerla, la siguiente abre una fila nueva; el contador de no leídas cuenta grupos, no acciones.
 - [ ] `/ui-review /notifications /notifications/requests` (390 y 360 px, claro y oscuro).
 
 ## Tests requeridos

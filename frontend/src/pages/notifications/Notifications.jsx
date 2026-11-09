@@ -68,10 +68,19 @@ const Notifications = () => {
               const { text, detail } = notificationText(notification);
               const unread = fresh.has(notification.id) || !notification.readAt;
               const actor = notification.actor;
+              // T40c: a group shows its two latest people overlapped
+              const group = (notification.actorCount || 1) > 1;
+              const stack = group ? (notification.recentActors || []).slice(0, 2) : [];
               return (
                 <li key={notification.id} className={`notification-item${unread ? " unread" : ""}`}>
                   <button type="button" className="notif-main" onClick={() => open(notification)}>
-                    {actor ? (
+                    {stack.length > 1 ? (
+                      <span className="notif-stack" aria-hidden="true">
+                        {stack.map((person) => (
+                          <Avatar key={person.username} src={person.profilePictureUrl} name={person.fullName || person.username} size="sm" className="notif-stack__avatar" />
+                        ))}
+                      </span>
+                    ) : actor ? (
                       <Avatar src={actor.profilePictureUrl} name={actor.fullName || actor.username} size="sm" />
                     ) : (
                       <span className="notif-icon" aria-hidden="true">🔔</span>
@@ -83,7 +92,7 @@ const Notifications = () => {
                     </span>
                     {unread && <span className="notif-dot" aria-label="Nueva" />}
                   </button>
-                  {notification.type === "NEW_FOLLOWER" && actor && (
+                  {notification.type === "NEW_FOLLOWER" && actor && !group && (
                     <div className="notif-action">
                       <FollowUserButton
                         userId={actor.username}

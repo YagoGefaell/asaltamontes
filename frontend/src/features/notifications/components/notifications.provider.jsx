@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../../auth/hooks/useAuth";
-import { mergeNotifications } from "../utils/mergeNotifications.js";
+import { mergeNotifications, upsertNotification } from "../utils/mergeNotifications.js";
 import { NotificationsContext } from "../hooks/notifications.context";
 import {
   getNotificationsRequest,
@@ -88,19 +88,20 @@ export const NotificationsProvider = ({ children }) => {
     refresh();
   }, [isAuthenticated, refresh]);
 
-  const handleIncoming = useCallback((notification) => {
-    if (!notification?.id) return;
-    setItems((current) => (current.some((item) => item.id === notification.id) ? current : [notification, ...current]));
-    if (!notification.readAt) {
-      // Only counted once: a repeated frame for a notification we already hold does not add up
-      setUnreadCount((count) => count + 1);
-    }
-  }, []);
-
   const itemsRef = useRef(items);
   useEffect(() => {
     itemsRef.current = items;
   }, [items]);
+
+  const handleIncoming = useCallback((notification) => {
+    if (!notification?.id) return;
+    // A group (T40c) comes again with the same id while it is unread: it replaces its row, goes first and counts once
+    const held = itemsRef.current.find((item) => item.id === notification.id);
+    setItems((current) => upsertNotification(current, notification));
+    if (!notification.readAt && (!held || held.readAt)) {
+      setUnreadCount((count) => count + 1);
+    }
+  }, []);
 
   useEffect(() => {
     if (!websocketClient || !websocketConnected) return undefined;
@@ -108,8 +109,6 @@ export const NotificationsProvider = ({ children }) => {
     const subscription = websocketClient.subscribe("/user/queue/notifications", (frame) => {
       try {
         const notification = JSON.parse(frame.body);
-        // Counting needs to know whether we already hold it
-        if (itemsRef.current.some((item) => item.id === notification?.id)) return;
         handleIncoming(notification);
       } catch (parseError) {
         console.error("Error parseando notificación websocket", parseError);
