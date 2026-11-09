@@ -43,6 +43,18 @@ public class UserValidator {
         }
     }
 
+    /** Sign-up with Google (BUG-112): the same name and username rules; the email is verified by Google and checked by the caller, and there is no password. */
+    public void validateNewGoogleUser(String fullName, String username) {
+        Map<String, String> errors = new HashMap<>();
+
+        validateFullName(fullName, errors);
+        validateUsername(username, null, errors);
+
+        if (!errors.isEmpty()) {
+            throw new MultipleFieldConflictException(errors);
+        }
+    }
+
     // -----------------------------
     // VALIDACIÓN DE EDICIÓN DE PERFIL
     // -----------------------------

@@ -1,18 +1,8 @@
 package io.github.yagogefaell.asaltamontes.auth.dto;
 
-import jakarta.validation.constraints.Size;
-
 /**
- * {@code inviteCode} is only read when the email has no account yet and registration is INVITE_ONLY (T25a);
- * {@code acceptedTermsVersion} likewise: an existing account logs in without accepting anything (T25c).
+ * Only the OAuth code. An account is never created here (BUG-112): a new email gets a pending sign-up back and
+ * finishes it in {@code POST /auth/google/complete}, where the invitation and the terms are asked for.
  */
-public record GoogleLoginRequest(String code, @Size(max = 64) String inviteCode, @Size(max = 32) String acceptedTermsVersion) {
-
-    public GoogleLoginRequest(String code) {
-        this(code, null, null);
-    }
-
-    public GoogleLoginRequest(String code, String inviteCode) {
-        this(code, inviteCode, null);
-    }
+public record GoogleLoginRequest(String code) {
 }

@@ -81,6 +81,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             }
             case "/auth/register" -> retryAfter = rateLimiter.tryAcquire("register:ip:" + ip, properties.getRegisterPerMinute(), PERIOD);
             case "/auth/google" -> retryAfter = rateLimiter.tryAcquire("google:ip:" + ip, properties.getGooglePerMinute(), PERIOD);
+            case "/auth/google/complete" -> retryAfter = rateLimiter.tryAcquire("google-complete:ip:" + ip, properties.getRegisterPerMinute(), PERIOD);
             case "/auth/verify-email" -> retryAfter = rateLimiter.tryAcquire("verify-email:ip:" + ip, properties.getVerifyEmailPerMinute(), PERIOD);
             case "/auth/forgot-password" -> retryAfter = rateLimiter.tryAcquire("forgot-password:ip:" + ip, properties.getPasswordResetPerMinute(), PERIOD);
             case "/auth/reset-password" -> retryAfter = rateLimiter.tryAcquire("reset-password:ip:" + ip, properties.getPasswordResetPerMinute(), PERIOD);

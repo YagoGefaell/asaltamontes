@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../features/auth/hooks/useAuth.js";
-import { isInviteError, isTermsError } from "../../features/auth/services/auth.service.js";
+import { useGoogleEntry } from "../../features/auth/hooks/useGoogleEntry.js";
 import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx';
 import logo from "../../assets/logo01.png";
 import LegalLinks from "../../features/legal/LegalLinks.jsx";
@@ -9,16 +8,12 @@ import CookieNotice from "../../features/legal/CookieNotice.jsx";
 import "./Access.css";
 
 const Access = () => {
-  const { loginWithGoogle } = useAuth();
+  const enterWithGoogle = useGoogleEntry();
   const navigate = useNavigate();
   const [googleError, setGoogleError] = useState("");
 
-  // A new email cannot sign up with Google without an invitation (T25): send her to the form with the code field
-  const handleGoogleError = (err) => {
-    setGoogleError(isInviteError(err) || isTermsError(err)
-      ? "No hay ninguna cuenta con ese email. Créala desde «Crear cuenta» (con tu código de invitación, si te hace falta)."
-      : err.message);
-  };
+  // A new email goes to /register, pre-filled from Google (BUG-112)
+  const handleGoogleError = (err) => setGoogleError(err.message);
 
   return (
     <div className="access-container has-legal-footer">
@@ -55,7 +50,7 @@ const Access = () => {
       </div>
 
       <div className="google-login-wrapper">
-        <GoogleLoginButton onLoginSuccess={loginWithGoogle} onError={handleGoogleError} />
+        <GoogleLoginButton onLoginSuccess={enterWithGoogle} onError={handleGoogleError} />
       </div>
       {googleError && <p className="access-google-error" role="alert">{googleError}</p>}
       <CookieNotice />

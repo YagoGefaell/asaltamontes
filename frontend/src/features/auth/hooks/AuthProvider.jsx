@@ -9,7 +9,8 @@ import {
   logoutRequest,
   verifySessionRequest,
   refreshTokenRequest,
-  loginWithGoogleRequest
+  loginWithGoogleRequest,
+  completeGoogleSignupRequest
 } from "../services/auth.service.js";
 
 function AuthProvider({ children }) {
@@ -83,9 +84,22 @@ function AuthProvider({ children }) {
   };
 
   // ---------------- GOOGLE LOGIN ----------------
-  const loginWithGoogle = async (code, inviteCode, acceptedTermsVersion) => {
+  // Resolves with `null` when an existing account got in, or with the pending sign-up of a new email (BUG-112):
+  // she is not authenticated until she completes it in the registration form.
+  const loginWithGoogle = async (code) => {
     try {
-      await loginWithGoogleRequest(code, inviteCode, acceptedTermsVersion);
+      const pending = await loginWithGoogleRequest(code);
+      setIsAuthenticated(!pending);
+      return pending;
+    } catch (err) {
+      setIsAuthenticated(false);
+      throw err;
+    }
+  };
+
+  const completeGoogleSignup = async (data) => {
+    try {
+      await completeGoogleSignupRequest(data);
       setIsAuthenticated(true);
     } catch (err) {
       setIsAuthenticated(false);
@@ -165,6 +179,7 @@ function AuthProvider({ children }) {
         currentUser,
         login,
         loginWithGoogle,
+        completeGoogleSignup,
         logout,
         register,
         refreshToken,

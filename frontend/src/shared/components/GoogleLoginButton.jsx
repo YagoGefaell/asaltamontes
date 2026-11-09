@@ -3,8 +3,6 @@ import { FcGoogle } from 'react-icons/fc';
 import './GoogleLoginButton.css';
 
 /**
- * `onBeforeLogin` (optional) runs before Google opens: return false to stop (Register asks for the
- * invitation code first, because the OAuth code is single use and is spent when the backend reads it).
  * `onError` receives what `onLoginSuccess` throws.
  */
 export function GoogleLoginButton(props) {
@@ -16,7 +14,7 @@ export function GoogleLoginButton(props) {
   return <GoogleLoginButtonInner {...props} />;
 }
 
-function GoogleLoginButtonInner({ onLoginSuccess, onBeforeLogin, onError }) {
+function GoogleLoginButtonInner({ onLoginSuccess, onError }) {
   const login = useGoogleLogin({
     onSuccess: async codeResponse => {
       try {
@@ -30,7 +28,6 @@ function GoogleLoginButtonInner({ onLoginSuccess, onBeforeLogin, onError }) {
   });
 
   const handleClick = () => {
-    if (onBeforeLogin && onBeforeLogin() === false) return;
     login();
   };
 

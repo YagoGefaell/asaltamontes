@@ -125,7 +125,7 @@ class EmailVerificationIT extends AbstractIntegrationTest {
     void aGoogleAccountIsVerifiedFromTheStart() {
         String email = testData.uniqueName("g") + "@gmail.test";
 
-        UserAccount google = userService.findOrCreateGoogleUser(email, "Ana Google", null, "Ana");
+        UserAccount google = userService.createGoogleUser(email, testData.uniqueName("ana"), "Ana Google", null, null);
 
         assertThat(isVerified(google.getUsername())).isTrue();
         assertThat(mail.sentTo(email)).isEmpty();

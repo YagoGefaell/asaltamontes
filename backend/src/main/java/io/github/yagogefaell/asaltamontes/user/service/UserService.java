@@ -97,9 +97,9 @@ public class UserService implements UserDetailsService {
     }
 
     /**
-     * Waits for any other transaction creating an account with this email, then looks again. Two simultaneous first
-     * logins of one new Google email must not both redeem an invitation, and the second must not fail on the unique
-     * email: after the lock she finds the account the first one created and just logs in.
+     * Waits for any other transaction creating an account with this email, then looks again. Two simultaneous
+     * completions of one Google sign-up must not both redeem an invitation, and the second must not fail on the unique
+     * email: after the lock she finds the account the first one created.
      */
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
     public java.util.Optional<UserAccount> lockAndFindByEmail(String email) {
@@ -107,38 +107,42 @@ public class UserService implements UserDetailsService {
         return userAccountRepository.findByEmailIgnoreCase(email);
     }
 
-    @Transactional
-    public UserAccount findOrCreateGoogleUser(String email, String fullName, String picture, String givenName) {
-        return findOrCreateGoogleUser(email, fullName, picture, givenName, null);
+    /** A free, valid username to suggest to someone signing up with Google (BUG-112); she may change it. */
+    @Transactional(readOnly = true)
+    public String suggestUsername(String name) {
+        return usernameGenerator.generate(name);
     }
 
+    /**
+     * Creates the account of a Google sign-up (BUG-112), with what she chose in the form: verified email (Google proved
+     * it, AuthService checked email_verified, BUG-024), no password, and the same terms and username rules as the normal
+     * sign-up. The caller serialises per email and has checked that the email has no account.
+     */
     @Transactional
-    public UserAccount findOrCreateGoogleUser(String email, String fullName, String picture, String givenName,
-                                              String acceptedTermsVersion) {
-        return userAccountRepository.findByEmailIgnoreCase(email)
-            .orElseGet(() -> {
-                legal.requireCurrent(acceptedTermsVersion);
-                UserAccount user = new UserAccount();
-                user.setEmail(email);
-                user.setUsername(usernameGenerator.generate(givenName != null ? givenName : fullName));
-                user.setPasswordHash(null);
-                user.setRole(UserAccountRole.USER);
-                // GoogleTokenVerifier/AuthService already checked email_verified (BUG-024)
-                user.setIsVerified(true);
-                legal.stamp(user, acceptedTermsVersion);
-                
-                user = userAccountRepository.save(user);
+    public UserAccount createGoogleUser(String email, String username, String fullName, String picture,
+                                        String acceptedTermsVersion) {
+        legal.requireCurrent(acceptedTermsVersion);
+        validator.validateNewGoogleUser(fullName, username);
 
-                UserProfile profile = new UserProfile();
-                profile.setUser(user);
-                profile.setFullName(fullName);
-                profile.setProfilePictureUrl(picture);
-                profile.setIsPublicProfile(false);
+        UserAccount user = new UserAccount();
+        user.setEmail(email);
+        user.setUsername(username);
+        user.setPasswordHash(null);
+        user.setRole(UserAccountRole.USER);
+        user.setIsVerified(true);
+        legal.stamp(user, acceptedTermsVersion);
 
-                userProfileRepository.save(profile);
-                
-                return user;
-            });
+        user = userAccountRepository.save(user);
+
+        UserProfile profile = new UserProfile();
+        profile.setUser(user);
+        profile.setFullName(fullName);
+        profile.setProfilePictureUrl(picture);
+        profile.setIsPublicProfile(false);
+
+        userProfileRepository.save(profile);
+
+        return user;
     }
 
     @Transactional

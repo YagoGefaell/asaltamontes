@@ -136,3 +136,7 @@ Orden recomendado: a → b → c; d y e son independientes y se pueden hacer en 
 
 ## Fuera de alcance
 Verificación de edad, consentimiento granular de cookies (no hay cookies no técnicas), traducción de los textos legales, política de monetización/marcas, contratos de encargado con proveedores (se documentan, no se negocian), 2FA.
+
+### Actualización 2026-11-09 (BUG-112, decisión de Yago, D-036)
+Google ya no recibe `inviteCode` ni `acceptedTermsVersion` y `INVITE_REQUIRED` desaparece: `POST /auth/google` no crea cuentas. Con un email nuevo devuelve un registro pendiente (token firmado de 15 minutos) y la cuenta se crea en `POST /auth/google/complete`, con la invitación y los términos del formulario de registro. Lo descrito arriba sobre «pedir el código antes del botón» queda sustituido por esto.
+

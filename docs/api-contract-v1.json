@@ -71,50 +71,6 @@
         "responses": { "200": { "description": "The version", "content": { "application/json": { "schema": { "type": "object", "properties": { "termsVersion": { "type": "string", "example": "2026-11-02" } } } } } } }
       }
     },
-    "/auth/google": {
-      "post": {
-        "summary": "Google OAuth2 login",
-        "tags": ["Authentication"],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "code": { "type": "string", "example": "4/0AX4XfWh..." }
-                },
-                "required": ["code"]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Google login",
-            "headers": {
-              "Set-Cookie": {
-                "schema": { "type": "string" },
-                "description": "Refresh token in HttpOnly cookie"
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "accessToken": { "type": "string", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Invalid Google code"
-          }
-        }
-      }
-    },
     "/api/conversations/private": {
       "get": {
         "summary": "Get private conversation by username",
@@ -2479,19 +2435,41 @@
     },
     "/auth/google": {
       "post": {
-        "summary": "Log in or sign up with Google (code flow)",
-        "description": "An email that already has an account logs in; inviteCode is ignored. A new email in INVITE_ONLY mode needs a valid inviteCode: without one the answer is 403 with code=INVITE_REQUIRED (no account created); with an invalid one, 400 code=INVITE_INVALID. Note the Google OAuth code is single-use, so the front must restart the flow after either error.",
+        "summary": "Log in with Google (code flow). Never creates an account",
+        "description": "An email that already has an account logs in (200, access token in the body, refresh token in the cookie), with no invitation or terms. An email WITHOUT an account creates nothing (BUG-112): the answer is 200 with signupRequired=true, what Google verified (email, name), a free username suggestion and a signupToken (signed, valid ~15 minutes, only accepted by POST /auth/google/complete). The Google OAuth code is single-use and is spent here, which is why the token travels afterwards.",
         "tags": ["Authentication"],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["code"], "properties": {
-          "code": { "type": "string", "description": "Google OAuth authorization code" },
-          "inviteCode": { "type": "string", "maxLength": 64 },
-          "acceptedTermsVersion": { "type": "string", "maxLength": 32, "description": "Needed only to create an account (T25c); 400 code=TERMS_REQUIRED if missing or outdated. Existing accounts ignore it." } } } } } },
+          "code": { "type": "string", "description": "Google OAuth authorization code" } } } } } },
         "responses": {
-          "200": { "description": "Logged in (access token in the body, refresh token in the cookie)" },
-          "400": { "description": "code=INVITE_INVALID" },
-          "401": { "description": "Google code or token invalid" },
-          "403": { "description": "code=INVITE_REQUIRED" },
+          "200": { "description": "Existing account: { accessToken } + refresh cookie. New email: the pending sign-up.", "content": { "application/json": { "schema": { "oneOf": [
+            { "type": "object", "properties": { "accessToken": { "type": "string" } } },
+            { "type": "object", "properties": {
+              "signupRequired": { "type": "boolean", "enum": [true] },
+              "signupToken": { "type": "string", "description": "Opaque, signed, short-lived. Send it to /auth/google/complete" },
+              "email": { "type": "string", "description": "Verified by Google" },
+              "fullName": { "type": "string", "description": "From Google, cleaned to what the full-name rules accept; may be empty" },
+              "suggestedUsername": { "type": "string", "description": "Free at this moment; she may change it" } } } ] } } } },
+          "401": { "description": "Google code or token invalid, email not verified by Google, or the account is suspended" },
           "429": { "description": "Too many attempts (per IP)" }
+        }
+      }
+    },
+    "/auth/google/complete": {
+      "post": {
+        "summary": "Finish the first sign-up with Google (BUG-112)",
+        "description": "The only way to create an account with Google. Same rules as POST /auth/register without email and password: the email comes from the signupToken, never from the body. In INVITE_ONLY mode a valid inviteCode is redeemed in the same transaction (any failure leaves it unspent); the terms version in force is required; username and fullName follow the register rules. The token cannot be used twice: once the account exists, the email is taken (409).",
+        "tags": ["Authentication"],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["signupToken", "username", "fullName"], "properties": {
+          "signupToken": { "type": "string", "maxLength": 2048 },
+          "username": { "type": "string", "example": "gema_trail" },
+          "fullName": { "type": "string", "example": "Gema Trail" },
+          "inviteCode": { "type": "string", "maxLength": 64, "description": "Required while the registration mode is INVITE_ONLY" },
+          "acceptedTermsVersion": { "type": "string", "maxLength": 32, "description": "Must equal GET /api/legal/versions termsVersion, else 400 code=TERMS_REQUIRED" } } } } } },
+        "responses": {
+          "201": { "description": "Account created and logged in (access token in the body, refresh token in the cookie)" },
+          "400": { "description": "code=GOOGLE_SIGNUP_INVALID (missing, expired or tampered token: start again with Google), code=INVITE_INVALID, code=TERMS_REQUIRED, or invalid fields (errors per field)" },
+          "409": { "description": "Username taken (errors.username) or the email already has an account" },
+          "429": { "description": "Too many attempts (per IP, same limit as /auth/register, separate counter)" }
         }
       }
     },

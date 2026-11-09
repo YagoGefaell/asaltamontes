@@ -1,9 +1,6 @@
 package io.github.yagogefaell.asaltamontes.auth.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -22,30 +19,15 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 
 import io.github.yagogefaell.asaltamontes.auth.dto.RegisterRequest;
-import io.github.yagogefaell.asaltamontes.auth.invite.InviteService;
 import io.github.yagogefaell.asaltamontes.auth.invite.RegistrationMode;
 import io.github.yagogefaell.asaltamontes.auth.invite.RegistrationProperties;
-import io.github.yagogefaell.asaltamontes.auth.repository.RefreshSessionRepository;
-import io.github.yagogefaell.asaltamontes.auth.service.AccountDeletionService;
-import io.github.yagogefaell.asaltamontes.auth.service.AuthService;
-import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidInviteException;
-import io.github.yagogefaell.asaltamontes.common.exceptions.InviteRequiredException;
-import io.github.yagogefaell.asaltamontes.infrastructure.google.GoogleAuthService;
-import io.github.yagogefaell.asaltamontes.infrastructure.google.GoogleTokenVerifier;
-import io.github.yagogefaell.asaltamontes.infrastructure.security.JwtProperties;
-import io.github.yagogefaell.asaltamontes.infrastructure.security.JwtUtil;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
-import io.github.yagogefaell.asaltamontes.user.service.UserService;
 
 /**
  * T25a: invitation codes and registration mode. Shares the Spring context of the other ITs: the mode is switched on the
@@ -57,15 +39,6 @@ class InviteCodesIT extends AbstractIntegrationTest {
 
     @Autowired private JdbcTemplate jdbc;
     @Autowired private RegistrationProperties registration;
-    @Autowired private UserService userService;
-    @Autowired private AuthenticationManager authenticationManager;
-    @Autowired private JwtUtil jwtUtil;
-    @Autowired private JwtProperties jwtProperties;
-    @Autowired private RefreshSessionRepository refreshSessions;
-    @Autowired private AccountDeletionService deletionService;
-    @Autowired private InviteService inviteService;
-    @Autowired private AuthService authServiceBean;
-    @Autowired private PlatformTransactionManager txManager;
 
     private UserAccount admin;
 
@@ -306,148 +279,7 @@ class InviteCodesIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk());
     }
 
-    // ---------------------------------------------------------------- Google
-
-    @Test
-    void google_newEmailWithoutCode_isInviteRequired_andNothingIsCreated() {
-        String email = testData.uniqueName("g") + "@gmail.test";
-        AuthService service = googleAuthService(email);
-
-        assertThatThrownBy(() -> inTx(() -> service.googleLogin("oauth-code", null))).isInstanceOf(InviteRequiredException.class);
-        assertThatThrownBy(() -> inTx(() -> service.googleLogin("oauth-code", "  "))).isInstanceOf(InviteRequiredException.class);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE lower(email) = ?", Integer.class, email)).isZero();
-    }
-
-    @Test
-    void google_newEmailWithABadCode_getsTheNeutralError_andNothingIsCreated() {
-        String email = testData.uniqueName("g") + "@gmail.test";
-        AuthService service = googleAuthService(email);
-
-        assertThatThrownBy(() -> inTx(() -> service.googleLogin("oauth-code", "ABCDEFGHJK"))).isInstanceOf(InvalidInviteException.class);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE lower(email) = ?", Integer.class, email)).isZero();
-    }
-
-    @Test
-    void google_newEmailWithAValidCode_createsTheAccount_andRedeems() throws Exception {
-        JsonNode invite = createInvite(1, null, null);
-        String email = testData.uniqueName("g") + "@gmail.test";
-
-        inTx(() -> googleAuthService(email).googleLogin("oauth-code", invite.get("code").asText()));
-
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE lower(email) = ?", Integer.class, email)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT used_count FROM invite_codes WHERE public_id = ?::uuid", Integer.class,
-                invite.get("id").asText())).isEqualTo(1);
-        assertThat(jdbc.queryForObject("""
-                SELECT count(*) FROM invite_redemptions r JOIN users u ON u.id = r.user_id WHERE lower(u.email) = ?
-                """, Integer.class, email)).isEqualTo(1);
-    }
-
-    @Test
-    void google_existingEmail_entersWithoutCode_andConsumesNothing() throws Exception {
-        UserAccount ana = testData.createUser();
-        JsonNode invite = createInvite(1, null, null);
-
-        inTx(() -> googleAuthService(ana.getEmail()).googleLogin("oauth-code", invite.get("code").asText()));
-        inTx(() -> googleAuthService(ana.getEmail()).googleLogin("oauth-code", null));
-
-        assertThat(jdbc.queryForObject("SELECT used_count FROM invite_codes WHERE public_id = ?::uuid", Integer.class,
-                invite.get("id").asText())).isZero();
-    }
-
-    @Test
-    void google_twoSimultaneousFirstLoginsOfTheSameEmail_createOneAccount_andBurnOneUse() throws Exception {
-        JsonNode invite = createInvite(2, null, null);
-        String code = invite.get("code").asText();
-        String email = testData.uniqueName("g") + "@gmail.test";
-        ExecutorService pool = Executors.newFixedThreadPool(2);
-        CountDownLatch go = new CountDownLatch(1);
-        try {
-            List<Future<Object>> results = new ArrayList<>();
-            for (int i = 0; i < 2; i++) {
-                results.add(pool.submit(() -> {
-                    go.await();
-                    return inTx(() -> googleAuthService(email).googleLogin("oauth-code", code));
-                }));
-            }
-            go.countDown();
-            for (Future<Object> f : results) {
-                assertThat(f.get()).isNotNull(); // neither fails with a 500
-            }
-        } finally {
-            pool.shutdownNow();
-        }
-
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE lower(email) = ?", Integer.class, email)).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT used_count FROM invite_codes WHERE public_id = ?::uuid", Integer.class,
-                invite.get("id").asText())).isEqualTo(1);
-    }
-
-    @Test
-    void google_inOpenMode_needsNoCode() {
-        registration.setMode(RegistrationMode.OPEN);
-        String email = testData.uniqueName("g") + "@gmail.test";
-
-        inTx(() -> googleAuthService(email).googleLogin("oauth-code", null));
-
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE lower(email) = ?", Integer.class, email)).isEqualTo(1);
-    }
-
-    @Test
-    void google_callsToGoogleRunOutsideAnyTransaction() {
-        registration.setMode(RegistrationMode.OPEN);
-        String email = testData.uniqueName("g") + "@gmail.test";
-        java.util.List<Boolean> activeDuringCalls = new java.util.ArrayList<>();
-        GoogleAuthService exchange = mock(GoogleAuthService.class);
-        GoogleTokenVerifier verifier = mock(GoogleTokenVerifier.class);
-        GoogleIdToken.Payload payload = new GoogleIdToken.Payload();
-        payload.setEmail(email);
-        payload.setEmailVerified(true);
-        when(exchange.exchangeCodeForIdToken("oauth-code")).thenAnswer(inv -> {
-            activeDuringCalls.add(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
-            Thread.sleep(200); // slow Google
-            return "id-token";
-        });
-        when(verifier.verify("id-token")).thenAnswer(inv -> {
-            activeDuringCalls.add(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive());
-            return payload;
-        });
-        // The real (proxied) bean, with only the Google collaborators swapped, so a class-level @Transactional would show up
-        Object target = org.springframework.test.util.AopTestUtils.getUltimateTargetObject(authServiceBean);
-        Object oldExchange = org.springframework.test.util.ReflectionTestUtils.getField(target, "googleAuthService");
-        Object oldVerifier = org.springframework.test.util.ReflectionTestUtils.getField(target, "googleTokenVerifier");
-        org.springframework.test.util.ReflectionTestUtils.setField(target, "googleAuthService", exchange);
-        org.springframework.test.util.ReflectionTestUtils.setField(target, "googleTokenVerifier", verifier);
-        try {
-            authServiceBean.googleLogin("oauth-code", null, null);
-        } finally {
-            org.springframework.test.util.ReflectionTestUtils.setField(target, "googleAuthService", oldExchange);
-            org.springframework.test.util.ReflectionTestUtils.setField(target, "googleTokenVerifier", oldVerifier);
-        }
-
-        assertThat(activeDuringCalls).containsExactly(false, false);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE lower(email) = ?", Integer.class, email)).isEqualTo(1);
-    }
-
     // ---------------------------------------------------------------- helpers
-
-    /** A real AuthService with Google stubbed (the OAuth exchange needs the network), called inside a transaction like the proxy would. */
-    private AuthService googleAuthService(String email) {
-        GoogleAuthService exchange = mock(GoogleAuthService.class);
-        GoogleTokenVerifier verifier = mock(GoogleTokenVerifier.class);
-        GoogleIdToken.Payload payload = new GoogleIdToken.Payload();
-        payload.setEmail(email);
-        payload.setEmailVerified(true);
-        payload.set("name", "Gema Google");
-        payload.set("given_name", "Gema");
-        when(exchange.exchangeCodeForIdToken("oauth-code")).thenReturn("id-token");
-        when(verifier.verify("id-token")).thenReturn(payload);
-        return new AuthService(userService, authenticationManager, verifier, exchange, jwtUtil, jwtProperties,
-                refreshSessions, deletionService, inviteService, new TransactionTemplate(txManager));
-    }
-
-    private <T> T inTx(java.util.function.Supplier<T> work) {
-        return new TransactionTemplate(txManager).execute(status -> work.get());
-    }
 
     private UserAccount staff(String role) {
         UserAccount user = testData.createUser();

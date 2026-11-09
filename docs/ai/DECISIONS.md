@@ -217,3 +217,9 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - En iPhone, Web Push solo funciona con la PWA **instalada** desde Safari (iOS 16.4 o posterior) y tras pulsar un botón que pida el permiso. La hoja «Instalar app» (T26) pasa a ser parte del alta de la beta.
   - La barra ↑ ↓ «Listo» del teclado de iOS **no se registra como bug**: es del sistema y se resuelve en T43 (`Keyboard.setAccessoryBarVisible(false)`).
   - T43 trae costes y cuentas de Yago: Apple Developer Program (99 $/año), Google Play Console (25 $ una vez) y la revisión de Apple (riesgo de rechazo por «web envuelta», que se mitiga con funciones nativas reales).
+
+## D-036 · Registrarse con Google pasa por el formulario de registro (2026-11-09)
+- **Contexto (Yago, PR #284):** entrar con Google en Inicio/Login con un email sin cuenta daba un callejón sin salida (BUG-112). Pedir los términos en una hoja antes de abrir Google no convenció.
+- **Decisión (Yago):** la primera vez que alguien entra con Google **no se crea la cuenta directamente**. Pasa por el formulario de registro normal (sin la opción de Google), con los campos rellenados desde Google a modo de plantilla; ahí pone el código de invitación (si el modo es `INVITE_ONLY`) y acepta los términos, y solo entonces se crea la cuenta.
+- **Consecuencias:** cambio aditivo en la autenticación (D-012): `POST /auth/google` no crea cuentas y devuelve un «registro pendiente» con un token firmado de 15 minutos; `POST /auth/google/complete` las crea con las mismas reglas que `/auth/register`. Como el código OAuth de Google es de un solo uso, el token firmado es lo que viaja entre los dos pasos. Pasó por `security-reviewer`.
+
