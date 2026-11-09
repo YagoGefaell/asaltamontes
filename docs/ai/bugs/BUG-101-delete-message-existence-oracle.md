@@ -1,6 +1,6 @@
 # BUG-101 — Borrar un mensaje ajeno revela si ese mensaje existe
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** backend/message

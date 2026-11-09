@@ -169,6 +169,11 @@ public class MessageService {
         boolean own = authorId != null && authorId.equals(userId);
         Long communityId = null;
         if (!own) {
+            // BUG-101: what she cannot read (sent before she joined a group with hidden history) is not there for her,
+            // so it must not answer 403 where an unknown id answers 404
+            if (message.getSentAt().isBefore(historyStart(conversationId, userId))) {
+                throw new NotFoundException("Mensaje no encontrado");
+            }
             communityId = communityChat.requireModerator(conversationId, userId);
         }
         if (message.getType() != MessageType.USER) {
