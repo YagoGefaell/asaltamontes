@@ -11,6 +11,13 @@ describe('describeEntry', () => {
     expect(describeEntry({ action: 'COMMUNITY_UPDATED', actorUsername: 'ana', reason: 'name,city' }))
       .toEqual({ text: '@ana editó los datos de la comunidad', detail: 'Cambios: nombre, ciudad' })
   })
+  it('never shows raw field names (BUG-113)', () => {
+    const d = (reason) => describeEntry({ action: 'COMMUNITY_UPDATED', actorUsername: 'ana', reason }).detail
+    expect(d('chatEnabled')).toBe('Cambió los datos de la comunidad')
+    expect(d('name,chatEnabled')).toBe('Cambios: nombre')
+    expect(d('visibility,province')).toBe('Cambios: visibilidad, provincia')
+    expect(d('somethingNew')).toBe('Cambió los datos de la comunidad')
+  })
   it('does not break on an unknown action', () => {
     expect(describeEntry({ action: 'NEW_THING', actorUsername: 'ana' }).text).toContain('@ana')
   })

@@ -1,6 +1,6 @@
 # BUG-113 — El registro de moderación muestra nombres de campo internos («Cambios: chatEnabled»)
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/community
