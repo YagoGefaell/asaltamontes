@@ -202,7 +202,12 @@ public class UserService implements UserDetailsService {
             return Page.empty(pageable);
         }
 
-        return userAccountRepository.searchUsersByUsername(query, excludeId, pageable);
+        return userAccountRepository.searchUsersByUsername(escapeLike(query), excludeId, pageable);
+    }
+
+    /** Makes {@code \}, {@code %} and {@code _} literal in a LIKE pattern (the query declares ESCAPE '\'). */
+    private static String escapeLike(String text) {
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     public UserAccount loadUserById(long id) {

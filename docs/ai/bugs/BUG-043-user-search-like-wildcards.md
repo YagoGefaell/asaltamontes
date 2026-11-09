@@ -1,6 +1,6 @@
 # BUG-043 — La búsqueda de usuarias trata `_` y `%` como comodines
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** backend/user
