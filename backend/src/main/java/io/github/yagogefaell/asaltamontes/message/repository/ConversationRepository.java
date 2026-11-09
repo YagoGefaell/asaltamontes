@@ -32,6 +32,11 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
     @Query("SELECT c FROM Conversation c WHERE c.publicId = :publicId")
     Optional<Conversation> findByPublicIdForUpdate(@Param("publicId") UUID publicId);
 
+    // Serialises the deletions of one chat (BUG-100): the next statement of the waiting one sees the other's commit
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c.id FROM Conversation c WHERE c.id = :id")
+    Optional<Long> lockById(@Param("id") Long id);
+
     // A chat of the list cursor: it must be one of hers, so a cursor cannot probe other people's chats
     @Query("""
         SELECT c.id FROM Conversation c JOIN c.participants p

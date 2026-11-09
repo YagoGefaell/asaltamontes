@@ -1,6 +1,6 @@
 # BUG-100 — Carrera al borrar mensajes: la vista previa del chat puede quedarse con un mensaje borrado
 
-- **Estado:** abierto
+- **Estado:** resuelto (fix/BUG-100-last-message-preview-race: bloqueo de la fila de la conversación al borrar)
 - **Severidad:** media
 - **Confianza:** probable
 - **Área:** backend/message
