@@ -20,7 +20,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({TestDataFactory.class, AuthTestHelper.class, RecordingMailSender.class})
+@Import({TestDataFactory.class, AuthTestHelper.class, RecordingMailSender.class, StatementCounter.class})
 public abstract class AbstractIntegrationTest {
 
     @ServiceConnection
@@ -44,6 +44,9 @@ public abstract class AbstractIntegrationTest {
 
     @Autowired
     protected RecordingMailSender mail;
+
+    @Autowired
+    protected StatementCounter statementCounter;
 
     protected String json(Object body) throws Exception {
         return objectMapper.writeValueAsString(body);

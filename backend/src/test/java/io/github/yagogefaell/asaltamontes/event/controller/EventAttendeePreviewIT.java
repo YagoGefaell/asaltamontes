@@ -14,7 +14,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -23,14 +22,11 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
-import jakarta.persistence.EntityManagerFactory;
 
 /** T31: {@code attendeePreview} of the event listing. The organizer is the first attendee of her event. */
 class EventAttendeePreviewIT extends AbstractIntegrationTest {
 
     @Autowired private JdbcTemplate jdbcTemplate;
-    @Autowired private EntityManagerFactory entityManagerFactory;
-
     private static final Instant BASE = Instant.now().plus(20, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
 
     @Test
@@ -90,15 +86,11 @@ class EventAttendeePreviewIT extends AbstractIntegrationTest {
     }
 
     private long statements(UserAccount user, String city) throws Exception {
-        var stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        stats.setStatisticsEnabled(true);
         // warm-up: the first request of a user also loads her account
         mockMvc.perform(get("/api/events").with(auth.bearer(user)).param("city", city).param("size", "50"));
-        stats.clear();
         // size 50 on a page that is not full: the count query is skipped in both cases
-        mockMvc.perform(get("/api/events").with(auth.bearer(user)).param("city", city).param("size", "50"))
-                .andExpect(status().isOk());
-        return stats.getPrepareStatementCount();
+        return statementCounter.count(() -> mockMvc.perform(get("/api/events").with(auth.bearer(user))
+                .param("city", city).param("size", "50")).andExpect(status().isOk()));
     }
 
     private UUID create(UserAccount user, String city, String name, int dayOffset, Integer capacity) throws Exception {

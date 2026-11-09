@@ -19,7 +19,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
-import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -34,15 +33,12 @@ import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.media.ImageFixtures;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
-import jakarta.persistence.EntityManagerFactory;
 
 /** T22a2: likes, comments, the POST_COMMENT notification and the explore grid; D-025 interaction rules and D-026 moderation. */
 @TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
 class PostInteractionIT extends AbstractIntegrationTest {
 
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private EntityManagerFactory entityManagerFactory;
-
     // ---------------------------------------------------------------- likes
 
     @Test
@@ -544,17 +540,11 @@ class PostInteractionIT extends AbstractIntegrationTest {
     // ---------------------------------------------------------------- helpers
 
     private long exploreStatements(UserAccount viewer) throws Exception {
-        var statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        statistics.clear();
-        explore(viewer, null, 50).andExpect(status().isOk());
-        return statistics.getPrepareStatementCount();
+        return statementCounter.count(() -> explore(viewer, null, 50).andExpect(status().isOk()));
     }
 
     private long commentStatements(UserAccount viewer, String postId) throws Exception {
-        var statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        statistics.clear();
-        comments(viewer, postId, null, 50).andExpect(status().isOk());
-        return statistics.getPrepareStatementCount();
+        return statementCounter.count(() -> comments(viewer, postId, null, 50).andExpect(status().isOk()));
     }
 
     private List<JsonNode> awaitNotifications(UserAccount user, int count) throws Exception {

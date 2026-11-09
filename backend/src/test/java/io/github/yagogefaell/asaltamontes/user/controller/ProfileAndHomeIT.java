@@ -1,6 +1,5 @@
 package io.github.yagogefaell.asaltamontes.user.controller;
 
-import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
@@ -11,32 +10,26 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.test.web.servlet.ResultActions;
 
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility;
 import io.github.yagogefaell.asaltamontes.community.dto.CreateCommunityDto;
 import io.github.yagogefaell.asaltamontes.community.service.CommunityService;
-import io.github.yagogefaell.asaltamontes.infrastructure.config.AsyncConfig;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
 import io.github.yagogefaell.asaltamontes.user.service.FollowService;
-import jakarta.persistence.EntityManagerFactory;
 
 /** T31b (D-023): another user's events and communities, the "followed by me" filter. */
 class ProfileAndHomeIT extends AbstractIntegrationTest {
@@ -47,9 +40,6 @@ class ProfileAndHomeIT extends AbstractIntegrationTest {
     @Autowired private BlockService blocks;
     @Autowired private FollowService follows;
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private EntityManagerFactory entityManagerFactory;
-    @Autowired @Qualifier(AsyncConfig.NOTIFICATIONS_EXECUTOR) private ThreadPoolTaskExecutor notificationExecutor;
-
     // ---- GET /api/users/{username}/events ----
 
     @Test
@@ -182,8 +172,6 @@ class ProfileAndHomeIT extends AbstractIntegrationTest {
         UserAccount friend = testData.createUser();
         follows.followUser(me.getId(), friend.getUsername());
         String tag = testData.uniqueName("nplus1");
-        var stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        stats.setStatisticsEnabled(true);
         long few = 0;
         for (int round = 0; round < 2; round++) {
             int rows = round == 0 ? 2 : 8;
@@ -197,8 +185,7 @@ class ProfileAndHomeIT extends AbstractIntegrationTest {
             }
             // The setup above fires async notification tasks (NotificationListener) that run their own SQL; if they
             // are still running when the counter resets they leak into the measured window (BUG-077)
-            awaitNotificationsIdle();
-            stats.clear();
+            long statements = statementCounter.count(() -> {
             mockMvc.perform(get("/api/recommendations/users").with(auth.bearer(me)).param("limit", "30")).andExpect(status().isOk());
             mockMvc.perform(get("/api/users/{u}/communities", friend.getUsername()).with(auth.bearer(me)).param("size", "50"))
                     .andExpect(status().isOk());
@@ -206,24 +193,16 @@ class ProfileAndHomeIT extends AbstractIntegrationTest {
                     .andExpect(status().isOk());
             mockMvc.perform(get("/api/events").with(auth.bearer(me)).param("followedBy", "me").param("size", "50"))
                     .andExpect(status().isOk());
-            awaitNotificationsIdle();
-            long statements = stats.getPrepareStatementCount();
+            });
             if (round == 0) {
                 few = statements;
             } else {
                 assertTrue(statements <= few, "4x the rows must not mean more statements: " + few + " -> " + statements);
             }
         }
-        stats.setStatisticsEnabled(false);
     }
 
     // ---- helpers ----
-
-    private void awaitNotificationsIdle() {
-        var pool = notificationExecutor.getThreadPoolExecutor();
-        await().atMost(Duration.ofSeconds(10)).pollInterval(Duration.ofMillis(50))
-                .until(() -> pool.getActiveCount() == 0 && pool.getQueue().isEmpty());
-    }
 
     private static String t(String tag, String name) {
         return name + " " + tag;

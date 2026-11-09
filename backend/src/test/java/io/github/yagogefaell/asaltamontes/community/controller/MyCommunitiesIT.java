@@ -1,6 +1,5 @@
 package io.github.yagogefaell.asaltamontes.community.controller;
 
-import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.contains;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -9,31 +8,25 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility;
 import io.github.yagogefaell.asaltamontes.community.dto.CreateCommunityDto;
 import io.github.yagogefaell.asaltamontes.community.service.CommunityService;
-import io.github.yagogefaell.asaltamontes.infrastructure.config.AsyncConfig;
 import io.github.yagogefaell.asaltamontes.message.service.CommunityChatService;
 import io.github.yagogefaell.asaltamontes.message.service.MessageService;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
-import jakarta.persistence.EntityManagerFactory;
 
 /** T31c: GET /api/communities/me (chat, unread, next meetup) and GET /api/communities/me/pending. */
 class MyCommunitiesIT extends AbstractIntegrationTest {
@@ -44,9 +37,6 @@ class MyCommunitiesIT extends AbstractIntegrationTest {
     @Autowired private CommunityChatService communityChat;
     @Autowired private MessageService messages;
     @Autowired private BlockService blocks;
-    @Autowired private EntityManagerFactory entityManagerFactory;
-    @Autowired @Qualifier(AsyncConfig.NOTIFICATIONS_EXECUTOR) private ThreadPoolTaskExecutor notificationExecutor;
-
     @Test
     void myCommunities_showLastMessage_unread_andNextEvent_byActivity() throws Exception {
         UserAccount me = testData.createUser();
@@ -133,8 +123,6 @@ class MyCommunitiesIT extends AbstractIntegrationTest {
     @Test
     void myCommunities_doNotRunOneQueryPerRow() throws Exception {
         UserAccount me = testData.createUser();
-        var stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        stats.setStatisticsEnabled(true);
         long few = 0;
         for (int round = 0; round < 2; round++) {
             for (int i = 0; i < (round == 0 ? 2 : 8); i++) {
@@ -145,19 +133,16 @@ class MyCommunitiesIT extends AbstractIntegrationTest {
                 createEvent(owner, c, "e" + i, i + 1);
             }
             // the setup fires async notification tasks with their own SQL: wait so they do not leak into the count
-            awaitNotificationsIdle();
-            stats.clear();
+            long statements = statementCounter.count(() -> {
             mockMvc.perform(get("/api/communities/me").with(auth.bearer(me)).param("size", "50")).andExpect(status().isOk());
             mockMvc.perform(get("/api/communities/me/pending").with(auth.bearer(me))).andExpect(status().isOk());
-            awaitNotificationsIdle();
-            long statements = stats.getPrepareStatementCount();
+            });
             if (round == 0) {
                 few = statements;
             } else {
                 assertTrue(statements <= few, "4x the rows must not mean more statements: " + few + " -> " + statements);
             }
         }
-        stats.setStatisticsEnabled(false);
     }
 
     @Test
@@ -277,11 +262,5 @@ class MyCommunitiesIT extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(json(body)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(objectMapper.readTree(response).get("id").asText());
-    }
-
-    private void awaitNotificationsIdle() {
-        var pool = notificationExecutor.getThreadPoolExecutor();
-        await().atMost(Duration.ofSeconds(10)).pollInterval(Duration.ofMillis(50))
-                .until(() -> pool.getActiveCount() == 0 && pool.getQueue().isEmpty());
     }
 }
