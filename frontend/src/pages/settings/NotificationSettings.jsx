@@ -5,8 +5,18 @@ import {
   updateNotificationPreferencesRequest,
 } from "../../features/notifications/services/notifications.service";
 import { NOTIFICATION_TYPE_LABELS } from "../../features/notifications/utils/notificationText";
-import ToggleSwitch from "../../shared/ui/ToggleSwitch";
+import { SettingsGroup, SettingsToggle } from "../../shared/ui/SettingsRows";
 import FormError from "../../shared/forms/FormError";
+
+const GROUPS = [
+  { title: "Personas", types: ["NEW_FOLLOWER", "FOLLOW_REQUEST", "FOLLOW_REQUEST_APPROVED"] },
+  {
+    title: "Quedadas",
+    types: ["EVENT_JOINED", "EVENT_UPDATED", "EVENT_CANCELLED", "WAITLIST_PROMOTED", "EVENT_REMINDER"],
+  },
+  { title: "Chats y grupos", types: ["ADDED_TO_GROUP"] },
+  { title: "Publicaciones", types: ["POST_COMMENT"] },
+];
 
 export default function NotificationSettings() {
   const [types, setTypes] = useState(null);
@@ -20,7 +30,6 @@ export default function NotificationSettings() {
     return () => {
       cancelled = true;
     };
-     
   }, []);
 
   // Optimistic: flips at once and goes back if the server refuses
@@ -46,13 +55,18 @@ export default function NotificationSettings() {
     <div className="notification-settings">
       <p className="notification-settings-hint">Elige de qué quieres que te avisemos.</p>
       <FormError message={error} />
-      <ul>
-        {Object.entries(NOTIFICATION_TYPE_LABELS).map(([type, label]) => (
-          <li key={type}>
-            <ToggleSwitch checked={types[type] !== false} onChange={() => handleToggle(type)} label={label} />
-          </li>
-        ))}
-      </ul>
+      {GROUPS.map((group) => (
+        <SettingsGroup key={group.title} title={group.title}>
+          {group.types.map((type) => (
+            <SettingsToggle
+              key={type}
+              label={NOTIFICATION_TYPE_LABELS[type]}
+              checked={types[type] !== false}
+              onChange={() => handleToggle(type)}
+            />
+          ))}
+        </SettingsGroup>
+      ))}
     </div>
   );
 }

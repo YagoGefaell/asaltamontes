@@ -48,8 +48,19 @@ describe('SecuritySettings', () => {
     expect(screen.getByRole('link', { name: /Cambiar email/ })).toHaveAttribute('href', '/settings/email')
     expect(screen.getByRole('link', { name: /Cambiar contraseña/ })).toHaveAttribute('href', '/settings/password')
     expect(screen.getByRole('link', { name: /Descargar mis datos/ })).toHaveAttribute('href', '/settings/export')
+    expect(screen.getByRole('link', { name: /Eliminar cuenta/ })).toHaveAttribute('href', '/settings/delete-account')
     const everywhere = screen.getByRole('button', { name: /Cerrar sesión en todos los dispositivos/ })
     everywhere.focus()
     expect(everywhere).toHaveFocus()
+  })
+
+  it('puts the chevron only on rows that open a screen, not on the direct action', () => {
+    render(<MemoryRouter><SecuritySettings /></MemoryRouter>)
+    for (const name of [/Cambiar email/, /Cambiar contraseña/, /Descargar mis datos/, /Eliminar cuenta/]) {
+      expect(screen.getByRole('link', { name }).textContent).toContain('›')
+    }
+    const everywhere = screen.getByRole('button', { name: /Cerrar sesión en todos los dispositivos/ })
+    expect(everywhere.textContent).not.toContain('›')
+    expect(screen.getByText(/Cierra tu sesión en el móvil/)).toBeInTheDocument()
   })
 })

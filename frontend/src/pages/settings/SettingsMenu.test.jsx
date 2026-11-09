@@ -41,7 +41,11 @@ describe('SettingsMenu', () => {
   it('has no logout-everywhere here: it lives in Seguridad', () => {
     render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
     expect(screen.queryByText('Cerrar sesión en todos los dispositivos')).toBeNull()
-    expect(screen.getByText('Cerrar sesión').closest('button')).toHaveClass('logout-button')
+    // Direct action: text button, no chevron, with its line
+    const logoutButton = screen.getByRole('button', { name: 'Cerrar sesión' })
+    expect(logoutButton).toHaveClass('settings-action__button--danger')
+    expect(logoutButton.textContent).not.toContain('›')
+    expect(screen.getByText('Sales de este dispositivo.')).toBeInTheDocument()
   })
 
   it('goes to its own screen from «Enviar feedback» and «Instalar app», no sheet', () => {

@@ -3,7 +3,6 @@ import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import Input from "../../shared/forms/Input.jsx";
 import Button from "../../shared/forms/Button.jsx";
-import ToggleSwitch from "../../shared/ui/ToggleSwitch.jsx";
 import AvatarUploader from "../../shared/ui/AvatarUploader.jsx";
 import FormError from "../../shared/forms/FormError.jsx";
 import { useUserProfile } from "../../features/users/hooks/useUserProfile";
@@ -30,7 +29,6 @@ export default function EditProfile() {
         city: userProfile.city || "",
         profilePictureUrl: userProfile.profilePictureUrl || "",
         avatarMediaId: null,
-        isPublicProfile: userProfile.isPublicProfile || false,
       };
     }
     return null;
@@ -81,9 +79,6 @@ export default function EditProfile() {
     if (form.avatarMediaId) payload.avatarMediaId = form.avatarMediaId;
     else if (!form.profilePictureUrl && userProfile.profilePictureUrl)
       payload.profilePictureUrl = "";
-
-    if (form.isPublicProfile !== userProfile.isPublicProfile)
-      payload.isPublicProfile = form.isPublicProfile;
 
     try {
       await updateUserProfile(payload);
@@ -148,12 +143,6 @@ export default function EditProfile() {
         value={form.city}
         onChange={(e) => handleChange("city", e.target.value)}
         error={cityError}
-      />
-
-      <ToggleSwitch
-        label="Perfil público"
-        checked={form.isPublicProfile}
-        onChange={(e) => handleChange("isPublicProfile", e.target.checked)}
       />
 
       <Button type="submit" disabled={uploadingPicture}>Guardar cambios</Button>
