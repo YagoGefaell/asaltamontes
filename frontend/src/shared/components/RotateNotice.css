@@ -1,0 +1,31 @@
+.rotate-notice {
+  display: none;
+}
+
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) {
+  .rotate-notice {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    background: var(--background);
+    color: var(--text-color);
+    text-align: center;
+    padding: var(--space-4);
+  }
+
+  .rotate-notice__title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  .rotate-notice__text {
+    margin: 0;
+    color: var(--text-muted);
+  }
+}
