@@ -91,12 +91,23 @@
 
 **🏁 Hito: Demo privada** = T01–T28 hechas + checklist de `tasks/T28` cumplido + Yago da el OK.
 
+## Beta (después de la demo, antes de abrirla)
+
+| # | Tarea | Depende de | Paralelizable con | Cierra bugs |
+|---|---|---|---|---|
+| T42 | [Notificaciones push en la PWA (Web Push)](tasks/T42-web-push.md) (T42a–d) — **prioridad para la beta** (D-035) | T07c, T18, T26 | T41 | — |
+
+## Apps de tienda (después de validar la beta)
+
+| # | Tarea | Depende de | Paralelizable con | Cierra bugs |
+|---|---|---|---|---|
+| T43 | 🔍 [Apps nativas de App Store y Google Play con Capacitor](tasks/T43-native-apps-capacitor.md) — **no empieza hasta que Yago dé la beta por validada** (D-035) | T42, beta validada | — | — |
+
 ## Después de la demo (no planificado al detalle)
 
 - Perfeccionar el pipeline (Yago, 2026-10-21): p. ej. imágenes construidas en CI y publicadas en GHCR, deploy por tag/imagen en lugar de build en el servidor, rollback automático si el healthcheck falla, smoke tests tras el deploy, escaneo de dependencias (Dependabot/OWASP). Hasta entonces, T07 solo hace las mejoras mínimas de `deploy.yml`.
 - Redis: caché, rate limiting distribuido, relay de STOMP para varias instancias del backend.
 - Migración a hosting (VPS público/gestionado), CDN para imágenes (Cloudflare R2). Intención de Yago (2026-11-03): un VPS para la beta, en un subdominio del dominio ya comprado (p. ej. `app.<dominio>`).
-- Push notifications (Web Push / FCM).
 - Monetización: perfiles de marca, posts y eventos patrocinados, ventajas para usuarias y cifras agregadas para marcas, según los principios de D-028. Primero el marco legal: [T34](tasks/T34-monetization-legal.md).
 - GPX de rutas, integración con Strava.
 
