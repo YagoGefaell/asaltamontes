@@ -1,6 +1,6 @@
 # BUG-97 — Código de depuración de cookies muerto (`utils/cookies.js`, `_logCookieDetails`)
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/auth

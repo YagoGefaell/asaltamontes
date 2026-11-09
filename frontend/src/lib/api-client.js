@@ -152,26 +152,6 @@ class ApiClient {
     }
   }
 
-  /**
-   * Enhanced cookie debugging
-   */
-  _logCookieDetails(context) {
-    console.group(`🍪 Cookie Debug - ${context}`)
-    console.log('Raw document.cookie:', document.cookie)
-    
-    if (document.cookie) {
-      const cookies = document.cookie.split(';')
-      console.log('Parsed cookies:')
-      cookies.forEach(cookie => {
-        const [name, value] = cookie.trim().split('=')
-        console.log(`  ${name}: ${value?.substring(0, 50)}...`)
-      })
-    } else {
-      console.log('❌ NO COOKIES FOUND')
-    }
-    console.groupEnd()
-  }
-
   async handleResponse(response, responseType) {
     if (response.ok) {
       if (responseType === 'blob') return await response.blob()
