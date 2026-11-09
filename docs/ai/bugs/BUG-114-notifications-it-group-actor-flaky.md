@@ -1,6 +1,6 @@
 # BUG-114 — `NotificationsIT.joiningAnEvent_…` falla de vez en cuando en la CI
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-114-notifications-it-order`, punto 1; el punto 2 queda como duda de producto)
 - **Severidad:** baja (test intermitente)
 - **Confianza:** probable
 - **Área:** backend/notification (test)
