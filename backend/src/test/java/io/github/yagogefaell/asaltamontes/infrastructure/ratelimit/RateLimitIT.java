@@ -30,6 +30,7 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
         "asaltamontes.rate-limit.chat-write-mode-changes-per-hour=2",
         "asaltamontes.rate-limit.follows-per-hour=3",
         "asaltamontes.rate-limit.community-messages-per-minute=2",
+        "asaltamontes.rate-limit.community-chat-messages-per-minute=3",
         "asaltamontes.rate-limit.event-messages-per-minute=2",
         "asaltamontes.rate-limit.posts-per-day=2",
         "asaltamontes.rate-limit.post-likes-per-hour=3",
@@ -256,6 +257,33 @@ class RateLimitIT extends AbstractIntegrationTest {
         java.util.UUID group = testData.createGroup(ana, bea);
         for (int i = 0; i < 4; i++) {
             messageService.processIncomingMessage(group, ana.getId(), "m" + i);
+        }
+    }
+
+    @Test
+    void aCommunityChat_hasAMessageCapPerMinuteWhateverTheAuthors() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UserAccount carla = testData.createUser();
+        var community = testData.createCommunity(ana);
+        for (UserAccount u : new UserAccount[] {bea, carla}) {
+            mockMvc.perform(post("/api/communities/{id}/join", community.getPublicId()).with(auth.bearer(u))).andExpect(status().isCreated());
+        }
+        String body = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/communities/{id}/chat", community.getPublicId()).with(auth.bearer(ana)))
+                .andReturn().getResponse().getContentAsString();
+        java.util.UUID chat = java.util.UUID.fromString(objectMapper.readTree(body).get("conversationId").asText());
+        messageService.processIncomingMessage(chat, ana.getId(), "uno");
+        messageService.processIncomingMessage(chat, bea.getId(), "dos");
+        messageService.processIncomingMessage(chat, carla.getId(), "tres");
+
+        // None of them is over her own limit, but the chat is
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> messageService.processIncomingMessage(chat, bea.getId(), "cuatro"))
+                .isInstanceOf(io.github.yagogefaell.asaltamontes.common.exceptions.TooManyRequestsException.class);
+        // Manual groups have no chat cap
+        java.util.UUID group = testData.createGroup(ana, bea);
+        for (int i = 0; i < 4; i++) {
+            messageService.processIncomingMessage(group, bea.getId(), "m" + i);
         }
     }
 

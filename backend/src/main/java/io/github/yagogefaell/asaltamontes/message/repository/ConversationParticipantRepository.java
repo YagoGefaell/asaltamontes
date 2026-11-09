@@ -28,14 +28,19 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
     // Single atomic statement: concurrent messages never lose an increment.
     // Whoever has a block with the sender, in either direction, is not counted (D-022, BUG-078): the counter
     // must match what she sees, and must not reveal activity of a blocked user.
+    // Rows are locked in id order, so two messages in the same big chat queue up instead of deadlocking (BUG-073).
     @Modifying
-    @Query("""
-        UPDATE ConversationParticipant p
-        SET p.unreadCount = p.unreadCount + 1
-        WHERE p.conversation.id = :conversationId AND p.user.id <> :senderId
-          AND NOT EXISTS (SELECT 1 FROM UserBlock b
-                          WHERE (b.blocker.id = p.user.id AND b.blocked.id = :senderId)
-                             OR (b.blocker.id = :senderId AND b.blocked.id = p.user.id))
+    @Query(nativeQuery = true, value = """
+        UPDATE conversation_participants SET unread_count = unread_count + 1
+        WHERE id IN (
+            SELECT p.id FROM conversation_participants p
+            WHERE p.conversation_id = :conversationId AND p.user_id <> :senderId
+              AND NOT EXISTS (SELECT 1 FROM user_blocks b
+                              WHERE (b.blocker_id = p.user_id AND b.blocked_id = :senderId)
+                                 OR (b.blocker_id = :senderId AND b.blocked_id = p.user_id))
+            ORDER BY p.id
+            FOR UPDATE
+        )
     """)
     int incrementUnreadExceptSender(@Param("conversationId") Long conversationId, @Param("senderId") Long senderId);
 
