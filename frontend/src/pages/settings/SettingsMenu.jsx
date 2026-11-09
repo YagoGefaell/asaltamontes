@@ -36,7 +36,7 @@ export default function SettingsMenu() {
       items: [
         { label: "Perfil", path: "/settings/profile" },
         { label: "Notificaciones", path: "/settings/notifications" },
-        { label: "Ajustes de privacidad", path: "/settings/privacy" },
+        { label: "Privacidad", path: "/settings/privacy" },
         { label: "Seguridad", path: "/settings/security" },
         { label: "Verificar email", path: "/settings/verify-email" },
       ],
