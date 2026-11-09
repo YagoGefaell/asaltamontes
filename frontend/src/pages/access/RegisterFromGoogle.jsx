@@ -141,18 +141,6 @@ export default function RegisterFromGoogle({ pending, initialInviteCode = "" }) 
           required
         />
 
-        <div>
-          <Input
-            label="Email"
-            type="email"
-            value={pending.email}
-            onChange={() => {}}
-            className="register-readonly"
-            readOnly
-          />
-          <p className="register-invite__hint">Verificado por Google.</p>
-        </div>
-
         <TermsCheckbox
           checked={termsAccepted}
           onChange={(value) => { setTermsAccepted(value); setTermsError(""); }}

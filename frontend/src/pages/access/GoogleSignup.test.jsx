@@ -95,8 +95,8 @@ describe('Google sign-up from Access and Login (BUG-112)', () => {
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/register$/) // nothing sensitive in the address
     expect(screen.getByLabelText('Nombre Completo')).toHaveValue('Gema Google')
     expect(screen.getByLabelText('Nombre de usuaria')).toHaveValue('gema')
-    expect(screen.getByLabelText('Email')).toHaveValue('gema@gmail.com')
-    expect(screen.getByLabelText('Email')).toHaveAttribute('readonly')
+    // The email comes verified from Google: it is not shown, there is nothing to edit
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Código de invitación')).toHaveValue('')
     expect(screen.getByRole('checkbox')).not.toBeChecked()
     // the same form, but without the Google button and without passwords
@@ -208,7 +208,7 @@ describe('Google sign-up from Access and Login (BUG-112)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Prefiero registrarme con otro email' }))
 
     expect(await screen.findByRole('heading', { name: 'Crear Cuenta' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Email')).not.toHaveAttribute('readonly')
+    expect(screen.getByLabelText('Email')).toBeInTheDocument()
     expect(screen.queryByRole('status')).toBeNull()
   })
 

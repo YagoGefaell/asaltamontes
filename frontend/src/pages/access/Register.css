@@ -108,12 +108,6 @@
   line-height: 1.4;
 }
 
-/* Registro tras Google (BUG-112): el email viene verificado y no se edita */
-.register-container input.register-readonly {
-  color: var(--text-muted);
-  cursor: default;
-}
-
 .register-link-button {
   min-height: 44px;
   padding: 0 var(--space-2);
