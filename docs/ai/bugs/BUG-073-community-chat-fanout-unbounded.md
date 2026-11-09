@@ -1,6 +1,6 @@
 # BUG-073 — El chat de comunidad no tiene tope de participantes y cada mensaje escala con las miembras
 
-- **Estado:** abierto
+- **Estado:** resuelto (parcial: tope por chat y orden determinista; el fan-out asíncrono queda pendiente de decisión de Yago)
 - **Severidad:** media
 - **Confianza:** probable
 - **Área:** backend/message
@@ -18,3 +18,8 @@ Comunidad con miles de miembras y varias usuarias escribiendo a la vez (prueba d
 
 ## Arreglo propuesto
 Tope de mensajes por minuto por chat, `UPDATE` con orden determinista o `SKIP LOCKED`/contador de no leídos por lotes, y fan-out asíncrono o por lotes.
+
+## Resolución
+- Tope de mensajes por minuto **por chat de comunidad** (`asaltamontes.rate-limit.community-chat-messages-per-minute`, 120 por defecto), además del límite por usuaria.
+- `incrementUnreadExceptSender` pasa a SQL nativo que bloquea las filas en orden de `id` (`ORDER BY id FOR UPDATE`), sin deadlocks entre mensajes concurrentes.
+- **Pendiente (decisión estructural de Yago):** fan-out asíncrono/por lotes de `ChatMessageBroadcaster` y contador de no leídos por lotes. Cambia el modelo de entrega por WS; no se improvisa (D-012).

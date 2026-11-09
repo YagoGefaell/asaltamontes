@@ -163,6 +163,7 @@ public class CommunityChatService {
             throw new ForbiddenException("Estás silenciada en esta comunidad y no puedes escribir");
         }
         limiter.communityMessage(userId);
+        limiter.communityChatMessage(conversationId);
     }
 
     /**

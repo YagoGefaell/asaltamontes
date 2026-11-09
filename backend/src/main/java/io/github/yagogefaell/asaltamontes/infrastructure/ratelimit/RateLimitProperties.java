@@ -36,6 +36,8 @@ public class RateLimitProperties {
     private int followsPerHour = 100;
     /** Per user: messages in community chats, where each one reaches every member (T20). */
     private int communityMessagesPerMinute = 20;
+    /** Per community chat, whoever writes: every message touches all the participants' rows and goes out to each one (BUG-073). */
+    private int communityChatMessagesPerMinute = 120;
     /** Per user: messages in event chats, where each one reaches every attendee (T21). */
     private int eventMessagesPerMinute = 20;
     /** Per user: posts created (T22a). */
