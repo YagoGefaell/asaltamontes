@@ -13,10 +13,15 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 
 import io.github.yagogefaell.asaltamontes.auth.domain.RefreshSession;
+import io.github.yagogefaell.asaltamontes.auth.dto.GoogleLoginResult;
+import io.github.yagogefaell.asaltamontes.auth.dto.GoogleSignupCompleteRequest;
+import io.github.yagogefaell.asaltamontes.auth.dto.GoogleSignupPending;
 import io.github.yagogefaell.asaltamontes.auth.dto.RegisterRequest;
 import io.github.yagogefaell.asaltamontes.auth.invite.InviteService;
 import io.github.yagogefaell.asaltamontes.auth.dto.TokenPairs;
 import io.github.yagogefaell.asaltamontes.auth.repository.RefreshSessionRepository;
+import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
+import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidGoogleSignupException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidTokenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidUsernameOrPasswordException;
 import io.github.yagogefaell.asaltamontes.infrastructure.google.GoogleAuthService;
@@ -24,6 +29,7 @@ import io.github.yagogefaell.asaltamontes.infrastructure.google.GoogleTokenVerif
 import io.github.yagogefaell.asaltamontes.infrastructure.security.JwtProperties;
 import io.github.yagogefaell.asaltamontes.infrastructure.security.JwtUtil;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
+import io.github.yagogefaell.asaltamontes.user.validation.UserFieldRules;
 import io.github.yagogefaell.asaltamontes.user.service.UserService;
 import io.jsonwebtoken.Claims;
 import lombok.RequiredArgsConstructor;
@@ -61,20 +67,12 @@ public class AuthService {
         }
     }
 
-    public TokenPairs googleLogin(String code) {
-        return googleLogin(code, null);
-    }
-
     /**
-     * An existing account logs in as always. A new email needs an invitation while registration is INVITE_ONLY (T25a):
-     * the code is redeemed before the account exists and in the same transaction, so nothing is created without it.
+     * An existing account logs in as always. A new email creates nothing here (BUG-112): Google only proved the email,
+     * so she gets a signed, short-lived token plus what Google knows about her, and finishes the sign-up in
+     * {@link #completeGoogleSignup} with the normal form (invitation, terms, username).
      */
-    public TokenPairs googleLogin(String code, String inviteCode) {
-        return googleLogin(code, inviteCode, null);
-    }
-
-    /** Same, and a new account also needs the accepted version of the terms (T25c); an existing one does not. */
-    public TokenPairs googleLogin(String code, String inviteCode, String acceptedTermsVersion) {
+    public GoogleLoginResult googleLogin(String code) {
         // The HTTP calls to Google run outside any transaction so a slow Google never holds a pooled connection (BUG-91)
         String tokenId = googleAuthService.exchangeCodeForIdToken(code);
 
@@ -84,32 +82,71 @@ public class AuthService {
             throw new InvalidTokenException("El email de Google no está verificado");
         }
 
-        // One transaction only to find/create the account (+ redeem the invitation) and issue the tokens
-        return transactionTemplate.execute(status -> loginOrRegisterGoogleUser(payload, inviteCode, acceptedTermsVersion));
+        // One transaction only to find the account (+ recover a deleted one) and issue the tokens; nothing is ever created here
+        return transactionTemplate.execute(status -> {
+            UserAccount user = userService.findByEmail(payload.getEmail()).orElse(null);
+            if (user == null) {
+                return GoogleLoginResult.signupRequired(pendingSignup(payload));
+            }
+            if (user.isSuspended() || !accountDeletionService.recoverIfPending(user)) {
+                throw new InvalidTokenException("No se ha podido iniciar sesión");
+            }
+            return GoogleLoginResult.loggedIn(generateTokens(user));
+        });
     }
 
-    private TokenPairs loginOrRegisterGoogleUser(GoogleIdToken.Payload payload, String inviteCode, String acceptedTermsVersion) {
-        UserAccount user = userService.findByEmail(payload.getEmail()).orElse(null);
-        if (user == null) {
-            // Serialise per email, then look again: a concurrent first login may have just created it (no double redeem)
-            user = userService.lockAndFindByEmail(payload.getEmail()).orElse(null);
-        }
-        if (user == null) {
-            Long inviteId = inviteService.redeemForGoogle(inviteCode);
-            user = userService.findOrCreateGoogleUser(
-                    payload.getEmail(),
-                    (String) payload.get("name"),
-                    (String) payload.get("picture"),
-                    (String) payload.get("given_name"),
-                    acceptedTermsVersion
-            );
-            inviteService.recordRedemption(inviteId, user.getId());
-        }
-        if (user.isSuspended() || !accountDeletionService.recoverIfPending(user)) {
-            throw new InvalidTokenException("No se ha podido iniciar sesión");
-        }
+    private GoogleSignupPending pendingSignup(GoogleIdToken.Payload payload) {
+        String name = (String) payload.get("name");
+        String givenName = (String) payload.get("given_name");
+        String token = jwtUtil.generateGoogleSignupToken(payload.getSubject(), payload.getEmail(), (String) payload.get("picture"));
+        return new GoogleSignupPending(token, payload.getEmail(), suggestedFullName(name),
+                userService.suggestUsername(givenName != null ? givenName : name));
+    }
 
-        return generateTokens(user);
+    /** Google names can carry digits or emojis that the full-name rules reject: offer only the valid part, she edits it. */
+    static String suggestedFullName(String name) {
+        if (name == null) {
+            return "";
+        }
+        String cleaned = name.replaceAll("[^\\p{L} '\\-]", "").replaceAll("^[^\\p{L}]+", "").strip();
+        cleaned = cleaned.length() > UserFieldRules.FULL_NAME_MAX ? cleaned.substring(0, UserFieldRules.FULL_NAME_MAX).strip() : cleaned;
+        return cleaned.length() < UserFieldRules.FULL_NAME_MIN ? "" : cleaned;
+    }
+
+    /**
+     * The only place where an account of Google is created (BUG-112). Same rules as the normal sign-up: the invitation
+     * is redeemed first and in the same transaction (a failure rolls its use back), then the terms and the username are
+     * checked. The email comes from the token, which expires and, once the account exists, finds it taken: it cannot
+     * be used twice.
+     */
+    public TokenPairs completeGoogleSignup(GoogleSignupCompleteRequest request) {
+        Claims claims = verifyGoogleSignupToken(request.signupToken());
+        String email = claims.get("email", String.class);
+        String picture = claims.get("picture", String.class);
+
+        return transactionTemplate.execute(status -> {
+            // Serialise per email, then look again: a double click may have just created it (no double redeem)
+            if (userService.lockAndFindByEmail(email).isPresent()) {
+                throw new ConflictException("Ya existe una cuenta con este email. Entra con «Continuar con Google»");
+            }
+            Long inviteId = inviteService.redeemIfRequired(request.inviteCode());
+            UserAccount user = userService.createGoogleUser(email, request.username(), request.fullName(), picture,
+                    request.acceptedTermsVersion());
+            inviteService.recordRedemption(inviteId, user.getId());
+            return generateTokens(user);
+        });
+    }
+
+    private Claims verifyGoogleSignupToken(String token) {
+        try {
+            Claims claims = jwtUtil.extractAllClaims(token); // signature and expiry
+            if (!jwtUtil.isType(claims, JwtUtil.GOOGLE_SIGNUP_TYPE) || claims.get("email", String.class) == null) {
+                throw new InvalidGoogleSignupException();
+            }
+            return claims;
+        } catch (Exception e) {
+            throw new InvalidGoogleSignupException();
+        }
     }
 
     public String refreshAccessToken(String refreshToken) {

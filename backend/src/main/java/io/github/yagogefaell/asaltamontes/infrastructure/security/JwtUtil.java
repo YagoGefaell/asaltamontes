@@ -20,6 +20,8 @@ public class JwtUtil {
     public static final String TYPE_CLAIM = "typ";
     public static final String ACCESS_TYPE = "access";
     public static final String REFRESH_TYPE = "refresh";
+    /** Pending Google sign-up (BUG-112): proves Google verified this email, and is good for nothing else. */
+    public static final String GOOGLE_SIGNUP_TYPE = "google-signup";
 
     private final JwtProperties jwtProperties;
     private final SecretKey signingKey;
@@ -58,6 +60,35 @@ public class JwtUtil {
                 .signWith(signingKey)
                 .compact();
                 
+    }
+
+    /**
+     * Short-lived token handed to someone whose Google email has no account yet. It carries what Google proved (email,
+     * Google subject, picture) in claims, with no {@code sub}: it can never be read as an access or refresh token
+     * (every consumer checks {@link #TYPE_CLAIM}) and it is only accepted by the sign-up completion.
+     */
+    public String generateGoogleSignupToken(String googleSubject, String email, String picture) {
+        return generateGoogleSignupToken(googleSubject, email, picture, jwtProperties.getGoogleSignupExpiration());
+    }
+
+    public String generateGoogleSignupToken(String googleSubject, String email, String picture, long ttlMillis) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put(TYPE_CLAIM, GOOGLE_SIGNUP_TYPE);
+        if (googleSubject != null) {
+            claims.put("gsub", googleSubject);
+        }
+        claims.put("email", email);
+        if (picture != null) {
+            claims.put("picture", picture);
+        }
+        return Jwts.builder()
+                .claims()
+                .add(claims)
+                .issuedAt(new Date(System.currentTimeMillis()))
+                .expiration(new Date(System.currentTimeMillis() + ttlMillis))
+                .and()
+                .signWith(signingKey)
+                .compact();
     }
 
     public Claims extractAllClaims(String token) {

@@ -1,5 +1,6 @@
 package io.github.yagogefaell.asaltamontes.auth.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -58,6 +59,16 @@ class AuthServiceGoogleTest {
         assertThatThrownBy(() -> authService.googleLogin("code"))
                 .isInstanceOf(InvalidTokenException.class)
                 .hasMessage("El email de Google no está verificado");
-        verify(userService, never()).findOrCreateGoogleUser(any(), any(), any(), any());
+        verify(userService, never()).createGoogleUser(any(), any(), any(), any(), any());
+        verify(jwtUtil, never()).generateGoogleSignupToken(any(), any(), any());
+    }
+
+    @Test
+    void suggestedFullName_keepsOnlyWhatTheFullNameRulesAccept() {
+        assertThat(AuthService.suggestedFullName("María José 2000 \uD83C\uDFC3")).isEqualTo("María José");
+        assertThat(AuthService.suggestedFullName("Ana-Belén O'Neil")).isEqualTo("Ana-Belén O'Neil");
+        assertThat(AuthService.suggestedFullName("1234")).isEmpty();
+        assertThat(AuthService.suggestedFullName(null)).isEmpty();
+        assertThat(AuthService.suggestedFullName("a".repeat(80))).hasSize(60);
     }
 }

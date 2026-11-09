@@ -289,7 +289,7 @@ class PasswordResetAndEmailChangeIT extends AbstractIntegrationTest {
     @Autowired private io.github.yagogefaell.asaltamontes.user.service.UserService userService;
 
     private UserAccount userServiceGoogle(String email) {
-        return userService.findOrCreateGoogleUser(email, "Ana Google", null, "Ana");
+        return userService.createGoogleUser(email, testData.uniqueName("ana"), "Ana Google", null, null);
     }
 
     private ResultActions forgot(String email) throws Exception {

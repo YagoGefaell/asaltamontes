@@ -28,7 +28,6 @@ import io.github.yagogefaell.asaltamontes.auth.invite.InviteCodeRepository.Row;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidInviteException;
-import io.github.yagogefaell.asaltamontes.common.exceptions.InviteRequiredException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.community.dto.CursorPageDto;
@@ -64,7 +63,7 @@ public class InviteService {
         return registration.getMode();
     }
 
-    // ---- Redemption (registration and Google) ----
+    // ---- Redemption (registration, and the completion of a Google sign-up) ----
 
     public boolean isInviteOnly() {
         return registration.getMode() == RegistrationMode.INVITE_ONLY;
@@ -90,18 +89,6 @@ public class InviteService {
     @Transactional(propagation = Propagation.MANDATORY)
     public Long redeemIfRequired(String rawCode) {
         return isInviteOnly() ? redeem(rawCode) : null;
-    }
-
-    /** Google: a brand new account without code is a different error, so the front can restart the flow. */
-    @Transactional(propagation = Propagation.MANDATORY)
-    public Long redeemForGoogle(String rawCode) {
-        if (!isInviteOnly()) {
-            return null;
-        }
-        if (rawCode == null || rawCode.isBlank()) {
-            throw new InviteRequiredException();
-        }
-        return redeem(rawCode);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)

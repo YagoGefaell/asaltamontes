@@ -10,6 +10,8 @@ public class JwtProperties {
     private String secretKey;
     private long expiration;
     private long refreshExpiration;
+    /** Life of the token that lets a new Google user finish her sign-up (BUG-112): 15 minutes. */
+    private long googleSignupExpiration = 900_000;
 
     public String getSecretKey() {
         return secretKey;
@@ -33,5 +35,13 @@ public class JwtProperties {
 
     public void setRefreshExpiration(long refreshExpiration) {
         this.refreshExpiration = refreshExpiration;
+    }
+
+    public long getGoogleSignupExpiration() {
+        return googleSignupExpiration;
+    }
+
+    public void setGoogleSignupExpiration(long googleSignupExpiration) {
+        this.googleSignupExpiration = googleSignupExpiration;
     }
 }

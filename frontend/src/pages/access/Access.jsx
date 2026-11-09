@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { isInviteError, isTermsError } from "../../features/auth/services/auth.service.js";
-import { TERMS_VERSION } from '../../features/legal/legalDocuments.js';
 import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx';
 import logo from "../../assets/logo01.png";
 import LegalLinks from "../../features/legal/LegalLinks.jsx";
@@ -14,16 +13,11 @@ const Access = () => {
   const navigate = useNavigate();
   const [googleError, setGoogleError] = useState("");
 
-  // A new email cannot sign up with Google without the code/terms (T25): Register collects them first
-  // The terms were accepted in the sheet before Google opened: they travel with the code
-  const handleGoogle = (code) => loginWithGoogle(code, undefined, TERMS_VERSION);
-
+  // A new email cannot sign up with Google without an invitation (T25): send her to the form with the code field
   const handleGoogleError = (err) => {
-    if (isInviteError(err) || isTermsError(err)) {
-      navigate("/register", { state: { fromGoogle: true } });
-      return;
-    }
-    setGoogleError(err.message);
+    setGoogleError(isInviteError(err) || isTermsError(err)
+      ? "No hay ninguna cuenta con ese email. Créala desde «Crear cuenta» (con tu código de invitación, si te hace falta)."
+      : err.message);
   };
 
   return (
@@ -61,7 +55,7 @@ const Access = () => {
       </div>
 
       <div className="google-login-wrapper">
-        <GoogleLoginButton askTerms onLoginSuccess={handleGoogle} onError={handleGoogleError} />
+        <GoogleLoginButton onLoginSuccess={loginWithGoogle} onError={handleGoogleError} />
       </div>
       {googleError && <p className="access-google-error" role="alert">{googleError}</p>}
       <CookieNotice />

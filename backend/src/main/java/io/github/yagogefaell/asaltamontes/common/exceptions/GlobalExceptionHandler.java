@@ -107,10 +107,10 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
-    @ExceptionHandler(InviteRequiredException.class)
-    public ProblemDetail handleInviteRequired(InviteRequiredException ex, HttpServletRequest req) {
-        ProblemDetail problem = buildProblem(HttpStatus.FORBIDDEN, "Forbidden", ex.getMessage(), req, null);
-        problem.setProperty("code", "INVITE_REQUIRED");
+    @ExceptionHandler(InvalidGoogleSignupException.class)
+    public ProblemDetail handleInvalidGoogleSignup(InvalidGoogleSignupException ex, HttpServletRequest req) {
+        ProblemDetail problem = buildProblem(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage(), req, null);
+        problem.setProperty("code", "GOOGLE_SIGNUP_INVALID");
         return problem;
     }
 

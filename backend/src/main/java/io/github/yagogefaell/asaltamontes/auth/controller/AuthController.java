@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import io.github.yagogefaell.asaltamontes.auth.dto.ForgotPasswordRequest;
 import io.github.yagogefaell.asaltamontes.auth.dto.GoogleLoginRequest;
+import io.github.yagogefaell.asaltamontes.auth.dto.GoogleLoginResult;
+import io.github.yagogefaell.asaltamontes.auth.dto.GoogleSignupCompleteRequest;
 import io.github.yagogefaell.asaltamontes.auth.dto.ResetPasswordRequest;
 import io.github.yagogefaell.asaltamontes.auth.dto.LoginRequest;
 import io.github.yagogefaell.asaltamontes.auth.dto.RegisterRequest;
@@ -114,11 +116,28 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    /**
+     * An existing account logs in (200 + tokens). A new email creates nothing: 200 with {@code signupRequired=true},
+     * the data Google gave and a signup token for {@code /auth/google/complete} (BUG-112).
+     */
     @PostMapping("/google")
     public ResponseEntity<?> googleLogin(@Valid @RequestBody GoogleLoginRequest request) {
-        TokenPairs tokens = authService.googleLogin(request.code(), request.inviteCode(), request.acceptedTermsVersion());
+        GoogleLoginResult result = authService.googleLogin(request.code());
+        if (result.pending() != null) {
+            return ResponseEntity.ok(result.pending());
+        }
 
         return ResponseEntity.ok()
+            .header(HttpHeaders.SET_COOKIE, CookieUtil.refreshToken(result.tokens().refreshToken(), cookieProperties).toString())
+            .body(Map.of("accessToken", result.tokens().accessToken()));
+    }
+
+    /** Last step of the first Google sign-up: invitation, terms and username go through the same rules as /auth/register. */
+    @PostMapping("/google/complete")
+    public ResponseEntity<?> completeGoogleSignup(@Valid @RequestBody GoogleSignupCompleteRequest request) {
+        TokenPairs tokens = authService.completeGoogleSignup(request);
+
+        return ResponseEntity.status(HttpStatus.CREATED)
             .header(HttpHeaders.SET_COOKIE, CookieUtil.refreshToken(tokens.refreshToken(), cookieProperties).toString())
             .body(Map.of("accessToken", tokens.accessToken()));
     }

@@ -107,8 +107,3 @@
   flex: none;
   width: auto;
 }
-
-.google-terms__text {
-  margin: 0 0 var(--space-3);
-  color: var(--text-muted);
-}
