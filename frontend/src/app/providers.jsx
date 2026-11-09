@@ -15,8 +15,7 @@ export function Providers({ children }) {
   // One cache per app instance (T36, D-031)
   const [queryClient] = useState(createQueryClient);
 
-  return (
-    <GoogleOAuthProvider clientId={googleClientId}>
+  const tree = (
       <BrowserRouter>
         <ScrollToTop />
         <QueryClientProvider client={queryClient}>
@@ -32,6 +31,10 @@ export function Providers({ children }) {
         </AuthProvider>
         </QueryClientProvider>
       </BrowserRouter>
-    </GoogleOAuthProvider>
   );
+
+  // No client id: skip the provider, GoogleLoginButton hides itself (BUG-075)
+  return googleClientId
+    ? <GoogleOAuthProvider clientId={googleClientId}>{tree}</GoogleOAuthProvider>
+    : tree;
 }

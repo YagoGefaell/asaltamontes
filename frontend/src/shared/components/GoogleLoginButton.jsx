@@ -7,7 +7,16 @@ import './GoogleLoginButton.css';
  * invitation code first, because the OAuth code is single use and is spent when the backend reads it).
  * `onError` receives what `onLoginSuccess` throws.
  */
-export function GoogleLoginButton({ onLoginSuccess, onBeforeLogin, onError }) {
+export function GoogleLoginButton(props) {
+  // Without a client id there is no GoogleOAuthProvider (see providers.jsx): hide the button (BUG-075)
+  if (!import.meta.env.VITE_GOOGLE_CLIENT_ID) {
+    if (import.meta.env.DEV) console.warn('VITE_GOOGLE_CLIENT_ID is not set: Google login is hidden');
+    return null;
+  }
+  return <GoogleLoginButtonInner {...props} />;
+}
+
+function GoogleLoginButtonInner({ onLoginSuccess, onBeforeLogin, onError }) {
   const login = useGoogleLogin({
     onSuccess: async codeResponse => {
       try {
