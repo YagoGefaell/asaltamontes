@@ -70,6 +70,23 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
         """)
     List<BlockPair> findBlocks(@Param("blockerIds") Collection<Long> blockerIds, @Param("blockedIds") Collection<Long> blockedIds);
 
+    /** Per group, how many of its actors have a block with the recipient, either way. */
+    @Query(value = """
+        SELECT n.public_id AS publicId, count(*) AS blocked
+        FROM notifications n JOIN notification_actors na ON na.notification_id = n.id
+        WHERE n.public_id IN (:publicIds)
+          AND EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = n.recipient_id AND b.blocked_id = na.actor_id)
+                                                     OR (b.blocker_id = na.actor_id AND b.blocked_id = n.recipient_id))
+        GROUP BY n.public_id
+        """, nativeQuery = true)
+    List<BlockedCount> countBlockedActorsByGroup(@Param("publicIds") Collection<UUID> publicIds);
+
+    interface BlockedCount {
+        UUID getPublicId();
+
+        long getBlocked();
+    }
+
     @Query(ROW + " WHERE n.publicId IN :publicIds")
     List<NotificationRow> findRowsByPublicIds(@Param("publicIds") Collection<UUID> publicIds);
 
