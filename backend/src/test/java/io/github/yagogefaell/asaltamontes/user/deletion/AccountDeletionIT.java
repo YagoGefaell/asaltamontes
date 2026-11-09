@@ -357,6 +357,9 @@ class AccountDeletionIT extends AbstractIntegrationTest {
         }
         awaitNotificationsDrained();
 
+        // The group carries text of the latest actor (the excerpt of a comment): it must not outlive her
+        jdbc.update("UPDATE notifications SET payload = payload || '{\"excerpt\":\"texto de dora\"}'::jsonb WHERE recipient_id = ?", ana.getId());
+
         // Dora (the latest) leaves for good
         deletion(dora, Map.of("password", TestDataFactory.DEFAULT_PASSWORD)).andExpect(status().isAccepted());
         jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", dora.getId());
@@ -365,6 +368,7 @@ class AccountDeletionIT extends AbstractIntegrationTest {
         Map<String, Object> group = jdbc.queryForMap(
                 "SELECT actor_id, actor_count, payload->'recentActorIds' AS recent FROM notifications WHERE recipient_id = ? AND type = 'NEW_FOLLOWER'", ana.getId());
         assertThat(group.get("actor_count")).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT payload::text FROM notifications WHERE recipient_id = ?", String.class, ana.getId())).doesNotContain("texto de dora");
         assertThat(group.get("actor_id")).isEqualTo(carla.getId());
         assertThat(group.get("recent").toString().replace(" ", "")).isEqualTo("[" + carla.getId() + "," + bea.getId() + "]");
 

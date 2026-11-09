@@ -126,7 +126,7 @@ public class AccountPurgeService {
         jdbc.update("""
                 UPDATE notifications n
                 SET actor_count = n.actor_count - 1,
-                    payload = jsonb_set(n.payload, '{recentActorIds}', s.remaining),
+                    payload = jsonb_set(CASE WHEN n.actor_id = ? THEN n.payload - 'excerpt' ELSE n.payload END, '{recentActorIds}', s.remaining),
                     actor_id = CASE WHEN n.actor_id = ? THEN CAST(s.remaining->>0 AS bigint) ELSE n.actor_id END
                 FROM (SELECT g.id, r.remaining
                       FROM notifications g
@@ -137,7 +137,7 @@ public class AccountPurgeService {
                         AND g.payload->'recentActorIds' @> to_jsonb(CAST(? AS bigint))
                         AND jsonb_array_length(r.remaining) > 0) s
                 WHERE n.id = s.id
-                """, id, id, id, id);
+                """, id, id, id, id, id);
         jdbc.update("DELETE FROM notifications WHERE recipient_id = ? OR actor_id = ?", id, id);
         jdbc.update("DELETE FROM notification_preferences WHERE user_id = ?", id);
         jdbc.update("DELETE FROM community_join_requests WHERE user_id = ?", id);
