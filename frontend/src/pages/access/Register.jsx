@@ -1,6 +1,8 @@
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import RegisterForm from "../../features/auth/components/RegisterForm.jsx";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
+import { useGoogleEntry } from "../../features/auth/hooks/useGoogleEntry.js";
+import RegisterFromGoogle from "./RegisterFromGoogle.jsx";
 import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx';
 import Input from "../../shared/forms/Input.jsx";
 import { useEffect, useState } from "react";
@@ -18,9 +20,21 @@ const INVITE_INVALID_MESSAGE = "Código no válido o caducado";
 const INVITE_REQUIRED_MESSAGE = "Escribe tu código de invitación para crear la cuenta.";
 const TERMS_MESSAGE = "Para crear la cuenta tienes que aceptar los términos y la política de privacidad.";
 
+// First time with Google (BUG-112): Access, Login and the button below send her here with the pending sign-up in
+// the router state, and she gets the same form without the Google button. Without that state (direct visit, or
+// a link) it is the normal registration.
 const Register = () => {
+  const state = useLocation().state;
+  if (state?.googleSignup?.signupToken) {
+    return <RegisterFromGoogle pending={state.googleSignup} initialInviteCode={state.inviteCode ?? ""} />;
+  }
+  return <PasswordRegister googleExpired={state?.googleExpired === true} />;
+};
+
+const PasswordRegister = ({ googleExpired }) => {
   const navigate = useNavigate();
-  const { register, loginWithGoogle } = useAuth();
+  const { register } = useAuth();
+  const enterWithGoogle = useGoogleEntry();
 
   const mode = useRegistrationMode();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -28,7 +42,7 @@ const Register = () => {
   const [inviteCode, setInviteCode] = useState(() => searchParams.get("invite") ?? "");
   const [inviteError, setInviteError] = useState("");
   const [googleError, setGoogleError] = useState("");
-  // Unticked on purpose: it is her explicit acceptance, for the form and for Google
+  // Unticked on purpose: it is her explicit acceptance
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsError, setTermsError] = useState("");
   const showInvite = mode === "INVITE_ONLY" || inviteCode !== "";
@@ -76,7 +90,7 @@ const Register = () => {
       navigate("/home");
     } catch (err) {
       if (isInviteError(err)) {
-        setInviteError(err.code === "INVITE_REQUIRED" ? INVITE_REQUIRED_MESSAGE : INVITE_INVALID_MESSAGE);
+        setInviteError(INVITE_INVALID_MESSAGE);
       } else if (isTermsError(err)) {
         setTermsError(err.message || TERMS_MESSAGE);
       } else if (err.errors) {
@@ -99,24 +113,15 @@ const Register = () => {
     }
   };
 
-  // The Google code is single use and the backend spends it when it looks for the invitation,
-  // so the code is asked for before Google opens, not after.
+  // Google never creates the account from here: a new email comes back to this page as a pre-filled
+  // form (RegisterFromGoogle), where the invitation and the terms are asked for (BUG-112).
   const handleGoogleSignup = async (code) => {
     setGoogleError("");
     try {
-      await loginWithGoogle(code, cleanCode(), TERMS_VERSION);
+      await enterWithGoogle(code, { inviteCode: cleanCode() });
     } catch (err) {
-      if (isInviteError(err)) setInviteError(err.code === "INVITE_REQUIRED" ? INVITE_REQUIRED_MESSAGE : INVITE_INVALID_MESSAGE);
-      else if (isTermsError(err)) setTermsError(err.message || TERMS_MESSAGE);
-      else setGoogleError(err.message);
+      setGoogleError(err.message);
     }
-  };
-
-  // Both ways of creating an account need the invitation and the terms before anything is sent
-  const checkBeforeGoogle = () => {
-    const hasInvite = checkInvite();
-    const hasTerms = checkTerms();
-    return hasInvite && hasTerms;
   };
 
   const handleLoginRedirect = async () => {
@@ -127,6 +132,12 @@ const Register = () => {
     <div className="register-container has-legal-footer">
       <h2 className="register-title">Crear Cuenta</h2>
       <p className="register-subtitle">Únete a Asaltamontes Female 💖</p>
+
+      {googleExpired && (
+        <p className="register-google-notice" role="status">
+          La sesión con Google ha caducado. Vuelve a pulsar «Continuar con Google» para seguir.
+        </p>
+      )}
 
       {showInvite && (
         <div className="register-invite">
@@ -142,7 +153,6 @@ const Register = () => {
             spellCheck={false}
             maxLength={64}
           />
-          {!inviteError && <p className="register-invite__hint">También lo necesitas para registrarte con Google.</p>}
         </div>
       )}
 
@@ -167,7 +177,7 @@ const Register = () => {
       </div>
 
       <div className="google-login-wrapper">
-        <GoogleLoginButton onLoginSuccess={handleGoogleSignup} onBeforeLogin={checkBeforeGoogle} />
+        <GoogleLoginButton onLoginSuccess={handleGoogleSignup} />
       </div>
       {googleError && <p className="register-google-error" role="alert">{googleError}</p>}
       <p className="register-login">

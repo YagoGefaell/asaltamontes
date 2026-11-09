@@ -12,21 +12,21 @@ let launchGoogle
 vi.mock('../../features/auth/hooks/useAuth.js', () => ({ useAuth: () => ({ register, loginWithGoogle }) }))
 vi.mock('../../features/auth/services/auth.service.js', () => ({
   getRegistrationModeRequest: vi.fn(),
-  isInviteError: (e) => e?.code === 'INVITE_INVALID' || e?.code === 'INVITE_REQUIRED',
+  isInviteError: (e) => e?.code === 'INVITE_INVALID',
   isTermsError: (e) => e?.code === 'TERMS_REQUIRED',
+  isGoogleSignupExpired: (e) => e?.code === 'GOOGLE_SIGNUP_INVALID',
 }))
 // The real button opens Google; here "launching" resolves straight to an OAuth code
 vi.mock('../../shared/components/GoogleLoginButton.jsx', () => ({
-  GoogleLoginButton: ({ onLoginSuccess, onBeforeLogin, onError }) => (
+  GoogleLoginButton: ({ onLoginSuccess, onError }) => (
     <button type="button" onClick={async () => {
-      if (onBeforeLogin && onBeforeLogin() === false) return
       launchGoogle()
       try { await onLoginSuccess('oauth-code') } catch (e) { onError?.(e) }
     }}>Continuar con Google</button>
   ),
 }))
 
-const fail = (code) => Object.assign(new Error('x'), { status: code === 'INVITE_REQUIRED' ? 403 : 400, code })
+const fail = (code) => Object.assign(new Error('x'), { status: 400, code })
 const tick = () => fireEvent.click(screen.getByRole('checkbox'))
 const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
@@ -112,51 +112,45 @@ describe('Register with invitations (T25b)', () => {
     expect(await screen.findByText('Código no válido o caducado')).toBeInTheDocument()
   })
 
-  it('asks for the code BEFORE opening Google, so the single-use OAuth code is not wasted', async () => {
+  it('opens Google without asking for the code or the terms first: they are asked in the pre-filled form (BUG-112)', async () => {
     getRegistrationModeRequest.mockResolvedValue('INVITE_ONLY')
+    loginWithGoogle.mockResolvedValue(null)
     open()
     await screen.findByLabelText('Código de invitación')
     fireEvent.click(screen.getByText('Continuar con Google'))
 
-    expect(await screen.findByText(/Escribe tu código de invitación/)).toBeInTheDocument()
-    expect(launchGoogle).not.toHaveBeenCalled()
-    expect(loginWithGoogle).not.toHaveBeenCalled()
-  })
-
-  it('launches Google with the code and passes it to the login', async () => {
-    getRegistrationModeRequest.mockResolvedValue('INVITE_ONLY')
-    loginWithGoogle.mockResolvedValue()
-    open('/register?invite=K7MQ2XW9TH')
-    await screen.findByLabelText('Código de invitación')
-    tick()
-    fireEvent.click(screen.getByText('Continuar con Google'))
-
-    await waitFor(() => expect(loginWithGoogle).toHaveBeenCalledWith('oauth-code', 'K7MQ2XW9TH', TERMS_VERSION))
+    await waitFor(() => expect(loginWithGoogle).toHaveBeenCalledWith('oauth-code'))
     expect(launchGoogle).toHaveBeenCalled()
+    expect(screen.queryByText(/Escribe tu código de invitación/)).toBeNull()
+    expect(screen.queryByText(/tienes que aceptar los términos/)).toBeNull()
   })
 
-  it('launches Google without a code when registration is OPEN', async () => {
+  it('shows the Google error in place', async () => {
     getRegistrationModeRequest.mockResolvedValue('OPEN')
-    loginWithGoogle.mockResolvedValue()
+    loginWithGoogle.mockRejectedValue(new Error('Error al redirigir a Google'))
     open()
-    await waitFor(() => expect(getRegistrationModeRequest).toHaveBeenCalled())
     await screen.findByText('Continuar con Google')
-    await waitFor(() => expect(screen.queryByLabelText('Código de invitación')).toBeNull())
-    tick()
     fireEvent.click(screen.getByText('Continuar con Google'))
 
-    await waitFor(() => expect(loginWithGoogle).toHaveBeenCalledWith('oauth-code', '', TERMS_VERSION))
+    expect(await screen.findByText('Error al redirigir a Google')).toBeInTheDocument()
   })
 
-  it('shows the neutral message when Google answers INVITE_REQUIRED or INVITE_INVALID', async () => {
-    getRegistrationModeRequest.mockResolvedValue('INVITE_ONLY')
-    loginWithGoogle.mockRejectedValue(fail('INVITE_INVALID'))
-    open('/register?invite=MALO')
-    await screen.findByLabelText('Código de invitación')
-    tick()
-    fireEvent.click(screen.getByText('Continuar con Google'))
+  it('without router state it is the normal registration, with the Google button', async () => {
+    getRegistrationModeRequest.mockResolvedValue('OPEN')
+    open()
+    expect(await screen.findByRole('heading', { name: 'Crear Cuenta' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Email')).not.toHaveAttribute('readonly')
+    expect(screen.getByText('Continuar con Google')).toBeInTheDocument()
+  })
 
-    expect(await screen.findByText('Código no válido o caducado')).toBeInTheDocument()
+  it('says the Google session expired when she comes back from a stale sign-up', async () => {
+    getRegistrationModeRequest.mockResolvedValue('OPEN')
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/register', state: { googleExpired: true } }]}>
+        <Register />
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('status')).toHaveTextContent(/La sesión con Google ha caducado/)
   })
 
   it('starts with the terms unticked and links the legal texts', async () => {
@@ -180,17 +174,6 @@ describe('Register with invitations (T25b)', () => {
 
     expect(await screen.findByText(/tienes que aceptar los términos/)).toBeInTheDocument()
     expect(register).not.toHaveBeenCalled()
-  })
-
-  it('does not open Google without ticking the terms', async () => {
-    getRegistrationModeRequest.mockResolvedValue('OPEN')
-    open()
-    await screen.findByText('Continuar con Google')
-    fireEvent.click(screen.getByText('Continuar con Google'))
-
-    expect(await screen.findByText(/tienes que aceptar los términos/)).toBeInTheDocument()
-    expect(launchGoogle).not.toHaveBeenCalled()
-    expect(loginWithGoogle).not.toHaveBeenCalled()
   })
 
   it('shows the server message when the terms version is outdated', async () => {

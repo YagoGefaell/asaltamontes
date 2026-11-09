@@ -7,7 +7,10 @@ vi.mock('../../../lib/api-client.js', () => ({
   authApiClient: { post: (...args) => post(...args), get: (...args) => get(...args) },
 }))
 
-import { getRegistrationModeRequest, loginWithGoogleRequest, registerRequest, refreshTokenRequest } from './auth.service.js'
+import {
+  completeGoogleSignupRequest, getRegistrationModeRequest, loginWithGoogleRequest, registerRequest, refreshTokenRequest,
+} from './auth.service.js'
+import { clearAccessToken, getAccessToken } from './auth-token.js'
 
 describe('refreshTokenRequest (BUG-055)', () => {
   beforeEach(() => post.mockReset())
@@ -52,13 +55,62 @@ describe('invitations (T25b)', () => {
     expect(post).toHaveBeenLastCalledWith('/auth/register', { ...user, inviteCode: 'K7MQ2XW9TH' })
     await registerRequest({ ...user, inviteCode: '' })
     expect(post).toHaveBeenLastCalledWith('/auth/register', user)
-    await loginWithGoogleRequest('oauth', 'K7MQ2XW9TH')
-    expect(post.mock.lastCall[1]).toEqual({ code: 'oauth', inviteCode: 'K7MQ2XW9TH' })
   })
 
   it('keeps the INVITE_* error code instead of a generic message', async () => {
     post.mockRejectedValue(Object.assign(new Error('x'), { status: 400, code: 'INVITE_INVALID' }))
     await expect(registerRequest({})).rejects.toMatchObject({ code: 'INVITE_INVALID' })
-    await expect(loginWithGoogleRequest('c')).rejects.toMatchObject({ code: 'INVITE_INVALID' })
+  })
+})
+
+describe('Google sign-up in two steps (BUG-112)', () => {
+  beforeEach(() => { post.mockReset(); clearAccessToken() })
+
+  it('sends only the OAuth code to /auth/google, and stores the token of an existing account', async () => {
+    post.mockResolvedValue({ accessToken: 'access-1' })
+
+    await expect(loginWithGoogleRequest('oauth')).resolves.toBeNull()
+
+    expect(post.mock.lastCall.slice(0, 2)).toEqual(['/auth/google', { code: 'oauth' }])
+    expect(getAccessToken()).toBe('access-1')
+  })
+
+  it('returns the pending sign-up of a new email without storing any session', async () => {
+    const pending = { signupRequired: true, signupToken: 't', email: 'a@gmail.com', fullName: 'Ana', suggestedUsername: 'ana' }
+    post.mockResolvedValue(pending)
+
+    await expect(loginWithGoogleRequest('oauth')).resolves.toEqual(pending)
+
+    expect(getAccessToken()).toBeFalsy()
+  })
+
+  it('completes the sign-up with the token and stores the session; sends the invitation only when there is one', async () => {
+    post.mockResolvedValue({ accessToken: 'access-2' })
+    const data = { signupToken: 't', fullName: 'Ana', username: 'ana', acceptedTermsVersion: '2026-11-03' }
+
+    await completeGoogleSignupRequest({ ...data, inviteCode: 'K7MQ2XW9TH' })
+    expect(post.mock.lastCall.slice(0, 2)).toEqual(['/auth/google/complete', { ...data, inviteCode: 'K7MQ2XW9TH' }])
+    expect(getAccessToken()).toBe('access-2')
+
+    await completeGoogleSignupRequest({ ...data, inviteCode: '' })
+    expect(post.mock.lastCall[1]).toEqual(data)
+  })
+
+  it.each([
+    ['INVITE_INVALID', { status: 400, code: 'INVITE_INVALID' }],
+    ['TERMS_REQUIRED', { status: 400, code: 'TERMS_REQUIRED' }],
+    ['GOOGLE_SIGNUP_INVALID', { status: 400, code: 'GOOGLE_SIGNUP_INVALID' }],
+    ['field errors', { status: 409, errors: { username: 'Username ya registrado' } }],
+    ['409', { status: 409 }],
+  ])('keeps the %s error so the form can react', async (_name, extra) => {
+    post.mockRejectedValue(Object.assign(new Error('x'), extra))
+
+    await expect(completeGoogleSignupRequest({})).rejects.toMatchObject(extra)
+  })
+
+  it('turns any other failure into a plain message', async () => {
+    post.mockRejectedValue(Object.assign(new Error('Failed to fetch'), { status: 500 }))
+
+    await expect(completeGoogleSignupRequest({})).rejects.toThrow('Error al crear la cuenta')
   })
 })

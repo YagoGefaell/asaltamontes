@@ -31,31 +31,58 @@ export async function loginRequest({ username, password }) {
   }
 }
 
-// Invitation errors (T25) keep their machine-readable code: INVITE_INVALID (400) / INVITE_REQUIRED (403).
-export const isInviteError = (error) => error?.code === 'INVITE_INVALID' || error?.code === 'INVITE_REQUIRED'
+// Invitation errors (T25) keep their machine-readable code: INVITE_INVALID (400).
+export const isInviteError = (error) => error?.code === 'INVITE_INVALID'
 
 // Sign-up without accepting the terms in force (T25c): 400 TERMS_REQUIRED
 export const isTermsError = (error) => error?.code === 'TERMS_REQUIRED'
 
-export async function loginWithGoogleRequest(code, inviteCode, acceptedTermsVersion) {
+// The token of a pending Google sign-up is missing, expired or invalid (BUG-112): 400 GOOGLE_SIGNUP_INVALID
+export const isGoogleSignupExpired = (error) => error?.code === 'GOOGLE_SIGNUP_INVALID'
+
+// Resolves with `null` when an existing account logged in (the access token is stored), or with the pending
+// sign-up { signupRequired, signupToken, email, fullName, suggestedUsername } when the email has no account yet:
+// nothing is created until completeGoogleSignupRequest (BUG-112).
+export async function loginWithGoogleRequest(code) {
   try {
-    const body = { code }
-    if (inviteCode) body.inviteCode = inviteCode
-    if (acceptedTermsVersion) body.acceptedTermsVersion = acceptedTermsVersion
-    const response = await authApiClient.post('/auth/google', body, {
+    const response = await authApiClient.post('/auth/google', { code }, {
       headers: {
         'Content-Type': 'application/json'
       }
     })
-    
+
+    if (response?.signupRequired) {
+      return response
+    }
     const accessToken = extractAccessToken(response)
     if (accessToken) {
       setAccessToken(accessToken)
     }
-    return response;
+    return null
   } catch (error) {
-    if (isInviteError(error) || isTermsError(error)) throw error
     throw new Error("Error al redirigir a Google " + (error.message || "Inténtalo de nuevo"));
+  }
+}
+
+// Last step of the first Google sign-up: same rules as registering. 400 INVITE_INVALID / TERMS_REQUIRED /
+// GOOGLE_SIGNUP_INVALID (expired token), 400 with error.errors (invalid fields), 409 (username taken: error.errors.username;
+// or the email already has an account).
+export async function completeGoogleSignupRequest({ signupToken, fullName, username, inviteCode, acceptedTermsVersion }) {
+  try {
+    const body = { signupToken, fullName, username }
+    if (inviteCode) body.inviteCode = inviteCode
+    if (acceptedTermsVersion) body.acceptedTermsVersion = acceptedTermsVersion
+    const response = await authApiClient.post('/auth/google/complete', body)
+    const accessToken = extractAccessToken(response)
+    if (accessToken) {
+      setAccessToken(accessToken)
+    }
+    return response
+  } catch (error) {
+    if (error.errors || error.status === 409 || isInviteError(error) || isTermsError(error) || isGoogleSignupExpired(error)) {
+      throw error
+    }
+    throw new Error("Error al crear la cuenta")
   }
 }
 

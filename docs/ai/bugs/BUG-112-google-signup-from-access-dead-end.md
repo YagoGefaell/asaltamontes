@@ -32,12 +32,13 @@ El backend se comporta bien: crear la cuenta exige código y aceptar los términ
 
 Test que lo demuestra (a añadir): en `Access.test.jsx` / `Login.test.jsx`, simular que `loginWithGoogle` lanza `{ code: 'INVITE_REQUIRED' }` y `{ code: 'TERMS_REQUIRED' }` y comprobar que la usuaria acaba en `/register` con el aviso (ahora se queda en la misma pantalla con el texto genérico).
 
-## Arreglo propuesto
-Solo frontend, sin cambios de API ni de backend:
+## Arreglo (decisión de Yago, 2026-11-09, PR #284)
+Primero se probó solo frontend (redirigir a `/register` con un aviso, y después una hoja de términos antes de Google). Yago lo descartó: **la primera vez que alguien entra con Google no se crea la cuenta**, sino que pasa por el formulario de registro normal, sin el botón de Google y con los campos rellenados desde Google, y ahí pone el código de invitación y acepta los términos. Ver [D-036](../DECISIONS.md).
 
-- En Access y Login, cuando el error sea `INVITE_REQUIRED` o `TERMS_REQUIRED`, **navegar a `/register`** pasando el aviso en el estado del router (p. ej. `navigate('/register', { state: { fromGoogle: true } })`).
-- En Register, si llega ese estado, mostrar arriba un aviso claro y no un error. Por ejemplo: *"Aún no tienes cuenta. Para crearla con Google, escribe tu código de invitación, acepta los términos y vuelve a pulsar «Continuar con Google»."* Si el modo es `OPEN`, el mismo texto sin la parte del código. El modo ya se conoce por `GET /auth/registration-mode`.
-- Opcional: poner el foco en el campo del código, o en la casilla de términos si no hay código.
-- Descartado: añadir el campo de código y la casilla de términos a Access. Duplica el formulario de registro en la pantalla de entrada y la complica para quien ya tiene cuenta, que es el caso más habitual.
+- `POST /auth/google` con una cuenta existente entra como siempre. Con un email sin cuenta no crea nada: responde `200 { signupRequired: true, signupToken, email, fullName, suggestedUsername }`. El `signupToken` es un JWT firmado con la clave de siempre (`JwtUtil`), de 15 minutos, con `typ=google-signup` y sin `sub`: ni el filtro de la API ni el WebSocket ni el refresh lo aceptan, y solo lo lee el endpoint siguiente.
+- `POST /auth/google/complete` (`signupToken`, `username`, `fullName`, `inviteCode`, `acceptedTermsVersion`) aplica las mismas reglas que el registro (invitación según el modo, términos, validación y unicidad del username) y crea la cuenta de Google (email verificado, sin contraseña). Es la única vía de crear una cuenta de Google. Token caducado o manipulado: `400 GOOGLE_SIGNUP_INVALID`; email que ya tiene cuenta: `409`. Límite por IP propio (`googlePerMinute`).
+- Frontend: tras el resultado «registro pendiente» se navega a `/register` con el estado solo en el router (nada en la URL ni en `localStorage`); `RegisterFromGoogle` muestra el formulario con email bloqueado, nombre y username sugeridos, código (si `INVITE_ONLY`) y casilla de términos obligatorios. Sin estado, `/register` es el registro normal.
+- Se retiran `INVITE_REQUIRED` (backend y frontend), la hoja `GoogleTermsSheet`, `askTerms` y `onBeforeLogin`.
 
-Seguir `docs/ai/DESIGN.md` para el aviso y pasar `/ui-review / /login /register`.
+Tests: `GoogleSignupIT` (backend), `GoogleSignup.test.jsx` y `auth.service.test.js` (frontend).
+

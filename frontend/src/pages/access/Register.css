@@ -96,3 +96,31 @@
   font-size: var(--text-sm);
   color: var(--error-text);
 }
+
+/* Aviso informativo (BUG-112): la sesión con Google caducó. No es un error */
+.register-google-notice {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--text-color);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+/* Registro tras Google (BUG-112): el email viene verificado y no se edita */
+.register-container input.register-readonly {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.register-link-button {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--primary);
+  cursor: pointer;
+}
