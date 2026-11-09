@@ -49,6 +49,7 @@ import io.github.yagogefaell.asaltamontes.post.repository.PostQueryRepository.Sc
 import io.github.yagogefaell.asaltamontes.post.repository.PostRepository;
 import io.github.yagogefaell.asaltamontes.recommendation.ExploreRecommendationRepository;
 import io.github.yagogefaell.asaltamontes.recommendation.ScoreCursor;
+import io.github.yagogefaell.asaltamontes.recommendation.ScoreCursorCodec;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
 import io.github.yagogefaell.asaltamontes.user.repository.UserBlockRepository;
@@ -89,6 +90,7 @@ public class PostService {
     private final PostCommentRepository commentRepository;
     private final ApplicationEventPublisher events;
     private final ExploreRecommendationRepository exploreRecommendations;
+    private final ScoreCursorCodec scoreCursors;
 
     @Transactional
     public PostDto create(UserAccount user, CreatePostDto dto) {
@@ -218,7 +220,7 @@ public class PostService {
     @Transactional(readOnly = true)
     public CursorPageDto<PostDto> explore(UserAccount viewer, String before, Integer limit) {
         int size = limit == null ? DEFAULT_PAGE : Math.clamp(limit, 1, MAX_PAGE);
-        ScoreCursor cursor = ScoreCursor.decode(before, ScoreCursor.EXPLORE);
+        ScoreCursor cursor = scoreCursors.decode(before, ScoreCursor.EXPLORE);
         List<ExploreRecommendationRepository.Scored> ranked = exploreRecommendations.recommend(viewer.getId(), cursor, size + 1);
         boolean hasMore = ranked.size() > size;
         List<ExploreRecommendationRepository.Scored> page = ranked.subList(0, Math.min(size, ranked.size()));
@@ -229,7 +231,7 @@ public class PostService {
         String next = null;
         if (hasMore) {
             ExploreRecommendationRepository.Scored last = page.get(page.size() - 1);
-            next = ScoreCursor.encode(ScoreCursor.EXPLORE, last.score(), last.publicId());
+            next = scoreCursors.encode(ScoreCursor.EXPLORE, last.score(), last.publicId());
         }
         return new CursorPageDto<>(assemble(ordered, viewer.getId()), next);
     }

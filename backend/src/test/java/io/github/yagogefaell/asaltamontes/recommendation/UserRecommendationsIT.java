@@ -29,6 +29,7 @@ class UserRecommendationsIT extends AbstractIntegrationTest {
     @Autowired private CommunityService communityService;
     @Autowired private BlockService blocks;
     @Autowired private VerificationProperties verification;
+    @Autowired private ScoreCursorCodec cursors;
 
     // ---- visibility ----
 
@@ -188,11 +189,33 @@ class UserRecommendationsIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void cursorIsOpaque_doesNotRevealTheScoreOrTheKind() throws Exception {
+        UserAccount me = testData.createUser();
+        UserAccount friend = testData.createUser();
+        follow(me, friend);
+        for (int i = 0; i < 3; i++) {
+            fofOf(friend);
+        }
+
+        JsonNode first = page(me, 1, null);
+        String cursor = first.get("nextBefore").asText();
+        String lastUsername = first.get("items").get(0).get("username").asText();
+        String decoded = new String(java.util.Base64.getUrlDecoder().decode(cursor), java.nio.charset.StandardCharsets.ISO_8859_1);
+
+        assertThat(decoded).doesNotContain(lastUsername).doesNotStartWith(ScoreCursor.USER + "|");
+        // flipping one character breaks the authentication tag
+        String tampered = (cursor.charAt(5) == 'A' ? "B" : "A");
+        tampered = cursor.substring(0, 5) + tampered + cursor.substring(6);
+        mockMvc.perform(get("/api/recommendations/users").param("cursor", tampered).with(auth.bearer(me)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void tamperedOrForeignCursor_is400() throws Exception {
         UserAccount me = testData.createUser();
-        String communityCursor = ScoreCursor.encode(ScoreCursor.COMMUNITY, 10, java.util.UUID.randomUUID());
-        for (String cursor : new String[] {"nonsense", communityCursor, ScoreCursor.encode(ScoreCursor.USER, -1, "ana"),
-                ScoreCursor.encode(ScoreCursor.USER, 5, "") }) {
+        String communityCursor = cursors.encode(ScoreCursor.COMMUNITY, 10, java.util.UUID.randomUUID());
+        for (String cursor : new String[] {"nonsense", communityCursor, cursors.encode(ScoreCursor.USER, -1, "ana"),
+                cursors.encode(ScoreCursor.USER, 5, "") }) {
             mockMvc.perform(get("/api/recommendations/users").param("cursor", cursor).with(auth.bearer(me)))
                     .andExpect(status().isBadRequest());
         }

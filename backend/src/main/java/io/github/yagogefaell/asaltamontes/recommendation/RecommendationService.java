@@ -21,10 +21,11 @@ public class RecommendationService {
     private final UserRecommendationRepository userRecommendations;
     private final RecommendationProperties properties;
     private final UserActionLimiter limiter;
+    private final ScoreCursorCodec cursors;
 
     public CursorPageDto<CommunitySearchDto> communities(UserAccount user, Integer limit, String cursor) {
         limiter.recommendations(user.getId());
-        ScoreCursor decoded = ScoreCursor.decode(cursor, ScoreCursor.COMMUNITY);
+        ScoreCursor decoded = cursors.decode(cursor, ScoreCursor.COMMUNITY);
         int size = limit == null ? properties.getDefaultLimit() : Math.max(1, Math.min(limit, properties.getMaxLimit()));
         List<Scored> rows = communities.recommend(user.getId(), decoded, size + 1);
         boolean more = rows.size() > size;
@@ -32,14 +33,14 @@ public class RecommendationService {
         String next = null;
         if (more) {
             Scored last = page.get(page.size() - 1);
-            next = ScoreCursor.encode(ScoreCursor.COMMUNITY, last.score(), last.community().id());
+            next = cursors.encode(ScoreCursor.COMMUNITY, last.score(), last.community().id());
         }
         return new CursorPageDto<>(page.stream().map(Scored::community).toList(), next);
     }
 
     public CursorPageDto<UserSearchDto> users(UserAccount user, Integer limit, String cursor) {
         limiter.recommendations(user.getId());
-        ScoreCursor decoded = ScoreCursor.decode(cursor, ScoreCursor.USER);
+        ScoreCursor decoded = cursors.decode(cursor, ScoreCursor.USER);
         int size = limit == null ? properties.getDefaultLimit() : Math.max(1, Math.min(limit, properties.getMaxLimit()));
         List<UserRecommendationRepository.Scored> rows = userRecommendations.recommend(user.getId(), decoded, size + 1);
         boolean more = rows.size() > size;
@@ -47,7 +48,7 @@ public class RecommendationService {
         String next = null;
         if (more) {
             UserRecommendationRepository.Scored last = page.get(page.size() - 1);
-            next = ScoreCursor.encode(ScoreCursor.USER, last.score(), last.user().username());
+            next = cursors.encode(ScoreCursor.USER, last.score(), last.user().username());
         }
         return new CursorPageDto<>(page.stream().map(UserRecommendationRepository.Scored::user).toList(), next);
     }

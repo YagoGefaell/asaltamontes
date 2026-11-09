@@ -1,6 +1,6 @@
 # BUG-104 — El cursor de las recomendaciones deja leer la puntuación exacta de cada sugerencia
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** backend/recommendation
