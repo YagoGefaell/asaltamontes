@@ -29,16 +29,18 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
         """;
 
     /**
-     * T18/T40c: hidden at read time (nothing is deleted) when the recipient blocked the actor; unblocking brings them
+     * T18/T40c: hidden at read time (nothing is deleted) when there is a block between the recipient and the actor, either way (D-022); unblocking brings them
      * back. A grouped row (it has {@code recentActorIds}) stays while at least one of its latest actors is not blocked;
      * the others are decided by their actor.
      */
     String VISIBLE = """
           AND CASE WHEN n.payload->'recentActorIds' IS NULL
-              THEN NOT EXISTS (SELECT 1 FROM user_blocks b WHERE b.blocker_id = n.recipient_id AND b.blocked_id = n.actor_id)
+              THEN NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = n.recipient_id AND b.blocked_id = n.actor_id)
+                                                           OR (b.blocker_id = n.actor_id AND b.blocked_id = n.recipient_id))
               ELSE EXISTS (SELECT 1 FROM jsonb_array_elements_text(n.payload->'recentActorIds') AS x(id)
                            WHERE NOT EXISTS (SELECT 1 FROM user_blocks b
-                                             WHERE b.blocker_id = n.recipient_id AND b.blocked_id = CAST(x.id AS bigint)))
+                                             WHERE (b.blocker_id = n.recipient_id AND b.blocked_id = CAST(x.id AS bigint))
+                                                OR (b.blocker_id = CAST(x.id AS bigint) AND b.blocked_id = n.recipient_id)))
               END
         """;
 
@@ -63,7 +65,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
 
     @Query("""
         SELECT new io.github.yagogefaell.asaltamontes.notification.repository.BlockPair(b.blocker.id, b.blocked.id)
-        FROM UserBlock b WHERE b.blocker.id IN :blockerIds AND b.blocked.id IN :blockedIds
+        FROM UserBlock b WHERE (b.blocker.id IN :blockerIds AND b.blocked.id IN :blockedIds)
+           OR (b.blocker.id IN :blockedIds AND b.blocked.id IN :blockerIds)
         """)
     List<BlockPair> findBlocks(@Param("blockerIds") Collection<Long> blockerIds, @Param("blockedIds") Collection<Long> blockedIds);
 

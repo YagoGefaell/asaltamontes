@@ -353,12 +353,12 @@ public class NotificationService {
                         row.readAt(), row.createdAt())));
                 continue;
             }
-            long blocked = recent.stream().filter(id -> blocks.contains(new BlockPair(row.recipientId(), id))).count();
+            long blocked = recent.stream().filter(id -> isBlocked(blocks, row.recipientId(), id)).count();
             List<ActorDto> visible = new ArrayList<>();
             for (int i = 0; i < recent.size(); i++) {
                 Long id = recent.get(i);
                 ActorRow actor = actors.get(id);
-                if (actor == null || blocks.contains(new BlockPair(row.recipientId(), id))) {
+                if (actor == null || isBlocked(blocks, row.recipientId(), id)) {
                     continue;
                 }
                 // The follow flags were computed for the row's latest actor only
@@ -375,6 +375,11 @@ public class NotificationService {
                     target, payload, count, visible, row.readAt(), row.createdAt())));
         }
         return result;
+    }
+
+    /** A block in either direction hides the actor (D-022). */
+    private static boolean isBlocked(Set<BlockPair> blocks, Long recipientId, Long actorId) {
+        return blocks.contains(new BlockPair(recipientId, actorId)) || blocks.contains(new BlockPair(actorId, recipientId));
     }
 
     /** The latest actors of a grouped row, newest first; null for rows that are not groups (or predate them). */

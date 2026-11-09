@@ -324,13 +324,34 @@ class NotificationsIT extends AbstractIntegrationTest {
         assertThat(second.get("hasMore").asBoolean()).isFalse();
         // Nothing was deleted
         assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE recipient_id = ?", Integer.class, me.getId())).isEqualTo(7);
-        // It is one way: the blocked one still sees her own
+        // It works both ways (BUG-103): the blocked one does not see hers from me either
         insert(ana, me, "{}", null);
-        assertThat(items(ana)).hasSize(1);
+        assertThat(items(ana)).isEmpty();
 
         mockMvc.perform(delete("/api/users/{u}/block", ana.getUsername()).with(auth.bearer(me))).andExpect(status().isNoContent());
         assertThat(items(me)).hasSize(7);
         mockMvc.perform(get("/api/notifications/unread-count").with(auth.bearer(me))).andExpect(jsonPath("$.count").value(3));
+    }
+
+    @Test
+    void whenTheActorBlocksTheRecipient_herNotificationsFromThemAreHiddenToo_andComeBackOnUnblock() throws Exception {
+        UserAccount me = testData.createUser();
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        insert(me, ana, "{}", null);
+        insert(me, bea, "{}", null);
+        mockMvc.perform(get("/api/notifications/unread-count").with(auth.bearer(me))).andExpect(jsonPath("$.count").value(2));
+
+        // Ana blocks me (not the other way round): I no longer see her notification, nor count it
+        mockMvc.perform(post("/api/users/{u}/block", me.getUsername()).with(auth.bearer(ana))).andExpect(status().isNoContent());
+
+        assertThat(items(me)).hasSize(1).allSatisfy(n -> assertThat(n.path("actor").path("username").asText())
+                .isEqualTo(bea.getUsername()));
+        mockMvc.perform(get("/api/notifications/unread-count").with(auth.bearer(me))).andExpect(jsonPath("$.count").value(1));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE recipient_id = ?", Integer.class, me.getId())).isEqualTo(2);
+
+        mockMvc.perform(delete("/api/users/{u}/block", me.getUsername()).with(auth.bearer(ana))).andExpect(status().isNoContent());
+        assertThat(items(me)).hasSize(2);
     }
 
     // ---- the API ----

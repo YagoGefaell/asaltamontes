@@ -1,6 +1,6 @@
 # BUG-103 — Las notificaciones solo se ocultan cuando bloquea la destinataria, no cuando la bloquea el actor
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** probable (lectura de código)
 - **Área:** backend/notification
