@@ -2469,7 +2469,7 @@
           "201": { "description": "Account created and logged in (access token in the body, refresh token in the cookie)" },
           "400": { "description": "code=GOOGLE_SIGNUP_INVALID (missing, expired or tampered token: start again with Google), code=INVITE_INVALID, code=TERMS_REQUIRED, or invalid fields (errors per field)" },
           "409": { "description": "Username taken (errors.username) or the email already has an account" },
-          "429": { "description": "Too many attempts (per IP, separate counter from /auth/google)" }
+          "429": { "description": "Too many attempts (per IP, same limit as /auth/register, separate counter)" }
         }
       }
     },
