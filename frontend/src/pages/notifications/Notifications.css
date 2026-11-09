@@ -156,3 +156,32 @@
   font-weight: 700;
   color: var(--text-color);
 }
+
+/* Avatares apilados de un grupo (T40c) */
+.notif-stack {
+  position: relative;
+  flex-shrink: 0;
+  width: 60px;
+  height: 44px;
+}
+
+.notif-stack .notif-stack__avatar {
+  position: absolute;
+  border: 2px solid var(--surface);
+  box-sizing: content-box;
+}
+
+.notif-stack .notif-stack__avatar:first-child {
+  top: 0;
+  right: 0;
+  z-index: 1;
+}
+
+.notif-stack .notif-stack__avatar:last-child {
+  bottom: 0;
+  left: 0;
+}
+
+.notification-item.unread .notif-stack__avatar {
+  border-color: var(--primary-soft);
+}

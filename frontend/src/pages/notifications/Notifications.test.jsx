@@ -55,6 +55,19 @@ describe('Notifications page', () => {
     expect(today.textContent).toContain('Ana Ruiz ha empezado a seguirte')
   })
 
+  it('a group shows the count in the text, two avatars and no follow button, and opens the followers list (T40c2)', () => {
+    const ana = { username: 'ana', fullName: 'Ana Ruiz' }
+    const group = { ...follower, id: 'g1', actorCount: 100, actor: ana, recentActors: [ana, { username: 'marta', fullName: 'Marta' }] }
+    const { container } = renderPage({ items: [group] })
+
+    expect(screen.getByText('Ana Ruiz y 99 personas más han empezado a seguirte')).toBeTruthy()
+    expect(container.querySelectorAll('.notif-stack .avatar')).toHaveLength(2)
+    expect(screen.queryByText(/Seguir también/)).toBeNull()
+
+    fireEvent.click(screen.getByText('Ana Ruiz y 99 personas más han empezado a seguirte'))
+    expect(actions.markRead).toHaveBeenCalledWith(group)
+  })
+
   it('shows the empty state', () => {
     renderPage({})
     expect(screen.getByText('No tienes notificaciones')).toBeTruthy()

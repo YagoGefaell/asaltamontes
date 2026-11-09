@@ -44,23 +44,43 @@ function changedText(changed) {
 }
 
 /**
+ * "ana y marta", "ana y 99 personas más" (T40c): the first names of a grouped notification, then how many more.
+ * With one person it is just her name.
+ */
+function actorsLabel(notification) {
+  const count = notification.actorCount || 1
+  const recent = notification.recentActors?.length ? notification.recentActors : notification.actor ? [notification.actor] : []
+  const name = (actor) => actor.fullName || `@${actor.username}`
+  if (count <= 1 || recent.length === 0) return actorName(notification)
+  if (count === 2 && recent.length >= 2) return `${name(recent[0])} y ${name(recent[1])}`
+  const others = count - 1
+  return `${name(recent[0])} y ${others} ${others === 1 ? 'persona' : 'personas'} más`
+}
+
+/** Several people behind a grouped notification: the verb goes in the plural */
+const isGroup = (notification) => (notification?.actorCount || 1) > 1
+
+/**
  * The message of a notification, in Spanish: the server only sends type + payload (D-019).
  * Returns { text, detail } (detail may be ''). `options` ({ locale, viewerZone }) is for tests.
  */
 export function notificationText(notification, options = {}) {
   const payload = notification?.payload || {}
+  const plural = isGroup(notification)
+  const who = notification?.type ? actorsLabel(notification) : ''
   switch (notification?.type) {
     case 'NEW_FOLLOWER':
-      return { text: `${actorName(notification)} ha empezado a seguirte`, detail: '' }
+      return { text: `${who} ${plural ? 'han empezado' : 'ha empezado'} a seguirte`, detail: '' }
     case 'FOLLOW_REQUEST':
-      return { text: `${actorName(notification)} quiere seguirte`, detail: '' }
+      return { text: `${who} quiere seguirte`, detail: '' }
     case 'FOLLOW_REQUEST_APPROVED':
-      return { text: `${actorName(notification)} ha aceptado tu solicitud de seguimiento`, detail: '' }
+      return { text: `${who} ha aceptado tu solicitud de seguimiento`, detail: '' }
     case 'EVENT_JOINED':
+      if (plural) return { text: `${who} se han apuntado a ${quoted(payload.title)}`, detail: '' }
       return {
         text: payload.waitlisted
-          ? `${actorName(notification)} se ha apuntado a la lista de espera de ${quoted(payload.title)}`
-          : `${actorName(notification)} se ha apuntado a ${quoted(payload.title)}`,
+          ? `${who} se ha apuntado a la lista de espera de ${quoted(payload.title)}`
+          : `${who} se ha apuntado a ${quoted(payload.title)}`,
         detail: '',
       }
     case 'EVENT_UPDATED':
@@ -77,11 +97,11 @@ export function notificationText(notification, options = {}) {
         detail: eventWhen(payload, options),
       }
     case 'ADDED_TO_GROUP':
-      return { text: `${actorName(notification)} te ha añadido al grupo «${payload.groupName || 'sin nombre'}»`, detail: '' }
+      return { text: `${who} te ha añadido al grupo «${payload.groupName || 'sin nombre'}»`, detail: '' }
     case 'POST_COMMENT':
-      return { text: `${actorName(notification)} ha comentado tu publicación`, detail: payload.excerpt || '' }
+      return { text: `${who} ${plural ? 'han comentado' : 'ha comentado'} tu publicación`, detail: payload.excerpt || '' }
     case 'COMMUNITY_JOIN_REQUEST':
-      return { text: `${actorName(notification)} quiere unirse a «${payload.communityName || 'tu comunidad'}»`, detail: '' }
+      return { text: `${who} ${plural ? 'quieren' : 'quiere'} unirse a «${payload.communityName || 'tu comunidad'}»`, detail: '' }
     case 'COMMUNITY_JOIN_APPROVED':
       return { text: `Tu solicitud para unirte a «${payload.communityName || 'la comunidad'}» ha sido aceptada`, detail: '' }
     case 'COMMUNITY_JOIN_REJECTED':
@@ -94,6 +114,11 @@ export function notificationText(notification, options = {}) {
 /** Where a click goes: { to, state } for react-router's navigate, or null when there is nowhere to go. */
 export function notificationDestination(notification) {
   const target = notification?.target
+  // T40c: NEW_FOLLOWER targets the recipient herself: with several people the followers list, with one her profile
+  if (notification?.type === 'NEW_FOLLOWER') {
+    if (isGroup(notification) || !notification.actor) return { to: '/me/followers' }
+    return { to: `/users/${encodeURIComponent(notification.actor.username)}` }
+  }
   if (!target?.ref) return null
   const ref = encodeURIComponent(target.ref)
   switch (target.type) {

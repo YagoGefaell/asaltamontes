@@ -112,6 +112,46 @@ describe('community join notifications', () => {
   })
 })
 
+describe('grouped notifications (T40c)', () => {
+  const marta = { username: 'marta', fullName: 'Marta' }
+  const lucia = { username: 'lucia', fullName: 'Lucía' }
+  const group = (type, actorCount, recentActors, payload = {}) => ({ type, actor: recentActors[0], actorCount, recentActors, payload })
+
+  it('one, two and many people', () => {
+    expect(notificationText(group('EVENT_JOINED', 1, [ana], { title: 'Pindo' })).text).toBe('Ana Ruiz se ha apuntado a «Pindo»')
+    expect(notificationText(group('EVENT_JOINED', 2, [ana, marta], { title: 'Pindo' })).text).toBe('Ana Ruiz y Marta se han apuntado a «Pindo»')
+    expect(notificationText(group('EVENT_JOINED', 3, [ana, marta, lucia], { title: 'Pindo' })).text)
+      .toBe('Ana Ruiz y 2 personas más se han apuntado a «Pindo»')
+    expect(notificationText(group('EVENT_JOINED', 100, [ana, marta, lucia], { title: 'Pindo' })).text)
+      .toBe('Ana Ruiz y 99 personas más se han apuntado a «Pindo»')
+  })
+
+  it('plural verbs for each groupable type', () => {
+    expect(notificationText(group('NEW_FOLLOWER', 5, [ana, marta])).text).toBe('Ana Ruiz y 4 personas más han empezado a seguirte')
+    expect(notificationText(group('POST_COMMENT', 2, [ana, marta], { excerpt: 'Genial' }))).toEqual({
+      text: 'Ana Ruiz y Marta han comentado tu publicación', detail: 'Genial',
+    })
+    expect(notificationText(group('COMMUNITY_JOIN_REQUEST', 4, [ana, marta], { communityName: 'Trail' })).text)
+      .toBe('Ana Ruiz y 3 personas más quieren unirse a «Trail»')
+  })
+
+  it('falls back to the single actor when the server sends no recentActors', () => {
+    expect(notificationText({ type: 'NEW_FOLLOWER', actor: ana, actorCount: 3, payload: {} }).text)
+      .toBe('Ana Ruiz y 2 personas más han empezado a seguirte')
+  })
+
+  it('NEW_FOLLOWER opens the actor profile with one person and the followers list with several', () => {
+    const target = { type: 'USER', ref: 'yo' }
+    expect(notificationDestination({ type: 'NEW_FOLLOWER', actor: ana, actorCount: 1, target }).to).toBe('/users/ana')
+    expect(notificationDestination({ type: 'NEW_FOLLOWER', actor: ana, actorCount: 7, target }).to).toBe('/me/followers')
+  })
+
+  it('other groups go to their target', () => {
+    expect(notificationDestination({ type: 'EVENT_JOINED', actorCount: 9, target: { type: 'EVENT', ref: 'e-1' } }).to).toBe('/events/e-1')
+    expect(notificationDestination({ type: 'POST_COMMENT', actorCount: 9, target: { type: 'POST', ref: 'p-1' } }).to).toBe('/posts/p-1?comments=1')
+  })
+})
+
 describe('formatAge', () => {
   const now = Date.parse('2026-10-27T12:00:00Z')
   it('is relative for recent ones', () => {
