@@ -359,6 +359,8 @@ const Messages = () => {
     if (sendError) setSendError(null);
   };
 
+  const creatingChatRef = useRef(false);
+
   const handleSendMessage = async () => {
     const content = draftMessage.trim();
 
@@ -370,6 +372,9 @@ const Messages = () => {
     let conversationId = selectedChat.id;
 
     if (!conversationId) {
+      // The draft is only cleared once sent: a second send while the conversation is being created would publish it twice
+      if (creatingChatRef.current) return;
+      creatingChatRef.current = true;
       try {
         const ensuredChat = await ensurePrivateConversation(selectedChat);
         activeChat = ensuredChat;
@@ -379,8 +384,10 @@ const Messages = () => {
         setActiveChatId(ensuredChat.id);
       } catch (error) {
         // E.g. a block or the other user's privacy setting (403 with a neutral message)
-        setSendError(error.message || "No se ha podido abrir el chat");
+        setSendError(error.message || "No se ha podido iniciar la conversación");
         return;
+      } finally {
+        creatingChatRef.current = false;
       }
     }
 
