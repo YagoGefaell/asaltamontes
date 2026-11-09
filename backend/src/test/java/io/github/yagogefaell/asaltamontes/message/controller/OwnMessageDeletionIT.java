@@ -115,6 +115,31 @@ class OwnMessageDeletionIT extends AbstractIntegrationTest {
         deleteMessage(a, chat, message).andExpect(status().isConflict());
     }
 
+    /** BUG-101: in a group with hidden history, a message from before she joined looks exactly like one that does not exist. */
+    @Test
+    void inAGroupWithHiddenHistory_aMessageFromBeforeSheJoined_answersTheSame404AsAnUnknownOne() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UserAccount cris = testData.createUser();
+        UUID group = testData.createGroup(ana, bea);
+        UUID before = messageService.processIncomingMessage(group, ana.getId(), "antes").id();
+        mockMvc.perform(post("/api/conversations/" + group + "/participants").with(auth.bearer(ana))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"usernames\":[\"" + cris.getUsername() + "\"]}"))
+                .andExpect(status().is2xxSuccessful());
+        UUID after = messageService.processIncomingMessage(group, ana.getId(), "despues").id();
+
+        String unknown = deleteMessage(cris, group, UUID.randomUUID()).andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+        String hidden = deleteMessage(cris, group, before).andExpect(status().isNotFound())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(objectMapper.readTree(hidden).get("detail"))
+                .isEqualTo(objectMapper.readTree(unknown).get("detail"));
+        // What she can read keeps answering 403, and the message was not touched
+        deleteMessage(cris, group, after).andExpect(status().isForbidden());
+        deleteMessage(bea, group, before).andExpect(status().isForbidden());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM messages WHERE public_id = ?", Integer.class, before)).isOne();
+    }
+
     private UUID privateChat(UserAccount a, UserAccount b) throws Exception {
         return UUID.fromString(json(mockMvc.perform(post("/api/conversations/private").with(auth.bearer(a))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"" + b.getUsername() + "\"}")))
