@@ -14,6 +14,6 @@ CREATE INDEX idx_notification_actors_actor ON notification_actors (actor_id);
 INSERT INTO notification_actors (notification_id, actor_id)
 SELECT DISTINCT n.id, CAST(x.id AS bigint)
 FROM notifications n
-CROSS JOIN LATERAL jsonb_array_elements_text(n.payload->'recentActorIds') AS x(id)
+CROSS JOIN LATERAL jsonb_array_elements_text(CASE WHEN jsonb_typeof(n.payload->'recentActorIds') = 'array' THEN n.payload->'recentActorIds' ELSE '[]'::jsonb END) AS x(id)
 JOIN users u ON u.id = CAST(x.id AS bigint)
-WHERE n.payload->'recentActorIds' IS NOT NULL;
+WHERE jsonb_typeof(n.payload->'recentActorIds') = 'array';
