@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Avatar from "../../../shared/ui/Avatar";
 import BottomSheet from "../../../shared/ui/BottomSheet";
-import { FaChevronRight } from "react-icons/fa";
+import { FaEllipsisH } from "react-icons/fa";
 import EmptyState from "../../../shared/ui/EmptyState";
 import Input from "../../../shared/forms/Input";
 import ConfirmSheet from "../../../shared/ui/ConfirmSheet";
@@ -195,7 +195,7 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
                   aria-label={`Opciones de ${name}`}
                 >
                   {content}
-                  <FaChevronRight className="moderation-item__chevron" aria-hidden="true" />
+                  <FaEllipsisH className="moderation-item__more" aria-hidden="true" />
                 </button>
               ) : (
                 <div className="moderation-item">{content}</div>
