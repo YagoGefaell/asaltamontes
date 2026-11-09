@@ -1,6 +1,6 @@
 # BUG-075 — La pantalla de acceso se queda en blanco sin `VITE_GOOGLE_CLIENT_ID`
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/auth
