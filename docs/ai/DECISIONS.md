@@ -29,6 +29,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 ## D-006 · App móvil como PWA (2026-10-21)
 - **Decisión:** la app se hace instalable como PWA. Una app nativa se valorará después de la demo.
 - **Consecuencias:** diseño mobile first y HTTPS obligatorio en el servidor para el service worker.
+- **Ampliada por D-035 (2026-11-09):** push en la PWA para la beta y app de tiendas con Capacitor después.
 
 ## D-007 · WebSocket con SimpleBroker mientras haya una sola instancia (2026-10-21)
 - **Decisión:** se mantiene el broker STOMP en memoria. Cuando haga falta más de una instancia del backend, se pasará a un relay (RabbitMQ STOMP o Redis pub/sub).
@@ -203,3 +204,16 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 ## D-034 · Editar mensajes propios durante 15 minutos (2026-11-06)
 - **Decisión (Yago):** la autora puede editar el texto de sus mensajes en cualquier chat durante **15 minutos** desde que lo envió, desde el menú del mensaje (mantener pulsado). El mensaje muestra «Editado» junto a la hora. Como WhatsApp.
 - **Consecuencias:** T41 (a futuro, sin fecha). Solo texto, solo la autora (la moderación no edita mensajes ajenos, borra). Las denuncias ya guardan la copia del texto (`reports.content_snapshot`), así que editar no borra la prueba de una denuncia hecha.
+
+## D-035 · Push en la PWA para la beta; apps de tienda con Capacitor después (2026-11-09)
+- **Contexto (Yago, 2026-11-09):** con la PWA instalada no llegan avisos con la app cerrada. Además, el teclado de iOS muestra encima de las sugerencias la barra de formulario de Safari (flechas ↑ ↓ para saltar de campo y «Listo») en todos los campos, y no se siente nativo. Esa barra la pone iOS a cualquier web, PWA instalada incluida: no se puede quitar con HTML, CSS ni JS.
+- **Decisión (Yago):**
+  1. **Beta:** notificaciones push en la PWA con **Web Push estándar** (VAPID, sin servicios de terceros). Es **prioridad para abrir la beta**: [T42](tasks/T42-web-push.md).
+  2. **Después de validar la beta:** apps en App Store y Google Play **envolviendo el mismo frontend con Capacitor**, con push nativo (APNs/FCM) y plugins nativos (teclado sin barra de formulario, barra de estado, compartir…): [T43](tasks/T43-native-apps-capacitor.md). No antes de que Yago dé la beta por validada.
+  3. **Descartado por ahora:** React Native/Expo y apps nativas puras (Swift/Kotlin). Obligan a reescribir y mantener otro frontend; un desarrollador solo no puede con dos. Solo se replantea si con Capacitor la sensación de web sigue siendo un problema real.
+- **Consecuencias:**
+  - En el backend, el envío push va detrás de una interfaz (`PushSender`) con una implementación por canal (Web Push en T42; APNs/FCM en T43). La lógica de a quién avisar, cuándo y con qué texto se escribe una vez y no cambia al añadir las apps.
+  - Las suscripciones se guardan por dispositivo, con su canal, para que una usuaria pueda tener la PWA y la app a la vez.
+  - En iPhone, Web Push solo funciona con la PWA **instalada** desde Safari (iOS 16.4 o posterior) y tras pulsar un botón que pida el permiso. La hoja «Instalar app» (T26) pasa a ser parte del alta de la beta.
+  - La barra ↑ ↓ «Listo» del teclado de iOS **no se registra como bug**: es del sistema y se resuelve en T43 (`Keyboard.setAccessoryBarVisible(false)`).
+  - T43 trae costes y cuentas de Yago: Apple Developer Program (99 $/año), Google Play Console (25 $ una vez) y la revisión de Apple (riesgo de rechazo por «web envuelta», que se mitiga con funciones nativas reales).
