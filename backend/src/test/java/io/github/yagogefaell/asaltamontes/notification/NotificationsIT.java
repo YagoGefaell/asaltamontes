@@ -112,6 +112,8 @@ class NotificationsIT extends AbstractIntegrationTest {
         UUID event = newEvent(organizer, 2);
 
         join(bea, event);
+        // Notifications are created asynchronously: wait for bea's before cris joins, so "the latest" is deterministic (BUG-114)
+        awaitItems(organizer, 1);
         join(cris, event);
 
         // T40c: both are in one group; the payload is the latest one's (cris is on the waitlist)
