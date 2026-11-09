@@ -1,77 +1,75 @@
-# T42 — Notificaciones push en la PWA (Web Push)
+# T42 — Notificaciones push: dispositivos, envío genérico y Web Push en la PWA
 
 - **Estado:** pendiente
-- **Fase:** Beta (después de la demo, **prioridad para abrir la beta**)
-- **Depende de:** T07c (HTTPS en el VPS; sin contexto seguro no hay push), T18 (notificaciones), T26 (service worker e instalación)
-- **Rama sugerida:** `feat/T42a-push-subscriptions`, `feat/T42b-push-sender`, `feat/T42c-push-service-worker`, `feat/T42d-push-settings`
+- **Fase:** App móvil nativa y beta (después de lanzar la demo, D-037)
+- **Depende de:** T18 (notificaciones). Solo para T42c: T07c (HTTPS) y T26 (service worker)
+- **Rama sugerida:** `feat/T42a-push-devices`, `feat/T42b-push-dispatcher`, `feat/T42c-web-push-pwa`, `feat/T42d-push-settings`
 - **Cierra bugs:** —
 - **Tamaño:** L (cuatro PRs)
-- **Origen:** Yago, 2026-11-09: no llegan avisos con la app en segundo plano. Decisión en `DECISIONS.md` D-035
+- **Origen:** Yago, 2026-11-09: no llegan avisos con la app en segundo plano. Decisiones en `DECISIONS.md` D-035 y D-037
 
 ## Objetivo
-Que una usuaria con la PWA instalada reciba en el móvil un aviso del sistema cuando le escriben o pasa algo que le importa, aunque tenga la app cerrada. Sin push, la beta depende de que cada una se acuerde de abrir la app.
+Que una usuaria reciba en el móvil un aviso del sistema cuando le escriben o pasa algo que le importa, aunque tenga la app cerrada. Sin push, la beta depende de que cada una se acuerde de abrir la app.
+
+**Orden (D-037):** el backend (T42a–b) es genérico por canal y sirve a la app de React Native (T43) y, si se hace, a la PWA. T42c (Web Push en la PWA) es **opcional**: solo si la app no llega a las testers cuando se abra la beta.
 
 ## Contexto
 - Notificaciones en la app (T18): `notification/` crea filas en `NotificationService` y las entrega por STOMP en `NotificationListener` (`/user/queue/notifications`), **después del commit**. Preferencias por tipo en `notification_preferences` (sin fila = activado). Los bloqueos ya ocultan notificaciones (`BlockPair`).
 - Los mensajes de chat **no son notificaciones**: llegan por STOMP en `ChatMessageBroadcaster` (`/user/queue/messages`). El push de mensajes se cuelga de ahí (o de su evento), no de `NotificationType`.
-- Service worker (T26b): `frontend/pwa.config.js` usa `vite-plugin-pwa` con `strategies: 'generateSW'` y **sin caché de respuestas**. Para manejar `push` y `notificationclick` hay que pasar a `injectManifest` (SW propio con el precache de Workbox) o añadir un script con `importScripts`. Se mantienen los principios de T26b: nada de caché de API, y el kill switch (`VITE_PWA_KILL_SWITCH`) sigue funcionando.
-- iOS: Web Push solo con la PWA **instalada desde Safari** (iOS 16.4 o posterior), y `Notification.requestPermission()` solo tras un gesto de la usuaria. En Safari sin instalar, la opción no aparece y se enseña a instalar (hoja de T26c).
+- Service worker (T26b, solo afecta a T42c): `frontend/pwa.config.js` usa `vite-plugin-pwa` con `strategies: 'generateSW'` y **sin caché de respuestas**. Para manejar `push` y `notificationclick` hay que pasar a `injectManifest` o añadir un script con `importScripts`.
 
 ## Alcance
 
-### T42a — Suscripciones (backend + BD)
-- Migración (`/new-migration`): tabla `push_subscriptions` con `id bigint`, `public_id uuid` (D-021), `user_id`, `channel` (`WEB_PUSH`; T43 añadirá `APNS`/`FCM`), `endpoint` (único), claves `p256dh`/`auth`, `user_agent` corto (para que la usuaria reconozca el dispositivo), `created_at`, `last_used_at`.
-- `POST /api/push/subscriptions` (alta idempotente por `endpoint`; si el endpoint era de otra usuaria, se reasigna a la actual) y `DELETE /api/push/subscriptions/{publicId}` y por endpoint (al cerrar sesión).
-- `GET /api/push/vapid-public-key`.
-- Al cerrar sesión, el frontend borra la suscripción del dispositivo. Al borrar la cuenta (T24), se borran todas (añadir al `AccountPurgeService`).
-- Límite de suscripciones por usuaria (p. ej. 10; la más antigua sale).
-- Variables nuevas: `PUSH_VAPID_PUBLIC_KEY`, `PUSH_VAPID_PRIVATE_KEY`, `PUSH_VAPID_SUBJECT` (`mailto:` de contacto) → `.env.example`, `docker-compose.yml`, README y `PRODUCTION_SETUP.md` (Yago genera las claves del VPS). Sin claves, el push queda desactivado y la app funciona igual.
+### T42a — Dispositivos (backend + BD)
+- Migración (`/new-migration`): tabla `push_devices` con `id bigint`, `public_id uuid` (D-021), `user_id`, `channel` (enum: `EXPO` para la app; `WEB_PUSH` para la PWA), `token` (único por canal: token de Expo o endpoint de Web Push), claves `p256dh`/`auth` (nulas salvo en Web Push), `platform` (`IOS`/`ANDROID`/`WEB`), `label` corto (modelo o navegador, para que la usuaria reconozca el dispositivo), `created_at`, `last_used_at`.
+- `POST /api/push/devices` (alta idempotente por canal + token; si el token era de otra usuaria, se reasigna a la actual), `DELETE /api/push/devices/{publicId}` y baja por token (al cerrar sesión), `GET /api/push/devices` (los de la usuaria).
+- Al cerrar sesión, el cliente da de baja su dispositivo. Al borrar la cuenta (T24), se borran todos (añadir al `AccountPurgeService`).
+- Límite de dispositivos por usuaria (p. ej. 10; el más antiguo sale).
 
 ### T42b — Envío (backend)
-- Interfaz `PushSender` (D-035) con implementación `WebPushSender` (librería Java de Web Push con VAPID; versión fija y revisada). T43 añadirá otras sin tocar la lógica de qué se envía.
+- Interfaz `PushSender` (D-035) con una implementación por canal:
+  - `ExpoPushSender`: envía a la API de Expo Push. Es la opción más simple: un único servicio que entrega por APNs y FCM, y la app usa `expo-notifications` sin configurar nada más. **Alternativa a decidir con Yago al empezar:** enviar directamente a FCM (Android e iOS, con la clave APNs subida a Firebase) para no depender de los servidores de Expo. Al estar detrás de `PushSender`, cambiar más adelante solo toca esta clase.
+  - `WebPushSender` (VAPID; solo si se hace T42c).
 - `PushDispatcher`, con envío **asíncrono y después del commit** (como `NotificationListener`): nunca bloquea ni tumba la transacción de origen.
 - Qué se envía:
   - Cada notificación de T18 cuyo tipo esté activado en las preferencias de la destinataria.
   - Mensajes nuevos de chat (privado, grupo, comunidad, quedada) a las participantes, salvo la autora y las bloqueadas en cualquier dirección.
   - **No se envía push a quien tiene la app abierta**: si la usuaria tiene una sesión STOMP activa (`SimpUserRegistry`), no se envía (ya lo ve en la app). Se documenta la limitación de una sola instancia (D-007).
-- Contenido mínimo, sin datos de más en la pantalla de bloqueo: título (nombre de la persona o del chat) y una vista previa corta. Que el texto se vea o no en la pantalla de bloqueo se puede configurar (T42d). El payload lleva solo `public_id`s y la URL de destino (D-021).
-- Agrupación: un `tag` por conversación o destino para que el sistema sustituya el aviso anterior en vez de apilar 20. Los chats de comunidad muy activos se limitan (máximo un push por conversación y usuaria cada N minutos, p. ej. 5).
-- Respuestas del servicio de push: `404`/`410` → se borra la suscripción; `429`/`5xx` → se registra y no se reintenta en bucle. TTL corto para los mensajes (que no lleguen avisos de hace dos días).
-- Métricas/logs (T27): enviados, fallidos y suscripciones borradas, sin endpoints ni contenido en los logs.
+- Contenido mínimo, sin datos de más en la pantalla de bloqueo: título (nombre de la persona o del chat) y una vista previa corta, que se puede ocultar desde Ajustes (T42d). El payload lleva solo `public_id`s y la ruta de destino (D-021), que la app y la web traducen a su pantalla.
+- Agrupación: un identificador por conversación o destino (`tag` en web, `threadId`/`collapseId` en nativo) para que el sistema sustituya el aviso anterior en vez de apilar 20. Los chats de comunidad muy activos se limitan (máximo un push por conversación y usuaria cada N minutos, p. ej. 5).
+- Respuestas del servicio: token inválido o caducado (`DeviceNotRegistered` en Expo, `404`/`410` en Web Push) → se borra el dispositivo; `429`/`5xx` → se registra y no se reintenta en bucle. Caducidad corta en los mensajes (que no lleguen avisos de hace dos días).
+- Variables nuevas (`.env.example`, `docker-compose.yml`, README, `PRODUCTION_SETUP.md`): token de acceso de Expo (opcional, recomendado) o credenciales de FCM según lo que se decida; claves VAPID solo con T42c. Sin credenciales, el push queda desactivado y la app funciona igual.
+- Métricas/logs (T27): enviados, fallidos y dispositivos borrados, sin tokens ni contenido en los logs.
 
-### T42c — Service worker y alta en el frontend
-- SW con manejadores `push` (siempre muestra la notificación: Safari revoca la suscripción si se reciben push sin aviso visible) y `notificationclick` (enfoca una ventana abierta y navega a la URL, o abre una nueva).
-- Cliente: `features/push/` con la suscripción (`PushManager.subscribe` con la clave VAPID) y el registro en el backend. La suscripción se renueva al arrancar si cambió.
-- **Pedir permiso solo tras un gesto y con contexto**: tarjeta en Inicio o en el chat tras el primer mensaje («Activa los avisos para enterarte cuando te escriban»), nunca nada más entrar. Si lo deniega, no se vuelve a insistir; en Ajustes se explica cómo reactivarlo desde el sistema.
-- Contador en el icono (`navigator.setAppBadge`) con los no leídos, donde exista.
-- Al abrir un chat, se cierran sus avisos pendientes (`registration.getNotifications({ tag })`).
+### T42c — Web Push en la PWA (opcional, D-037)
+Solo si la app no llega a las testers cuando se abra la beta. Si se hace:
+- SW con manejadores `push` (siempre muestra la notificación: Safari revoca la suscripción si se reciben push sin aviso visible) y `notificationclick` (enfoca una ventana abierta y navega, o abre una nueva). Se mantienen los principios de T26b (nada de caché de API) y el kill switch.
+- `features/push/`: suscripción con la clave VAPID, alta en `/api/push/devices` (`channel=WEB_PUSH`), renovación al arrancar.
+- Pedir permiso solo tras un gesto y con contexto (tarjeta en Inicio o en el chat), nunca nada más entrar. En iPhone solo con la PWA instalada desde Safari (iOS 16.4 o posterior); si no está instalada, se enseña a instalarla (hoja de T26c).
 
-### T42d — Ajustes de notificaciones
-- En Ajustes: interruptor «Avisos en este dispositivo» (estado real del permiso y la suscripción), los tipos que ya existen en las preferencias de T18 más «Mensajes de chat», y la opción de mostrar o no la vista previa del mensaje.
-- Lista de dispositivos con push activo (por `user_agent` y fecha), con opción de quitarlos.
-- Respeta `DESIGN.md` y pasa `/ui-review`.
+### T42d — Ajustes de avisos
+- **Backend:** «Mensajes de chat» como preferencia más (junto a los tipos de T18) y la preferencia de mostrar u ocultar la vista previa del mensaje.
+- **Cliente:** en Ajustes, estado real del permiso en este dispositivo, los tipos de aviso, la vista previa y la lista de dispositivos con opción de quitarlos. Se hace en la app (T43, fase de notificaciones). En la PWA, solo si se hace T42c (con `/ui-review`).
 
 ## Fuera de alcance
-- Push nativo APNs/FCM y apps de tienda → T43.
-- Silenciar una conversación concreta (se puede proponer como tarea aparte si las testers lo piden).
+- La app de React Native y su registro del dispositivo → T43 (usa la API de T42a).
+- Silenciar una conversación concreta (tarea aparte si las testers lo piden).
 - Envío por email.
 
 ## Criterios de aceptación
-- [ ] Android (Chrome, PWA instalada y sin instalar) y iPhone (iOS ≥ 16.4, PWA instalada desde Safari): con la app cerrada llega el aviso de un mensaje privado y de una notificación de T18, y al tocarlo se abre la pantalla correcta.
+- [ ] Con un dispositivo registrado por canal y la app cerrada, llega el aviso de un mensaje privado y de una notificación de T18 (probado en la app de T43 o, si se hace T42c, en la PWA en Android y en iPhone instalada).
 - [ ] Con la app abierta en primer plano no llega push duplicado.
 - [ ] Un tipo desactivado en Ajustes no genera push; bloquear a alguien corta sus avisos en ambas direcciones.
-- [ ] Cerrar sesión deja de enviar a ese dispositivo; borrar la cuenta elimina todas sus suscripciones.
-- [ ] Suscripciones caducadas (`410`) se borran solas.
-- [ ] Sin claves VAPID configuradas, la app arranca y funciona sin push.
+- [ ] Cerrar sesión deja de enviar a ese dispositivo; borrar la cuenta elimina todos sus dispositivos.
+- [ ] Los tokens caducados o inválidos se borran solos.
+- [ ] Sin credenciales configuradas, la app arranca y funciona sin push.
 - [ ] Ningún id interno ni dato de más en el payload.
 
 ## Tests requeridos
-- Backend: alta/baja idempotente, reasignación de endpoint, límite por usuaria; dispatcher respeta preferencias, bloqueos, sesión activa y limitación de comunidad; borrado al recibir `410` (con `PushSender` simulado); purga al borrar la cuenta.
-- Frontend (Vitest): flujo de permiso (concedido/denegado/no soportado/iOS sin instalar), registro y baja en logout, `notificationclick` navega a la URL.
-- Comprobación manual en dispositivos reales sobre el VPS (HTTPS), con capturas en la PR.
+- Backend: alta/baja idempotente, reasignación de token, límite por usuaria; el dispatcher respeta preferencias, bloqueos, sesión activa y la limitación de comunidad; borrado al recibir token inválido (con `PushSender` simulado); purga al borrar la cuenta.
+- Frontend (solo T42c, Vitest): flujo de permiso (concedido/denegado/no soportado/iOS sin instalar), alta y baja en logout, `notificationclick` navega a la ruta.
 
 ## Notas y riesgos
 - Toca datos personales (dispositivos, contenido de mensajes en avisos): **pasar `security-reviewer`** en T42a, T42b y T42c.
-- La política de privacidad (T25c) debe mencionar los servicios de push de Apple, Google y Mozilla como destinatarios técnicos del aviso (con contenido mínimo). Revisarlo con Yago antes de la beta.
-- En iOS la entrega es menos fiable que en Android (retrasos, avisos perdidos si el sistema ahorra batería). Es la razón de fondo de T43.
-- Pasar de `generateSW` a `injectManifest` cambia cómo se genera el SW: hay que volver a comprobar el kill switch y los tests de `pwa-sw.test.js`.
+- La política de privacidad (T25c) debe mencionar como destinatarios técnicos del aviso el servicio de push que se use (Expo y/o Google y Apple; Mozilla si hay Web Push), con contenido mínimo. Revisarlo con Yago antes de la beta.
+- Expo Push Service es un tercero más por el que pasa el contenido del aviso. Si eso pesa (privacidad o dependencia), se elige FCM directo en T42b.
