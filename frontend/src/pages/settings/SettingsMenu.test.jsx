@@ -70,7 +70,7 @@ describe('SettingsMenu', () => {
   it('renders navigating rows as real links and action rows as buttons, all reachable by keyboard', () => {
     render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
     const expected = {
-      Perfil: '/settings/profile', Notificaciones: '/settings/notifications', 'Ajustes de privacidad': '/settings/privacy',
+      Perfil: '/settings/profile', Notificaciones: '/settings/notifications', Privacidad: '/settings/privacy',
       Seguridad: '/settings/security', 'Verificar email': '/settings/verify-email',
       'Enviar feedback': '/settings/feedback', 'Instalar app': '/settings/install', 'Versión de la app': '/settings/version',
     }
