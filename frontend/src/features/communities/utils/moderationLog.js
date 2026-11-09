@@ -22,6 +22,12 @@ const ACTION_TEXT = {
 // COMMUNITY_UPDATED stores the changed fields in `reason`; the others a free text from the moderator
 const FIELD_LABEL = { name: "nombre", description: "descripción", city: "ciudad", province: "provincia", visibility: "visibilidad", image: "imagen" };
 
+// Unknown or retired fields (e.g. chatEnabled) are not shown by their internal name
+function describeChanges(reason) {
+  const labels = reason.split(",").map((f) => FIELD_LABEL[f.trim()]).filter(Boolean);
+  return labels.length ? `Cambios: ${labels.join(", ")}` : "Cambió los datos de la comunidad";
+}
+
 export function describeEntry(entry) {
   const text = (ACTION_TEXT[entry.action] || ((a) => `${a} hizo una acción de moderación`))(
     user(entry.actorUsername),
@@ -30,9 +36,7 @@ export function describeEntry(entry) {
   );
   let detail = null;
   if (entry.reason && entry.action !== "CHAT_WRITE_MODE_CHANGED") {
-    detail = entry.action === "COMMUNITY_UPDATED"
-      ? `Cambios: ${entry.reason.split(",").map((f) => FIELD_LABEL[f] || f).join(", ")}`
-      : `Motivo: ${entry.reason}`;
+    detail = entry.action === "COMMUNITY_UPDATED" ? describeChanges(entry.reason) : `Motivo: ${entry.reason}`;
   }
   return { text, detail };
 }
