@@ -1,6 +1,6 @@
 # BUG-110 — `countUnread` cuenta grupos que la lista oculta
 
-- **Estado:** abierto
+- **Estado:** descartado (ya no ocurre en `main`: `countUnread` usa el mismo filtro `VISIBLE` que la lista desde BUG-103, #281; comprobado 2026-11-09)
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** backend/notification
