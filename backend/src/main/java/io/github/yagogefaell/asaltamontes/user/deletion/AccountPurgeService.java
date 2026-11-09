@@ -121,6 +121,23 @@ public class AccountPurgeService {
         jdbc.update("DELETE FROM user_follow WHERE follower_id = ? OR following_id = ?", id, id);
         jdbc.update("DELETE FROM follow_requests WHERE follower_id = ? OR followed_id = ?", id, id);
         jdbc.update("DELETE FROM user_blocks WHERE blocker_id = ? OR blocked_id = ?", id, id);
+        // BUG-111: she leaves the groups of other people (one notification for several actors) instead of taking them down
+        // with her; a group with nobody else left in it goes with the delete below
+        jdbc.update("""
+                UPDATE notifications n
+                SET actor_count = n.actor_count - 1,
+                    payload = jsonb_set(n.payload, '{recentActorIds}', s.remaining),
+                    actor_id = CASE WHEN n.actor_id = ? THEN CAST(s.remaining->>0 AS bigint) ELSE n.actor_id END
+                FROM (SELECT g.id, r.remaining
+                      FROM notifications g
+                      CROSS JOIN LATERAL (SELECT COALESCE(jsonb_agg(e.v ORDER BY e.i), '[]'::jsonb) AS remaining
+                                          FROM jsonb_array_elements(g.payload->'recentActorIds') WITH ORDINALITY AS e(v, i)
+                                          WHERE e.v <> to_jsonb(CAST(? AS bigint))) r
+                      WHERE g.recipient_id <> ? AND g.actor_count > 1 AND jsonb_typeof(g.payload->'recentActorIds') = 'array'
+                        AND g.payload->'recentActorIds' @> to_jsonb(CAST(? AS bigint))
+                        AND jsonb_array_length(r.remaining) > 0) s
+                WHERE n.id = s.id
+                """, id, id, id, id);
         jdbc.update("DELETE FROM notifications WHERE recipient_id = ? OR actor_id = ?", id, id);
         jdbc.update("DELETE FROM notification_preferences WHERE user_id = ?", id);
         jdbc.update("DELETE FROM community_join_requests WHERE user_id = ?", id);
