@@ -162,6 +162,7 @@ public class MessageService {
     @Transactional
     public void deleteMessage(UUID conversationPublicId, UUID messagePublicId, Long userId) {
         Long conversationId = participantConversationId(conversationPublicId, userId);
+        conversationRepository.lockById(conversationId);
         Message message = messageRepository.findByPublicIdAndConversationId(messagePublicId, conversationId)
                 .orElseThrow(() -> new NotFoundException("Mensaje no encontrado"));
         Long authorId = message.getSender() == null ? null : message.getSender().getId();
@@ -212,6 +213,7 @@ public class MessageService {
         Long conversationId = message.getConversation().getId();
         UUID conversationPublicId = message.getConversation().getPublicId();
         UUID messagePublicId = message.getPublicId();
+        conversationRepository.lockById(conversationId);
         if (messageRepository.deleteByIdReturningCount(messageId) == 0) {
             return false;
         }
