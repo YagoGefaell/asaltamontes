@@ -25,7 +25,7 @@ export async function updateUserProfileRequest(profileData) {
 
 export async function getUsersByUsername(query) {
   try {
-    const pagedUsers = await apiClient.get(`/api/users/search?query=${query}`)
+    const pagedUsers = await apiClient.get(`/api/users/search?query=${encodeURIComponent(String(query ?? '').trim())}`)
     return pagedUsers.content || []
   } catch (error) {
     throw new Error(error.message || "Error buscando usuarias")

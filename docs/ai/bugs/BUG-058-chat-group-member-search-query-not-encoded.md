@@ -1,6 +1,6 @@
 # BUG-058 — La búsqueda de participantes de un grupo no codifica la consulta en la URL
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** frontend/users (usado por el chat)
