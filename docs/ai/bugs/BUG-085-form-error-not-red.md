@@ -1,6 +1,6 @@
 # BUG-085 — `FormError` pinta los errores en turquesa, no en rojo
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado (captura de `/verify-email?token=bad`, claro y oscuro)
 - **Área:** frontend/ui

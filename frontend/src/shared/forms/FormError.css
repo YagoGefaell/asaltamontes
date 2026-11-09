@@ -1,6 +1,6 @@
 .form-error {
   margin: 0;
-  color: var(--primary); /* color del texto */
+  color: var(--error-text); /* color del texto */
   font-size: var(--text-sm);
   display: flex;
   align-items: center; /* centra el ícono con el texto */
@@ -8,5 +8,5 @@
 }
 
 .error-icon {
-  color: var(--primary); /* controla el color del SVG */
+  color: var(--error-text); /* controla el color del SVG */
 }

@@ -112,10 +112,3 @@
   height: 20px;
   pointer-events: none;
 }
-
-/* --- ERROR --- */
-.form-error {
-  color: var(--error);
-  font-size: var(--text-xs);
-  margin-top: 0.2rem;
-}
