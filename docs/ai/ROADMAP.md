@@ -91,17 +91,18 @@
 
 **🏁 Hito: Demo privada** = T01–T28 hechas + checklist de `tasks/T28` cumplido + Yago da el OK.
 
-## Beta (después de la demo, antes de abrirla)
+## App móvil nativa y beta (después de lanzar la demo, D-037)
+
+La demo sale con la PWA. Desde entonces la PWA solo recibe arreglos, y el trabajo nuevo va a la app de React Native (Expo).
 
 | # | Tarea | Depende de | Paralelizable con | Cierra bugs |
 |---|---|---|---|---|
-| T42 | [Notificaciones push en la PWA (Web Push)](tasks/T42-web-push.md) (T42a–d) — **prioridad para la beta** (D-035) | T07c, T18, T26 | T41 | — |
+| T44 | 🔍 [Autenticación para clientes móviles](tasks/T44-mobile-auth.md) — **esperar el OK de Yago antes de programar** (D-012) | — | T42a–b | — |
+| T42 | [Push: dispositivos y envío genérico](tasks/T42-web-push.md) (T42a–b backend primero; T42c, Web Push en la PWA, opcional; T42d ajustes) | T18 (T07c y T26 solo para T42c) | T44 | — |
+| T43 | 🔍 [App móvil con React Native (Expo)](tasks/T43-mobile-app-expo.md) (fases: base y acceso → chat → notificaciones y push → testers → quedadas → comunidades y feed → resto → tiendas) | T44 (acceso), T42a–b (push) | T42c–d | — |
 
-## Apps de tienda (después de validar la beta)
-
-| # | Tarea | Depende de | Paralelizable con | Cierra bugs |
-|---|---|---|---|---|
-| T43 | 🔍 [Apps nativas de App Store y Google Play con Capacitor](tasks/T43-native-apps-capacitor.md) — **no empieza hasta que Yago dé la beta por validada** (D-035) | T42, beta validada | — | — |
+**Hito: app con las testers** = T43 hasta la fase de testers (acceso, chat, notificaciones con push) en TestFlight y en la prueba interna de Google Play.
+**Hito: PWA congelada** = la app iguala a la PWA; la web se queda en lo mínimo (D-037 punto 5).
 
 ## Después de la demo (no planificado al detalle)
 

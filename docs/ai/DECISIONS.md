@@ -29,7 +29,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 ## D-006 · App móvil como PWA (2026-10-21)
 - **Decisión:** la app se hace instalable como PWA. Una app nativa se valorará después de la demo.
 - **Consecuencias:** diseño mobile first y HTTPS obligatorio en el servidor para el service worker.
-- **Ampliada por D-035 (2026-11-09):** push en la PWA para la beta y app de tiendas con Capacitor después.
+- **Ampliada por D-035 y D-037 (2026-11-09):** la app principal pasa a ser nativa con React Native (Expo); la PWA solo recibe arreglos y la web queda como apoyo.
 
 ## D-007 · WebSocket con SimpleBroker mientras haya una sola instancia (2026-10-21)
 - **Decisión:** se mantiene el broker STOMP en memoria. Cuando haga falta más de una instancia del backend, se pasará a un relay (RabbitMQ STOMP o Redis pub/sub).
@@ -206,10 +206,11 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** T41 (a futuro, sin fecha). Solo texto, solo la autora (la moderación no edita mensajes ajenos, borra). Las denuncias ya guardan la copia del texto (`reports.content_snapshot`), así que editar no borra la prueba de una denuncia hecha.
 
 ## D-035 · Push en la PWA para la beta; apps de tienda con Capacitor después (2026-11-09)
+- **Sustituida en parte por D-037 (2026-11-09):** la app nativa se hace con React Native/Expo, no con Capacitor. Siguen valiendo el `PushSender` por canal y las suscripciones por dispositivo.
 - **Contexto (Yago, 2026-11-09):** con la PWA instalada no llegan avisos con la app cerrada. Además, el teclado de iOS muestra encima de las sugerencias la barra de formulario de Safari (flechas ↑ ↓ para saltar de campo y «Listo») en todos los campos, y no se siente nativo. Esa barra la pone iOS a cualquier web, PWA instalada incluida: no se puede quitar con HTML, CSS ni JS.
 - **Decisión (Yago):**
   1. **Beta:** notificaciones push en la PWA con **Web Push estándar** (VAPID, sin servicios de terceros). Es **prioridad para abrir la beta**: [T42](tasks/T42-web-push.md).
-  2. **Después de validar la beta:** apps en App Store y Google Play **envolviendo el mismo frontend con Capacitor**, con push nativo (APNs/FCM) y plugins nativos (teclado sin barra de formulario, barra de estado, compartir…): [T43](tasks/T43-native-apps-capacitor.md). No antes de que Yago dé la beta por validada.
+  2. **Después de validar la beta:** apps en App Store y Google Play **envolviendo el mismo frontend con Capacitor**, con push nativo (APNs/FCM) y plugins nativos (teclado sin barra de formulario, barra de estado, compartir…): [T43](tasks/T43-mobile-app-expo.md). No antes de que Yago dé la beta por validada.
   3. **Descartado por ahora:** React Native/Expo y apps nativas puras (Swift/Kotlin). Obligan a reescribir y mantener otro frontend; un desarrollador solo no puede con dos. Solo se replantea si con Capacitor la sensación de web sigue siendo un problema real.
 - **Consecuencias:**
   - En el backend, el envío push va detrás de una interfaz (`PushSender`) con una implementación por canal (Web Push en T42; APNs/FCM en T43). La lógica de a quién avisar, cuándo y con qué texto se escribe una vez y no cambia al añadir las apps.
@@ -223,3 +224,18 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Decisión (Yago):** la primera vez que alguien entra con Google **no se crea la cuenta directamente**. Pasa por el formulario de registro normal (sin la opción de Google), con los campos rellenados desde Google a modo de plantilla; ahí pone el código de invitación (si el modo es `INVITE_ONLY`) y acepta los términos, y solo entonces se crea la cuenta.
 - **Consecuencias:** cambio aditivo en la autenticación (D-012): `POST /auth/google` no crea cuentas y devuelve un «registro pendiente» con un token firmado de 15 minutos; `POST /auth/google/complete` las crea con las mismas reglas que `/auth/register`. Como el código OAuth de Google es de un solo uso, el token firmado es lo que viaja entre los dos pasos. Pasó por `security-reviewer`.
 
+## D-037 · App móvil nativa con React Native (Expo); la web queda como apoyo (2026-11-09)
+- **Contexto (Yago, 2026-11-09):** Asaltamontes es una app para el móvil; nadie la va a usar de verdad en un navegador. Envolver la web con Capacitor (D-035) mantiene la sensación de web. Si de todos modos hay que pasar por las tiendas, compensa que la app sea nativa de verdad.
+- **Decisión (Yago):**
+  1. La app principal será **React Native con Expo** (EAS Build para compilar iOS sin Mac, EAS Update para arreglos de JS sin pasar por revisión): [T43](tasks/T43-mobile-app-expo.md). **Sustituye a Capacitor** (D-035 punto 2) y retira el descarte de React Native (D-035 punto 3).
+  2. **La demo sale con la PWA tal como está.** No se espera a la app: lo que hay que validar es si las corredoras la usan.
+  3. **Desde ahora, la PWA solo recibe arreglos** (bugs y lo que impida usarla en la demo). Las rondas de pulido de interfaz que no hayan empezado se revisan con Yago caso a caso antes de hacerlas. Lo que se aprende de diseño (`DESIGN.md`) se aplica en la app.
+  4. **Orden:** primero el backend que sirve a las dos (autenticación para clientes móviles [T44](tasks/T44-mobile-auth.md); dispositivos y envío de push genérico, T42a–b), después la app por lo esencial (acceso, chat, notificaciones), y a las testers por TestFlight y prueba interna de Google Play en cuanto lo tenga. La PWA sigue funcionando en paralelo.
+  5. **Cuando la app iguale a la PWA**, la PWA se congela y la web se queda en lo mínimo: páginas legales (las tiendas exigen URL de la política de privacidad), páginas de destino de los enlaces de los correos (verificar email, restablecer contraseña, cambio de email) para quien no tenga la app, ficheros de enlaces universales (`apple-app-site-association`, `assetlinks.json`) y **panel de administración y moderación** (más cómodo en ordenador).
+- **Consecuencias:**
+  - El backend no cambia de arquitectura: REST + STOMP sirven igual a la app (`@stomp/stompjs` funciona en React Native). Se reutilizan la capa de servicios, el contrato de la API y la lógica de datos (TanStack Query, D-031). La interfaz se reescribe entera.
+  - La autenticación se **extiende** para clientes móviles, sin sustituir la de la web (D-012): T44, con el OK de Yago antes de programar y `security-reviewer`.
+  - Web Push en la PWA (T42c) pasa a ser **opcional**: solo si la app no llega a las testers cuando se abra la beta.
+  - El cuello de botella es la revisión de PRs de Yago: la app se hace por pantallas, en PRs pequeñas y en el orden de prioridades de producto (chat → quedadas → comunidades).
+  - Costes de Yago: Apple Developer Program (99 $/año), Google Play Console (25 $ una vez) y cuenta de Expo (plan gratuito al empezar).
+  - La barra ↑ ↓ «Listo» del teclado de iOS desaparece con los campos nativos de la app; sigue sin ser un bug de la PWA.
