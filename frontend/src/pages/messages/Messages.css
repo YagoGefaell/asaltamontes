@@ -778,3 +778,21 @@ body.chat-open .bottom-nav {
   font-size: var(--text-sm);
   color: var(--error);
 }
+
+/* BUG-059: new messages arrived while she reads older ones */
+.messages-new-below {
+  position: sticky;
+  bottom: 0.25rem;
+  align-self: center;
+  margin-top: auto;
+  padding: 0.4rem 0.9rem;
+  min-height: 2.25rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 25%);
+  cursor: pointer;
+}

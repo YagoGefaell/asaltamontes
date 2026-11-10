@@ -16,7 +16,6 @@ function renderPanel(props = {}) {
       onOpenUserProfile={vi.fn()}
       onSelectedAvatarError={vi.fn()}
       websocketConnected
-      messagesEndRef={{ current: null }}
       {...props}
     />,
   )
@@ -51,8 +50,7 @@ describe('ChatPanel', () => {
         onOpenUserProfile={vi.fn()}
         onSelectedAvatarError={vi.fn()}
         websocketConnected
-        messagesEndRef={{ current: null }}
-      />,
+        />,
     )
     expect(screen.getByText('1850/2000')).toBeInTheDocument()
   })
@@ -121,8 +119,7 @@ describe('ChatPanel', () => {
         onOpenUserProfile={vi.fn()}
         onSelectedAvatarError={vi.fn()}
         websocketConnected
-        messagesEndRef={{ current: null }}
-      />,
+        />,
     )
     expect(screen.getByRole('button', { name: 'Enviar mensaje' })).toBeEnabled()
   })
@@ -379,8 +376,7 @@ describe('ChatPanel', () => {
           onOpenUserProfile={vi.fn()}
           onSelectedAvatarError={vi.fn()}
           websocketConnected
-          messagesEndRef={{ current: null }}
-        />,
+            />,
       )
       expect(screen.queryByRole('menu')).not.toBeInTheDocument()
       expect(screen.getByText('Mensaje eliminado')).toBeInTheDocument()
@@ -430,8 +426,7 @@ describe('ChatPanel', () => {
           onOpenUserProfile={vi.fn()}
           onSelectedAvatarError={vi.fn()}
           websocketConnected
-          messagesEndRef={{ current: null }}
-          hasMoreHistory
+              hasMoreHistory
           onLoadOlder={vi.fn()}
         />,
       )
@@ -445,5 +440,65 @@ describe('ChatPanel', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Solo la moderación puede escribir en este chat')
     expect(screen.queryByLabelText('Mensaje')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Enviar mensaje' })).not.toBeInTheDocument()
+  })
+
+  describe('scroll on new messages (BUG-059)', () => {
+    const msg = (id, sender, at = '2026-10-23T10:00:00Z') => ({ id, senderUsername: sender, content: `m${id}`, sentAt: at })
+
+    // jsdom has no layout: describe a 1000px list scrolled to `top`
+    const scrolledTo = (log, top) => {
+      Object.defineProperty(log, 'scrollHeight', { configurable: true, value: 1000 })
+      Object.defineProperty(log, 'clientHeight', { configurable: true, value: 400 })
+      log.scrollTop = top
+      fireEvent.scroll(log)
+    }
+    const rerenderWith = (view, messages) => view.rerender(
+      <ChatPane
+        selectedChat={{ id: 1, name: 'Bea', type: 'INDIVIDUAL' }}
+        currentMessages={messages}
+        currentUsername="ana"
+        draftMessage=""
+        onDraftChange={vi.fn()}
+        onSendMessage={vi.fn()}
+        onLeaveChat={vi.fn()}
+        onOpenUserProfile={vi.fn()}
+        onSelectedAvatarError={vi.fn()}
+        websocketConnected
+      />,
+    )
+
+    it('keeps her position and offers "Mensajes nuevos" when she is reading older messages', () => {
+      const view = renderPanel({ currentMessages: [msg(1, 'bea'), msg(2, 'bea')] })
+      const log = screen.getByRole('log')
+      scrolledTo(log, 100)
+
+      rerenderWith(view, [msg(1, 'bea'), msg(2, 'bea'), msg(3, 'bea')])
+
+      expect(log.scrollTop).toBe(100)
+      fireEvent.click(screen.getByRole('button', { name: 'Mensajes nuevos' }))
+      expect(log.scrollTop).toBe(1000)
+      expect(screen.queryByRole('button', { name: 'Mensajes nuevos' })).not.toBeInTheDocument()
+    })
+
+    it('follows new messages when she is at the end', () => {
+      const view = renderPanel({ currentMessages: [msg(1, 'bea')] })
+      const log = screen.getByRole('log')
+      scrolledTo(log, 570)
+
+      rerenderWith(view, [msg(1, 'bea'), msg(2, 'bea')])
+
+      expect(log.scrollTop).toBe(1000)
+      expect(screen.queryByRole('button', { name: 'Mensajes nuevos' })).not.toBeInTheDocument()
+    })
+
+    it('goes to the end for her own message even when she was reading older ones', () => {
+      const view = renderPanel({ currentMessages: [msg(1, 'bea')] })
+      const log = screen.getByRole('log')
+      scrolledTo(log, 0)
+
+      rerenderWith(view, [msg(1, 'bea'), msg(2, 'ana')])
+
+      expect(log.scrollTop).toBe(1000)
+    })
   })
 })

@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useVisualViewport } from "../../hooks/useVisualViewport";
 import { formatters } from "../../utils/helpers";
-import { formatMessageTime } from "../../features/messages/utils/messageDates";
+import { formatChatListTime } from "../../features/messages/utils/messageDates";
 import ConfirmSheet from "../../shared/ui/ConfirmSheet";
 import { deleteMessageRequest, getGroupDetailsRequest } from "../../features/messages/services/messages.service";
 import ConversationsPane from "./components/ConversationsPanel";
@@ -97,20 +97,12 @@ const Messages = () => {
   const [deleteError, setDeleteError] = useState("");
   const [removedNotice, setRemovedNotice] = useState("");
 
-  const messagesEndRef = useRef(null);
-
   const currentMessages = selectedChat ? (chatMessages[selectedChat.id] || []) : [];
 
   // A chat without id is a new conversation: there is no history to load
   const historyStatus = !selectedChat?.id || historyPaging[selectedChat.id]
     ? "loaded"
     : historyError[selectedChat.id] ? "error" : "loading";
-
-  const scrollToBottom = () => {
-    if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: "auto", block: "end" });
-    }
-  };
 
   // Leaving /messages (navbar, logout...) with a chat open: its messages are no longer on screen (BUG-052)
   useEffect(() => () => setActiveChatId(null), [setActiveChatId]);
@@ -332,13 +324,6 @@ const Messages = () => {
     return () => clearTimeout(syncId);
   }, [selectedChat, chats, setActiveChatId, setChats, loadConversationMessages]);
 
-  // Scroll to the bottom when the newest message changes (open chat, send, receive), not when older pages load
-  const newestMessageId = currentMessages.length > 0 ? currentMessages[currentMessages.length - 1].id : null;
-  useEffect(() => {
-    if (!selectedChat) return;
-    scrollToBottom();
-  }, [selectedChat, newestMessageId]);
-
   // The server rejected a message (not a participant, empty, too long…): show why and restore the text
   useEffect(() => {
     if (!chatError) return;
@@ -490,7 +475,7 @@ const Messages = () => {
                 : existingChat
             )));
           }}
-          formatMessageTime={formatMessageTime}
+          formatMessageTime={formatChatListTime}
         />
       )}
 
@@ -546,7 +531,6 @@ const Messages = () => {
           }}
           websocketConnected={websocketConnected}
           websocketStatus={websocketStatus}
-          messagesEndRef={messagesEndRef}
         />
       )}
 
