@@ -1,6 +1,6 @@
 # BUG-050 — `docs/api-contract-v1.json` está mal anidado: todo cuelga de `/auth/register`
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR fix/bug-050-api-contract-nesting)
 - **Severidad:** baja
 - **Confianza:** confirmado (`json.load`: `paths` solo tiene `/auth/register` y `components`)
 - **Área:** docs
