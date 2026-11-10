@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -32,7 +31,6 @@ import io.github.yagogefaell.asaltamontes.media.service.MediaCleanupService;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.service.UserService;
-import jakarta.persistence.EntityManagerFactory;
 
 /** T22a1: publications in profiles and communities, who sees them, the feed, the walls and deleting. */
 @TestPropertySource(properties = "spring.jpa.properties.hibernate.generate_statistics=true")
@@ -43,8 +41,6 @@ class PostIT extends AbstractIntegrationTest {
     @Autowired private UserService userService;
     @org.springframework.beans.factory.annotation.Autowired
     private io.github.yagogefaell.asaltamontes.user.deletion.AccountPurgeService purgeService;
-    @Autowired private EntityManagerFactory entityManagerFactory;
-
     // ---------------------------------------------------------------- create
 
     @Test
@@ -531,10 +527,7 @@ class PostIT extends AbstractIntegrationTest {
     // ---------------------------------------------------------------- helpers
 
     private long statementsFor(UserAccount viewer) throws Exception {
-        var statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
-        statistics.clear();
-        feed(viewer, null, 50);
-        return statistics.getPrepareStatementCount();
+        return statementCounter.count(() -> feed(viewer, null, 50));
     }
 
     private ResultActions create(UserAccount user, String communitySlug, String text, List<UUID> media) throws Exception {

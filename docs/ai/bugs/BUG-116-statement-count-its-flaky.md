@@ -1,6 +1,6 @@
 # BUG-116 — Los tests que cuentan sentencias SQL fallan de vez en cuando en la CI (segundo caso: `EventAttendeePreviewIT`)
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja (test intermitente; no es un bug de producción si la causa es la del test)
 - **Confianza:** probable
 - **Área:** backend/test
