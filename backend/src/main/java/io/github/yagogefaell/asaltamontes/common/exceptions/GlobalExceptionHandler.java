@@ -234,8 +234,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex, 
                                                     HttpServletRequest request) {
-        log.warn("Data integrity violation on {} {}: {}", request.getMethod(), request.getRequestURI(),
-                ex.getMostSpecificCause().getMessage());
+        // Never log the driver message: PostgreSQL appends "Key (col)=(value)" (username, email...). BUG-117
+        String constraint = ex.getCause() instanceof org.hibernate.exception.ConstraintViolationException cve
+                ? cve.getConstraintName() : null;
+        log.warn("Data integrity violation on {} {}: constraint={}", request.getMethod(), request.getRequestURI(),
+                constraint != null ? constraint : "unknown");
         return buildProblem(HttpStatus.CONFLICT, "Data Integrity Violation", "La operación entra en conflicto con datos existentes", request, null);
     }
 
