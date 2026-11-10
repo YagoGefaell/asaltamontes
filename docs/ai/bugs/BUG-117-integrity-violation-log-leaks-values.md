@@ -1,6 +1,6 @@
 # BUG-117 — El log de `DataIntegrityViolationException` incluye los valores de la fila (username, email)
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** backend/common
