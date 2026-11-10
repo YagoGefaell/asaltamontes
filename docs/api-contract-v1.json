@@ -63,7 +63,8 @@
             }
           }
         }
-      },
+      }
+    },
     "/api/legal/versions": {
       "get": {
         "summary": "Version of the legal texts in force (T25c). Public",
@@ -3140,5 +3141,4 @@
       }
     }
   }
-}
 }
