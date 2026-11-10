@@ -65,7 +65,8 @@ public class AccountDeletionService {
         confirm(user, request);
 
         if (user.getRole() == UserAccountRole.ADMIN
-                && userRepository.countByRoleAndDeletionRequestedAtIsNullAndDeletedAtIsNull(UserAccountRole.ADMIN) <= 1) {
+                // Locked, so two administrators deleting at the same time cannot both see the other one still active
+                && userRepository.lockActiveAdminIds().size() <= 1) {
             throw new ConflictException("Eres la única administradora: nombra a otra antes de eliminar tu cuenta");
         }
 
