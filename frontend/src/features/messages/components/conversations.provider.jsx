@@ -286,7 +286,13 @@ export const ConversationsProvider = ({ children }) => {
     }
 
     // The new group has no messages yet: it may not be in the first page, so it is looked up there or built below
-    const mappedChats = await refreshChats();
+    // The group already exists server-side: a failed refresh must not make the creation look failed (BUG-056)
+    let mappedChats = [];
+    try {
+      mappedChats = await refreshChats();
+    } catch {
+      // fall through to the fallback chat built below
+    }
 
     const createdChat = mappedChats.find(
       (chat) => String(chat.id) === String(createdConversationId)

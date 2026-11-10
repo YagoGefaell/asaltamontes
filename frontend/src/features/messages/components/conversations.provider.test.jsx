@@ -33,7 +33,7 @@ vi.mock('../services/messages.service.js', () => ({
 
 import { ConversationsProvider } from './conversations.provider.jsx'
 import { ConversationsContext } from '../hooks/conversations.context'
-import { createPrivateConversationRequest, getConversationMessagesRequest, getMyConversationsRequest, getPrivateConversationRequest, markConversationReadRequest } from '../services/messages.service.js'
+import { createGroupConversationRequest, createPrivateConversationRequest, getConversationMessagesRequest, getMyConversationsRequest, getPrivateConversationRequest, markConversationReadRequest } from '../services/messages.service.js'
 
 function renderProvider() {
   auth.isAuthenticated = true
@@ -310,5 +310,19 @@ describe('ensurePrivateConversation lookup failure (BUG-054)', () => {
     const chat = await ctx.current.ensurePrivateConversation({ id: null, name: 'bea' })
 
     expect(chat.id).toBe('c1')
+  })
+})
+
+describe('createGroupConversation refresh failure (BUG-056)', () => {
+  it('returns a fallback chat instead of rejecting when the list refresh fails after creating the group', async () => {
+    vi.clearAllMocks()
+    createGroupConversationRequest.mockResolvedValueOnce({ conversationId: 'g1', groupImage: null })
+    const ctx = renderProvider()
+    await waitFor(() => expect(getMyConversationsRequest).toHaveBeenCalled())
+    getMyConversationsRequest.mockRejectedValueOnce(new Error('Error obteniendo conversaciones'))
+
+    const chat = await ctx.current.createGroupConversation({ groupName: 'Trail', users: ['bea'] })
+
+    expect(chat).toMatchObject({ id: 'g1', type: 'GROUP', name: 'Trail' })
   })
 })
