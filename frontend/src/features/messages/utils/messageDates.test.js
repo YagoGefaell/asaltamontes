@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDayLabel, formatMessageTime, isSameDay, parseMessageDate } from './messageDates.js'
+import { formatChatListTime, formatDayLabel, formatMessageTime, isSameDay, parseMessageDate } from './messageDates.js'
 
 describe('messageDates', () => {
   it('treats strings without offset as UTC', () => {
@@ -31,5 +31,16 @@ describe('messageDates', () => {
   it('compares calendar days', () => {
     expect(isSameDay(new Date(2026, 0, 1, 1), new Date(2026, 0, 1, 23))).toBe(true)
     expect(isSameDay(new Date(2026, 0, 1, 23), new Date(2026, 0, 2, 0))).toBe(false)
+  })
+
+  it('formats the chat list time by age', () => {
+    const now = new Date(2026, 9, 23, 12, 0)
+    const at = (d, m, y = 2026) => new Date(y, m, d, 9, 0).toISOString()
+    expect(formatChatListTime(at(23, 9), now)).toMatch(/\d{1,2}[:.]00/)
+    expect(formatChatListTime(at(22, 9), now)).toBe('Ayer')
+    expect(formatChatListTime(at(20, 9), now)).not.toMatch(/\d{1,2}[:.]00/)
+    expect(formatChatListTime(at(1, 9), now)).toMatch(/1/)
+    expect(formatChatListTime(at(1, 9, 2025), now)).toMatch(/25/)
+    expect(formatChatListTime(null, now)).toBe('')
   })
 })

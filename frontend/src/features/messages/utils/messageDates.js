@@ -38,3 +38,18 @@ export function formatDayLabel(dateLike, now = new Date()) {
   if (date.getFullYear() !== now.getFullYear()) options.year = "numeric";
   return new Intl.DateTimeFormat(undefined, options).format(date);
 }
+
+/** Time for today's messages, "Ayer", the weekday within the last week, a short date otherwise (chat list). */
+export function formatChatListTime(dateLike, now = new Date()) {
+  const date = parseMessageDate(dateLike);
+  if (!date) return "";
+
+  const dayDiff = Math.round((startOfDay(now).getTime() - startOfDay(date).getTime()) / 86400000);
+  if (dayDiff <= 0) return formatMessageTime(dateLike);
+  if (dayDiff === 1) return "Ayer";
+  if (dayDiff < 7) return new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(date);
+
+  const options = { day: "numeric", month: "short" };
+  if (date.getFullYear() !== now.getFullYear()) options.year = "2-digit";
+  return new Intl.DateTimeFormat(undefined, options).format(date);
+}

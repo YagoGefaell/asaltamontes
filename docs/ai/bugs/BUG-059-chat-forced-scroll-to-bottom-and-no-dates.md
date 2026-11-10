@@ -1,6 +1,6 @@
 # BUG-059 — Un mensaje nuevo arrastra la vista al final aunque se lean mensajes antiguos, y no hay fechas
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** frontend/chat

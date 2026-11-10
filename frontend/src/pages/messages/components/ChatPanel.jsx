@@ -18,6 +18,8 @@ const COUNTER_THRESHOLD = CHAT.MAX_MESSAGE_LENGTH - 200;
 
 // Consecutive messages of the same author closer than this form one block (T29q)
 const BLOCK_GAP_MS = 5 * 60 * 1000;
+// Distance from the end under which she counts as reading the latest messages
+const NEAR_BOTTOM_PX = 80;
 const MAX_INPUT_HEIGHT_PX = 120; // ~5 lines
 
 // Shown above the input while the WebSocket is not connected (T11)
@@ -79,7 +81,6 @@ const ChatPane = ({
   onSelectedAvatarError,
   websocketConnected,
   websocketStatus = "connected",
-  messagesEndRef,
 }) => {
   const isGroup = selectedChat.type === "GROUP";
   const containerRef = useRef(null);
@@ -88,6 +89,16 @@ const ChatPane = ({
   const heightBeforeLoadRef = useRef(null);
   const inputRef = useRef(null);
   const oldestMessageId = currentMessages.length > 0 ? currentMessages[0].id : null;
+  const newestMessage = currentMessages.length > 0 ? currentMessages[currentMessages.length - 1] : null;
+  const newestMessageId = newestMessage?.id ?? null;
+  const newestIsMine = Boolean(newestMessage?.senderUsername) && newestMessage.senderUsername === currentUsername;
+  // BUG-059: she only follows new messages while she is reading the end of the chat
+  const nearBottomRef = useRef(true);
+  const lastSeenRef = useRef({ chat: undefined, newest: null });
+  // Newest message she has not seen: the indicator shows while it is still the newest one
+  const [unseenBelow, setUnseenBelow] = useState(null);
+  const hasNewBelow = unseenBelow !== null && unseenBelow === newestMessageId;
+  const chatKey = selectedChat.id ?? `new:${selectedChat.name}`;
   // Menu of the long-pressed message: { message, point } (T29ac)
   const [messageMenu, setMessageMenu] = useState(null);
   const [copyNotice, setCopyNotice] = useState("");
@@ -140,6 +151,42 @@ const ChatPane = ({
     observer.observe(sentinel);
     return () => observer.disconnect();
   }, [hasMoreHistory, loadingOlder, canLoadOlder, olderError, oldestMessageId]);
+
+  const scrollToBottom = useCallback(() => {
+    const container = containerRef.current;
+    if (container) container.scrollTop = container.scrollHeight;
+    nearBottomRef.current = true;
+  }, []);
+
+  const jumpToBottom = () => {
+    scrollToBottom();
+    setUnseenBelow(null);
+  };
+
+  const handleScroll = (event) => {
+    const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+    nearBottomRef.current = scrollHeight - scrollTop - clientHeight < NEAR_BOTTOM_PX;
+    if (nearBottomRef.current) setUnseenBelow(null);
+  };
+
+  // Open chat, send, receive: go to the end only when she opens the chat, wrote the message or was already at the end.
+  // Loading older pages changes the oldest message, not the newest, so it never gets here.
+  useLayoutEffect(() => {
+    const last = lastSeenRef.current;
+    const changedChat = last.chat !== chatKey;
+    const changedNewest = last.newest !== newestMessageId;
+    lastSeenRef.current = { chat: chatKey, newest: newestMessageId };
+    if (!changedChat && !changedNewest) return;
+
+    if (changedChat) nearBottomRef.current = true;
+    if (changedChat || last.newest === null || newestIsMine || nearBottomRef.current) {
+      scrollToBottom();
+    } else if (newestMessageId !== null) {
+      // Needs the scroll position read from the DOM before this message was painted, so it cannot be derived in render
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setUnseenBelow(newestMessageId);
+    }
+  }, [chatKey, newestMessageId, newestIsMine, scrollToBottom]);
 
   // After prepending a page, shift the scroll by the added height so nothing jumps
   useLayoutEffect(() => {
@@ -239,6 +286,7 @@ const ChatPane = ({
       <div
         className={`messages${menuMessage ? " messages--menu-open" : ""}`}
         ref={containerRef}
+        onScroll={handleScroll}
         role="log"
         aria-live="polite"
         aria-relevant="additions"
@@ -330,7 +378,11 @@ const ChatPane = ({
             </div>
           );
         })}
-        <div ref={messagesEndRef} />
+        {hasNewBelow && (
+          <button type="button" className="messages-new-below" onClick={jumpToBottom}>
+            Mensajes nuevos
+          </button>
+        )}
       </div>
 
       <PopoverMenu
