@@ -35,8 +35,9 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
             SELECT 1 FROM UserBlock bl
             WHERE (bl.blocker.id = :userId AND bl.blocked.id = u.id) OR (bl.blocked.id = :userId AND bl.blocker.id = u.id)
         )
-        AND (:query IS NULL OR LOWER(u.username) LIKE LOWER(CONCAT('%', :query, '%')))
+        AND (:query IS NULL OR LOWER(u.username) LIKE LOWER(CONCAT('%', :query, '%')) ESCAPE '\\')
     """)
+    // query: LIKE wildcards already escaped by the caller (UserService.escapeLike)
     Page<UserSearchDto> searchUsersByUsername(
         @Param("query") String query, 
         @Param("userId") Long userId, 
