@@ -342,6 +342,52 @@ class AccountDeletionIT extends AbstractIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM posts WHERE public_id = ?", Integer.class, post)).isZero();
     }
 
+    /** BUG-111: purging the latest actor of a group must not take the group (and the other actors) with her. */
+    @Test
+    void purge_ofTheLatestActorOfAGroup_keepsTheGroupForTheOthers() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UserAccount carla = testData.createUser();
+        UserAccount dora = testData.createUser();
+        for (UserAccount follower : new UserAccount[] {bea, carla, dora}) {
+            followService.followUser(follower.getId(), ana.getUsername());
+            int expected = follower == bea ? 1 : follower == carla ? 2 : 3;
+            await().atMost(java.time.Duration.ofSeconds(10)).untilAsserted(() -> assertThat(jdbc.queryForObject(
+                    "SELECT coalesce(sum(actor_count), 0) FROM notifications WHERE recipient_id = ?", Integer.class, ana.getId())).isEqualTo(expected));
+        }
+        awaitNotificationsDrained();
+
+        // The group carries text of the latest actor (the excerpt of a comment): it must not outlive her
+        jdbc.update("UPDATE notifications SET payload = payload || '{\"excerpt\":\"texto de dora\"}'::jsonb WHERE recipient_id = ?", ana.getId());
+
+        // Dora (the latest) leaves for good
+        deletion(dora, Map.of("password", TestDataFactory.DEFAULT_PASSWORD)).andExpect(status().isAccepted());
+        jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", dora.getId());
+        assertThat(job.purgeDue()).isGreaterThanOrEqualTo(1);
+
+        Map<String, Object> group = jdbc.queryForMap(
+                "SELECT actor_id, actor_count, payload->'recentActorIds' AS recent FROM notifications WHERE recipient_id = ? AND type = 'NEW_FOLLOWER'", ana.getId());
+        assertThat(group.get("actor_count")).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT payload::text FROM notifications WHERE recipient_id = ?", String.class, ana.getId())).doesNotContain("texto de dora");
+        assertThat(group.get("actor_id")).isEqualTo(carla.getId());
+        assertThat(group.get("recent").toString().replace(" ", "")).isEqualTo("[" + carla.getId() + "," + bea.getId() + "]");
+
+        // A middle actor leaving is taken out of the group too
+        deletion(carla, Map.of("password", TestDataFactory.DEFAULT_PASSWORD)).andExpect(status().isAccepted());
+        jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", carla.getId());
+        assertThat(job.purgeDue()).isGreaterThanOrEqualTo(1);
+        group = jdbc.queryForMap(
+                "SELECT actor_id, actor_count, payload->'recentActorIds' AS recent FROM notifications WHERE recipient_id = ? AND type = 'NEW_FOLLOWER'", ana.getId());
+        assertThat(group.get("actor_count")).isEqualTo(1);
+        assertThat(group.get("actor_id")).isEqualTo(bea.getId());
+
+        // The last one: nobody left, the group goes
+        deletion(bea, Map.of("password", TestDataFactory.DEFAULT_PASSWORD)).andExpect(status().isAccepted());
+        jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", bea.getId());
+        assertThat(job.purgeDue()).isGreaterThanOrEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE recipient_id = ?", Integer.class, ana.getId())).isZero();
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private ResultActions deletion(UserAccount user, Map<String, Object> body) throws Exception {
