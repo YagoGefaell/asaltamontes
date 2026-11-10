@@ -1,6 +1,6 @@
 # BUG-038 — En las listas de seguidores y seguidos solo aparece el botón para las personas que ya sigues
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** frontend/user
@@ -18,3 +18,6 @@ Abrir la lista de seguidores de otra persona → no hay botón "Seguir" para qui
 
 ## Arreglo propuesto
 `showFollowButton={user.isFollowing !== null}`. Yago tenía este arreglo en local y lo descartó (2026-10-21): lo resuelve Claude en una PR `fix/BUG-038-*` propia.
+
+## Resolución
+Ya corregido en `main` (befb428): `FollowListPage` muestra el botón a toda usuaria salvo a sí misma (`username !== currentUser?.username`). `FollowListPage.test.jsx` ("shows follow or unfollow for every user except herself") cubre el caso. Esta PR solo actualiza el estado.
