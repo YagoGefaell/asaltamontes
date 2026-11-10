@@ -1,6 +1,6 @@
 # BUG-94 — Test intermitente: sugerencias de lugares en EventForm con la suite completa
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** frontend/events

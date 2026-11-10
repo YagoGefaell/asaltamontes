@@ -5,6 +5,10 @@ import EventForm from './EventForm.jsx'
 import { EMPTY_FORM } from '../utils/eventForm.js'
 import { locateCity, searchPlaces } from '../services/places.service.js'
 
+// Under a loaded CI/Pi the debounce plus the mocked answer can exceed the default 1 s (BUG-94)
+const SLOW = { timeout: 5000 }
+vi.setConfig({ testTimeout: 15000 })
+
 // Leaflet needs a real browser layout: the picker is replaced by a stub that "taps" a point
 vi.mock('./LocationPicker.jsx', () => ({
   default: ({ onChange, focus, center }) => (
@@ -27,7 +31,7 @@ function Harness({ onSubmit, initial = EMPTY_FORM, ...props }) {
 async function renderForm(props = {}) {
   const onSubmit = vi.fn()
   render(<Harness onSubmit={onSubmit} {...props} />)
-  await screen.findByText('mapa')
+  await screen.findByText('mapa', {}, SLOW)
   return onSubmit
 }
 
@@ -69,7 +73,7 @@ describe('EventForm', () => {
     const field = screen.getByRole('combobox', { name: 'Lugar' })
     fireEvent.focus(field)
     fireEvent.change(field, { target: { value: 'vialia' } })
-    const option = await screen.findByRole('option', { name: /Centro Comercial Vialia/ })
+    const option = await screen.findByRole('option', { name: /Centro Comercial Vialia/ }, SLOW)
     expect(searchPlaces).toHaveBeenCalledWith('vialia', expect.objectContaining({ near: null }))
 
     fireEvent.click(option)
@@ -93,14 +97,14 @@ describe('EventForm', () => {
     const field = screen.getByRole('combobox', { name: 'Lugar' })
     fireEvent.focus(field)
     fireEvent.change(field, { target: { value: 'Fuente de la Teja' } })
-    expect(await screen.findByText(/Sin resultados/)).toBeInTheDocument()
+    expect(await screen.findByText(/Sin resultados/, {}, SLOW)).toBeInTheDocument()
     expect(field).toHaveValue('Fuente de la Teja')
 
     searchPlaces.mockResolvedValueOnce([
       { id: 'N1', name: 'Jaca', detail: 'Aragón', city: 'Jaca', latitude: 42.57, longitude: -0.55 },
     ])
     fireEvent.change(field, { target: { value: 'jaca' } })
-    await screen.findByRole('option', { name: /Jaca/ })
+    await screen.findByRole('option', { name: /Jaca/ }, SLOW)
     fireEvent.keyDown(field, { key: 'ArrowDown' })
     expect(screen.getByRole('option', { name: /Jaca/ })).toHaveAttribute('aria-selected', 'true')
     fireEvent.keyDown(field, { key: 'Enter' })
@@ -213,7 +217,7 @@ describe('EventForm', () => {
     locateCity.mockResolvedValue({ latitude: 42.23, longitude: -8.72 })
     try {
       await renderForm()
-      expect(await screen.findByText('mapa abre en 42.23, -8.72')).toBeInTheDocument()
+      expect(await screen.findByText('mapa abre en 42.23, -8.72', {}, SLOW)).toBeInTheDocument()
     } finally {
       session.currentUser.city = ''
     }
