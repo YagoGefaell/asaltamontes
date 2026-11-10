@@ -1,6 +1,6 @@
 # BUG-109 — `actorCount` de un grupo puede incluir actoras bloqueadas
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR fix/notification-group-count-blocked)
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** backend/notification
@@ -15,3 +15,6 @@ El total de un grupo puede contar actoras bloqueadas que ya no están entre las 
 
 ## Arreglo propuesto
 Filtrar bloqueos también al calcular el total (o guardar un contador por actora filtrable) y filtrar bloqueos en ambos sentidos al construir `recentActors`.
+
+## Resolución
+Tras BUG-103, `recentActors` ya filtraba bloqueos en ambos sentidos y restaba las bloqueadas de las 3 últimas. Lo que seguía ocurriendo: una bloqueada fuera de las 3 últimas seguía en el total. V35 añade `notification_actors` (todas las actoras del grupo) y el total resta, al leer, las que tienen bloqueo en cualquier sentido.

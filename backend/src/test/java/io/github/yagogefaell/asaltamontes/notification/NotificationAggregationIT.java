@@ -209,6 +209,31 @@ class NotificationAggregationIT extends AbstractIntegrationTest {
         assertThat(group.get("actor").get("username").asText()).isEqualTo(bea.getUsername());
     }
 
+    /** BUG-109: the total also leaves out blocked actors who are no longer among the latest 3, in both directions. */
+    @Test
+    void aBlockedActorOutsideTheLatestThree_isNotInTheTotal() throws Exception {
+        UserAccount organizer = testData.createUser();
+        UUID event = newEvent(organizer, 10);
+        List<UserAccount> runners = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            UserAccount runner = testData.createUser();
+            runners.add(runner);
+            join(runner, event);
+            awaitActorCount(organizer, i + 1);
+        }
+
+        // Oldest one, out of recentActors: blocked by the recipient
+        mockMvc.perform(post("/api/users/{u}/block", runners.get(0).getUsername()).with(auth.bearer(organizer))).andExpect(status().isNoContent());
+        assertThat(items(organizer).get(0).get("actorCount").asInt()).isEqualTo(4);
+
+        // The second oldest blocks the recipient instead
+        mockMvc.perform(post("/api/users/{u}/block", organizer.getUsername()).with(auth.bearer(runners.get(1)))).andExpect(status().isNoContent());
+        assertThat(items(organizer).get(0).get("actorCount").asInt()).isEqualTo(3);
+
+        mockMvc.perform(delete("/api/users/{u}/block", runners.get(0).getUsername()).with(auth.bearer(organizer))).andExpect(status().isNoContent());
+        assertThat(items(organizer).get(0).get("actorCount").asInt()).isEqualTo(4);
+    }
+
     @Test
     void aBlockedActorWhoActsLater_createsNothingAndDoesNotCount() throws Exception {
         UserAccount organizer = testData.createUser();

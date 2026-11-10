@@ -79,6 +79,7 @@ public class NotificationService {
 
     /** The predicate and the list of types are those of {@code uk_notifications_group_unread} (V34). */
     private static final String GROUP_UPSERT = """
+            WITH up AS (
             INSERT INTO notifications (public_id, recipient_id, actor_id, type, target_type, target_ref, payload, created_at, actor_count)
             SELECT t.public_id, t.recipient_id, ?, ?, ?, ?, ?::jsonb, ?, 1
             FROM unnest(?::uuid[], ?::bigint[]) AS t(public_id, recipient_id)
@@ -94,7 +95,11 @@ public class NotificationService {
                             SELECT v, i FROM jsonb_array_elements(COALESCE(notifications.payload->'recentActorIds', '[]'::jsonb))
                                 WITH ORDINALITY AS o(v, i) ORDER BY i LIMIT 2) AS e))
             WHERE NOT (COALESCE(notifications.payload->'recentActorIds', '[]'::jsonb) @> to_jsonb(EXCLUDED.actor_id))
-            RETURNING public_id
+            RETURNING id, public_id
+            ), members AS (
+                INSERT INTO notification_actors (notification_id, actor_id) SELECT id, ? FROM up ON CONFLICT DO NOTHING
+            )
+            SELECT public_id FROM up
             """;
 
     private final NotificationRepository notificationRepository;
@@ -207,6 +212,7 @@ public class NotificationService {
                 statement.setTimestamp(6, now);
                 statement.setArray(7, connection.createArrayOf("uuid", chunk.stream().map(Slot::publicId).toArray()));
                 statement.setArray(8, connection.createArrayOf("bigint", chunk.stream().map(Slot::recipientId).toArray()));
+                statement.setLong(9, notification.actorId());
                 return statement;
             }, (rs, i) -> rs.getObject(1, UUID.class)));
         }
@@ -325,16 +331,20 @@ public class NotificationService {
     private List<DtoWithRecipient> toDtos(List<NotificationRow> rows) {
         Set<Long> recipientIds = new LinkedHashSet<>();
         Set<Long> actorIds = new LinkedHashSet<>();
+        Set<UUID> groupIds = new LinkedHashSet<>();
         for (NotificationRow row : rows) {
             List<Long> recent = recentActorIds(row);
             if (recent != null) {
+                groupIds.add(row.publicId());
                 recipientIds.add(row.recipientId());
                 actorIds.addAll(recent);
             }
         }
         Map<Long, ActorRow> actors = new java.util.HashMap<>();
         Set<BlockPair> blocks = new java.util.HashSet<>();
+        Map<UUID, Long> blockedInGroup = new java.util.HashMap<>();
         if (!actorIds.isEmpty()) {
+            notificationRepository.countBlockedActorsByGroup(groupIds).forEach(c -> blockedInGroup.put(c.getPublicId(), c.getBlocked()));
             notificationRepository.findActors(actorIds).forEach(a -> actors.put(a.id(), a));
             blocks.addAll(notificationRepository.findBlocks(recipientIds, actorIds));
         }
@@ -353,7 +363,8 @@ public class NotificationService {
                         row.readAt(), row.createdAt())));
                 continue;
             }
-            long blocked = recent.stream().filter(id -> isBlocked(blocks, row.recipientId(), id)).count();
+            // Every actor of the group counts here, not just the latest ones (BUG-109)
+            long blocked = blockedInGroup.getOrDefault(row.publicId(), 0L);
             List<ActorDto> visible = new ArrayList<>();
             for (int i = 0; i < recent.size(); i++) {
                 Long id = recent.get(i);
