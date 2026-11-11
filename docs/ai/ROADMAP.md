@@ -91,14 +91,14 @@
 
 La demo sale en dos hitos (Yago, 2026-11-11). El VPS ya funciona y se despliega a mano (D-029, T07c1–c2); Resend, Google con la cuenta de la asociación y los textos legales (T25) están listos.
 
-**🏁 Hito 1: Demo cerrada**: arranca en cuanto estén las copias externas.
-- **T07c3**: copias externas cifradas (restic → Storage Box) y restauración probada desde ellas.
+**🏁 Hito 1: Demo cerrada** (simplificada, D-039).
 - **T07c4**: puesta en marcha (checklist de salida, privacidad con Hetzner como encargado).
-- **T27d**: monitor externo de la app y latido de la copia nocturna.
+- **T27d**: solo el monitor de UptimeRobot sobre `/actuator/health` (configuración de Yago, `PRODUCTION_SETUP.md` §12).
 - **Despliegue** en el VPS de `main` con todo lo anterior (`scripts/deploy/deploy-public.sh`).
 - **Checklist de salida de [`PRODUCTION_SETUP.md`](PRODUCTION_SETUP.md)** cumplido (lo marca Yago) y Yago da el OK.
 
 **Hito 2: Demo ampliada**: antes de invitar a más gente.
+- **T07c3**: copias externas cifradas (#318, en borrador) y latido nocturno a healthchecks.io (#319, en borrador). Se rebasan y se activan en el VPS.
 - **T27b/T27c**: errores a Sentry (backend y frontend, sin PII).
 - **T28**: pruebas de carga con k6 y tuning, ya con usuarias reales en el VPS. Hay que acordar dónde se lanzan: ventana con cuentas de prueba separadas o un entorno aparte, y no vaciar la BD.
 - **T26d**: verificación de la PWA en móviles reales contra el VPS.

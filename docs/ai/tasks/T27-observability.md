@@ -1,6 +1,6 @@
 # T27 — Observabilidad: Sentry, métricas y uptime
 
-- **Estado:** pendiente (T27a hecha; T27b-e pendientes)
+- **Estado:** pendiente (T27a hecha; T27d en la demo cerrada = solo UptimeRobot, configurado por Yago (D-039); el latido nocturno de #319 se aparca con T07c3; T27b, T27c y T27e pendientes)
 - **Fase:** 4 — Demo privada
 - **Depende de:** T03 (hecha: perfiles, Actuator `health`/`info`, `X-Request-Id` en MDC). T07c (VPS público con HTTPS, D-029) solo afecta a **cómo se vigila desde fuera** (T27d) y a la CSP; el resto no depende de ello
 - **Rama sugerida:** `chore/T27a-metrics-logs` (y `T27b`…`T27e`)

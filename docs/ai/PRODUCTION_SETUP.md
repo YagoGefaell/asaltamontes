@@ -140,16 +140,30 @@ scripts/deploy/deploy-public.sh             # backup, pull, build, up, pruebas d
 3. Genera las invitaciones desde el panel de administración.
 4. Comprueba la nota de `https://www.ssllabs.com/ssltest/` (objetivo: A o A+).
 
-## 11. Copias externas (con la PR de T07c3)
+## 11. Copias externas (aparcadas, D-039)
+> **Demo cerrada: no se hace** (D-039). Se retoma con T07c3 (#318) antes de la demo ampliada. Lo de abajo es para entonces.
+
 La PR traerá el script y su checklist. Lo que te tocará a ti:
 1. Contratar la Storage Box (BX11) y activar el acceso SSH.
 2. Crear la contraseña de restic y guardarla también **fuera del servidor**, en tu gestor de contraseñas. Sin ella, las copias no se pueden recuperar.
 3. Activar el timer y hacer una restauración de prueba.
 
-## 12. La Pi como staging
+## 12. Monitor externo (T27d, UptimeRobot)
+1. Crea una cuenta gratuita en https://uptimerobot.com con el correo que vayas a mirar. Revisa que las condiciones del plan gratuito permiten el uso para una asociación; si no, Better Stack sirve igual, con los mismos datos. Opcional: la app móvil de UptimeRobot, para recibir los avisos como push.
+2. *New monitor*: tipo **Keyword**, URL `https://app.asaltamontesfemale.com/actuator/health`, palabra clave `UP`, alerta cuando **no existe** (*Keyword not exists*), intervalo de **5 min**. Si tu plan lo ofrece, activa también el aviso de caducidad del certificado.
+3. Prueba, antes de invitar a nadie:
+   ```bash
+   cd ~/asaltamontes
+   C="docker compose --env-file /etc/asaltamontes.env -f docker-compose.yml -f docker-compose.public.yml"
+   $C stop backend     # en 5-10 min llega el aviso (nginx responde 502)
+   $C start backend    # y después el de recuperación
+   ```
+4. Si salta un aviso: `$C ps` (qué no está `healthy`), `$C logs --tail 200 backend` (o `frontend`, `caddy`, `db`), `df -h` y `free -m`. Para levantar lo que falte, `$C up -d --wait`. Si el servidor no responde, entra por la consola de Hetzner Cloud. Si un despliegue lo ha roto, vuelve a la versión anterior (sección 10 y README).
+
+## 13. La Pi como staging
 La Pi sigue desplegando cada merge a `main`, como hasta ahora. Es el sitio donde ves los cambios antes de subirlos al VPS. Sus datos son de prueba y no se mezclan con los del VPS.
 
-## 13. Papeles (fuera del repo)
+## 14. Papeles (fuera del repo)
 - **Acuerdo de encargo del tratamiento con Hetzner** (DPA): se acepta online en la consola de Hetzner.
 - **Acuerdo de encargo entre la asociación y tú** (D-028).
 - La política de privacidad se actualiza en T07c4: Hetzner como encargado y el destino de las copias.
@@ -159,7 +173,6 @@ La Pi sigue desplegando cada merge a `main`, como hasta ahora. Es el sitio donde
 - [ ] Login con correo y con Google desde el móvil; la cookie de refresh sale con `Secure`.
 - [ ] Llega el correo de verificación y no cae en spam.
 - [ ] No se puede registrar nadie sin código de invitación.
-- [ ] Backup diario generado, copia externa hecha y **restauración probada desde ella**.
-- [ ] Monitor externo activo (T27d) y avisos al móvil o al correo.
+- [ ] Backup diario generado y **restauración probada** en una BD temporal (`restore.sh … restore_check`, README «Backups»). Sin copia externa en la demo cerrada (D-039).
+- [ ] Monitor de UptimeRobot activo (sección 12), con el aviso de caída y el de recuperación probados.
 - [ ] Sabes desplegar y volver a una versión anterior con el script de T07c2 (con el backup previo).
-- [ ] Si se hicieron pruebas de carga (T28) en el VPS: BD y volumen de imágenes **vaciados** antes de invitar (sin usuarias ni datos de prueba).

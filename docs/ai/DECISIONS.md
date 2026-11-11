@@ -254,3 +254,14 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - **Punto 3:** la cancelación de plaza reutiliza el camino de «salir» (promoción de la lista de espera, contadores, aviso a quien sube). El bloqueo se comprueba al bloquear/desbloquear (cancelar plazas ya existentes) y en `EventChatService.open` y `requireCanWrite` (sin chat para quien tenga bloqueo con la organizadora). Entre apuntadas, el plegado es solo de cliente, como en D-022.6.
   - **Punto 4:** esta decisión **sustituye el arreglo de BUG-124 (#311) en el frontend**, que paginaba la lista de espera completa para encontrar la posición propia. La implementación debe **devolver `myWaitlistPosition` en `EventDetailsDto`** (consulta directa por evento y usuaria, no solo para quien está en espera) y **retirar esa paginación** de `EventDetail.jsx`. `GET /events/{id}/attendees?status=WAITLIST` pasa a responder solo a la organizadora (a las demás, sin datos); el número de personas en espera va en el detalle. Cierra el «valorar» de BUG-120.
   - **Punto 5:** los arreglos de BUG-118 y BUG-083 tocan el flujo de entrada (`JwtAuthFilter`, `WebSocketJwtInterceptor`, `AuthService.googleLogin`): se **extienden en el sitio, sin sustituir** nada (D-012) y llevan marca «requiere OK» en su spec. BUG-031 es de frontend y BUG-86 toca el alta y la purga, no el login. Las specs respetan D-022 y D-023 (bloqueos y visibilidad) y D-026 (la moderación ve lo suyo), y D-036 (el alta con Google pasa por el formulario).
+
+## D-039 · Demo cerrada sin copia externa; monitor externo solo con UptimeRobot (2026-11-11)
+- **Contexto (Yago, 2026-11-11):** para arrancar la demo cerrada cuanto antes, se simplifica la puesta en marcha del VPS.
+- **Decisión (Yago):**
+  1. **Sin copia externa en la demo cerrada.** T07c3 (restic → Storage Box, #318) queda hecha pero **aparcada en borrador** y pasa al hito «Demo ampliada». Tampoco se activan los Backups de Hetzner.
+  2. **Monitor externo solo con UptimeRobot** (T27d): monitor de palabra clave `UP` sobre `https://app.asaltamontesfemale.com/actuator/health`. No hay código en el repo, solo configuración de Yago. El latido nocturno a healthchecks.io (#319) depende de T07c3 y se aparca con ella.
+- **Consecuencias:**
+  - **Riesgo aceptado:** los dumps diarios (`postgres_backups`) y las copias de imágenes están en el mismo disco que los datos. Protegen de un borrado o de una migración que salga mal (backup previo al despliegue), pero **no de perder el VPS**. Si se pierde, se pierden los datos de la demo cerrada.
+  - **Mientras tanto:** de vez en cuando, Yago puede bajarse a mano el último dump al portátil (`docker compose cp backup:/backups/daily/<fichero>.dump .` y después `scp`).
+  - La checklist de salida de `PRODUCTION_SETUP.md` pide la restauración probada **desde el dump local** y el aviso de UptimeRobot probado.
+  - **Antes de la demo ampliada** se retoman #318 y #319, rebasadas.
