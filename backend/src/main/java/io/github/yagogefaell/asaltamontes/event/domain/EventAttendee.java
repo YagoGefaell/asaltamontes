@@ -57,7 +57,8 @@ public class EventAttendee {
     @Column(name = "waitlist_position")
     private Integer waitlistPosition;
 
-    @Column(name = "joined_at", nullable = false, updatable = false)
+    // Reset when someone rejoins after leaving: it is the order of arrival (BUG-127)
+    @Column(name = "joined_at", nullable = false)
     private Instant joinedAt;
 
     @Column(name = "updated_at")

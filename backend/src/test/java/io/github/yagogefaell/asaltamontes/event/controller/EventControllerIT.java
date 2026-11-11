@@ -307,6 +307,16 @@ class EventControllerIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void patch_blankTitleIsRejected_andNothingChanges() throws Exception {
+        UserAccount ana = testData.createUser();
+        UUID id = idOf(create(ana, event("Con titulo")));
+
+        update(ana, id, Map.of("title", "   ")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(ana)))
+                .andExpect(jsonPath("$.title").value("Con titulo"));
+    }
+
+    @Test
     void patch_clearingTheCapacityMovesTheWaitlistUp_andKeepsOptimisticLocking() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();

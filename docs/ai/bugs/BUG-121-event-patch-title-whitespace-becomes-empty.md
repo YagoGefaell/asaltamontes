@@ -1,6 +1,6 @@
 # BUG-121 — PATCH de quedada acepta un título de solo espacios y lo guarda vacío
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** backend/event
