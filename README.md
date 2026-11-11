@@ -107,7 +107,7 @@ Every push to `main` runs `.github/workflows/deploy.yml` on the server: it build
   - Copy one to the host: `docker compose cp backup:/backups/daily/<file>.dump .`
   - Check a dump by restoring it into a scratch database: `docker compose exec backup /scripts/restore.sh /backups/daily/<file>.dump restore_check`, then `docker compose exec backup dropdb restore_check`.
   - Restore over the live database (data loss since that dump!): `docker compose stop backend`, `docker compose exec backup /scripts/restore.sh /backups/daily/<file>.dump asaltamontes --force`, `docker compose start backend`.
-  - The dumps live on the same SD card as the database: copy them elsewhere from time to time.
+  - The dumps live on the same disk as the database. On the public server (VPS) they are copied off-site every night, encrypted (see "Off-site copy (VPS, T07c3)"); on the home server copy them elsewhere from time to time.
 - **Uploaded images** (T17a, T17c): `POST /api/media` validates the real file type, re-encodes it as JPEG without EXIF/GPS and stores three sizes in the `media_data` volume (`MEDIA_DIR`, default `/data/media`, mounted read-write in the backend and read-only in nginx, which serves `/media/` with a one-year cache).
   - **Private images (T23d)**: post photos (`/media/post-image/...`) are not public: the API returns signed URLs (`?e=<expiry>&s=<HMAC>`, valid 2-4 h, `MEDIA_SIGNED_URL_WINDOW`) and nginx checks them through `auth_request` against the backend's internal `/internal/media-auth` (no database). The key is derived from `JWT_SECRET` unless `MEDIA_SIGNING_SECRET` is set. They are served with `Cache-Control: private, max-age=3600` (not `immutable`): a removed image can still show for up to an hour on a device that had already loaded it, and stops being served to anyone else at once. The signed URL is a bearer credential: whoever holds it sees the photo until it expires, so privacy can last up to ~4 h after an account loses access (shorten `MEDIA_SIGNED_URL_WINDOW` if that is not acceptable). In production set your own `MEDIA_SIGNING_SECRET`; if empty the key derives from `JWT_SECRET`, and rotating that secret invalidates all signed URLs. nginx does not log the query string of these requests and limits them per IP (30 r/s, burst 60). Avatars, community covers and group images stay public (their visibility is public by design, D-025).
   - **References**: a profile, community or group points to its image by media id (`avatar_media_id`, `cover_media_id`, `group_media_id`). Free external image URLs are no longer accepted (BUG-057); an already stored external URL (e.g. Google's) is kept until changed.
@@ -177,6 +177,35 @@ cd ~/asaltamontes && scripts/deploy/deploy-public.sh                         # d
 3. Set `REGISTRATION_MODE=INVITE_ONLY` again and deploy again. From then on, create invitation codes in the admin panel (Ajustes → Moderación → Invitaciones). Log out and in so the session picks up the role.
 
 **Test of the script** (throwaway stack, project `asaltamontes-dev-deploy`, Caddy in `tls internal`, local git origin; never touches the deployed one): `bash scripts/deploy/test/test-deploy-public.sh`.
+
+#### Off-site copy (VPS, T07c3)
+
+Every night at 05:15 (after the dump at `BACKUP_TIME` and the image copy) a systemd timer on the VPS runs `scripts/backup/offsite-sync.sh`, which uploads an **encrypted** copy to a Hetzner Storage Box over SFTP with [restic](https://restic.net). restic runs in a container (`restic/restic:0.18.0`, pinned) that mounts the compose volumes **read-only**: `postgres_backups` (daily, weekly and predeploy dumps; the `media/*.tar.gz` copies are excluded) and `media_data` (the images, raw, so restic only uploads new ones). The `backup` service is not changed.
+
+- **Retention** in the storage: 14 daily, 8 weekly and 6 monthly snapshots (`OFFSITE_KEEP_*`), applied after each copy with `forget --prune`.
+- **Verification**: `restic check` after every copy; on Sundays it also re-reads 10 % of the data (`OFFSITE_CHECK_WEEKDAY`).
+- **Fails loudly**: if the storage is unreachable, the password is wrong, the volumes are missing or the newest dump is older than 26 h (`OFFSITE_MAX_DUMP_AGE_HOURS`: copying a stale dump again would hide a broken daily backup), the script exits non-zero, the unit shows in `systemctl --failed` and `/var/lib/asaltamontes-offsite/status` says `failed <date> <step>` (`ok <date> snapshot <id>` when it works).
+- **Configuration** (outside the repo): `/etc/asaltamontes-offsite/` (`700`, owner `deploy`) with `offsite.env` (`OFFSITE_REPOSITORY=sftp://uXXXXX@uXXXXX.your-storagebox.de:23/asaltamontes`; optional `OFFSITE_PROJECT` (compose project, default `asaltamontes`), `OFFSITE_KEEP_DAILY`/`_WEEKLY`/`_MONTHLY`, `OFFSITE_MAX_DUMP_AGE_HOURS`, `OFFSITE_CHECK_WEEKDAY`), `restic-password` (`600`; **keep a copy outside the server**, without it nothing can be restored), `id_ed25519` (SSH key accepted by the Storage Box) and `known_hosts` (its host key). Step-by-step setup: `docs/ai/PRODUCTION_SETUP.md`, section 11.
+- **Units**: `scripts/backup/systemd/asaltamontes-offsite.{service,timer}` (copied to `/etc/systemd/system/`). Logs: `journalctl -u asaltamontes-offsite`. Next run: `systemctl list-timers asaltamontes-offsite.timer`.
+- **Commands** (as `deploy`, from `~/asaltamontes`): `scripts/backup/offsite-sync.sh init` (once), `snapshots`, `check [--read-data]`, `restore <snapshot|latest> <empty dir>`; `run` is what the timer does (start it by hand with `sudo systemctl start asaltamontes-offsite`).
+
+**Restore from the off-site copy** (the same recipe for a test and for a lost server; on a new server first rebuild `/etc/asaltamontes-offsite/` with the password from your password manager and a new SSH key):
+```bash
+cd ~/asaltamontes
+C="docker compose --env-file /etc/asaltamontes.env -f docker-compose.yml -f docker-compose.public.yml"
+scripts/backup/offsite-sync.sh snapshots                        # pick one, or use "latest"
+scripts/backup/offsite-sync.sh restore latest ~/offsite-restore # -> ~/offsite-restore/backups/... and ~/offsite-restore/media/...
+ls -l ~/offsite-restore/backups/daily
+# Database, into a scratch database (the live one is not touched):
+$C cp ~/offsite-restore/backups/daily/<file>.dump backup:/tmp/offsite.dump
+$C exec backup /scripts/restore.sh /tmp/offsite.dump restore_check
+$C exec backup psql -d restore_check -c 'select count(*) from users'
+$C exec backup dropdb restore_check && $C exec backup rm /tmp/offsite.dump
+rm -rf ~/offsite-restore
+```
+To really bring the data back (data loss since that copy!): `$C stop backend`, then the same `restore.sh` with `asaltamontes --force` instead of `restore_check`, the images with `docker run --rm -v asaltamontes_media_data:/m -v ~/offsite-restore/media:/r:ro postgres:17 cp -a /r/. /m/`, and `$C start backend`. The database and the images of one snapshot belong together (same night).
+
+**Test** (throwaway volumes `asaltamontes-offsite-test_*` and a local restic repository as the simulated destination; needs Docker): `bash scripts/backup/test/test-offsite-sync.sh`. It covers a missing configuration, an uninitialised repository, the first copy, the rotation, the restore round trip, a stale dump and an unreachable storage.
 
 ### PWA service worker (T26b)
 
