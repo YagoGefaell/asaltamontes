@@ -117,6 +117,17 @@ export async function leaveEventRequest(eventId) {
   }
 }
 
+// -------- CANCEL --------
+// Organizer or community staff; returns the updated event (status CANCELLED). The reason is optional (max 500).
+export async function cancelEventRequest(eventId, reason) {
+  try {
+    const trimmed = reason?.trim()
+    return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/cancel`, trimmed ? { reason: trimmed } : {})
+  } catch (error) {
+    throw new Error(error.message || 'No se ha podido cancelar la quedada')
+  }
+}
+
 // -------- ATTENDEES --------
 export async function getEventAttendeesRequest(eventId, { status = 'GOING', page = 0, size = EVENTS_PAGE_SIZE } = {}) {
   try {

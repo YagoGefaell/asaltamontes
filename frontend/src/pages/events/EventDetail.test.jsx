@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,6 +9,7 @@ vi.mock('../../features/events/hooks/useEventAttendance.js', () => ({
 }))
 vi.mock('../../features/events/services/events.service.js', () => ({
   getEventAttendeesRequest: vi.fn(),
+  cancelEventRequest: vi.fn(),
   getEventChatRequest: vi.fn(),
   getEventCalendarRequest: vi.fn(),
 }))
@@ -16,7 +17,7 @@ vi.mock('../../features/events/components/EventMap.jsx', () => ({ default: () =>
 
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
-import { getEventAttendeesRequest } from '../../features/events/services/events.service.js'
+import { cancelEventRequest, getEventAttendeesRequest } from '../../features/events/services/events.service.js'
 import EventDetail from './EventDetail.jsx'
 
 const event = {
@@ -25,9 +26,11 @@ const event = {
   latitude: 40.4, longitude: -3.7, organizerUsername: 'otra', organizerFullName: 'Otra', canEdit: false,
 }
 
+const setEvent = vi.fn()
+
 function renderPage(overrides = {}, username = 'ana') {
   useAuth.mockReturnValue({ currentUser: { username } })
-  useEvent.mockReturnValue({ event: { ...event, ...overrides }, setEvent: vi.fn(), loading: false, error: null, refetch: vi.fn() })
+  useEvent.mockReturnValue({ event: { ...event, ...overrides }, setEvent, loading: false, error: null, refetch: vi.fn() })
   return render(
     <MemoryRouter initialEntries={['/events/e-1']}>
       <Routes><Route path="events/:id" element={<EventDetail />} /></Routes>
@@ -89,5 +92,43 @@ describe('EventDetail (T29m)', () => {
   it('lists the attendees as stacked avatars with "Ver todas"', async () => {
     renderPage()
     expect(await screen.findByRole('button', { name: /Ver todas las asistentes/ })).toBeInTheDocument()
+  })
+
+  describe('cancel (BUG-123)', () => {
+    const mine = { organizerUsername: 'ana', canEdit: true, status: 'SCHEDULED' }
+
+    it('cancels from the ⋯ menu after confirming, with the reason', async () => {
+      const cancelled = { ...event, ...mine, status: 'CANCELLED', cancelReason: 'Lluvia' }
+      cancelEventRequest.mockResolvedValue(cancelled)
+      renderPage(mine)
+      fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Cancelar quedada' }))
+      expect(cancelEventRequest).not.toHaveBeenCalled()
+      fireEvent.change(screen.getByLabelText('Motivo (opcional)'), { target: { value: 'Lluvia' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar quedada' }))
+      await waitFor(() => expect(cancelEventRequest).toHaveBeenCalledWith('e-1', 'Lluvia'))
+      await waitFor(() => expect(setEvent).toHaveBeenCalledWith(cancelled))
+    })
+
+    it('keeps the sheet open with the error when cancelling fails', async () => {
+      cancelEventRequest.mockRejectedValue(new Error('No se ha podido cancelar'))
+      renderPage(mine)
+      fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Cancelar quedada' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar quedada' }))
+      expect(await screen.findByText('No se ha podido cancelar')).toBeInTheDocument()
+      expect(setEvent).not.toHaveBeenCalled()
+    })
+
+    it.each([
+      ['she cannot edit', { canEdit: false }],
+      ['already cancelled', { ...mine, status: 'CANCELLED' }],
+      ['already finished', { ...mine, status: 'FINISHED' }],
+    ])('does not offer it when %s', async (_name, overrides) => {
+      renderPage(overrides)
+      expect(screen.queryByRole('button', { name: 'Cancelar quedada' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('menuitem', { name: 'Cancelar quedada' })).not.toBeInTheDocument()
+      await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+    })
   })
 })
