@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { getEventRequest } from '../services/events.service.js'
 
 /** One event by id; `setEvent` lets the attendance button apply optimistic changes. */
@@ -7,16 +7,22 @@ export function useEvent(eventId) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
+  // Only the answer to the latest request counts (the id can change while one is in flight)
+  const requestRef = useRef(0)
+
   const load = useCallback(async () => {
+    const requestId = ++requestRef.current
     setLoading(true)
     setError(null)
     try {
-      setEvent(await getEventRequest(eventId))
+      const loaded = await getEventRequest(eventId)
+      if (requestId === requestRef.current) setEvent(loaded)
     } catch (err) {
+      if (requestId !== requestRef.current) return
       setEvent(null)
       setError(err.message)
     } finally {
-      setLoading(false)
+      if (requestId === requestRef.current) setLoading(false)
     }
   }, [eventId])
 
