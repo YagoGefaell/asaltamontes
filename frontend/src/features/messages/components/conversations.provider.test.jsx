@@ -138,6 +138,21 @@ describe('ConversationsProvider active chat (BUG-052)', () => {
     expect(markConversationReadRequest).not.toHaveBeenCalled()
   })
 
+  it('does not count my own message, echoed from another device, as unread (BUG-060)', async () => {
+    const ctx = renderProvider()
+    await waitFor(() => expect(listener.onMessage).toBeTypeOf('function'))
+    act(() => {
+      ctx.current.setChats([{ id: 7, type: 'INDIVIDUAL', name: 'Bea', unreadCount: 0 }])
+    })
+    act(() => listener.onMessage({ ...live, id: 4, senderUsername: 'ana' }))
+
+    expect(ctx.current.chats[0].unreadCount).toBe(0)
+    expect(ctx.current.chats[0].lastMessageAt).toBe(live.sentAt)
+
+    act(() => listener.onMessage({ ...live, id: 5 }))
+    expect(ctx.current.chats[0].unreadCount).toBe(1)
+  })
+
   it('clears the active chat on logout', async () => {
     const ctx = renderProvider()
     await waitFor(() => expect(ctx.current).not.toBeNull())

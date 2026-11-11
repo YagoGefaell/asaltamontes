@@ -518,6 +518,8 @@ export const ConversationsProvider = ({ children }) => {
     const isSystem = payload.type === "SYSTEM";
     // What I did myself does not count as unread (the server does not count it either)
     const isMyOwnAction = isSystem && payload.systemPayload?.actor === currentUser?.username;
+    // The server echoes my own messages to all my sessions; they are not unread (BUG-060)
+    const isMyOwnMessage = !isSystem && Boolean(payload.senderUsername) && payload.senderUsername === currentUser?.username;
     if (isSystem && payload.systemPayload?.action === "GROUP_IMAGE_CHANGED") {
       refreshChats().catch(() => {});
     }
@@ -545,7 +547,7 @@ export const ConversationsProvider = ({ children }) => {
             name: fallbackUsername,
             avatar: firstChar || "?",
             avatarUrl: null,
-            unreadCount: isCurrentlyReading ? 0 : 1,
+            unreadCount: isCurrentlyReading || isMyOwnMessage ? 0 : 1,
             lastMsg: buildLastMessagePreview(payload, payload.senderUsername, fallbackType),
             lastMessageAt: messageTimestamp,
           },
@@ -553,7 +555,9 @@ export const ConversationsProvider = ({ children }) => {
         ];
       }
 
-      const newUnreadCount = isCurrentlyReading || isMyOwnAction ? 0 : (existing.unreadCount || 0) + 1;
+      const newUnreadCount = isCurrentlyReading || isMyOwnAction
+        ? 0
+        : isMyOwnMessage ? (existing.unreadCount || 0) : (existing.unreadCount || 0) + 1;
       const renamed = isSystem && payload.systemPayload?.action === "GROUP_RENAMED" && payload.systemPayload?.name;
       const updatedChat = {
         ...existing,
