@@ -6,6 +6,7 @@
 - **Área:** backend/event
 - **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
 - **Detectado:** 2026-11-11, bug-hunt de events (lectura de código)
+- **Decisión:** [D-038 punto 1](../DECISIONS.md)
 
 ## Dónde
 `event/service/EventService.java` `join` (reutiliza la fila CANCELLED), `event/domain/EventAttendee.java` (`joined_at` solo se pone en `@PrePersist`, `updatable = false`).
