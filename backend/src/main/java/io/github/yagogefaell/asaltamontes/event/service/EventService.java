@@ -411,7 +411,8 @@ public class EventService {
 
     /**
      * Leaves the event or the waitlist. A free place goes to the first one on the waitlist. Idempotent.
-     * The organizer cannot leave her own event: she cancels it.
+     * The organizer cannot leave her own event: she cancels it. Null when a block hides the event from her (she
+     * still leaves; the controller answers 204).
      */
     @Transactional
     public EventDetailsDto leave(UUID eventPublicId, UserAccount user) {
@@ -421,8 +422,9 @@ public class EventService {
 
         Optional<EventAttendee> current = attendeeRepository.findByEventIdAndUserId(eventId, user.getId())
                 .filter(attendee -> attendee.getStatus() != AttendeeStatus.CANCELLED);
+        boolean blocked = isBlockedFromEvent(event, user);
         if (current.isEmpty()) {
-            return toDetails(event, user, attendeeRepository.findStatus(eventId, user.getId()).orElse(null));
+            return blocked ? null : toDetails(event, user, attendeeRepository.findStatus(eventId, user.getId()).orElse(null));
         }
         if (event.getOrganizer().getId().equals(user.getId())) {
             throw new ConflictException("La organizadora no puede salir de su evento; si no se va a hacer, cancélalo");
@@ -430,6 +432,9 @@ public class EventService {
 
         cancelAttendance(event, current.get(), "LEFT");
 
+        if (blocked) {
+            return null; // the event is hidden from her: she leaves, but gets nothing of it back (BUG-119)
+        }
         entityManager.refresh(event);
         return toDetails(event, user, AttendeeStatus.CANCELLED);
     }

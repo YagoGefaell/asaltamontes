@@ -2208,7 +2208,7 @@
         "tags": ["Events"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }],
-        "responses": { "200": { "description": "The event, myStatus CANCELLED" }, "409": { "description": "The organizer cannot leave her own event" } }
+        "responses": { "200": { "description": "The event, myStatus CANCELLED" }, "204": { "description": "She left, but a block between her and the organizer hides the event (D-022, BUG-119): no body" }, "409": { "description": "The organizer cannot leave her own event" } }
       }
     },
     "/api/events/{eventId}/attendees": {

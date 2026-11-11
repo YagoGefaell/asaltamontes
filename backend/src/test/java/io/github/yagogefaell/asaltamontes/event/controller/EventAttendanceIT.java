@@ -202,18 +202,38 @@ class EventAttendanceIT extends AbstractIntegrationTest {
         // Someone already going who gets blocked can still leave her place
         blocks.block(organizer.getId(), attendee.getUsername());
         mockMvc.perform(get("/api/events/" + id).with(auth.bearer(attendee))).andExpect(status().isNotFound());
-        leave(attendee, id).andExpect(status().isOk());
+        leave(attendee, id).andExpect(status().isNoContent());
         assertThat(statusOf(id, attendee)).isEqualTo("CANCELLED");
+        // Leaving again: still no body
+        leave(attendee, id).andExpect(status().isNoContent());
+    }
 
-        // Community staff keep access even when the organizer blocked them (D-026)
+    @Test
+    void communityStaffKeepAccessUnderABlock_inBothDirections_butNotWhenBanned() throws Exception {
         UserAccount owner = testData.createUser();
         Community community = testData.createCommunity(owner);
         UserAccount moderator = testData.createUser();
-        communityService.joinCommunity(community.getPublicId(), moderator);
-        jdbcTemplate.update("UPDATE community_members SET role = 'MODERATOR' WHERE user_account_id = ?", moderator.getId());
-        UUID inCommunity = newEvent(owner, null, EventVisibility.PUBLIC, community.getPublicId()).id();
+        UserAccount bannedModerator = testData.createUser();
+        for (UserAccount m : List.of(moderator, bannedModerator)) {
+            communityService.joinCommunity(community.getPublicId(), m);
+            jdbcTemplate.update("UPDATE community_members SET role = 'MODERATOR' WHERE user_account_id = ?", m.getId());
+        }
+        jdbcTemplate.update("UPDATE community_members SET status = 'BANNED' WHERE user_account_id = ?", bannedModerator.getId());
+        UUID ownersEvent = newEvent(owner, null, EventVisibility.PUBLIC, community.getPublicId()).id();
+        UUID moderatorsEvent = newEvent(moderator, null, EventVisibility.PUBLIC, community.getPublicId()).id();
+
+        // The organizer blocked the moderator
         blocks.block(owner.getId(), moderator.getUsername());
-        mockMvc.perform(get("/api/events/" + inCommunity).with(auth.bearer(moderator))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/events/" + ownersEvent).with(auth.bearer(moderator))).andExpect(status().isOk());
+        // The moderator blocked the owner (she is staff too: OWNER)
+        blocks.block(moderator.getId(), owner.getUsername());
+        mockMvc.perform(get("/api/events/" + moderatorsEvent).with(auth.bearer(owner))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/events/" + ownersEvent).with(auth.bearer(moderator))).andExpect(status().isOk());
+
+        // A banned moderator is not staff: no exemption
+        blocks.block(owner.getId(), bannedModerator.getUsername());
+        mockMvc.perform(get("/api/events/" + ownersEvent).with(auth.bearer(bannedModerator))).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/events/" + ownersEvent + ".ics").with(auth.bearer(bannedModerator))).andExpect(status().isNotFound());
     }
 
     @Test
