@@ -18,3 +18,6 @@ Quedada TRIP con inicio ayer y `endsAt` mañana: no aparece en `GET /api/events?
 
 ## Arreglo propuesto
 Si es intencionado, documentarlo en DECISIONS. Si no, filtrar por `COALESCE(endsAt, startsAt + 12h) >= from` (con índice funcional) o, al menos, para `attending=me` y `organizer=me`.
+
+## Nota (2026-11-11)
+Sin tocar: qué cuenta como «en curso» y si debe listarse es decisión de producto (no hay entrada en DECISIONS) y cambia índices y orden. Pregunta para Yago en la PR de BUG-126: ¿las quedadas ya empezadas y no terminadas deben aparecer en Próximas/mapa, o solo en `attending=me`/`organizer=me`?
