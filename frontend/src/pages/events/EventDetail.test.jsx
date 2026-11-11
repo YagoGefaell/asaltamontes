@@ -131,4 +131,23 @@ describe('EventDetail (T29m)', () => {
       await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
     })
   })
+
+  describe('edit (review of #309)', () => {
+    const mine = { organizerUsername: 'ana', canEdit: true, status: 'SCHEDULED' }
+
+    it('offers Editar inside the ⋯ menu and not as a separate pencil button', async () => {
+      renderPage(mine)
+      expect(screen.queryByRole('button', { name: 'Editar quedada' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+      expect(screen.getByRole('menuitem', { name: 'Editar quedada' })).toBeInTheDocument()
+      expect(screen.getByRole('menuitem', { name: 'Cancelar quedada' })).toBeInTheDocument()
+      await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+    })
+
+    it('does not offer Editar when cancelled or without permission', async () => {
+      renderPage({ ...mine, status: 'CANCELLED' })
+      expect(screen.queryByRole('menuitem', { name: 'Editar quedada' })).not.toBeInTheDocument()
+      await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+    })
+  })
 })

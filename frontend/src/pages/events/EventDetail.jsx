@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { FaPen, FaRegMap } from 'react-icons/fa'
+import { FaRegMap } from 'react-icons/fa'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
 import { useEventAttendance } from '../../features/events/hooks/useEventAttendance.js'
@@ -170,6 +170,7 @@ export default function EventDetail() {
     )
   }
 
+  const canEditEvent = event.canEdit && event.status !== 'CANCELLED'
   const canCancel = event.canEdit && event.status !== 'CANCELLED' && event.status !== 'FINISHED'
   const closeCancel = () => {
     if (cancelling) return
@@ -202,17 +203,17 @@ export default function EventDetail() {
         backLabel="Volver a las quedadas"
         actions={(
           <>
-            {event.canEdit && event.status !== 'CANCELLED' && (
-              <button type="button" onClick={() => navigate(`/events/${event.id}/edit`)} aria-label="Editar quedada" title="Editar quedada">
-                <FaPen aria-hidden="true" />
-              </button>
-            )}
-            {canCancel ? (
+            {canEditEvent || canCancel ? (
               <OverflowMenu menuLabel="Quedada">
+                {canEditEvent && (
+                  <PopoverMenuItem onClick={() => navigate(`/events/${event.id}/edit`)}>Editar quedada</PopoverMenuItem>
+                )}
                 {!isOrganizer && (
                   <PopoverMenuItem onClick={() => navigate(reportPath('EVENT', event.id))}>Denunciar quedada</PopoverMenuItem>
                 )}
-                <PopoverMenuItem danger onClick={() => setConfirmingCancel(true)}>Cancelar quedada</PopoverMenuItem>
+                {canCancel && (
+                  <PopoverMenuItem danger onClick={() => setConfirmingCancel(true)}>Cancelar quedada</PopoverMenuItem>
+                )}
               </OverflowMenu>
             ) : (
               !isOrganizer && <ReportMenu menuTitle="Quedada" actionLabel="Denunciar quedada" targetType="EVENT" target={event.id} />
