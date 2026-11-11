@@ -1,6 +1,6 @@
 # BUG-87 — La reautenticación de Google al borrar la cuenta no exige que sea reciente
 
-- **Estado:** en espera de T24e
+- **Estado:** abierto: lo resuelve T24e, ya **desbloqueada** (2026-11-11)
 - **Severidad:** media
 - **Confianza:** probable
 - **Área:** backend/account
@@ -18,3 +18,11 @@ Pedir `max_age=0`, exigir `auth_time` presente y reciente, y un nonce de un solo
 
 ## Seguimiento (2026-11-06)
 #214 (arreglo parcial con `auth_time`) la cerró Yago sin mergear. El bug **sigue abierto**: lo resuelve [`T24e`](../tasks/T24e-google-reauth-propia.md) (reautenticación propia de Google con `max_age=0` y nonce de un solo uso). T24e tiene el OK de Yago, pero **no se empieza hasta que él avise de que el cliente OAuth nuevo de la asociación está listo**.
+
+## Seguimiento (2026-11-11)
+Yago avisa de que el cliente OAuth de Google de la asociación está configurado en el VPS (su parte de T24e, lista). Con eso se cumple la condición de D-038 punto 5 y T24e se puede empezar. Queda:
+1. **Implementar [T24e](../tasks/T24e-google-reauth-propia.md)** en su rama `feat/T24e-google-reauth`: `max_age=0`, `auth_time` obligatorio y reciente y nonce de un solo uso emitido por el backend. Se extiende el flujo de Google sin sustituirlo (D-012) y nunca hay fallback a `iat`. Pasa por `security-reviewer`.
+2. **Probarlo en el VPS con una cuenta Google real** (la Pi no tiene el cliente nuevo): borrar una cuenta de prueba con una sesión de Google antigua debe pedir la contraseña de Google otra vez.
+3. Cerrar este bug con esa PR.
+
+Pendiente de que Yago confirme que se empieza ya (no está en el orden de trabajo del 2026-11-11).

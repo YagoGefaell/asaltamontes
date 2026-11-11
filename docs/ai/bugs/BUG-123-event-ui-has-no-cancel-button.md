@@ -1,10 +1,10 @@
 # BUG-123 — La UI no ofrece cancelar una quedada: solo se puede por API
 
-- **Estado:** abierto
+- **Estado:** resuelto (#309, `fix/BUG-123-event-cancel-button`)
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** frontend/events
-- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
+- **Tarea que lo resuelve:** ninguna (PR `fix/` propia: #309)
 - **Detectado:** 2026-11-11, bug-hunt de events (lectura de código)
 
 ## Dónde

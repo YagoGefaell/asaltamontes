@@ -1,7 +1,7 @@
 # T07c — Demo pública en un VPS con dominio y HTTPS
 
-- **Estado:** en curso: T07c1 hecha (#209); T07c2 en PR (spec refinada 2026-11-03; sustituye a la antigua T07c «HTTPS con Tailscale»)
-- **Fase:** 4 — Demo privada (va primero: desbloquea T26d, T27d, T28 y T25e)
+- **Estado:** en curso: T07c1 hecha (#209); T07c2 hecha (#210, más los arreglos del primer despliegue en #219; el VPS ya funciona y se despliega a mano); T07c3 en PR (#318); T07c4 pendiente. (Spec refinada 2026-11-03; sustituye a la antigua T07c «HTTPS con Tailscale».)
+- **Fase:** 4 — Demo privada, hito «Demo cerrada» (desbloquea T26d, T27d y T28; T25e la sustituye T07c3)
 - **Depende de:** T07a y T07b (hechas). La parte de Yago está en [`PRODUCTION_SETUP.md`](../PRODUCTION_SETUP.md)
 - **Rama sugerida:** `chore/T07c1-public-proxy`, `chore/T07c2-deploy-vps` (despliegue manual), `chore/T07c3-offsite-backups`, `docs/T07c4-go-live`
 - **Cierra bugs:** BUG-041
@@ -71,7 +71,7 @@ Que las corredoras de la demo entren desde su móvil con una URL normal (`https:
 - Checklist de salida a producción en `PRODUCTION_SETUP.md` (lo marca Yago): HTTPS A+ en SSL Labs, cookies `Secure`, login con Google desde el dominio, correo de verificación recibido (no en spam), registro solo con invitación, copia externa y restauración probadas, monitor externo activo.
 - `WORKFLOW.md` §10 no cambia: la Pi sigue teniendo la app desplegada (ahora como staging) y los agentes siguen sin tocarla.
 - Política de privacidad (T25c): Hetzner como encargado (en lugar de Tailscale) y el destino de las copias externas.
-- Si T28 se ejecuta contra el VPS: receta para vaciar la BD y el volumen de imágenes antes de invitar (sin tocar los certificados de Caddy).
+- T28 pasa al hito «Demo ampliada» (ROADMAP, 2026-11-11): se hace con la demo cerrada ya en marcha, así que **no** se vacía la BD del VPS. La receta de vaciado solo hace falta si Yago decide lanzar alguna prueba antes de invitar.
 - T27d pasa a monitor externo real (p. ej. UptimeRobot o healthchecks.io sobre `https://<dominio>/actuator/health`); T26d y T28 se hacen contra el VPS.
 
 ## Fuera de alcance

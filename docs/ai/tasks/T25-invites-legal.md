@@ -1,6 +1,6 @@
 # T25 — Invitaciones para la demo y páginas legales
 
-- **Estado:** pendiente (spec refinada, lista para implementar por sub-tareas)
+- **Estado:** hecha. T25a (#187), T25b (#191), T25c (#195; textos de la asociación en BUG-93, #201; textos legales cerrados por Yago, 2026-11-11) y T25d (#198) hechas. **T25e sustituida** por T07c3 (copia externa con restic, #318, D-029).
 - **Fase:** 4 — Demo privada
 - **Depende de:** T24 (hecha: correo, verificación, borrar/exportar cuenta), T23 (panel `pages/admin`, rol ADMIN/MODERATOR, `admin_audit_log`)
 - **Rama sugerida:** una por sub-tarea (`feat/T25a-invite-codes`, …)
@@ -91,6 +91,7 @@ Orden recomendado: a → b → c; d y e son independientes y se pueden hacer en 
 **Tests:** integración (crear, límite, permisos admin, borrado de cuenta); Vitest del formulario.
 
 ### T25e — Copia externa de los backups (coordinada con T07 y T28)
+> **Sustituida por [T07c3](T07c-public-vps.md)** (D-029): la copia externa se hace en el VPS con restic a una Storage Box. Lo de abajo queda como histórico.
 > **Sustituida por [T07c3](T07c-public-vps.md) (D-029, 2026-11-03):** con la demo en un VPS, la copia va cifrada con restic a un almacenamiento externo, no a un USB en la Pi. Lo de abajo queda como referencia.
 
 **Principio:** esta sub-PR **no toca el servidor en vivo**: solo aporta scripts, documentación y checklist; Yago ejecuta los pasos en el host. Hasta que se cumpla, **no se invita a ninguna tester** (los datos dejan de ser desechables, D-014).

@@ -1,10 +1,10 @@
 # BUG-119 — Abrir, apuntarse o descargar el .ics de una quedada ignora los bloqueos
 
-- **Estado:** abierto
+- **Estado:** resuelto (#310, `fix/bug-119-event-detail-join-ics-blocks`)
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** backend/event
-- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
+- **Tarea que lo resuelve:** ninguna (PR `fix/` propia: #310)
 - **Detectado:** 2026-11-11, bug-hunt de events (lectura de código)
 
 ## Dónde

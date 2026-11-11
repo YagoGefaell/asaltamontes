@@ -1,6 +1,6 @@
 # T24e — Reautenticación propia con Google (max_age + nonce)
 
-- **Estado:** propuesta, **esperando el OK de Yago antes de programar** (toca la autenticación, D-012)
+- **Estado:** lista para implementar: OK de Yago (2026-11-06) y cliente OAuth de la asociación configurado en el VPS (2026-11-11). Toca la autenticación (D-012): `security-reviewer`. Se prueba en el VPS con una cuenta Google real
 - **Fase:** 4 — Seguridad y cuentas
 - **Depende de:** #214 (BUG-87 parcial: `auth_time` obligatorio y reciente) y de que se pruebe con el cliente OAuth nuevo de la asociación
 - **Cierra bugs:** BUG-87 (resto)
