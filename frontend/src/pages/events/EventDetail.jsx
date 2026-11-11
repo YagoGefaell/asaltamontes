@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { FaPen, FaRegMap } from 'react-icons/fa'
+import { FaRegMap } from 'react-icons/fa'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
 import { useEventAttendance } from '../../features/events/hooks/useEventAttendance.js'
-import { getEventAttendeesRequest } from '../../features/events/services/events.service.js'
+import { cancelEventRequest, getEventAttendeesRequest } from '../../features/events/services/events.service.js'
 import AttendButton from '../../features/events/components/AttendButton.jsx'
 import AddToCalendarButton from '../../features/events/components/AddToCalendarButton.jsx'
 import EventChatButton from '../../features/events/components/EventChatButton.jsx'
@@ -19,6 +19,10 @@ import Button from '../../shared/forms/Button.jsx'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
 import FormError from '../../shared/forms/FormError.jsx'
 import ReportMenu from '../../features/reports/components/ReportMenu.jsx'
+import { reportPath } from '../../features/reports/utils/reportPath.js'
+import { OverflowMenu, PopoverMenuItem } from '../../shared/ui/PopoverMenu.jsx'
+import ConfirmSheet from '../../shared/ui/ConfirmSheet.jsx'
+import Input from '../../shared/forms/Input.jsx'
 import { communityPath } from '../../features/communities/utils/communityPath.js'
 import { VerifiedBadge } from '../../shared/ui/VerifiedBadge.jsx'
 import '../../features/events/components/EventActions.css'
@@ -112,6 +116,10 @@ export default function EventDetail() {
   const [waitlistPosition, setWaitlistPosition] = useState(null)
   const [attendError, setAttendError] = useState('')
   const [actionError, setActionError] = useState('')
+  const [confirmingCancel, setConfirmingCancel] = useState(false)
+  const [cancelReason, setCancelReason] = useState('')
+  const [cancelling, setCancelling] = useState(false)
+  const [cancelError, setCancelError] = useState('')
   const { pending, join, leave } = useEventAttendance(event, setEvent, { onError: setAttendError })
   const attend = (action) => () => {
     setAttendError('')
@@ -171,6 +179,27 @@ export default function EventDetail() {
     )
   }
 
+  const canEditEvent = event.canEdit && event.status !== 'CANCELLED'
+  const canCancel = event.canEdit && event.status !== 'CANCELLED' && event.status !== 'FINISHED'
+  const closeCancel = () => {
+    if (cancelling) return
+    setConfirmingCancel(false)
+    setCancelError('')
+  }
+  const confirmCancel = async () => {
+    setCancelling(true)
+    setCancelError('')
+    try {
+      setEvent(await cancelEventRequest(event.id, cancelReason))
+      setConfirmingCancel(false)
+      setCancelReason('')
+    } catch (err) {
+      setCancelError(err.message)
+    } finally {
+      setCancelling(false)
+    }
+  }
+
   const hasPoint = event.latitude != null && event.longitude != null
   const viewerTime = formatViewerDateTime(event.startsAt, event.timezone)
   const distance = formatDistance(event.distanceKm, event.elevationGainM)
@@ -183,13 +212,20 @@ export default function EventDetail() {
         backLabel="Volver a las quedadas"
         actions={(
           <>
-            {event.canEdit && event.status !== 'CANCELLED' && (
-              <button type="button" onClick={() => navigate(`/events/${event.id}/edit`)} aria-label="Editar quedada" title="Editar quedada">
-                <FaPen aria-hidden="true" />
-              </button>
-            )}
-            {!isOrganizer && (
-              <ReportMenu menuTitle="Quedada" actionLabel="Denunciar quedada" targetType="EVENT" target={event.id} />
+            {canEditEvent || canCancel ? (
+              <OverflowMenu menuLabel="Quedada">
+                {canEditEvent && (
+                  <PopoverMenuItem onClick={() => navigate(`/events/${event.id}/edit`)}>Editar quedada</PopoverMenuItem>
+                )}
+                {!isOrganizer && (
+                  <PopoverMenuItem onClick={() => navigate(reportPath('EVENT', event.id))}>Denunciar quedada</PopoverMenuItem>
+                )}
+                {canCancel && (
+                  <PopoverMenuItem danger onClick={() => setConfirmingCancel(true)}>Cancelar quedada</PopoverMenuItem>
+                )}
+              </OverflowMenu>
+            ) : (
+              !isOrganizer && <ReportMenu menuTitle="Quedada" actionLabel="Denunciar quedada" targetType="EVENT" target={event.id} />
             )}
           </>
         )}
@@ -276,6 +312,29 @@ export default function EventDetail() {
           <Attendees eventId={event.id} count={event.attendeeCount} refreshKey={`${event.myStatus}-${event.attendeeCount}`} />
         </section>
       </div>
+
+      <ConfirmSheet
+        open={confirmingCancel}
+        title="Cancelar quedada"
+        message="Se avisará a las apuntadas y se cerrará el chat de la quedada. No se puede deshacer."
+        confirmLabel="Cancelar quedada"
+        cancelLabel="Volver"
+        destructive
+        loading={cancelling}
+        error={cancelError}
+        onConfirm={confirmCancel}
+        onCancel={closeCancel}
+      >
+        <Input
+          as="textarea"
+          label="Motivo (opcional)"
+          rows={3}
+          maxLength={500}
+          value={cancelReason}
+          onChange={(e) => setCancelReason(e.target.value)}
+          placeholder="Se lo contamos a las asistentes"
+        />
+      </ConfirmSheet>
     </div>
   )
 }
