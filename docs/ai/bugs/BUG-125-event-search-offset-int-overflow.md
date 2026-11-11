@@ -1,6 +1,6 @@
 # BUG-125 — El listado de quedadas castea el offset a int: páginas enormes dan datos erróneos o 500
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** backend/event
