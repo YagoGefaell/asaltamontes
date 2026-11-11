@@ -142,6 +142,37 @@ class AccountDeletionIT extends AbstractIntegrationTest {
         assertThat(pending(ana)).isFalse();
     }
 
+    /** BUG-89: two administrators deleting themselves at the same time must leave one of them. */
+    @Test
+    void request_twoAdministratorsAtOnce_oneOfThemIsRefused() throws Exception {
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            for (int round = 0; round < 10; round++) {
+                UserAccount ana = testData.createUser();
+                UserAccount bea = testData.createUser();
+                jdbc.update("UPDATE users SET role = 'USER' WHERE role = 'ADMIN'");
+                jdbc.update("UPDATE users SET role = 'ADMIN' WHERE id IN (?, ?)", ana.getId(), bea.getId());
+
+                java.util.concurrent.CyclicBarrier barrier = new java.util.concurrent.CyclicBarrier(2);
+                java.util.function.Function<UserAccount, java.util.concurrent.Callable<Integer>> attempt = user -> () -> {
+                    barrier.await();
+                    return deletion(user, Map.of("password", TestDataFactory.DEFAULT_PASSWORD))
+                            .andReturn().getResponse().getStatus();
+                };
+                java.util.List<Integer> statuses = new java.util.ArrayList<>();
+                for (java.util.concurrent.Future<Integer> f : pool.invokeAll(java.util.List.of(attempt.apply(ana), attempt.apply(bea)))) {
+                    statuses.add(f.get());
+                }
+
+                assertThat(statuses).as("round %d", round).containsExactlyInAnyOrder(202, 409);
+                assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE role = 'ADMIN' AND deletion_requested_at IS NULL",
+                        Integer.class)).as("round %d", round).isEqualTo(1);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
     // ---------------------------------------------------------------- recovery
 
     @Test

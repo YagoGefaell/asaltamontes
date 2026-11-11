@@ -94,7 +94,12 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     @Query("SELECT u FROM UserAccount u WHERE LOWER(u.username) = LOWER(:username) AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL")
     Optional<UserAccount> findVisibleByUsernameIgnoreCase(@Param("username") String username);
 
-    long countByRoleAndDeletionRequestedAtIsNullAndDeletedAtIsNull(io.github.yagogefaell.asaltamontes.user.domain.UserAccountRole role);
+    /**
+     * Locks every active administrator (always in id order, so two callers cannot deadlock) and returns their ids. Whoever
+     * asks second waits for the first to commit and then sees the rows as they are after it (BUG-89).
+     */
+    @Query(value = "SELECT id FROM users WHERE role = 'ADMIN' AND deletion_requested_at IS NULL AND deleted_at IS NULL ORDER BY id FOR UPDATE", nativeQuery = true)
+    java.util.List<Long> lockActiveAdminIds();
 
     /** Only the request that flips it gets 1 (a second click, or two devices at once, change nothing). */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
