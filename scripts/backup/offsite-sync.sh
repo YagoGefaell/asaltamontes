@@ -21,6 +21,8 @@
 #                      OFFSITE_KEEP_DAILY / _WEEKLY / _MONTHLY      retention (default 14 / 8 / 6)
 #                      OFFSITE_MAX_DUMP_AGE_HOURS                   refuse to copy an older newest dump (default 26)
 #                      OFFSITE_CHECK_WEEKDAY                        day of `check --read-data-subset` (1-7, default 7)
+#                      OFFSITE_PING_URL     optional healthchecks.io ping URL (T27d): /start, success and /fail pings of
+#                                           `run`, so a missing or failed night (dump or copy) raises an alert
 #   restic-password  the repository password (600). Keep a copy OUTSIDE the server: without it nothing can be restored.
 #   id_ed25519, known_hosts   SSH key and host key of the storage (only for sftp repositories)
 #
@@ -37,7 +39,14 @@ CONTAINER=asaltamontes-offsite-$$
 HOST_TAG=asaltamontes   # fixed restic --host: the container hostname changes on every run
 
 log() { echo "$(date '+%F %T') offsite: $*"; }
-die() { log "ERROR: $*" >&2; exit 1; }
+PING_URL=
+# ping <suffix> <message>: tells the external monitor (T27d) how `run` went; never fails the copy itself
+ping() {
+  [ -n "$PING_URL" ] && [ "$cmd" = run ] || return 0
+  curl -fsS -m 10 --retry 3 -o /dev/null --data-raw "$2" "$PING_URL$1" \
+    || log "WARNING: could not reach the monitor ($PING_URL$1)"
+}
+die() { log "ERROR: $*" >&2; ping /fail "$*"; exit 1; }
 
 # conf <KEY> <default>: value of KEY in offsite.env (last occurrence, optional quotes), or the default
 conf() {
@@ -71,6 +80,11 @@ KEEP_WEEKLY=$(conf OFFSITE_KEEP_WEEKLY 8);    number OFFSITE_KEEP_WEEKLY "$KEEP_
 KEEP_MONTHLY=$(conf OFFSITE_KEEP_MONTHLY 6);  number OFFSITE_KEEP_MONTHLY "$KEEP_MONTHLY"
 MAX_AGE_HOURS=$(conf OFFSITE_MAX_DUMP_AGE_HOURS 26); number OFFSITE_MAX_DUMP_AGE_HOURS "$MAX_AGE_HOURS"
 CHECK_WEEKDAY=$(conf OFFSITE_CHECK_WEEKDAY 7); number OFFSITE_CHECK_WEEKDAY "$CHECK_WEEKDAY"
+url=$(conf OFFSITE_PING_URL '')
+case "$url" in
+  ''|https://*) PING_URL=$url ;;
+  *) die "OFFSITE_PING_URL must start with https:// (got '$url')" ;;
+esac
 [ $((KEEP_DAILY + KEEP_WEEKLY + KEEP_MONTHLY)) -gt 0 ] || die "the retention keeps nothing (all OFFSITE_KEEP_* are 0)"
 
 BACKUPS_VOLUME="${PROJECT}_postgres_backups"
@@ -114,21 +128,26 @@ set_status() {
 volume_exists() { docker volume inspect "$1" >/dev/null 2>&1; }
 
 # fail <what was being done>: marks the copy as failed and exits non-zero (the systemd unit fails)
-fail() { log "FAILED while $1"; set_status failed "$1"; exit 1; }
+fail() { log "FAILED while $1"; set_status failed "$1"; ping /fail "failed while $1"; exit 1; }
 
 do_run() {
   mkdir -p "$STATE_DIR"
   exec 9>"$STATE_DIR/lock"
   flock -n 9 || { log "another copy is running, nothing to do"; return 0; }
+  ping /start ""
 
   volume_exists "$BACKUPS_VOLUME" || fail "checking the volumes: $BACKUPS_VOLUME not found (OFFSITE_PROJECT=$PROJECT?)"
   volume_exists "$MEDIA_VOLUME" || fail "checking the volumes: $MEDIA_VOLUME not found (OFFSITE_PROJECT=$PROJECT?)"
 
   # A stale newest dump means the daily backup is broken: copying it again would hide it behind an "ok"
-  local newest
-  newest=$("${DOCKER[@]}" "${DATA_MOUNTS[@]}" --entrypoint sh "$RESTIC_IMAGE" -c \
-    "find /backups/daily -name '*.dump' -mmin -$((MAX_AGE_HOURS * 60)) | sort | tail -n 1") \
+  local found newest media
+  found=$("${DOCKER[@]}" "${DATA_MOUNTS[@]}" --entrypoint sh "$RESTIC_IMAGE" -c \
+    "find /backups/daily -name '*.dump' -mmin -$((MAX_AGE_HOURS * 60)) | sort | tail -n 1; echo; cat /backups/media/status 2>/dev/null || true") \
     || fail "reading the backups volume"
+  newest=$(printf '%s\n' "$found" | sed -n 1p)
+  # Local image copy of the backup service (backup-media.sh): only reported, the images go raw to the copy anyway
+  media=$(printf '%s\n' "$found" | sed -n 3p)
+  case "$media" in ok*) ;; *) log "WARNING: local image copy status: ${media:-none} (see README 'Backups')" ;; esac
   [ -n "$newest" ] || fail "checking the dumps: none newer than ${MAX_AGE_HOURS} h in $BACKUPS_VOLUME/daily (is the backup service running?)"
   log "newest dump: ${newest#/backups/}"
 
@@ -153,6 +172,7 @@ do_run() {
   snapshot=$(restic -- snapshots --host "$HOST_TAG" --latest 1 --json | grep -o '"short_id":"[0-9a-f]*"' | tail -n 1 | cut -d'"' -f4)
   set_status ok "snapshot ${snapshot:-?}"
   log "done (snapshot ${snapshot:-?})"
+  ping "" "ok: snapshot ${snapshot:-?}, newest dump ${newest#/backups/daily/}, local image copy: ${media:-none}"
 }
 
 case "$cmd" in
