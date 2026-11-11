@@ -100,6 +100,9 @@ function Attendees({ eventId, count, refreshKey }) {
   )
 }
 
+const WAITLIST_PAGE_SIZE = 50
+const WAITLIST_MAX_PAGES = 100
+
 export default function EventDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -119,17 +122,23 @@ export default function EventDetail() {
   const myStatus = event?.myStatus
   const eventId = event?.id
 
-  // Position in the waitlist (not part of the event DTO): look for her in the WAITLIST page
+  // Position in the waitlist (not part of the event DTO): look for her page by page,
+  // since the server caps the page size (BUG-124)
   useEffect(() => {
     if (myStatus !== 'WAITLIST' || !username) return undefined
     let active = true
-    getEventAttendeesRequest(eventId, { status: 'WAITLIST', page: 0, size: 100 })
-      .then((result) => {
+    ;(async () => {
+      for (let page = 0; page < WAITLIST_MAX_PAGES; page += 1) {
+        const result = await getEventAttendeesRequest(eventId, { status: 'WAITLIST', page, size: WAITLIST_PAGE_SIZE })
         if (!active) return
         const mine = result.items.find((a) => a.username === username)
-        setWaitlistPosition(mine?.waitlistPosition ?? null)
-      })
-      .catch(() => {})
+        if (mine) {
+          setWaitlistPosition(mine.waitlistPosition ?? null)
+          return
+        }
+        if (!result.hasMore) return
+      }
+    })().catch(() => {})
     return () => {
       active = false
     }

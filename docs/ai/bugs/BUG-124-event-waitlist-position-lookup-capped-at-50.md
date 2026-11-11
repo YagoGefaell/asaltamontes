@@ -1,6 +1,6 @@
 # BUG-124 — La posición en la lista de espera no se muestra a partir de la 51ª
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/events
