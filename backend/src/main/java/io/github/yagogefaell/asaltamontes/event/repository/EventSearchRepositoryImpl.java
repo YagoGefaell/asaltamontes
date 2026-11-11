@@ -47,6 +47,10 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
 
     @Override
     public Page<EventSummaryDto> search(Long userId, Instant from, EventFilter filter, Pageable pageable) {
+        if (pageable.getOffset() > Integer.MAX_VALUE) {
+            // setFirstResult takes an int: past it there is nothing to show (BUG-125)
+            return Page.empty(pageable);
+        }
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
 
         CriteriaQuery<EventSummaryDto> query = cb.createQuery(EventSummaryDto.class);

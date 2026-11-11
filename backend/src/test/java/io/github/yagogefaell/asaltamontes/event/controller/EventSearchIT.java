@@ -39,6 +39,19 @@ class EventSearchIT extends AbstractIntegrationTest {
     private static final Instant BASE = Instant.now().plus(10, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
 
     @Test
+    void hugePageNumber_returnsAnEmptyPage_insteadOfOverflowingTheOffset() throws Exception {
+        UserAccount ana = testData.createUser();
+        // 107374183 * 20 = 2147483660 > Integer.MAX_VALUE
+        titles(ana, "page", "107374183", "size", "20")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").value(empty()));
+        // the largest page number Spring accepts
+        titles(ana, "page", "2147483647", "size", "50")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").value(empty()));
+    }
+
+    @Test
     void combinedFilters_narrowTheResult_andStayPaginated() throws Exception {
         UserAccount ana = testData.createUser();
         String city = testData.uniqueName("Vigo");
