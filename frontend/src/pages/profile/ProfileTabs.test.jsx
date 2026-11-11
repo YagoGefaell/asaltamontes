@@ -27,11 +27,11 @@ describe('ProfileEvents', () => {
     expect(getEventsRequest).toHaveBeenCalledWith(expect.objectContaining({ mine: true, page: 0 }))
   })
 
-  it('shows an empty state with one action', async () => {
+  it('shows an empty state without a call to action', async () => {
     getEventsRequest.mockResolvedValue(page([]))
     renderIn(<ProfileEvents />)
     expect(await screen.findByText('Aún no tienes quedadas')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Ver quedadas' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Ver quedadas' })).toBeNull()
   })
 
   it('shows the error with a retry', async () => {
@@ -49,11 +49,11 @@ describe('ProfileCommunities', () => {
     expect(await screen.findByText('Cabras')).toBeTruthy()
   })
 
-  it('shows an empty state with one action', async () => {
+  it('shows an empty state without a call to action', async () => {
     getMyCommunitiesRequest.mockResolvedValue(page([]))
     renderIn(<ProfileCommunities />)
     expect(await screen.findByText('Aún no estás en ninguna comunidad')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Descubrir comunidades' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Descubrir comunidades' })).toBeNull()
   })
 })
 
