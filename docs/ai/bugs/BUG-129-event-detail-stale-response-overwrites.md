@@ -1,6 +1,6 @@
 # BUG-129 — useEvent no descarta respuestas antiguas: navegar entre quedadas puede mostrar la equivocada
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** frontend/events
