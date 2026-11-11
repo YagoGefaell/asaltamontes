@@ -379,7 +379,7 @@ public class EventService {
         Long eventId = event.getId();
         lockAndRefresh(event);
         // Again with the lock held: an expulsion that committed meanwhile wins (BUG-074)
-        if (!eventRepository.canView(eventId, user.getId())) {
+        if (!eventRepository.canView(eventId, user.getId()) || isBlockedFromEvent(event, user)) {
             throw new NotFoundException("Evento no encontrado");
         }
         requireOpen(event);
@@ -415,7 +415,7 @@ public class EventService {
      */
     @Transactional
     public EventDetailsDto leave(UUID eventPublicId, UserAccount user) {
-        Event event = findVisible(eventPublicId, user);
+        Event event = findViewable(eventPublicId, user);
         Long eventId = event.getId();
         lockAndRefresh(event);
 
@@ -526,14 +526,35 @@ public class EventService {
         }
     }
 
-    /** The event if the user may see it; else the 404 of a missing one. */
+    /** The event if the user may see it (visibility and blocks, D-022); else the 404 of a missing one. */
     public Event findVisible(UUID eventPublicId, UserAccount user) {
+        Event event = findViewable(eventPublicId, user);
+        if (isBlockedFromEvent(event, user)) {
+            throw new NotFoundException("Evento no encontrado");
+        }
+        return event;
+    }
+
+    /** Like {@link #findVisible} but ignoring blocks: leaving a place must stay possible after a block (BUG-119). */
+    private Event findViewable(UUID eventPublicId, UserAccount user) {
         Event event = eventRepository.findByPublicId(eventPublicId)
                 .orElseThrow(() -> new NotFoundException("Evento no encontrado"));
         if (!canView(event, user)) {
             throw new NotFoundException("Evento no encontrado");
         }
         return event;
+    }
+
+    /**
+     * A block in either direction between her and the organizer hides the event (D-022, as in the listings). The
+     * moderation of the event's community keeps access (D-026); moderating is not undone by a personal block.
+     */
+    private boolean isBlockedFromEvent(Event event, UserAccount user) {
+        Long organizerId = event.getOrganizer().getId();
+        if (organizerId.equals(user.getId()) || !blockService.isBlockedEitherWay(user.getId(), organizerId)) {
+            return false;
+        }
+        return event.getCommunity() == null || !isCommunityStaff(event.getCommunity().getId(), user.getId());
     }
 
     private Event findEditable(UUID eventPublicId, UserAccount user) {
