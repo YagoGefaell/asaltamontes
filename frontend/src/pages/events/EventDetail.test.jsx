@@ -43,6 +43,16 @@ beforeEach(() => {
 })
 
 describe('EventDetail (T29m)', () => {
+  it('finds her waitlist position beyond the first page (BUG-124)', async () => {
+    getEventAttendeesRequest.mockImplementation(async (_id, { status, page }) => {
+      if (status !== 'WAITLIST') return { items: [], hasMore: false, page: 0 }
+      if (page === 0) return { items: [{ username: 'u1', waitlistPosition: 1 }], hasMore: true, page: 0 }
+      return { items: [{ username: 'ana', waitlistPosition: 51 }], hasMore: false, page: 1 }
+    })
+    renderPage({ myStatus: 'WAITLIST' })
+    expect(await screen.findByText(/51/)).toBeInTheDocument()
+  })
+
   it('has the title in the header and a single main button', async () => {
     renderPage()
     expect(screen.getByRole('heading', { level: 1, name: 'Trail nocturno' })).toBeInTheDocument()
