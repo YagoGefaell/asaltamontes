@@ -89,7 +89,19 @@
 | T27 | [Observabilidad (Sentry, métricas, uptime)](tasks/T27-observability.md) (T27a–e; ninguna bloqueada por T07c) | T03 | T26 | — |
 | T28 | 🔍 [Pruebas de carga con k6 y tuning](tasks/T28-load-testing.md) | T10, T15, T07 | — | — |
 
-**🏁 Hito: Demo privada** = T01–T28 hechas + checklist de `tasks/T28` cumplido + Yago da el OK.
+La demo sale en dos hitos (Yago, 2026-11-11). El VPS ya funciona y se despliega a mano (D-029, T07c1–c2); Resend, Google con la cuenta de la asociación y los textos legales (T25) están listos.
+
+**🏁 Hito 1: Demo cerrada**: arranca en cuanto estén las copias externas.
+- **T07c3**: copias externas cifradas (restic → Storage Box) y restauración probada desde ellas.
+- **T07c4**: puesta en marcha (checklist de salida, privacidad con Hetzner como encargado).
+- **T27d**: monitor externo de la app y latido de la copia nocturna.
+- **Despliegue** en el VPS de `main` con todo lo anterior (`scripts/deploy/deploy-public.sh`).
+- **Checklist de salida de [`PRODUCTION_SETUP.md`](PRODUCTION_SETUP.md)** cumplido (lo marca Yago) y Yago da el OK.
+
+**Hito 2: Demo ampliada**: antes de invitar a más gente.
+- **T27b/T27c**: errores a Sentry (backend y frontend, sin PII).
+- **T28**: pruebas de carga con k6 y tuning, ya con usuarias reales en el VPS. Hay que acordar dónde se lanzan: ventana con cuentas de prueba separadas o un entorno aparte, y no vaciar la BD.
+- **T26d**: verificación de la PWA en móviles reales contra el VPS.
 
 ## App móvil nativa y beta (después de lanzar la demo, D-037)
 
