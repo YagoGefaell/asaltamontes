@@ -103,7 +103,7 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
 
     /**
      * Up to 3 people going per event of the page, in ONE extra query whatever the page size (no N+1). Blocked
-     * users in either direction are left out (D-022).
+     * users in either direction (D-022) and inactive accounts (same rule as the attendee list, BUG-126) are left out.
      */
     @SuppressWarnings("unchecked")
     private List<EventSummaryDto> withAttendeePreviews(List<EventSummaryDto> page, Long userId) {
@@ -121,6 +121,8 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                     JOIN users u ON u.id = a.user_id
                     LEFT JOIN user_profiles p ON p.user_id = u.id
                     WHERE e.public_id IN (:ids) AND a.status = 'GOING' AND u.deletion_requested_at IS NULL
+                      AND u.deleted_at IS NULL AND u.suspended_permanently = false
+                      AND (u.suspended_until IS NULL OR u.suspended_until <= now())
                       AND (u.id = :me OR NOT EXISTS (
                           SELECT 1 FROM user_blocks bl
                           WHERE (bl.blocker_id = :me AND bl.blocked_id = u.id)

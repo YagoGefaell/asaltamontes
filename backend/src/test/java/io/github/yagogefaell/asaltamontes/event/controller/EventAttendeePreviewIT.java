@@ -63,6 +63,28 @@ class EventAttendeePreviewIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void preview_leavesOutSuspendedAccounts() throws Exception {
+        UserAccount organizer = testData.createUser();
+        String city = testData.uniqueName("Suspended");
+        UUID event = create(organizer, city, "susp", 0, null);
+        UserAccount permanent = testData.createUser();
+        UserAccount temporary = testData.createUser();
+        UserAccount expired = testData.createUser();
+        UserAccount active = testData.createUser();
+        for (UserAccount u : List.of(permanent, temporary, expired, active)) {
+            join(u, event);
+        }
+        jdbcTemplate.update("UPDATE users SET suspended_permanently = true WHERE id = ?", permanent.getId());
+        jdbcTemplate.update("UPDATE users SET suspended_until = now() + interval '1 day' WHERE id = ?", temporary.getId());
+        jdbcTemplate.update("UPDATE users SET suspended_until = now() - interval '1 day' WHERE id = ?", expired.getId());
+
+        mockMvc.perform(get("/api/events").with(auth.bearer(active)).param("city", city))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].attendeePreview[*].username")
+                        .value(contains(organizer.getUsername(), expired.getUsername(), active.getUsername())));
+    }
+
+    @Test
     void preview_costsTheSameNumberOfStatements_withOneEventAndWithTwenty() throws Exception {
         UserAccount organizer = testData.createUser();
         UserAccount viewer = testData.createUser();

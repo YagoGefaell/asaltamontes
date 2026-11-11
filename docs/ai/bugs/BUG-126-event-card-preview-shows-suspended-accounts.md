@@ -1,6 +1,6 @@
 # BUG-126 — Los avatares de la tarjeta incluyen cuentas suspendidas que el listado de asistentes oculta
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** backend/event
