@@ -1,6 +1,6 @@
 # BUG-122 — Se puede cancelar o reabrir (editando la fecha) una quedada ya terminada
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** backend/event
