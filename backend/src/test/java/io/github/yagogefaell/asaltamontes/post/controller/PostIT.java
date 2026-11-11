@@ -493,7 +493,8 @@ class PostIT extends AbstractIntegrationTest {
         getPost(bea, profilePost).andExpect(status().isNotFound());
         assertThat(ids(wall(bea, community))).contains(communityPost);
 
-        purgeService.purge(ana.getId());
+        // Async notification listeners can hold a share lock on her row for a moment; purge skips locked rows (BUG-107)
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).until(() -> purgeService.purge(ana.getId()));
 
         // Profile post: gone with its photo
         assertThat(jdbc.queryForObject("SELECT count(*) FROM posts WHERE public_id = ?::uuid", Integer.class, profilePost)).isZero();

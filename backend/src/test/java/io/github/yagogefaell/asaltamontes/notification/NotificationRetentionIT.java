@@ -70,7 +70,8 @@ class NotificationRetentionIT extends AbstractIntegrationTest {
         jdbc.update("INSERT INTO notification_preferences (user_id, type, enabled) VALUES (?, 'NEW_FOLLOWER', false)", ana.getId());
 
         jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", ana.getId());
-        purgeService.purge(ana.getId());
+        // Async notification listeners can hold a share lock on her row for a moment; purge skips locked rows (BUG-107)
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).until(() -> purgeService.purge(ana.getId()));
 
         assertThat(exists(received)).isFalse();
         assertThat(exists(caused)).isFalse();

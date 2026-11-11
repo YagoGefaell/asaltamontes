@@ -1,6 +1,6 @@
 # BUG-107 — `PostIT.deletingTheAccount_…` falla de vez en cuando en la CI
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja (test intermitente; si la causa es la del test, no es un bug de producción)
 - **Confianza:** probable
 - **Área:** backend/post · backend/user/deletion (test)
@@ -21,3 +21,6 @@ No reproducido en local. Pistas: el test pone `deletion_requested_at = now() - i
 1. En el test, `assertThat(purgeService.purge(ana.getId())).isTrue()` para que el fallo diga el motivo real (y lo mismo en los demás ITs de borrado).
 2. Si el job está activo en tests, desactivarlo en el perfil de test (propiedad de planificación) o usar un `await` sobre el estado.
 3. Si no es eso, comparar la zona horaria de `deletion_requested_at` con `LocalDateTime.now()` en el corte.
+
+## Resolución
+Causa: `AccountPurgeJob` no se planifica en tests (`SchedulingConfig` es `!test`), pero los listeners `@Async` de notificaciones (p. ej. el aviso de nueva seguidora tras `follow(bea, ana)`) insertan filas con FK a `users(ana)` y toman un lock compartido sobre su fila; `FOR UPDATE SKIP LOCKED` la salta y `purge` devuelve `false`. Arreglo: `PostIT` y `NotificationRetentionIT` esperan (Awaitility, 10 s) a que `purge` devuelva `true`; si no llega, el fallo lo dice. Sin cambios en producción (el job reintenta en la siguiente pasada).
