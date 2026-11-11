@@ -1,6 +1,6 @@
 # BUG-056 — Si falla el refresco de la lista tras crear un grupo, se muestra error y reintentar crea un grupo duplicado
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** frontend/chat
