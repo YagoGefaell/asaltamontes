@@ -1,11 +1,12 @@
 # BUG-083 — Pre-registro con el email de otra persona y enlace con Google
 
-- **Estado:** abierto
+- **Estado:** spec propuesta, pendiente de OK de Yago
 - **Severidad:** media
 - **Confianza:** probable (lectura de código, sin test)
 - **Área:** backend/auth
 - **Tarea que lo resuelve:** T24b (junto al reset de contraseña)
 - **Detectado:** 2026-10-30, revisión de T24a por Claude
+- **Decisión:** [D-038 punto 5](../DECISIONS.md)
 
 ## Dónde
 `backend/src/main/java/io/github/yagogefaell/asaltamontes/user/service/UserService.java` (`registerUserWithProfile`, `findOrCreateGoogleUser`), `AuthService.googleLogin`
@@ -22,3 +23,13 @@
 
 ## Arreglo propuesto
 En `findOrCreateGoogleUser`, si la cuenta encontrada tiene `isVerified = false` y es de contraseña: Google demuestra la propiedad del email, así que se marca verificada, se **borra su `passwordHash`** (la dueña elige una nueva con «olvidé mi contraseña», T24b) y se revocan todas sus `RefreshSession`. Requiere T24b para no dejar sin contraseña a quien se registró de buena fe. Pregunta para Yago: ¿OK a que entrar con Google sobre una cuenta sin verificar elimine su contraseña?
+
+## Spec propuesta (pendiente de OK de Yago)
+**Requiere OK: toca el flujo de login con Google** (`AuthService.googleLogin`, D-012). Se hace con un gancho aditivo, como `recoverIfPending`; no toca `JwtAuthFilter`.
+- **Estado real del código:** `findOrCreateGoogleUser` ya no existe (D-036/BUG-112). El hueco sigue en `AuthService.googleLogin` (líneas ~86-95): `findByEmail` devuelve la cuenta y `generateTokens(user)` da sesión sin mirar `isVerified` ni si tiene contraseña. `registerUserWithProfile` (`UserService.java:63`) crea cuentas con `isVerified=false` sin probar la propiedad del email, y `PasswordResetService.reset` (línea ~81) solo lo cierra si la dueña usa «olvidé mi contraseña».
+- **Arreglo propuesto (el de la pregunta original):** dentro de la transacción de `googleLogin`, si la cuenta encontrada tiene `getPassword() != null` e `isVerified = false`, Google (con `email_verified`, ya exigido en la línea ~81) prueba que el email es de quien entra: marcar verificada, poner `passwordHash = null`, revocar sus `RefreshSession` (`revokeAllByUserId`) e invalidar sus `account_tokens`. Método nuevo en `EmailVerificationService` (p. ej. `claimWithGoogle`) llamado desde `googleLogin` tras `recoverIfPending`. Sin migración (`password_hash` ya admite `NULL`, como en `createGoogleUser`). Quien se registró de buena fe y no verificó queda como cuenta de Google (`PasswordResetService.requestReset`, línea ~56, ya le dice que entre con Google).
+- **Alternativas:** (B) rechazar el login con Google en una cuenta con contraseña sin verificar («verifica tu email o usa “olvidé mi contraseña”»): no borra nada, pero deja fuera a la dueña real hasta que recupere; (C) pre-registro pendiente de verificar sin crear la cuenta: refactor grande de `/auth/register`, descartado.
+- **Pregunta para Yago:** ¿OK a que entrar con Google sobre una cuenta sin verificar elimine su contraseña (A), o prefieres B?
+- **Riesgos:** lo que la atacante haya creado antes (nombre, usuario, publicaciones si `asaltamontes.verification.enforce=false`) pasa a la dueña: aceptable, puede borrarlo o pedir moderación. Las cuentas verificadas y las de solo Google no cambian.
+- **Tests:** `AuthServiceGoogleTest` y `GoogleSignupIT`: cuenta sin verificar con contraseña + Google da sesión, `isVerified=true`, `passwordHash=null`, la contraseña antigua falla en `/auth/login` y su refresh previo da 401 (falla hoy); una cuenta verificada con contraseña la conserva; una suspendida o en borrado no cambia.
+- **Tamaño:** S. `security-reviewer` obligatorio.

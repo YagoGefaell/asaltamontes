@@ -1,10 +1,11 @@
 # BUG-87 — La reautenticación de Google al borrar la cuenta no exige que sea reciente
 
-- **Estado:** abierto
+- **Estado:** en espera de T24e
 - **Severidad:** media
 - **Confianza:** probable
 - **Área:** backend/account
 - **Detectado:** 2026-11-01, revisión de seguridad de T24c
+- **Decisión:** [D-038 punto 5](../DECISIONS.md)
 
 ## Qué pasa
 `AccountDeletionService.isRecent` mira `iat` (siempre reciente: el code se canjea al momento) y solo `auth_time` si viene; Google no lo envía sin `max_age`, y `prompt=login` lo pone el front, no se verifica. Con un script en la sesión se puede lanzar el flujo con `prompt=none`.

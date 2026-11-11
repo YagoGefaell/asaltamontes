@@ -1,11 +1,12 @@
 # BUG-128 — Una quedada en curso desaparece de los listados y de 'Mis quedadas' en cuanto empieza
 
-- **Estado:** abierto
+- **Estado:** decidido, pendiente de implementar
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** backend/event
 - **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
 - **Detectado:** 2026-11-11, bug-hunt de events (lectura de código)
+- **Decisión:** [D-038 punto 2](../DECISIONS.md)
 
 ## Dónde
 `event/repository/EventSearchRepositoryImpl.java` (`startsAt >= from`, con `from` = ahora por defecto).
@@ -19,5 +20,5 @@ Quedada TRIP con inicio ayer y `endsAt` mañana: no aparece en `GET /api/events?
 ## Arreglo propuesto
 Si es intencionado, documentarlo en DECISIONS. Si no, filtrar por `COALESCE(endsAt, startsAt + 12h) >= from` (con índice funcional) o, al menos, para `attending=me` y `organizer=me`.
 
-## Nota (2026-11-11)
-Sin tocar: qué cuenta como «en curso» y si debe listarse es decisión de producto (no hay entrada en DECISIONS) y cambia índices y orden. Pregunta para Yago en la PR de BUG-126: ¿las quedadas ya empezadas y no terminadas deben aparecer en Próximas/mapa, o solo en `attending=me`/`organizer=me`?
+## Decisión (Yago, D-038 punto 2)
+Una quedada empezada y no terminada sigue saliendo en Próximas, en el mapa y en todas las listas (Mis quedadas, perfil de la organizadora, comunidad) hasta su hora de fin, con la etiqueta «En curso». Filtro `COALESCE(endsAt, startsAt + duración por defecto) >= ahora`, con índice si hace falta y midiendo la consulta.
