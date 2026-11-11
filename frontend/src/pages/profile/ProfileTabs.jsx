@@ -1,5 +1,4 @@
 import { useCallback, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
 import { FaCalendarAlt, FaUsers } from "react-icons/fa";
 import EmptyState from "../../shared/ui/EmptyState";
 import Skeleton from "../../shared/ui/Skeleton";
@@ -49,7 +48,6 @@ export function ProfilePosts({ username, isOwn = false }) {
 
 /** "Quedadas" tab of her own profile: the upcoming events she is going to or organizes. */
 export function ProfileEvents({ username = null }) {
-  const navigate = useNavigate();
   const filters = useMemo(() => ({ from: new Date().toISOString(), mine: true }), []);
   const ownEvents = useEvents(filters, !username);
   // Another user's profile: what she organizes and I can see (never her attendance, D-023)
@@ -74,7 +72,6 @@ export function ProfileEvents({ username = null }) {
           icon={<FaCalendarAlt />}
           title={username ? "No hay quedadas a la vista" : "Aún no tienes quedadas"}
           description={username ? "Cuando organice una que puedas ver, aparecerá aquí." : "Apúntate a una y aparecerá aquí."}
-          action={username ? undefined : <Button variant="primary" onClick={() => navigate("/events")}>Ver quedadas</Button>}
         />
       )}
       {!loading && !error && events.map((event) => (
@@ -89,7 +86,6 @@ export function ProfileEvents({ username = null }) {
 
 /** "Comunidades" tab of her own profile. */
 export function ProfileCommunities({ username = null }) {
-  const navigate = useNavigate();
   const { items, loading, loadingMore, hasMore, error, loadMore, retry } = useSearchSection(
     (page) => (username ? getUserCommunitiesRequest(username, { page }) : getMyCommunitiesRequest({ page })),
     username ? `communities:${username}` : "mine",
@@ -104,7 +100,6 @@ export function ProfileCommunities({ username = null }) {
           icon={<FaUsers />}
           title={username ? "Sin comunidades públicas" : "Aún no estás en ninguna comunidad"}
           description={username ? "Aquí solo se ven sus comunidades públicas." : "Únete a una para correr acompañada."}
-          action={username ? undefined : <Button variant="primary" onClick={() => navigate("/communities")}>Descubrir comunidades</Button>}
         />
       )}
       {!loading && !error && items.map((community) => <CommunityRow key={community.id} community={community} />)}
