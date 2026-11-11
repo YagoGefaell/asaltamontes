@@ -134,7 +134,8 @@ public class EventController {
     public ResponseEntity<EventDetailsDto> leaveEvent(
             @AuthenticationPrincipal UserAccount currentUser,
             @PathVariable UUID eventId) {
-        return ResponseEntity.ok(eventService.leave(eventId, currentUser));
+        EventDetailsDto left = eventService.leave(eventId, currentUser);
+        return left == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(left);
     }
 
     @GetMapping("/{eventId}/attendees")

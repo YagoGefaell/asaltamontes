@@ -30,7 +30,8 @@ export function useEventAttendance(event, onChange, { onError } = {}) {
       onChange(optimisticEvent(previous, action))
       try {
         const confirmed = await (action === 'join' ? joinEventRequest(previous.id) : leaveEventRequest(previous.id))
-        onChange(confirmed)
+        // 204 (no body) when a block hides the event: keep what she sees (she is out)
+        onChange(confirmed?.id ? confirmed : optimisticEvent(previous, action))
       } catch (err) {
         onChange(previous)
         onError?.(err.message)
