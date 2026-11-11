@@ -2175,7 +2175,7 @@
           "200": { "description": "The updated event" },
           "400": { "description": "Invalid data" },
           "403": { "description": "Not the organizer nor community staff" },
-          "409": { "description": "Cancelled event, capacity below attendeeCount, or edited by someone else at the same time" },
+          "409": { "description": "Cancelled or finished event, capacity below attendeeCount, or edited by someone else at the same time" },
           "429": { "description": "T18: more than asaltamontes.rate-limit.event-edits-per-hour (30) edits by the caller in an hour. Retry-After in seconds" }
         }
       }
@@ -2198,7 +2198,7 @@
         "responses": {
           "200": { "description": "The event, with myStatus GOING or WAITLIST" },
           "404": { "description": "Not found or not visible" },
-          "409": { "description": "Cancelled or already started" }
+          "409": { "description": "Already finished (BUG-122). Cancelling an already cancelled event is idempotent" }
         }
       }
     },
@@ -2218,11 +2218,11 @@
         "security": [{ "bearerAuth": [] }],
         "parameters": [
           { "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" },
-          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["GOING", "WAITLIST", "CANCELLED"] } },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["GOING", "WAITLIST"] } },
           { "name": "page", "in": "query", "schema": { "type": "integer", "default": 0 } },
           { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
         ],
-        "responses": { "200": { "description": "Spring Page of { username, fullName, profilePictureUrl, status, waitlistPosition, joinedAt }" } }
+        "responses": { "200": { "description": "Spring Page of { username, fullName, profilePictureUrl, status, waitlistPosition, joinedAt }" }, "400": { "description": "status=CANCELLED: those who left or were removed are not listed (BUG-120)" } }
       }
     },
     "/ws-asaltamontes": {

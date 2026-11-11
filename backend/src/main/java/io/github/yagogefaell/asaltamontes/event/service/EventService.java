@@ -305,6 +305,9 @@ public class EventService {
         if (!canEdit(event, user)) {
             throw new ForbiddenException("Solo la organizadora o la moderación de la comunidad pueden cancelar el evento");
         }
+        if (statusAt(event, Instant.now()) == EventStatus.FINISHED) {
+            throw new ConflictException("La quedada ya ha terminado");
+        }
         if (event.getStatus() != EventStatus.CANCELLED) {
             event.setStatus(EventStatus.CANCELLED);
             event.setCancelledAt(Instant.now());
@@ -487,6 +490,10 @@ public class EventService {
     @Transactional(readOnly = true)
     public Page<EventAttendeeDto> getAttendees(UUID eventPublicId, AttendeeStatus status, UserAccount user, Pageable pageable) {
         Long eventId = findVisible(eventPublicId, user).getId();
+        if (status == AttendeeStatus.CANCELLED) {
+            // Those who left or were removed are not public (BUG-120)
+            throw new BadRequestException("Solo se pueden listar las asistentes confirmadas o en lista de espera");
+        }
         Pageable page = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE));
         return attendeeRepository.findAttendees(eventId, status == null ? AttendeeStatus.GOING : status, user.getId(), page);
     }
@@ -569,6 +576,9 @@ public class EventService {
         }
         if (event.getStatus() == EventStatus.CANCELLED) {
             throw new ConflictException("No se puede editar un evento cancelado");
+        }
+        if (statusAt(event, Instant.now()) == EventStatus.FINISHED) {
+            throw new ConflictException("La quedada ya ha terminado");
         }
         return event;
     }

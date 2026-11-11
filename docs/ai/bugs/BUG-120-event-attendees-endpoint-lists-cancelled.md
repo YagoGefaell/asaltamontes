@@ -1,6 +1,6 @@
 # BUG-120 — GET /events/{id}/attendees acepta status=CANCELLED y lista a quienes se han salido
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** backend/event

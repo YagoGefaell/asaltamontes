@@ -259,6 +259,37 @@ class EventAttendanceIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.content[1].waitlistPosition").value(2));
     }
 
+    @Test
+    void attendees_cancelledCannotBeListed() throws Exception {
+        UserAccount organizer = testData.createUser();
+        UserAccount ana = testData.createUser();
+        UUID id = newEvent(organizer, null, EventVisibility.PUBLIC, null).id();
+        join(ana, id);
+        leave(ana, id).andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/events/" + id + "/attendees").param("status", "CANCELLED").with(auth.bearer(organizer)))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/events/" + id + "/attendees").param("status", "CANCELLED").with(auth.bearer(testData.createUser())))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aFinishedEvent_cannotBeCancelledOrEdited() throws Exception {
+        UserAccount organizer = testData.createUser();
+        UUID id = newEvent(organizer, null, EventVisibility.PUBLIC, null).id();
+        jdbcTemplate.update("UPDATE events SET starts_at = now() - interval '2 days' WHERE public_id = ?", id);
+
+        mockMvc.perform(post("/api/events/" + id + "/cancel").with(auth.bearer(organizer)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("La quedada ya ha terminado"));
+        mockMvc.perform(patch("/api/events/" + id).with(auth.bearer(organizer))
+                        .contentType("application/json").content("{\"title\":\"Resucitada\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("La quedada ya ha terminado"));
+        assertThat(jdbcTemplate.queryForObject("SELECT status FROM events WHERE public_id = ?", String.class, id))
+                .isNotEqualTo("CANCELLED");
+    }
+
     private EventDetailsDto newEvent(UserAccount organizer, Integer capacity, EventVisibility visibility, UUID communityId) {
         return eventService.create(new CreateEventDto(
                 testData.uniqueName("Quedada"), null, EventType.MEETUP, Instant.now().plus(3, ChronoUnit.DAYS), null,
