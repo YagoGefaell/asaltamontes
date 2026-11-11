@@ -1,6 +1,6 @@
 # BUG-060 — Un mensaje propio enviado desde otra pestaña o dispositivo suma un no leído
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** probable (verificar con dos sesiones del mismo usuario)
 - **Área:** frontend/chat
