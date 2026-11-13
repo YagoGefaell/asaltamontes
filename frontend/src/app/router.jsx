@@ -19,6 +19,7 @@ import ForgotPassword from "../pages/access/ForgotPassword.jsx";
 import ResetPassword from "../pages/access/ResetPassword.jsx";
 import ConfirmEmailChange from "../pages/access/ConfirmEmailChange.jsx";
 import DeleteAccount from "../pages/settings/DeleteAccount.jsx";
+import DeleteAccountGoogleReturn from "../pages/settings/DeleteAccountGoogleReturn.jsx";
 import AccountDeleted from "../pages/access/AccountDeleted.jsx";
 import ChangeEmail from "../pages/settings/ChangeEmail.jsx";
 import ChangePassword from "../pages/settings/ChangePassword.jsx";
@@ -221,6 +222,15 @@ export function AppRouter() {
           element={
             <SettingsPage title="Eliminar cuenta" backTo="/settings/security">
               <DeleteAccount />
+            </SettingsPage>
+          }
+        />
+
+        <Route
+          path="/settings/delete-account/google-return"
+          element={
+            <SettingsPage title="Eliminar cuenta" backTo="/settings/delete-account">
+              <DeleteAccountGoogleReturn />
             </SettingsPage>
           }
         />

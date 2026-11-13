@@ -2,9 +2,9 @@ import "./SettingsMenu.css";
 import "./DeleteAccount.css";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useGoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
-import { deleteAccountRequest } from "../../features/auth/services/auth.service.js";
+import { deleteAccountRequest, startGoogleReauthRequest } from "../../features/auth/services/auth.service.js";
+import { rememberReauthState } from "../../features/auth/utils/googleReauth.js";
 import Button from "../../shared/forms/Button";
 import Input from "../../shared/forms/Input";
 import ConfirmSheet from "../../shared/ui/ConfirmSheet";
@@ -51,13 +51,20 @@ export default function DeleteAccount() {
     }
   };
 
-  const googleLogin = useGoogleLogin({
-    flow: "auth-code",
-    prompt: "login", // asks for her Google password again: a recent, real re-authentication
-    onSuccess: (response) => submit({ googleCode: response.code }),
-    onError: () => { setError(NOT_YOU); setWorking(false); },
-    onNonOAuthError: () => setWorking(false), // she closed the Google window
-  });
+  // Google-only (T24e): the backend builds the Google URL (fresh login, one-use nonce); she goes there and comes back to
+  // /settings/delete-account/google-return, which sends the code. A full redirect: pop-ups misbehave in an installed PWA.
+  const startGoogle = async () => {
+    setWorking(true);
+    setError("");
+    try {
+      const { url, state } = await startGoogleReauthRequest();
+      rememberReauthState(state);
+      window.location.assign(url);
+    } catch (failure) {
+      setError(failure.status === 429 ? deletionError(failure) : "No se ha podido abrir Google. Inténtalo de nuevo.");
+      setWorking(false);
+    }
+  };
 
   const handleStart = (event) => {
     event.preventDefault();
@@ -74,9 +81,7 @@ export default function DeleteAccount() {
     if (usesPassword) {
       submit({ password });
     } else {
-      setWorking(true);
-      setError("");
-      googleLogin();
+      startGoogle();
     }
   };
 

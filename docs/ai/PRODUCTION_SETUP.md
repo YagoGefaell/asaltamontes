@@ -95,12 +95,12 @@ APP_BASE_URL=https://<dominio>
 COOKIE_SECURE=true
 REGISTRATION_MODE=INVITE_ONLY
 SPRING_PROFILES_ACTIVE=prod
-# MAIL_* del paso 8 y GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET del paso 7
+# MAIL_* del paso 8 y GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REAUTH_REDIRECT_URI del paso 7
 ```
 
 ## 7. Google (inicio de sesión)
 En Google Cloud Console, en el mismo proyecto del cliente OAuth que usas ahora:
-1. **APIs y servicios → Credenciales →** tu cliente web → **Orígenes de JavaScript autorizados**: añade `https://<dominio>`. Si hay URIs de redirección, añade también las del dominio.
+1. **APIs y servicios → Credenciales →** tu cliente web → **Orígenes de JavaScript autorizados**: añade `https://<dominio>`. En **URIs de redirección autorizadas** añade exactamente `https://<dominio>/settings/delete-account/google-return` (T24e: la usan las cuentas sin contraseña para confirmar que quieren borrar su cuenta, con un inicio de sesión de Google reciente) y pon esa misma URL en `GOOGLE_REAUTH_REDIRECT_URI` del `.env`. Sin esa variable, esas cuentas no pueden confirmar el borrado.
 2. **Pantalla de consentimiento de OAuth**:
    - Pon el nombre y el logo de la app, el correo de soporte y las URLs de privacidad y términos (`https://<dominio>/legal/privacidad` y `/legal/terminos`).
    - Pulsa **Publicar la app**: en modo *Testing* solo entran las cuentas que añadas a mano.

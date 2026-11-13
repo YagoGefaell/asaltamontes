@@ -10,7 +10,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 
 import io.github.yagogefaell.asaltamontes.admin.domain.AdminAction;
 import io.github.yagogefaell.asaltamontes.admin.domain.AdminAuditLog;
@@ -18,12 +17,11 @@ import io.github.yagogefaell.asaltamontes.admin.repository.AdminAuditLogReposito
 import io.github.yagogefaell.asaltamontes.auth.domain.AccountTokenPurpose;
 import io.github.yagogefaell.asaltamontes.auth.dto.AccountDeletionDto;
 import io.github.yagogefaell.asaltamontes.auth.dto.DeleteAccountRequest;
+import io.github.yagogefaell.asaltamontes.auth.dto.GoogleReauthStartDto;
 import io.github.yagogefaell.asaltamontes.auth.repository.RefreshSessionRepository;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidTokenException;
-import io.github.yagogefaell.asaltamontes.infrastructure.google.GoogleAuthService;
-import io.github.yagogefaell.asaltamontes.infrastructure.google.GoogleTokenVerifier;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.MailSender;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
@@ -43,7 +41,6 @@ public class AccountDeletionService {
 
     /** The same answer whichever way the confirmation failed. */
     static final String REAUTH_FAILED = "No hemos podido confirmar que seas tú";
-    private static final long GOOGLE_REAUTH_MAX_AGE_SECONDS = 300;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es"));
 
     private final UserAccountRepository userRepository;
@@ -51,11 +48,20 @@ public class AccountDeletionService {
     private final AccountTokenService tokens;
     private final PasswordEncoder passwordEncoder;
     private final UserActionLimiter limiter;
-    private final GoogleAuthService googleAuthService;
-    private final GoogleTokenVerifier googleTokenVerifier;
+    private final GoogleReauthService googleReauth;
     private final MailSender mailSender;
     private final AdminAuditLogRepository auditLog;
     private final AccountDeletionProperties properties;
+
+    /** Starts the Google confirmation (T24e). Only for accounts that have no password: with one, that is how she confirms. */
+    @Transactional
+    public GoogleReauthStartDto startGoogleReauth(UserAccount principal) {
+        UserAccount user = userRepository.findById(principal.getId()).orElseThrow(() -> new ForbiddenException(REAUTH_FAILED));
+        if (user.getPassword() != null) {
+            throw new ConflictException("Tu cuenta tiene contraseña: confirma con ella");
+        }
+        return googleReauth.start(user);
+    }
 
     @Transactional
     public AccountDeletionDto request(UserAccount principal, DeleteAccountRequest request) {
@@ -118,31 +124,8 @@ public class AccountDeletionService {
             }
             return;
         }
-        // Google-only: a code exchanged just now proves she controls the Google account (recent re-authentication)
-        if (request == null || request.googleCode() == null || request.googleCode().isBlank()) {
-            throw new ForbiddenException(REAUTH_FAILED);
-        }
-        GoogleIdToken.Payload payload;
-        try {
-            payload = googleTokenVerifier.verify(googleAuthService.exchangeCodeForIdToken(request.googleCode()));
-        } catch (InvalidTokenException e) {
-            throw new ForbiddenException(REAUTH_FAILED);
-        }
-        if (!Boolean.TRUE.equals(payload.getEmailVerified()) || payload.getEmail() == null
-                || !payload.getEmail().equalsIgnoreCase(user.getEmail()) || !isRecent(payload)) {
-            throw new ForbiddenException(REAUTH_FAILED);
-        }
-    }
-
-    /** The token was issued a moment ago and, when Google says when she typed her credentials, that was recent too. */
-    private static boolean isRecent(GoogleIdToken.Payload payload) {
-        long now = Instant.now().getEpochSecond();
-        Long issuedAt = payload.getIssuedAtTimeSeconds();
-        if (issuedAt == null || now - issuedAt > GOOGLE_REAUTH_MAX_AGE_SECONDS) {
-            return false;
-        }
-        Object authTime = payload.get("auth_time");
-        return !(authTime instanceof Number seconds) || now - seconds.longValue() <= GOOGLE_REAUTH_MAX_AGE_SECONDS;
+        // Google-only: a re-authentication started by the backend (T24e): fresh login, one-use nonce, same account
+        googleReauth.verify(user, request == null ? null : request.googleCode());
     }
 
     private void audit(AdminAction action, Long actorId, Long targetUserId) {

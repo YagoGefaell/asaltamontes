@@ -4,5 +4,7 @@ package io.github.yagogefaell.asaltamontes.auth.domain;
 public enum AccountTokenPurpose {
     VERIFY_EMAIL,
     RESET_PASSWORD,
-    CHANGE_EMAIL
+    CHANGE_EMAIL,
+    /** One-use nonce of the Google re-authentication that confirms an account deletion (T24e). */
+    GOOGLE_REAUTH
 }

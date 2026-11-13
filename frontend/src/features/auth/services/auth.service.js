@@ -148,10 +148,17 @@ export async function confirmEmailChangeRequest(token) {
 }
 
 // ---------------- DELETE ACCOUNT (T24c2) ----------------
-// Confirm with { password } or, for Google-only accounts, { googleCode } (fresh code, prompt=login).
+// Confirm with { password } or, for Google-only accounts, { googleCode } (code of the re-authentication that
+// startGoogleReauthRequest began: fresh login, one-use nonce) (T24e).
 // 202 { scheduledFor }; 403 = could not confirm it is her, 409 = only administrator, 429 = error.retryAfter.
 export async function deleteAccountRequest({ password, googleCode }) {
   return apiClient.post('/api/users/me/deletion', password ? { password } : { googleCode })
+}
+
+// First step for Google-only accounts (T24e): { url, state }. The caller keeps the state and sends her to the URL;
+// 409 when she has a password or the Google confirmation is not configured.
+export async function startGoogleReauthRequest() {
+  return apiClient.post('/api/users/me/deletion/google-reauth')
 }
 
 // ---------------- LOGOUT EVERYWHERE ----------------

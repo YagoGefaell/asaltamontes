@@ -1,6 +1,6 @@
 # BUG-87 — La reautenticación de Google al borrar la cuenta no exige que sea reciente
 
-- **Estado:** abierto: lo resuelve T24e, ya **desbloqueada** (2026-11-11)
+- **Estado:** arreglado en la PR `feat/T24e-google-reauth`; falta probarlo en el VPS con una cuenta Google real y cerrarlo al mergear
 - **Severidad:** media
 - **Confianza:** probable
 - **Área:** backend/account

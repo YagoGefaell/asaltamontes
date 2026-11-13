@@ -89,6 +89,11 @@ public class UserActionLimiter {
         check("account-deletion", userId, properties.getAccountDeletionRequestsPerHour(), HOUR);
     }
 
+    /** Starts of the Google re-authentication for an account deletion (T24e). */
+    public void googleReauthStart(Long userId) {
+        check("google-reauth-start", userId, properties.getGoogleReauthStartsPerHour(), HOUR);
+    }
+
     /** Requests for the "Verificada" seal of a community (T33); every attempt counts. */
     public void verificationRequest(Long userId) {
         check("verification-request", userId, properties.getVerificationRequestsPerDay(), DAY);
