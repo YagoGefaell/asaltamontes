@@ -4,6 +4,7 @@ import { FaList, FaMapMarkedAlt, FaPlus, FaSlidersH } from 'react-icons/fa'
 import { useEvents } from '../../features/events/hooks/useEvents.js'
 import EventCard from '../../features/events/components/EventCard.jsx'
 import EventsMapSection from '../../features/events/components/EventsMapSection.jsx'
+import { groupEventsByDay } from '../../features/events/utils/eventFormat.js'
 import EventFilters from '../../features/events/components/EventFilters.jsx'
 import { EMPTY_FILTERS, countActiveFilters, hasActiveFilters, toQueryFilters } from '../../features/events/utils/eventFilters.js'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
@@ -23,6 +24,8 @@ export default function Events() {
 
   const queryFilters = useMemo(() => toQueryFilters(filters), [filters])
   const { events, setEvents, loading, loadingMore, hasMore, loadMore, error, refetch } = useEvents(queryFilters, !mapView)
+
+  const sections = useMemo(() => groupEventsByDay(events), [events])
 
   const replaceEvent = useCallback(
     (updated) => setEvents((prev) => prev.map((e) => (e.id === updated.id ? { ...e, ...updated } : e))),
@@ -80,7 +83,14 @@ export default function Events() {
           />
         )}
 
-        {!loading && events.map((event) => <EventCard key={event.id} event={event} onChange={(updated) => replaceEvent(updated)} />)}
+        {!loading && sections.map((section) => (
+          <section key={section.key} className="events-list__section" aria-labelledby={`events-day-${section.key}`}>
+            <h2 id={`events-day-${section.key}`} className="events-list__day">{section.label}</h2>
+            {section.events.map((event) => (
+              <EventCard key={event.id} event={event} grouped onChange={(updated) => replaceEvent(updated)} />
+            ))}
+          </section>
+        ))}
 
         {!loading && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} />}
       </div>}

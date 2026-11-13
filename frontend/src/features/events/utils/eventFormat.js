@@ -78,3 +78,36 @@ export function isFull(event) {
 export function directionsUrl(latitude, longitude) {
   return `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`
 }
+
+/** "10:00" at the event's place. */
+export function formatTime(iso, timeZone, locale) {
+  return formatIn(new Date(iso), timeZone, { hour: '2-digit', minute: '2-digit' }, locale)
+}
+
+const dayKey = (date, timeZone, locale) => formatIn(date, timeZone, { year: 'numeric', month: '2-digit', day: '2-digit' }, locale)
+
+/**
+ * Splits a list (already in chronological order) into day sections for the Quedadas list: «Ahora» for the ones in progress,
+ * then «Hoy», «Mañana» or «sábado 14 de noviembre», each day at the event's own place. Consecutive events share a section.
+ */
+export function groupEventsByDay(events, now = new Date(), locale = 'es') {
+  const sections = []
+  for (const event of events) {
+    const tz = event.timezone
+    const date = new Date(event.startsAt)
+    let key = 'now'
+    let label = 'Ahora'
+    if (!event.inProgress) {
+      key = dayKey(date, tz, locale)
+      const today = dayKey(now, tz, locale)
+      const tomorrow = dayKey(new Date(now.getTime() + 24 * 3600 * 1000), tz, locale)
+      label = key === today ? 'Hoy'
+        : key === tomorrow ? 'Mañana'
+          : formatIn(date, tz, { weekday: 'long', day: 'numeric', month: 'long' }, locale)
+    }
+    const last = sections.at(-1)
+    if (last && last.key === key) last.events.push(event)
+    else sections.push({ key, label, events: [event] })
+  }
+  return sections
+}

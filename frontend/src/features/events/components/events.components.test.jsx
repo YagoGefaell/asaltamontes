@@ -76,12 +76,21 @@ describe('EventCard', () => {
     expect(screen.getByText(/Avanzado · /)).toBeInTheDocument()
   })
 
-  it('labels the event «En curso» only while it is in progress', () => {
+  it('turns the date block turquoise and says «Ahora» only while it is in progress', () => {
     const base = { id: 9, title: 'Ruta', type: 'TRIP', startsAt: '2026-10-24T07:30:00Z', timezone: 'Europe/Madrid', capacity: 12, attendeeCount: 5 }
-    const { rerender } = render(<MemoryRouter><EventCard event={{ ...base, inProgress: true }} /></MemoryRouter>)
-    expect(screen.getByText('En curso')).toBeInTheDocument()
+    const { container, rerender } = render(<MemoryRouter><EventCard event={{ ...base, inProgress: true }} /></MemoryRouter>)
+    expect(container.querySelector('.event-card__date--live')).toHaveTextContent('Ahora')
+    expect(screen.getByText(/En curso/)).toBeInTheDocument() // for screen readers
     rerender(<MemoryRouter><EventCard event={{ ...base, inProgress: false }} /></MemoryRouter>)
-    expect(screen.queryByText('En curso')).not.toBeInTheDocument()
+    expect(container.querySelector('.event-card__date--live')).toBeNull()
+    expect(screen.queryByText(/En curso/)).not.toBeInTheDocument()
+  })
+
+  it('in a day section the block gives the time instead of the day', () => {
+    const base = { id: 9, title: 'Ruta', type: 'TRIP', startsAt: '2026-10-24T07:30:00Z', timezone: 'Europe/Madrid', capacity: 12, attendeeCount: 5 }
+    const { container } = render(<MemoryRouter><EventCard event={base} grouped /></MemoryRouter>)
+    expect(container.querySelector('.event-card__time')).toHaveTextContent('09:30')
+    expect(container.querySelector('.event-card__day')).toBeNull()
   })
 
   it('stacks the avatars of attendeePreview (thumb)', () => {

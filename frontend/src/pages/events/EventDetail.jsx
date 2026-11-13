@@ -10,7 +10,7 @@ import AddToCalendarButton from '../../features/events/components/AddToCalendarB
 import EventChatButton from '../../features/events/components/EventChatButton.jsx'
 import ShareEventButton from '../../features/events/components/ShareEventButton.jsx'
 import {
-  EVENT_LEVELS, EVENT_TYPES, directionsUrl, formatDistance, formatEventDateTime, formatPlaces, formatViewerDateTime,
+  EVENT_LEVELS, EVENT_TYPES, directionsUrl, formatDistance, formatEventDateTime, formatPlaces, formatTime, formatViewerDateTime,
 } from '../../features/events/utils/eventFormat.js'
 import Avatar from '../../shared/ui/Avatar.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
@@ -214,11 +214,14 @@ export default function EventDetail() {
           </p>
         )}
 
-        <div className="event-detail__title-row">
-          <p className="event-detail__when">
-            {event.inProgress && <span className="event-detail__live">En curso</span>}
-            {formatEventDateTime(event.startsAt, event.timezone)}
+        {event.inProgress && (
+          <p className="event-detail__live" role="status">
+            En curso{event.endsAt ? ` · termina a las ${formatTime(event.endsAt, event.timezone)}` : ''}
           </p>
+        )}
+
+        <div className="event-detail__title-row">
+          <p className="event-detail__when">{formatEventDateTime(event.startsAt, event.timezone)}</p>
           {isOrganizer && <span className="event-detail__organizer-label">Eres la organizadora</span>}
         </div>
         {viewerTime && <p className="event-detail__viewer-time">Tu hora: {viewerTime}</p>}
