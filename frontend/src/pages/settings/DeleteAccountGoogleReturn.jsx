@@ -1,9 +1,10 @@
 import "./SettingsMenu.css";
 import "./DeleteAccount.css";
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { deleteAccountRequest } from "../../features/auth/services/auth.service.js";
+import Button from "../../shared/forms/Button";
 import { consumeReauthState } from "../../features/auth/utils/googleReauth.js";
 
 const NOT_YOU = "No hemos podido confirmar que seas tú. Inténtalo de nuevo.";
@@ -47,10 +48,10 @@ export default function DeleteAccountGoogleReturn() {
   return (
     <div className="settings-menu">
       {error ? (
-        <>
+        <div className="delete-account__return">
           <p role="alert" className="delete-account__hint">{error}</p>
-          <Link to="/settings/delete-account">Volver</Link>
-        </>
+          <Button variant="outline" onClick={() => navigate("/settings/delete-account", { replace: true })}>Volver</Button>
+        </div>
       ) : (
         <p className="delete-account__hint">Confirmando con Google…</p>
       )}

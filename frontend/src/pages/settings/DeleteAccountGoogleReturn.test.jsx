@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import DeleteAccountGoogleReturn from './DeleteAccountGoogleReturn.jsx'
@@ -58,7 +58,8 @@ describe('DeleteAccountGoogleReturn (T24e)', () => {
     deleteAccountRequest.mockRejectedValue(fail(403))
     renderReturn('?code=abc&state=st-1')
     expect(await screen.findByRole('alert')).toHaveTextContent(/No hemos podido confirmar/)
-    expect(screen.getByRole('link', { name: 'Volver' })).toHaveAttribute('href', '/settings/delete-account')
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(await screen.findByText('formulario')).toBeInTheDocument()
     expect(logout).not.toHaveBeenCalled()
   })
 })
