@@ -764,6 +764,22 @@ body.chat-open .bottom-nav {
   cursor: pointer;
 }
 
+/* Username above the first bubble of a block; the avatar drops to sit beside that bubble */
+.message-author {
+  max-width: 100%;
+  margin: 0 0 2px var(--space-2, 0.5rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.message-line--grouped:has(.message-author) .message-avatar {
+  align-self: flex-end;
+}
+
 .message-avatar--spacer {
   cursor: default;
 }

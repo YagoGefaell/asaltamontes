@@ -371,6 +371,10 @@ const ChatPane = ({
                     )
                   )}
                   <div className="message-body">
+                    {blockStart && (
+                      // Who wrote the block, once above its first bubble (Yago, 2026-11-13)
+                      <span className="message-author">{message.senderUsername}</span>
+                    )}
                     <MessageBubble message={message} isSent={isSent} active={menuMessage?.id === message.id} onOpenMenu={openMessageMenu} />
                   </div>
                 </div>

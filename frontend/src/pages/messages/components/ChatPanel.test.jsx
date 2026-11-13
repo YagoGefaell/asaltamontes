@@ -199,7 +199,7 @@ describe('ChatPanel', () => {
       content: `m${id}`, sentAt: `2026-10-22T${time}`, ...extra,
     })
 
-    it('shows one avatar per block, no name or @, and opens the profile', () => {
+    it('shows one avatar and the username per block, without @, and opens the profile', () => {
       const onOpenAuthorProfile = vi.fn()
       renderPanel({
         selectedChat: group,
@@ -213,6 +213,8 @@ describe('ChatPanel', () => {
       })
 
       expect(screen.getAllByRole('button', { name: /Ver perfil de/ })).toHaveLength(3)
+      expect(screen.getAllByText('bea')).toHaveLength(2)
+      expect(screen.getAllByText('cris')).toHaveLength(1)
       expect(screen.queryByText('@bea')).not.toBeInTheDocument()
       expect(screen.queryByText('Propietaria')).not.toBeInTheDocument()
       expect(screen.getAllByRole('group', { name: 'bea Pérez' })).toHaveLength(2)
@@ -233,12 +235,14 @@ describe('ChatPanel', () => {
 
       expect(screen.getAllByRole('button', { name: 'Ver perfil de bea Pérez' })).toHaveLength(2)
       expect(screen.queryByRole('button', { name: 'Ver perfil de ana Pérez' })).not.toBeInTheDocument()
+      expect(screen.queryByText('ana')).not.toBeInTheDocument()
     })
 
     it('shows no avatars in private chats', () => {
       renderPanel({ currentMessages: [msg(1, 'bea', '10:00:00Z')] })
 
       expect(screen.queryByRole('button', { name: /Ver perfil de/ })).not.toBeInTheDocument()
+      expect(screen.queryByText('bea')).not.toBeInTheDocument()
     })
   })
 

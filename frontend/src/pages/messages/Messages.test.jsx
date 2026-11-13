@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useNavigate, useParams } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 const auth = vi.hoisted(() => ({ sendMessage: vi.fn(() => true) }))
@@ -20,6 +20,18 @@ vi.mock('../../features/messages/services/messages.service', () => service)
 
 import Messages from './Messages.jsx'
 import { ConversationsContext } from '../../features/messages/hooks/conversations.context'
+
+// Profile screen of the navigation tests: only its back arrow matters
+function ProfileStub() {
+  const navigate = useNavigate()
+  const { username } = useParams()
+  return (
+    <>
+      <p>Perfil de {username}</p>
+      <button type="button" onClick={() => navigate(-1)}>Atrás</button>
+    </>
+  )
+}
 
 describe('Messages (BUG-052)', () => {
   it('clears the active chat when leaving /messages', () => {
@@ -202,7 +214,7 @@ describe('Messages (BUG-052)', () => {
       const value = {
         chats: [chat],
         setChats: vi.fn(),
-        chatMessages: { c1: [] },
+        chatMessages: { c1: [{ id: 'm1', senderUsername: 'bea', content: 'hola', sentAt: '2026-10-22T10:00:00Z' }] },
         setActiveChatId: vi.fn(),
         upsertConversation: vi.fn(),
         ensurePrivateConversation: vi.fn(),
@@ -224,6 +236,7 @@ describe('Messages (BUG-052)', () => {
             <Routes>
               <Route path="/communities" element={<p>Pestaña Comunidades</p>} />
               <Route path="/messages" element={<Messages />} />
+              <Route path="/users/:username" element={<ProfileStub />} />
             </Routes>
           </ConversationsContext.Provider>
         </MemoryRouter>,
@@ -231,6 +244,32 @@ describe('Messages (BUG-052)', () => {
     }
 
     const openChat = { pathname: '/messages', state: { selectedConversation: { conversationId: 'c1', type: 'GROUP' } } }
+
+    it('comes back to the same chat from the profile of an author, and leaving it still goes where it was opened from', async () => {
+      renderFrom(['/communities', openChat], 1)
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Ver perfil de bea' }))
+      expect(await screen.findByText('Perfil de bea')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Atrás' }))
+      expect(await screen.findByRole('button', { name: 'Ver perfil de bea' })).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+      expect(await screen.findByText('Pestaña Comunidades')).toBeInTheDocument()
+    })
+
+    it('opened from the chat list, comes back to the chat from a profile and leaving it shows the list', async () => {
+      renderFrom(['/communities', '/messages'], 1)
+
+      fireEvent.click(await screen.findByText('Trail Vigo'))
+      fireEvent.click(await screen.findByRole('button', { name: 'Ver perfil de bea' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Atrás' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Volver' }))
+
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Volver' })).not.toBeInTheDocument())
+      expect(screen.getByText('Trail Vigo')).toBeInTheDocument()
+      expect(screen.queryByText('Pestaña Comunidades')).not.toBeInTheDocument()
+    })
 
     it('goes back to the screen it was opened from', async () => {
       renderFrom(['/communities', openChat], 1)
