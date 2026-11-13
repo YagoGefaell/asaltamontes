@@ -107,6 +107,33 @@ const Messages = () => {
   // Leaving /messages (navbar, logout...) with a chat open: its messages are no longer on screen (BUG-052)
   useEffect(() => () => setActiveChatId(null), [setActiveChatId]);
 
+  // Opened from another screen (community, event, profile): leaving the chat goes back there, not to the chat list.
+  // Opened by a link with no in-app history before it ("default" key), there is nowhere to go back to.
+  // Coming back from a profile opened in the chat, the entry says where the chat had been opened from.
+  const openedFromOutsideRef = useRef(
+    Boolean(location.state?.selectedConversation)
+      && location.key !== "default"
+      && (location.state?.openedFromOutside ?? true)
+  );
+
+  // Going to a profile from the open chat: the chat is kept in this history entry, so going back reopens it
+  // instead of showing the chat list (or leaving to the screen before it)
+  const openProfile = useCallback((username) => {
+    if (!username) return;
+    if (selectedChat) {
+      navigate(location.pathname, {
+        replace: true,
+        state: {
+          selectedConversation: selectedChat.id
+            ? { conversationId: selectedChat.id, type: selectedChat.type, displayName: selectedChat.name, displayImage: selectedChat.avatarUrl || null }
+            : { displayName: selectedChat.name, displayImage: selectedChat.avatarUrl || null },
+          openedFromOutside: openedFromOutsideRef.current,
+        },
+      });
+    }
+    navigate(`/users/${encodeURIComponent(username)}`);
+  }, [navigate, location.pathname, selectedChat]);
+
   const handleEnterChat = useCallback(async (chat) => {
     setSelectedChat(chat);
     setActiveChatId(chat.id || null);
@@ -120,12 +147,10 @@ const Messages = () => {
 
     if (!chat || chat.type !== "INDIVIDUAL" || !chat.name) return;
 
-    navigate(`/users/${encodeURIComponent(chat.name)}`);
-  }, [navigate]);
+    openProfile(chat.name);
+  }, [openProfile]);
 
-  const handleOpenAuthorProfile = useCallback((username) => {
-    if (username) navigate(`/users/${encodeURIComponent(username)}`);
-  }, [navigate]);
+  const handleOpenAuthorProfile = openProfile;
 
   const selectedChatId = selectedChat?.id;
   const selectedChatIsGroup = selectedChat?.type === "GROUP";
@@ -179,9 +204,6 @@ const Messages = () => {
     }
   }, [messageToDelete, selectedChatId, markMessageDeleted, currentUser?.username]);
 
-  // Opened from another screen (community, event, profile): leaving the chat goes back there, not to the chat list.
-  // Opened by a link with no in-app history before it ("default" key), there is nowhere to go back to.
-  const openedFromOutsideRef = useRef(Boolean(location.state?.selectedConversation) && location.key !== "default");
 
   const handleLeaveChat = useCallback(() => {
     setIsGroupInfoOpen(false);
@@ -235,9 +257,7 @@ const Messages = () => {
   }, [setChats]);
 
   // T29r: actions of the group info that leave it
-  const handleOpenParticipantProfile = useCallback((username) => {
-    navigate(`/users/${encodeURIComponent(username)}`);
-  }, [navigate]);
+  const handleOpenParticipantProfile = openProfile;
 
   const handleMessageParticipant = useCallback((participant) => {
     const existing = chats.find((chat) => chat.type === "INDIVIDUAL" && chat.name === participant.username);

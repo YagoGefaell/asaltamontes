@@ -92,7 +92,7 @@ Principios, por orden:
 
 ### Chat
 - Burbujas: las mías a la derecha en el color principal; las de otras a la izquierda.
-- En grupos, los mensajes seguidos de la misma autora (< 5 min, sin separador de día ni mensaje del sistema por medio) forman un bloque con un **avatar pequeño a la izquierda de la primera burbuja, sin nombre ni @**. Al tocar el avatar se abre el perfil. Sin etiquetas de rol en el chat.
+- En grupos, los mensajes seguidos de la misma autora (< 5 min, sin separador de día ni mensaje del sistema por medio) forman un bloque con un **avatar pequeño a la izquierda de la primera burbuja y el nombre de usuario (sin @) encima de ella, una sola vez por bloque** (Yago, 2026-11-13). Al tocar el avatar se abre el perfil, y al volver del perfil se vuelve al mismo chat. Sin etiquetas de rol en el chat.
 - Denunciar: nunca en la cabecera del chat ni por mensaje; ver «Denunciar» en Diálogos y avisos. Chat privado: tocar la cabecera abre el perfil, cuyo ⋯ tiene «Bloquear» y «Denunciar». La hoja de una participante en la info del grupo no lleva «Denunciar» (se va a su perfil).
 - Enviar: botón redondo con la flecha de enviar, apagado sin texto. El campo crece con el texto.
 - **Chat en modo «Solo la moderación puede escribir»** (T37, D-033): quien no puede escribir ve, en lugar del compositor, un texto centrado «Solo la moderación puede escribir en este chat».
