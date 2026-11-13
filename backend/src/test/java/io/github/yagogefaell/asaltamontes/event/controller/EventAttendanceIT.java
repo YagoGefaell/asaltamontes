@@ -302,6 +302,11 @@ class EventAttendanceIT extends AbstractIntegrationTest {
                     .andExpect(jsonPath("$.waitlistCount").value(2))
                     .andExpect(jsonPath("$.myWaitlistPosition").doesNotExist());
         }
+        // A suspended account does not count, as it is not in the list either
+        jdbcTemplate.update("UPDATE users SET suspended_permanently = true WHERE id = ?", bea.getId());
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(outsider)))
+                .andExpect(jsonPath("$.waitlistCount").value(1));
+        jdbcTemplate.update("UPDATE users SET suspended_permanently = false WHERE id = ?", bea.getId());
         // She leaves: positions close up and the count drops
         leave(bea, id).andExpect(status().isOk());
         mockMvc.perform(get("/api/events/" + id).with(auth.bearer(carla)))

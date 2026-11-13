@@ -232,7 +232,6 @@ export default function EventDetail() {
           <div className="event-detail__action">
             <AttendButton
               event={event}
-              waitlistPosition={event.myWaitlistPosition}
               isOrganizer={isOrganizer}
               pending={pending}
               onJoin={attend(join)}

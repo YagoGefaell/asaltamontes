@@ -119,10 +119,11 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
         """)
     Optional<Integer> findWaitlistPosition(@Param("eventId") Long eventId, @Param("userId") Long userId);
 
-    /** How many wait for a place: public, no names. */
+    /** How many wait for a place: public, no names. Active accounts only, like the list; blocks do not change it (it must not depend on who looks). */
     @Query("""
-        SELECT COUNT(a) FROM EventAttendee a
+        SELECT COUNT(a) FROM EventAttendee a JOIN a.user u
         WHERE a.event.id = :eventId AND a.status = io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.WAITLIST
+          AND """ + ActiveAccount.U + """
         """)
     int countWaitlist(@Param("eventId") Long eventId);
 }
