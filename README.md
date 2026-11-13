@@ -185,7 +185,7 @@ Every night at 05:15 (after the dump at `BACKUP_TIME` and the image copy) a syst
 - **Retention** in the storage: 14 daily, 8 weekly and 6 monthly snapshots (`OFFSITE_KEEP_*`), applied after each copy with `forget --prune`.
 - **Verification**: `restic check` after every copy; on Sundays it also re-reads 10 % of the data (`OFFSITE_CHECK_WEEKDAY`).
 - **Fails loudly**: if the storage is unreachable, the password is wrong, the volumes are missing or the newest dump is older than 26 h (`OFFSITE_MAX_DUMP_AGE_HOURS`: copying a stale dump again would hide a broken daily backup), the script exits non-zero, the unit shows in `systemctl --failed` and `/var/lib/asaltamontes-offsite/status` says `failed <date> <step>` (`ok <date> snapshot <id>` when it works).
-- **Configuration** (outside the repo): `/etc/asaltamontes-offsite/` (`700`, owner `deploy`) with `offsite.env` (`OFFSITE_REPOSITORY=sftp://uXXXXX@uXXXXX.your-storagebox.de:23/asaltamontes`; optional `OFFSITE_PROJECT` (compose project, default `asaltamontes`), `OFFSITE_KEEP_DAILY`/`_WEEKLY`/`_MONTHLY`, `OFFSITE_MAX_DUMP_AGE_HOURS`, `OFFSITE_CHECK_WEEKDAY`), `restic-password` (`600`; **keep a copy outside the server**, without it nothing can be restored), `id_ed25519` (SSH key accepted by the Storage Box) and `known_hosts` (its host key). Step-by-step setup: `docs/ai/PRODUCTION_SETUP.md`, section 11.
+- **Configuration** (outside the repo): `/etc/asaltamontes-offsite/` (`700`, owner `deploy`) with `offsite.env` (`OFFSITE_REPOSITORY=sftp://uXXXXX@uXXXXX.your-storagebox.de:23/asaltamontes`; optional `OFFSITE_PROJECT` (compose project, default `asaltamontes`), `OFFSITE_KEEP_DAILY`/`_WEEKLY`/`_MONTHLY`, `OFFSITE_MAX_DUMP_AGE_HOURS`, `OFFSITE_CHECK_WEEKDAY`, `OFFSITE_PING_URL` (see "Monitoring")), `restic-password` (`600`; **keep a copy outside the server**, without it nothing can be restored), `id_ed25519` (SSH key accepted by the Storage Box) and `known_hosts` (its host key). Step-by-step setup: `docs/ai/PRODUCTION_SETUP.md`, section 11.
 - **Units**: `scripts/backup/systemd/asaltamontes-offsite.{service,timer}` (copied to `/etc/systemd/system/`). Logs: `journalctl -u asaltamontes-offsite`. Next run: `systemctl list-timers asaltamontes-offsite.timer`.
 - **Commands** (as `deploy`, from `~/asaltamontes`): `scripts/backup/offsite-sync.sh init` (once), `snapshots`, `check [--read-data]`, `restore <snapshot|latest> <empty dir>`; `run` is what the timer does (start it by hand with `sudo systemctl start asaltamontes-offsite`).
 
@@ -206,6 +206,19 @@ rm -rf ~/offsite-restore
 To really bring the data back (data loss since that copy!): `$C stop backend`, then the same `restore.sh` with `asaltamontes --force` instead of `restore_check`, the images with `docker run --rm -v asaltamontes_media_data:/m -v ~/offsite-restore/media:/r:ro postgres:17 cp -a /r/. /m/`, and `$C start backend`. The database and the images of one snapshot belong together (same night).
 
 **Test** (throwaway volumes `asaltamontes-offsite-test_*` and a local restic repository as the simulated destination; needs Docker): `bash scripts/backup/test/test-offsite-sync.sh`. It covers a missing configuration, an uninitialised repository, the first copy, the rotation, the restore round trip, a stale dump and an unreachable storage.
+
+#### Monitoring (VPS, T27d)
+
+Two free external services watch the public server; nothing runs on it for this except the pings of the off-site copy. Setup: `docs/ai/PRODUCTION_SETUP.md`, section 12.
+
+- **App** (UptimeRobot, every 5 min): a keyword monitor on `https://<APP_DOMAIN>/actuator/health` expecting `UP`. It goes through DNS, the certificate, Caddy, nginx and the backend, i.e. the path of the users. nginx answers `502` when the backend is down and the health endpoint answers `503` when the backend is up but not ready (e.g. no database); both alert.
+- **Night** (healthchecks.io, cron `15 5 * * *` Europe/Madrid, 3 h grace): `scripts/backup/offsite-sync.sh run` pings `OFFSITE_PING_URL` (in `/etc/asaltamontes-offsite/offsite.env`) with `/start` when it begins, the plain URL with a summary when it ends well (snapshot, newest dump, status of the local image copy) and `/fail` with the failed step. Because the copy refuses a dump older than 26 h, this one check covers the daily dump, the off-site copy and the server being off at night. A missing configuration file cannot be reported (the URL is in it): the missing ping alerts after the grace time. An unreachable monitor only logs a warning, it never fails the copy.
+
+**When an alert fires**:
+- *App down*: `ssh asaltamontes-vps`, `cd ~/asaltamontes`, `C="docker compose --env-file /etc/asaltamontes.env -f docker-compose.yml -f docker-compose.public.yml"`, then `$C ps` (what is not `healthy`), `$C logs --tail 200 backend` (or `frontend`, `caddy`, `db`), `df -h` and `free -m`. Restart the service with `$C up -d --wait`. If the server does not answer at all, look at the Hetzner Cloud console (and reboot from there if needed). If a deploy just broke it, go back to the previous version ("Manual deploy on the VPS").
+- *Night failed or missing*: `journalctl -u asaltamontes-offsite -n 100 --no-pager` and `cat /var/lib/asaltamontes-offsite/status` say which step failed. `checking the dumps` → the `backup` service (`$C ps backup`, `$C logs --tail 100 backup`); `opening the repository` → the Storage Box (reachable? the SSH key still installed?). Once fixed, run `sudo systemctl start asaltamontes-offsite.service` and check that the alert clears.
+
+The Pi (staging) is not monitored: it is not public and its data is test data.
 
 ### PWA service worker (T26b)
 
