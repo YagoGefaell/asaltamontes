@@ -697,7 +697,7 @@
     "/api/users/{username}/block": {
       "post": {
         "summary": "Block a user (T13)",
-        "description": "Idempotent. Works in both directions: no private chat can be created or used between both, the follows between them are removed (counters fixed), the blocked user gets 404 for the blocker's profile and does not see her in searches or follower lists, and neither can add the other to a group (403 with a neutral message). Shared groups are not touched: nobody is expelled and the messages stay visible. The other user is never notified.",
+        "description": "Idempotent. Works in both directions: no private chat can be created or used between both, the follows between them are removed (counters fixed), the blocked user gets 404 for the blocker's profile and does not see her in searches or follower lists, and neither can add the other to a group (403 with a neutral message). Shared groups are not touched: nobody is expelled and the messages stay visible. Events (BUG-130): if one of them organizes an event that is not over and the other goes or waits, the place is cancelled (the next on the waitlist moves up) and she leaves the event chat; community staff keep theirs; unblocking gives nothing back. The other user is never notified.",
         "tags": ["Users"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [{ "name": "username", "in": "path", "required": true, "schema": { "type": "string" } }],

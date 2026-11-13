@@ -13,6 +13,7 @@ import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +44,7 @@ import io.github.yagogefaell.asaltamontes.event.repository.EventAttendeeReposito
 import io.github.yagogefaell.asaltamontes.event.repository.EventRepository;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
+import io.github.yagogefaell.asaltamontes.user.service.UserBlocked;
 import io.github.yagogefaell.asaltamontes.user.service.ProfileAccess;
 import io.github.yagogefaell.asaltamontes.user.domain.UserProfile;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
@@ -351,6 +353,34 @@ public class EventService {
                     .filter(a -> a.getStatus() != AttendeeStatus.CANCELLED).orElse(null);
             if (attendee != null && statusAt(event, Instant.now()) == EventStatus.SCHEDULED) {
                 cancelAttendance(event, attendee, "LEFT");
+            }
+        }
+    }
+
+    /**
+     * A block between two people (BUG-130, D-038.3): when one organizes an event that is not over and the other goes or
+     * waits, the place is cancelled (the next on the waitlist moves up) and she leaves the event chat. Community staff
+     * keep their place, as they keep access to the event (D-026). Runs in the blocking transaction; unblocking gives
+     * nothing back. Between two attendees nothing changes (D-022.6).
+     */
+    @EventListener
+    @Transactional
+    public void onUserBlocked(UserBlocked blocked) {
+        Instant now = Instant.now();
+        for (Object[] row : attendeeRepository.findOpenPlacesBetween(blocked.blockerId(), blocked.blockedId(), now, now.minus(DEFAULT_DURATION))) {
+            Long eventId = (Long) row[0];
+            Long attendeeId = (Long) row[1];
+            eventRepository.lockById(eventId);
+            Event event = eventRepository.findById(eventId).orElse(null);
+            if (event == null) {
+                continue;
+            }
+            entityManager.refresh(event);
+            EventAttendee attendee = attendeeRepository.findByEventIdAndUserId(eventId, attendeeId)
+                    .filter(a -> a.getStatus() != AttendeeStatus.CANCELLED).orElse(null);
+            boolean staff = event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), attendeeId);
+            if (attendee != null && !staff && statusAt(event, now) == EventStatus.SCHEDULED) {
+                cancelAttendance(event, attendee, "BLOCKED");
             }
         }
     }

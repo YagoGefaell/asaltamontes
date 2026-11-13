@@ -39,6 +39,19 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
     @Query("UPDATE Event e SET e.attendeeCount = e.attendeeCount + :delta WHERE e.id = :id")
     int addToAttendeeCount(@Param("id") Long id, @Param("delta") int delta);
 
+    @Query("SELECT e.organizer.id FROM Event e WHERE e.id = :id")
+    Optional<Long> findOrganizerId(@Param("id") Long id);
+
+    /** Owner or moderator (not banned) of the event's community: a personal block does not take the event from her (D-026). */
+    @Query("""
+        SELECT COUNT(m) > 0 FROM Event e, CommunityMember m
+        WHERE e.id = :id AND m.community.id = e.community.id AND m.userAccount.id = :userId
+          AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
+          AND m.role IN (io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.OWNER,
+                         io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.MODERATOR)
+        """)
+    boolean isCommunityStaff(@Param("id") Long id, @Param("userId") Long userId);
+
     @Query("SELECT e.id FROM Event e WHERE e.publicId = :publicId")
     Optional<Long> findIdByPublicId(@Param("publicId") UUID publicId);
 

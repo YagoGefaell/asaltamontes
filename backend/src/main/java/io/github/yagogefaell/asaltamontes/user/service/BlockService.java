@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Set;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -41,6 +42,7 @@ public class BlockService {
     private final UserProfileRepository userProfileRepository;
     private final UserFollowRepository userFollowRepository;
     private final io.github.yagogefaell.asaltamontes.user.repository.FollowRequestRepository followRequestRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     /** Blocks {@code username} (idempotent) and removes the follows between both, fixing the counters. */
     @Transactional
@@ -57,6 +59,8 @@ public class BlockService {
         followRequestRepository.deleteBetween(blockerId, blocked.getId());
         removeFollow(blockerId, blocked.getId());
         removeFollow(blocked.getId(), blockerId);
+        // Synchronous listeners run in this transaction: the places of events organized by one of them go with the block (BUG-130)
+        eventPublisher.publishEvent(new UserBlocked(blockerId, blocked.getId()));
     }
 
     @Transactional

@@ -422,6 +422,102 @@ class EventChatIT extends AbstractIntegrationTest {
                 .isInstanceOf(io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException.class);
     }
 
+    @Test
+    void organizerBlockingAnAttendee_cancelsHerPlace_promotesTheWaitlistAndTakesHerOutOfTheChat() throws Exception {
+        UserAccount organizer = testData.createUser();
+        UserAccount blocked = testData.createUser();
+        UserAccount waiting = testData.createUser();
+        UUID event = newEvent(organizer, 2);
+        join(blocked, event).andExpect(status().isOk());
+        join(waiting, event).andExpect(jsonPath("$.myStatus").value("WAITLIST"));
+        UUID chat = chatOf(blocked, event);
+
+        block(organizer, blocked);
+
+        assertThat(attendeeStatus(event, blocked)).isEqualTo("CANCELLED");
+        assertThat(attendeeStatus(event, waiting)).isEqualTo("GOING");
+        assertThat(attendeeCount(event)).isEqualTo(2);
+        assertThat(participants(chat)).isEqualTo(2);
+        chatRequest(blocked, event).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/conversations/" + chat + "/messages").with(auth.bearer(blocked))).andExpect(status().isNotFound());
+        assertThat(chatOf(waiting, event)).isEqualTo(chat);
+        // Unblocking gives the place back to nobody: she joins again by hand
+        mockMvc.perform(delete("/api/users/" + blocked.getUsername() + "/block").with(auth.bearer(organizer))).andExpect(status().isNoContent());
+        assertThat(attendeeStatus(event, blocked)).isEqualTo("CANCELLED");
+    }
+
+    @Test
+    void anAttendeeBlockingTheOrganizer_alsoLosesHerPlace_andAWaitingOneToo() throws Exception {
+        UserAccount organizer = testData.createUser();
+        UserAccount going = testData.createUser();
+        UserAccount waiting = testData.createUser();
+        UserAccount other = testData.createUser();
+        UUID event = newEvent(organizer, 2);
+        join(going, event).andExpect(status().isOk());
+        join(waiting, event).andExpect(jsonPath("$.myStatus").value("WAITLIST"));
+        join(other, event).andExpect(jsonPath("$.myStatus").value("WAITLIST"));
+
+        block(going, organizer);
+        assertThat(attendeeStatus(event, going)).isEqualTo("CANCELLED");
+        assertThat(attendeeStatus(event, waiting)).isEqualTo("GOING");
+
+        // Someone on the waitlist: her place goes and the positions close up
+        block(other, organizer);
+        assertThat(attendeeStatus(event, other)).isEqualTo("CANCELLED");
+        assertThat(attendeeCount(event)).isEqualTo(2);
+    }
+
+    @Test
+    void twoAttendeesBlockingEachOther_staySeatedAndInTheChat() throws Exception {
+        UserAccount organizer = testData.createUser();
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UUID event = newEvent(organizer, null);
+        join(ana, event).andExpect(status().isOk());
+        join(bea, event).andExpect(status().isOk());
+        UUID chat = chatOf(ana, event);
+
+        block(ana, bea);
+
+        assertThat(attendeeStatus(event, ana)).isEqualTo("GOING");
+        assertThat(attendeeStatus(event, bea)).isEqualTo("GOING");
+        assertThat(participants(chat)).isEqualTo(3);
+        assertThat(chatOf(bea, event)).isEqualTo(chat);
+    }
+
+    @Test
+    void blockingSomeoneOfAnEventAlreadyOver_leavesItsHistoryAlone() throws Exception {
+        UserAccount organizer = testData.createUser();
+        UserAccount attendee = testData.createUser();
+        UUID event = newEvent(organizer, null);
+        join(attendee, event).andExpect(status().isOk());
+        jdbc.update("UPDATE events SET starts_at = now() - interval '3 days', ends_at = now() - interval '2 days' WHERE public_id = ?", event);
+
+        block(organizer, attendee);
+
+        assertThat(attendeeStatus(event, attendee)).isEqualTo("GOING");
+    }
+
+    @Test
+    void aBlockWithTheOrganizerClosesTheChat_evenIfThePlaceSurvived() throws Exception {
+        UserAccount organizer = testData.createUser();
+        UserAccount attendee = testData.createUser();
+        UUID event = newEvent(organizer, null);
+        join(attendee, event).andExpect(status().isOk());
+        UUID chat = chatOf(attendee, event);
+        // A block that did not go through BlockService (e.g. one that raced with the join): the chat checks it by itself
+        jdbc.update("INSERT INTO user_blocks (blocker_id, blocked_id) VALUES (?, ?)", organizer.getId(), attendee.getId());
+
+        chatRequest(attendee, event).andExpect(status().isNotFound());
+        assertThatThrownBy(() -> messageService.processIncomingMessage(chat, attendee.getId(), "hola"))
+                .isInstanceOf(io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException.class);
+        chatRequest(organizer, event).andExpect(status().isOk());
+    }
+
+    private void block(UserAccount blocker, UserAccount blocked) throws Exception {
+        mockMvc.perform(post("/api/users/" + blocked.getUsername() + "/block").with(auth.bearer(blocker))).andExpect(status().isNoContent());
+    }
+
     private void joinCommunity(Community community, UserAccount user) throws Exception {
         mockMvc.perform(post("/api/communities/" + community.getPublicId() + "/join").with(auth.bearer(user))).andExpect(status().isCreated());
     }

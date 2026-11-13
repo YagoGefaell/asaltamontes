@@ -97,4 +97,19 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
         ORDER BY a.event.id
         """)
     List<Long> findOpenCommunityEventIds(@Param("communityId") Long communityId, @Param("userId") Long userId);
+
+    /**
+     * Places to cancel after a block between {@code a} and {@code b} (BUG-130): events not over where one of them organizes
+     * and the other goes or waits. Rows are (event id, attendee id). Same date rule as {@link #findOpenEventIdsOf}.
+     */
+    @Query("""
+        SELECT a.event.id, a.user.id FROM EventAttendee a
+        WHERE a.status <> io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.CANCELLED
+          AND a.event.status = io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED
+          AND ((a.event.organizer.id = :a AND a.user.id = :b) OR (a.event.organizer.id = :b AND a.user.id = :a))
+          AND ((a.event.endsAt IS NOT NULL AND a.event.endsAt >= :now) OR (a.event.endsAt IS NULL AND a.event.startsAt >= :defaultEndCutoff))
+        ORDER BY a.event.id
+        """)
+    List<Object[]> findOpenPlacesBetween(@Param("a") Long a, @Param("b") Long b, @Param("now") java.time.Instant now,
+                                         @Param("defaultEndCutoff") java.time.Instant defaultEndCutoff);
 }
