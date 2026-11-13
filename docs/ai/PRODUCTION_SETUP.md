@@ -140,16 +140,70 @@ scripts/deploy/deploy-public.sh             # backup, pull, build, up, pruebas d
 3. Genera las invitaciones desde el panel de administración.
 4. Comprueba la nota de `https://www.ssllabs.com/ssltest/` (objetivo: A o A+).
 
-## 11. Copias externas (con la PR de T07c3)
-La PR traerá el script y su checklist. Lo que te tocará a ti:
-1. Contratar la Storage Box (BX11) y activar el acceso SSH.
-2. Crear la contraseña de restic y guardarla también **fuera del servidor**, en tu gestor de contraseñas. Sin ella, las copias no se pueden recuperar.
-3. Activar el timer y hacer una restauración de prueba.
+## 11. Copias externas (T07c3)
+Cada noche a las 05:15 un timer de systemd sube una copia **cifrada** de los dumps y de las imágenes a la Storage Box con restic. Los detalles y la receta de restauración están en el README, en «Off-site copy (VPS, T07c3)». Sigue estos pasos una vez, después del primer despliegue:
 
-## 12. La Pi como staging
+1. **Contratar la Storage Box** BX11 en la consola de Hetzner, en la misma ubicación (UE) que el VPS. En sus ajustes, activa **SSH support** (si quieres, también *External reachability*: no hace falta, porque el VPS entra por SSH). Apunta el usuario (`uXXXXX`) y el host (`uXXXXX.your-storagebox.de`).
+2. **Carpeta de configuración y clave SSH** (en el VPS, como `deploy`):
+   ```bash
+   sudo install -d -m 700 -o deploy -g deploy /etc/asaltamontes-offsite
+   cd /etc/asaltamontes-offsite
+   ssh-keygen -t ed25519 -N '' -C asaltamontes-offsite -f id_ed25519
+   cat id_ed25519.pub | ssh -p 23 uXXXXX@uXXXXX.your-storagebox.de install-ssh-key   # pide la contraseña de la Storage Box esta vez
+   ssh-keyscan -p 23 uXXXXX.your-storagebox.de > known_hosts
+   ssh-keygen -lf known_hosts   # compara la huella con la que publica Hetzner en su documentación de la Storage Box
+   ```
+3. **Contraseña de restic**: `openssl rand -base64 48 > restic-password && chmod 600 restic-password`. Guárdala también **fuera del servidor**, en tu gestor de contraseñas: sin ella, las copias no se pueden recuperar (ni Hetzner ni nadie puede).
+4. **`offsite.env`** (`chmod 600`):
+   ```
+   OFFSITE_REPOSITORY=sftp://uXXXXX@uXXXXX.your-storagebox.de:23/asaltamontes
+   ```
+   El resto tiene valores por defecto (retención 14 diarias / 8 semanales / 6 mensuales); la lista está en el README.
+5. **Crear el repositorio**: `cd ~/asaltamontes && scripts/backup/offsite-sync.sh init`.
+6. **Activar el timer**:
+   ```bash
+   sudo cp ~/asaltamontes/scripts/backup/systemd/asaltamontes-offsite.{service,timer} /etc/systemd/system/
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now asaltamontes-offsite.timer
+   sudo systemctl start asaltamontes-offsite.service      # primera copia ahora, sin esperar a la noche
+   journalctl -u asaltamontes-offsite -n 50 --no-pager
+   cat /var/lib/asaltamontes-offsite/status               # tiene que empezar por "ok"
+   ```
+7. **Restauración de prueba** desde la copia externa, en una BD temporal: sigue la receta del README («Restore from the off-site copy»). Apunta la fecha en la checklist de salida.
+8. Al día siguiente, comprueba que la copia de la noche se ha hecho sola (`systemctl list-timers asaltamontes-offsite.timer` y el `status`). El aviso automático si falla se configura en la sección 12.
+
+Si cambias los ficheros de las unidades en el repo (lo dirá la PR), vuelve a copiarlas y ejecuta `daemon-reload`.
+
+## 12. Monitor externo (T27d)
+Dos servicios gratuitos, cada uno con su cuenta (créalas con el correo de la asociación o con el tuyo, el que vayas a mirar):
+
+| Qué vigila | Servicio | Cómo |
+|---|---|---|
+| La app, desde fuera: DNS, certificado, Caddy, nginx y backend | **UptimeRobot** (plan gratuito: comprobación cada 5 min) | Pide `https://<dominio>/actuator/health` y espera la palabra `UP` |
+| La noche: dump diario + copia externa (y que el servidor siga vivo de madrugada) | **healthchecks.io** (plan gratuito, 20 comprobaciones) | El script de la copia externa le avisa al empezar, al acabar bien y al fallar. Si no llega nada, también salta |
+
+**UptimeRobot** (https://uptimerobot.com):
+1. Crea la cuenta y, en *Integrations & Team*, deja tu correo como contacto de alertas. Si quieres avisos en el móvil, instala la app de UptimeRobot e inicia sesión.
+2. *New monitor*: tipo **Keyword**, URL `https://<dominio>/actuator/health`, palabra clave `UP`, avisar si **no existe** (*Keyword not exists*), intervalo **5 min**. Nombre: `Asaltamontes app`.
+3. Activa también el aviso de caducidad del certificado SSL si tu plan lo ofrece (Caddy lo renueva solo; esto avisa si la renovación se atasca).
+4. Prueba: `ssh asaltamontes-vps`, `cd ~/asaltamontes && docker compose --env-file /etc/asaltamontes.env -f docker-compose.yml -f docker-compose.public.yml stop backend`. En 5-10 min llega el aviso de caída (nginx responde 502). Después, `... start backend` y comprueba que llega el de recuperación. Hazlo con la demo cerrada, antes de invitar.
+
+**healthchecks.io** (https://healthchecks.io):
+1. Crea la cuenta (el proyecto que trae por defecto vale). En *Integrations*, el correo ya está; si quieres, añade Telegram.
+2. *Add Check*: nombre `Asaltamontes copia nocturna`, horario tipo **Cron** `15 5 * * *`, zona horaria **Europe/Madrid**, gracia **3 horas** (la copia empieza entre las 05:15 y las 05:25 y puede tardar si hay muchas imágenes nuevas).
+3. Copia su *Ping URL* (`https://hc-ping.com/<uuid>`) en `/etc/asaltamontes-offsite/offsite.env`:
+   ```
+   OFFSITE_PING_URL=https://hc-ping.com/<uuid>
+   ```
+   Es un secreto menor: quien la tenga puede marcar la copia como hecha. No la pegues en issues ni en PRs.
+4. Prueba: `sudo systemctl start asaltamontes-offsite.service`. En la web del check aparece un *start* y después un *success*, con el resumen (instantánea, último dump y estado de la copia local de imágenes). Para ver un fallo, deja la ruta mal a propósito un momento (`OFFSITE_REPOSITORY=sftp://…:23/no-existe`), lanza el servicio, comprueba que el check pasa a *down* y que te llega el correo, y vuelve a ponerla bien.
+
+**Qué hacer si salta un aviso**: README, «Monitoring (VPS, T27d)».
+
+## 13. La Pi como staging
 La Pi sigue desplegando cada merge a `main`, como hasta ahora. Es el sitio donde ves los cambios antes de subirlos al VPS. Sus datos son de prueba y no se mezclan con los del VPS.
 
-## 13. Papeles (fuera del repo)
+## 14. Papeles (fuera del repo)
 - **Acuerdo de encargo del tratamiento con Hetzner** (DPA): se acepta online en la consola de Hetzner.
 - **Acuerdo de encargo entre la asociación y tú** (D-028).
 - La política de privacidad se actualiza en T07c4: Hetzner como encargado y el destino de las copias.
@@ -160,6 +214,6 @@ La Pi sigue desplegando cada merge a `main`, como hasta ahora. Es el sitio donde
 - [ ] Llega el correo de verificación y no cae en spam.
 - [ ] No se puede registrar nadie sin código de invitación.
 - [ ] Backup diario generado, copia externa hecha y **restauración probada desde ella**.
-- [ ] Monitor externo activo (T27d) y avisos al móvil o al correo.
+- [ ] Monitor externo activo (T27d, sección 12): caída de la app probada con el backend parado y fallo de la copia nocturna probado, con los avisos recibidos.
 - [ ] Sabes desplegar y volver a una versión anterior con el script de T07c2 (con el backup previo).
 - [ ] Si se hicieron pruebas de carga (T28) en el VPS: BD y volumen de imágenes **vaciados** antes de invitar (sin usuarias ni datos de prueba).

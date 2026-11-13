@@ -1,0 +1,12 @@
+# Every night at 05:15, after the daily dump (BACKUP_TIME 03:30) and the image copy that follows it.
+# Persistent: a run missed while the server was off happens at the next boot.
+[Unit]
+Description=Asaltamontes: nightly off-site copy of the backups
+
+[Timer]
+OnCalendar=*-*-* 05:15:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

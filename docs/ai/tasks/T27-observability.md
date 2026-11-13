@@ -1,6 +1,6 @@
 # T27 — Observabilidad: Sentry, métricas y uptime
 
-- **Estado:** pendiente (T27a hecha; T27b-e pendientes)
+- **Estado:** pendiente (T27a hecha; T27d en PR; T27b, T27c y T27e pendientes)
 - **Fase:** 4 — Demo privada
 - **Depende de:** T03 (hecha: perfiles, Actuator `health`/`info`, `X-Request-Id` en MDC). T07c (VPS público con HTTPS, D-029) solo afecta a **cómo se vigila desde fuera** (T27d) y a la CSP; el resto no depende de ello
 - **Rama sugerida:** `chore/T27a-metrics-logs` (y `T27b`…`T27e`)
@@ -84,6 +84,8 @@ Durante la demo (50–100 usuarias, Raspberry Pi 5 de 4 GB) hay que enterarse de
 
 ### T27d — Uptime y alertas (compose + scripts + docs) · el latido saliente no depende de T07c; una comprobación desde fuera sí
 > **D-029 (2026-11-03):** con la demo en un VPS público, un monitor externo (UptimeRobot, Better Stack o healthchecks.io) sí puede comprobar `https://<dominio>/actuator/health`: es la opción recomendada. El latido saliente sigue valiendo para la Pi.
+>
+> **Implementación (2026-11-11):** el alcance de abajo era para la Pi. En el VPS queda así: **UptimeRobot** (monitor de palabra clave `UP` sobre `https://<dominio>/actuator/health`, cada 5 min) sustituye al servicio `heartbeat`, que no se añade. El latido de la noche **no** se envía desde `backup-loop.sh`, porque la imagen `postgres:17` no trae `curl`: lo envía `offsite-sync.sh` (T07c3) a healthchecks.io con `/start`, éxito y `/fail`. Como la copia rechaza un dump de más de 26 h, ese único latido cubre el dump, la copia externa y el servidor apagado de noche. La Pi no se vigila. Configuración: `PRODUCTION_SETUP.md` §12.
 **Alcance**
 - Servicio `heartbeat` en el compose (imagen mínima, p. ej. `alpine` + `curl`, estilo `scripts/backup/backup-loop.sh`): cada 60 s consulta `http://frontend/actuator/health` (el camino real que usan las usuarias, vía nginx) y, si responde `UP`, hace `curl` a `HEALTHCHECKS_PING_URL`; si no, al `/fail`. Sin la variable, el servicio no arranca (perfil o `command` que sale). Sin puertos publicados, `restart: unless-stopped`, RAM ~5 MB.
 - Alertas en healthchecks.io (email; Telegram opcional) con periodo 1 min y gracia 3 min: avisan tanto si la app falla como si la Pi/Docker deja de enviar latidos.
