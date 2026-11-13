@@ -1,6 +1,6 @@
 # BUG-127 — Quien se sale y se vuelve a apuntar conserva su fecha de llegada original
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** backend/event

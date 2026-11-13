@@ -394,6 +394,8 @@ public class EventService {
 
         EventAttendee attendee = current.orElseGet(() ->
                 new EventAttendee(event, userAccountRepository.getReferenceById(user.getId()), AttendeeStatus.GOING));
+        // A cancelled row being reused: she arrives now, not when she first joined (BUG-127)
+        current.ifPresent(reused -> reused.setJoinedAt(Instant.now()));
         if (hasFreePlace(event)) {
             attendee.setStatus(AttendeeStatus.GOING);
             attendee.setWaitlistPosition(null);

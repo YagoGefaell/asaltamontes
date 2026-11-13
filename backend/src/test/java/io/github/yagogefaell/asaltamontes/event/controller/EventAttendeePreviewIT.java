@@ -85,6 +85,26 @@ class EventAttendeePreviewIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void rejoining_putsYouAtTheEndOfTheOrderOfArrival() throws Exception {
+        UserAccount organizer = testData.createUser();
+        String city = testData.uniqueName("Reapuntada");
+        UUID event = create(organizer, city, "unica", 0, null);
+        UserAccount a = testData.createUser();
+        UserAccount b = testData.createUser();
+        join(a, event);
+        join(b, event);
+        mockMvc.perform(post("/api/events/" + event + "/leave").with(auth.bearer(a))).andExpect(status().isOk());
+        join(a, event);
+
+        mockMvc.perform(get("/api/events/" + event + "/attendees").with(auth.bearer(organizer)))
+                .andExpect(jsonPath("$.content[*].username")
+                        .value(contains(organizer.getUsername(), b.getUsername(), a.getUsername())));
+        mockMvc.perform(get("/api/events").with(auth.bearer(organizer)).param("city", city))
+                .andExpect(jsonPath("$.content[0].attendeePreview[*].username")
+                        .value(contains(organizer.getUsername(), b.getUsername(), a.getUsername())));
+    }
+
+    @Test
     void preview_costsTheSameNumberOfStatements_withOneEventAndWithTwenty() throws Exception {
         UserAccount organizer = testData.createUser();
         UserAccount viewer = testData.createUser();

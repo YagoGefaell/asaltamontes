@@ -12,6 +12,7 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
@@ -21,6 +22,7 @@ import jakarta.validation.constraints.Size;
  */
 public record UpdateEventDto(
     @Size(min = 1, max = 120, message = "El título debe tener entre 1 y 120 caracteres")
+    @Pattern(regexp = "(?s).*\\S.*", message = "El campo title no puede quedar vacío")
     String title,
 
     @Size(max = 4000, message = "La descripción no puede superar los 4000 caracteres")
