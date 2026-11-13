@@ -13,6 +13,7 @@ import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,6 +44,7 @@ import io.github.yagogefaell.asaltamontes.event.repository.EventAttendeeReposito
 import io.github.yagogefaell.asaltamontes.event.repository.EventRepository;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
+import io.github.yagogefaell.asaltamontes.user.service.UserBlocked;
 import io.github.yagogefaell.asaltamontes.user.service.ProfileAccess;
 import io.github.yagogefaell.asaltamontes.user.domain.UserProfile;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
@@ -355,6 +357,40 @@ public class EventService {
         }
     }
 
+    /**
+     * A block between two people (BUG-130, D-038.3): when one organizes an event and the other goes or waits, she leaves the
+     * event chat; if the event is not over her place is also cancelled (the next on the waitlist moves up). Over or cancelled
+     * events keep her row (history) but not the chat, which stays readable for days. Community staff keep everything, as they
+     * keep access to the event (D-026). Runs in the blocking transaction; unblocking gives nothing back. Between two attendees
+     * nothing changes (D-022.6). The chat is left with the neutral reason LEFT: the blocked one must not learn about the block.
+     */
+    @EventListener
+    @Transactional
+    public void onUserBlocked(UserBlocked blocked) {
+        Instant now = Instant.now();
+        for (Object[] row : attendeeRepository.findPlacesBetween(blocked.blockerId(), blocked.blockedId())) {
+            Long eventId = (Long) row[0];
+            Long attendeeId = (Long) row[1];
+            eventRepository.lockById(eventId);
+            Event event = eventRepository.findById(eventId).orElse(null);
+            if (event == null) {
+                continue;
+            }
+            entityManager.refresh(event);
+            EventAttendee attendee = attendeeRepository.findByEventIdAndUserId(eventId, attendeeId)
+                    .filter(a -> a.getStatus() != AttendeeStatus.CANCELLED).orElse(null);
+            boolean staff = event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), attendeeId);
+            if (attendee == null || staff) {
+                continue;
+            }
+            if (statusAt(event, now) == EventStatus.SCHEDULED) {
+                cancelAttendance(event, attendee, "LEFT");
+            } else {
+                eventChat.removeAttendee(eventId, attendeeId, "LEFT");
+            }
+        }
+    }
+
     private boolean cancelBySystem(Long eventId, String reason) {
         Event event = eventRepository.findById(eventId).orElse(null);
         if (event == null || event.getStatus() == EventStatus.CANCELLED) {
@@ -380,6 +416,11 @@ public class EventService {
     public EventDetailsDto join(UUID eventPublicId, UserAccount user) {
         Event event = findVisible(eventPublicId, user);
         Long eventId = event.getId();
+        // Same lock a block takes first (BlockService.block): a join and a block between her and the organizer run in
+        // sequence, so a place cannot appear after the block already looked for places to cancel (BUG-130)
+        if (!event.getOrganizer().getId().equals(user.getId())) {
+            blockService.lockPair(user.getId(), event.getOrganizer().getId());
+        }
         lockAndRefresh(event);
         // Again with the lock held: an expulsion that committed meanwhile wins (BUG-074)
         if (!eventRepository.canView(eventId, user.getId()) || isBlockedFromEvent(event, user)) {

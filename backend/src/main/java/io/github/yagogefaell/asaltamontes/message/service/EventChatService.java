@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
+import io.github.yagogefaell.asaltamontes.user.service.BlockService;
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.Event;
 import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
@@ -65,6 +66,7 @@ public class EventChatService {
     private final ApplicationEventPublisher eventPublisher;
     private final UserActionLimiter limiter;
     private final ChatWritePolicy writePolicy;
+    private final BlockService blockService;
 
     /**
      * The chat of an event she is going to (created if missing). Everybody else, the waitlist included, gets the
@@ -74,7 +76,8 @@ public class EventChatService {
     public EventChatDto open(UUID eventPublicId, UserAccount user) {
         Long eventId = eventRepository.findIdByPublicId(eventPublicId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         if (attendeeRepository.findStatus(eventId, user.getId()).orElse(null) != AttendeeStatus.GOING
-                || !eventRepository.canView(eventId, user.getId())) {
+                || !eventRepository.canView(eventId, user.getId())
+                || blockedWithOrganizer(eventId, user.getId())) {
             throw new NotFoundException(NOT_FOUND);
         }
         // Also repairs a missing participation (e.g. an event that predates the chat)
@@ -164,7 +167,7 @@ public class EventChatService {
             return;
         }
         // Someone expelled from the community of a members-only event no longer writes (BUG-074 covers the rest)
-        if (!eventRepository.canView(eventId, userId)) {
+        if (!eventRepository.canView(eventId, userId) || blockedWithOrganizer(eventId, userId)) {
             throw new NotFoundException(NOT_FOUND);
         }
         String reason = readOnlyReason(eventRepository.findTiming(eventId).orElseThrow(() -> new NotFoundException(NOT_FOUND)), Instant.now());
@@ -175,6 +178,17 @@ public class EventChatService {
             throw new ConflictException("El chat de esta quedada está archivado y es de solo lectura");
         }
         limiter.eventMessage(userId);
+    }
+
+    /**
+     * A block in either direction with the organizer closes the chat to her (BUG-130, D-022, as the event itself since
+     * BUG-119). Not for the organizer, nor for the staff of the event's community (D-026).
+     */
+    private boolean blockedWithOrganizer(Long eventId, Long userId) {
+        Long organizerId = eventRepository.findOrganizerId(eventId).orElse(null);
+        return organizerId != null && !organizerId.equals(userId)
+                && blockService.isBlockedEitherWay(userId, organizerId)
+                && !eventRepository.isCommunityStaff(eventId, userId);
     }
 
     /** Null while the chat is open; CANCELLED or ARCHIVED (7 days after the event ended) when it is read only. */
