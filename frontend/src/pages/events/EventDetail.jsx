@@ -104,53 +104,25 @@ function Attendees({ eventId, count, refreshKey }) {
   )
 }
 
-const WAITLIST_PAGE_SIZE = 50
-const WAITLIST_MAX_PAGES = 100
-
 export default function EventDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const goBack = useBack('/events')
   const { currentUser } = useAuth()
   const { event, setEvent, loading, error, refetch } = useEvent(id)
-  const [waitlistPosition, setWaitlistPosition] = useState(null)
   const [attendError, setAttendError] = useState('')
   const [actionError, setActionError] = useState('')
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
   const [cancelling, setCancelling] = useState(false)
   const [cancelError, setCancelError] = useState('')
+  const username = currentUser?.username
+  const myStatus = event?.myStatus
   const { pending, join, leave } = useEventAttendance(event, setEvent, { onError: setAttendError })
   const attend = (action) => () => {
     setAttendError('')
     return action()
   }
-
-  const username = currentUser?.username
-  const myStatus = event?.myStatus
-  const eventId = event?.id
-
-  // Position in the waitlist (not part of the event DTO): look for her page by page,
-  // since the server caps the page size (BUG-124)
-  useEffect(() => {
-    if (myStatus !== 'WAITLIST' || !username) return undefined
-    let active = true
-    ;(async () => {
-      for (let page = 0; page < WAITLIST_MAX_PAGES; page += 1) {
-        const result = await getEventAttendeesRequest(eventId, { status: 'WAITLIST', page, size: WAITLIST_PAGE_SIZE })
-        if (!active) return
-        const mine = result.items.find((a) => a.username === username)
-        if (mine) {
-          setWaitlistPosition(mine.waitlistPosition ?? null)
-          return
-        }
-        if (!result.hasMore) return
-      }
-    })().catch(() => {})
-    return () => {
-      active = false
-    }
-  }, [eventId, myStatus, username])
 
   if (loading) {
     return (
@@ -252,6 +224,7 @@ export default function EventDetail() {
           event.level && (EVENT_LEVELS[event.level] ?? event.level),
           distance,
           formatPlaces(event.attendeeCount, event.capacity),
+          event.waitlistCount > 0 && `${event.waitlistCount} en lista de espera`,
         ].filter(Boolean).join(' · ')}</p>
 
         <FormError message={attendError} />
@@ -259,12 +232,15 @@ export default function EventDetail() {
           <div className="event-detail__action">
             <AttendButton
               event={event}
-              waitlistPosition={waitlistPosition}
+              waitlistPosition={event.myWaitlistPosition}
               isOrganizer={isOrganizer}
               pending={pending}
               onJoin={attend(join)}
               onLeave={attend(leave)}
             />
+            {myStatus === 'WAITLIST' && event.myWaitlistPosition > 0 && (
+              <p className="event-detail__muted">Eres la {event.myWaitlistPosition}.ª en la lista de espera</p>
+            )}
           </div>
         )}
         {event.description && <p className="event-detail__description">{event.description}</p>}

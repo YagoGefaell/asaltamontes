@@ -529,7 +529,10 @@ public class EventService {
         }
     }
 
-    /** Attendees by status (GOING by default): GOING in order of arrival, WAITLIST by position. Blocks hide each other (BUG-069). */
+    /**
+     * Attendees by status (GOING by default): GOING in order of arrival, WAITLIST by position, only for the organizer (D-038.4).
+     * Blocks hide each other (BUG-069).
+     */
     @Transactional(readOnly = true)
     public Page<EventAttendeeDto> getAttendees(UUID eventPublicId, AttendeeStatus status, UserAccount user, Pageable pageable) {
         Long eventId = findVisible(eventPublicId, user).getId();
@@ -538,6 +541,10 @@ public class EventService {
             throw new BadRequestException("Solo se pueden listar las asistentes confirmadas o en lista de espera");
         }
         Pageable page = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE));
+        if (status == AttendeeStatus.WAITLIST && !eventRepository.findOrganizerId(eventId).map(user.getId()::equals).orElse(false)) {
+            // Names and order of the waitlist are only for the organizer; everybody else gets nothing (D-038.4)
+            return Page.empty(page);
+        }
         return attendeeRepository.findAttendees(eventId, status == null ? AttendeeStatus.GOING : status, user.getId(), page);
     }
 
@@ -705,7 +712,9 @@ public class EventService {
             event.getCancelReason(),
             event.getCancelledAt(),
             myStatus,
-            canEdit(event, user)
+            canEdit(event, user),
+            attendeeRepository.countWaitlist(event.getId()),
+            attendeeRepository.findWaitlistPosition(event.getId(), user.getId()).orElse(null)
         );
     }
 }

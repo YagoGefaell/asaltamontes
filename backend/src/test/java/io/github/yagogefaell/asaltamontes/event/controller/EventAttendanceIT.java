@@ -252,11 +252,75 @@ class EventAttendanceIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.content[0].username").value(organizer.getUsername()))
                 .andExpect(jsonPath("$.content[1].username").value(ana.getUsername()));
-        mockMvc.perform(get("/api/events/" + id + "/attendees").param("status", "WAITLIST").with(auth.bearer(carla)))
+        mockMvc.perform(get("/api/events/" + id + "/attendees").param("status", "WAITLIST").with(auth.bearer(organizer)))
                 .andExpect(jsonPath("$.content[0].username").value(bea.getUsername()))
                 .andExpect(jsonPath("$.content[0].waitlistPosition").value(1))
                 .andExpect(jsonPath("$.content[1].username").value(carla.getUsername()))
                 .andExpect(jsonPath("$.content[1].waitlistPosition").value(2));
+    }
+
+    @Test
+    void waitlist_namesAndOrderAreForTheOrganizerOnly_everybodyElseGetsAnEmptyPage() throws Exception {
+        UserAccount organizer = testData.createUser();
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UserAccount carla = testData.createUser();
+        UUID id = newEvent(organizer, 2, EventVisibility.PUBLIC, null).id();
+        join(ana, id);
+        join(bea, id);
+        join(carla, id);
+
+        for (UserAccount who : new UserAccount[] { bea, ana, testData.createUser() }) {
+            mockMvc.perform(get("/api/events/" + id + "/attendees").param("status", "WAITLIST").with(auth.bearer(who)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(0))
+                    .andExpect(jsonPath("$.content").isEmpty());
+        }
+        mockMvc.perform(get("/api/events/" + id + "/attendees").param("status", "WAITLIST").with(auth.bearer(organizer)))
+                .andExpect(jsonPath("$.totalElements").value(2));
+    }
+
+    @Test
+    void detail_hasThePublicWaitlistCount_andOnlyMyOwnPosition() throws Exception {
+        UserAccount organizer = testData.createUser();
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UserAccount carla = testData.createUser();
+        UserAccount outsider = testData.createUser();
+        UUID id = newEvent(organizer, 2, EventVisibility.PUBLIC, null).id();
+        join(ana, id);
+        join(bea, id);
+        join(carla, id);
+
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(carla)))
+                .andExpect(jsonPath("$.waitlistCount").value(2))
+                .andExpect(jsonPath("$.myWaitlistPosition").value(2));
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(bea)))
+                .andExpect(jsonPath("$.myWaitlistPosition").value(1));
+        for (UserAccount who : new UserAccount[] { ana, organizer, outsider }) {
+            mockMvc.perform(get("/api/events/" + id).with(auth.bearer(who)))
+                    .andExpect(jsonPath("$.waitlistCount").value(2))
+                    .andExpect(jsonPath("$.myWaitlistPosition").doesNotExist());
+        }
+        // She leaves: positions close up and the count drops
+        leave(bea, id).andExpect(status().isOk());
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(carla)))
+                .andExpect(jsonPath("$.waitlistCount").value(1))
+                .andExpect(jsonPath("$.myWaitlistPosition").value(1));
+    }
+
+    @Test
+    void detail_positionBeyondTheFirstFiftyOnTheWaitlist() throws Exception {
+        UserAccount organizer = testData.createUser();
+        UUID id = newEvent(organizer, 1, EventVisibility.PUBLIC, null).id();
+        UserAccount last = null;
+        for (int i = 0; i < 55; i++) {
+            last = testData.createUser();
+            join(last, id).andExpect(status().isOk());
+        }
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(last)))
+                .andExpect(jsonPath("$.waitlistCount").value(55))
+                .andExpect(jsonPath("$.myWaitlistPosition").value(55));
     }
 
     @Test

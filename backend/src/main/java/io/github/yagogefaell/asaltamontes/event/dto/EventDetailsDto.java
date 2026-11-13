@@ -10,7 +10,11 @@ import io.github.yagogefaell.asaltamontes.event.domain.EventType;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
 import io.github.yagogefaell.asaltamontes.user.domain.RunningLevel;
 
-/** One event as the requester sees it: myStatus is her own attendance (null if none), canEdit her rights. */
+/**
+ * One event as the requester sees it: myStatus is her own attendance (null if none), canEdit her rights. waitlistCount is
+ * public (how many wait); myWaitlistPosition is only hers (null unless she is on the waitlist); the names and the order of
+ * the waitlist are for the organizer alone (D-038.4).
+ */
 public record EventDetailsDto(
     UUID id,
     String title,
@@ -41,5 +45,7 @@ public record EventDetailsDto(
     String cancelReason,
     Instant cancelledAt,
     AttendeeStatus myStatus,
-    boolean canEdit
+    boolean canEdit,
+    int waitlistCount,
+    Integer myWaitlistPosition
 ) {}
