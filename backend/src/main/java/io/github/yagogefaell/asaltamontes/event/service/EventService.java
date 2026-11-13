@@ -358,16 +358,17 @@ public class EventService {
     }
 
     /**
-     * A block between two people (BUG-130, D-038.3): when one organizes an event that is not over and the other goes or
-     * waits, the place is cancelled (the next on the waitlist moves up) and she leaves the event chat. Community staff
-     * keep their place, as they keep access to the event (D-026). Runs in the blocking transaction; unblocking gives
-     * nothing back. Between two attendees nothing changes (D-022.6).
+     * A block between two people (BUG-130, D-038.3): when one organizes an event and the other goes or waits, she leaves the
+     * event chat; if the event is not over her place is also cancelled (the next on the waitlist moves up). Over or cancelled
+     * events keep her row (history) but not the chat, which stays readable for days. Community staff keep everything, as they
+     * keep access to the event (D-026). Runs in the blocking transaction; unblocking gives nothing back. Between two attendees
+     * nothing changes (D-022.6). The chat is left with the neutral reason LEFT: the blocked one must not learn about the block.
      */
     @EventListener
     @Transactional
     public void onUserBlocked(UserBlocked blocked) {
         Instant now = Instant.now();
-        for (Object[] row : attendeeRepository.findOpenPlacesBetween(blocked.blockerId(), blocked.blockedId(), now, now.minus(DEFAULT_DURATION))) {
+        for (Object[] row : attendeeRepository.findPlacesBetween(blocked.blockerId(), blocked.blockedId())) {
             Long eventId = (Long) row[0];
             Long attendeeId = (Long) row[1];
             eventRepository.lockById(eventId);
@@ -379,8 +380,13 @@ public class EventService {
             EventAttendee attendee = attendeeRepository.findByEventIdAndUserId(eventId, attendeeId)
                     .filter(a -> a.getStatus() != AttendeeStatus.CANCELLED).orElse(null);
             boolean staff = event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), attendeeId);
-            if (attendee != null && !staff && statusAt(event, now) == EventStatus.SCHEDULED) {
-                cancelAttendance(event, attendee, "BLOCKED");
+            if (attendee == null || staff) {
+                continue;
+            }
+            if (statusAt(event, now) == EventStatus.SCHEDULED) {
+                cancelAttendance(event, attendee, "LEFT");
+            } else {
+                eventChat.removeAttendee(eventId, attendeeId, "LEFT");
             }
         }
     }
@@ -410,6 +416,11 @@ public class EventService {
     public EventDetailsDto join(UUID eventPublicId, UserAccount user) {
         Event event = findVisible(eventPublicId, user);
         Long eventId = event.getId();
+        // Same lock a block takes first (BlockService.block): a join and a block between her and the organizer run in
+        // sequence, so a place cannot appear after the block already looked for places to cancel (BUG-130)
+        if (!event.getOrganizer().getId().equals(user.getId())) {
+            blockService.lockPair(user.getId(), event.getOrganizer().getId());
+        }
         lockAndRefresh(event);
         // Again with the lock held: an expulsion that committed meanwhile wins (BUG-074)
         if (!eventRepository.canView(eventId, user.getId()) || isBlockedFromEvent(event, user)) {

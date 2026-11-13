@@ -486,16 +486,20 @@ class EventChatIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void blockingSomeoneOfAnEventAlreadyOver_leavesItsHistoryAlone() throws Exception {
+    void blockingSomeoneOfAnEventAlreadyOver_keepsHerRowButTakesHerOutOfTheLiveChat() throws Exception {
         UserAccount organizer = testData.createUser();
         UserAccount attendee = testData.createUser();
         UUID event = newEvent(organizer, null);
         join(attendee, event).andExpect(status().isOk());
+        UUID chat = chatOf(attendee, event);
         jdbc.update("UPDATE events SET starts_at = now() - interval '3 days', ends_at = now() - interval '2 days' WHERE public_id = ?", event);
 
         block(organizer, attendee);
 
         assertThat(attendeeStatus(event, attendee)).isEqualTo("GOING");
+        // The chat stays readable for days after the event: she must not keep reading it
+        assertThat(participants(chat)).isEqualTo(1);
+        mockMvc.perform(get("/api/conversations/" + chat + "/messages").with(auth.bearer(attendee))).andExpect(status().isNotFound());
     }
 
     @Test
