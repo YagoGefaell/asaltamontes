@@ -112,8 +112,9 @@
 }
 
 .event-card__live {
-  display: inline-block;
-  margin-right: var(--space-2);
+  display: block;
+  width: fit-content;
+  margin-bottom: var(--space-1);
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--primary);
