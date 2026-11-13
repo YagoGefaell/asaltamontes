@@ -1395,7 +1395,7 @@
           { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
         ],
         "responses": {
-          "200": { "description": "Spring Page of EventSummary (includes latitude and longitude of the meeting point, null when the event has none). T31: every item has attendeePreview, up to 3 people going (oldest first, blocked users in either direction left out) as {username, fullName, avatar: {thumb} | null}, loaded with one extra query per page" },
+          "200": { "description": "Spring Page of EventSummary (includes latitude and longitude of the meeting point, null when the event has none). T31: every item has attendeePreview, up to 3 people going (oldest first, blocked users in either direction left out) as {username, fullName, avatar: {thumb} | null}, loaded with one extra query per page. BUG-128: the listing keeps events that started and are not over (end, or start + 12 h without end, not before now) until their end; each item has inProgress, true while it is running" },
           "400": { "description": "Invalid filter (q shorter than 2 or longer than 80, unknown enum value, to before from, maxDistance below minDistance, incomplete or inverted bounding box, organizer/attending/followedBy other than 'me')" }
         }
       }
@@ -3065,7 +3065,7 @@
       },
       "EventDetails": {
         "type": "object",
-        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (SCHEDULED, CANCELLED, FINISHED), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, imageUrl, cancelReason, cancelledAt, myStatus, canEdit"
+        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (SCHEDULED, CANCELLED, FINISHED), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled)"
       },
       "ChatResponse": {
         "type": "object",

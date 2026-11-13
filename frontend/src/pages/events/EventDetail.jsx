@@ -215,7 +215,10 @@ export default function EventDetail() {
         )}
 
         <div className="event-detail__title-row">
-          <p className="event-detail__when">{formatEventDateTime(event.startsAt, event.timezone)}</p>
+          <p className="event-detail__when">
+            {event.inProgress && <span className="event-detail__live">En curso</span>}
+            {formatEventDateTime(event.startsAt, event.timezone)}
+          </p>
           {isOrganizer && <span className="event-detail__organizer-label">Eres la organizadora</span>}
         </div>
         {viewerTime && <p className="event-detail__viewer-time">Tu hora: {viewerTime}</p>}

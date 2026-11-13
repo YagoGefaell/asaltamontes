@@ -47,5 +47,7 @@ public record EventDetailsDto(
     AttendeeStatus myStatus,
     boolean canEdit,
     int waitlistCount,
-    Integer myWaitlistPosition
+    Integer myWaitlistPosition,
+    // Started and not over yet (BUG-128): shown as «En curso»
+    boolean inProgress
 ) {}

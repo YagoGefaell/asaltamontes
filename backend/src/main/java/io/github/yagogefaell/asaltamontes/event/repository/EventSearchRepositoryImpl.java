@@ -17,6 +17,7 @@ import io.github.yagogefaell.asaltamontes.community.domain.MemberStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.Event;
 import io.github.yagogefaell.asaltamontes.event.domain.EventAttendee;
+import io.github.yagogefaell.asaltamontes.event.domain.EventSchedule;
 import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
 import io.github.yagogefaell.asaltamontes.event.dto.EventAttendeePreviewDto;
@@ -64,7 +65,7 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 community.get("slug"), community.get("name"),
                 cb.<Boolean>selectCase().when(cb.isNotNull(community.get("verifiedAt")), true).otherwise(false),
                 organizer.get("username"), e.get("imageUrl"),
-                e.get("latitude"), e.get("longitude")));
+                e.get("latitude"), e.get("longitude"), inProgress(cb, e, Instant.now())));
         query.where(predicates(cb, query, e, community, userId, from, filter).toArray(Predicate[]::new));
         query.orderBy(cb.asc(e.get("startsAt")), cb.asc(e.get("id")));
         TypedQuery<EventSummaryDto> typed = entityManager.createQuery(query)
@@ -80,6 +81,23 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
             count.where(predicates(cb, count, ce, cc, userId, from, filter).toArray(Predicate[]::new));
             return entityManager.createQuery(count).getSingleResult();
         });
+    }
+
+    /**
+     * Not over at {@code instant} (BUG-128): its end, or its start plus the default duration when it has none, is not before
+     * it. Written without arithmetic on the column so idx_events_starts_at serves the no-end branch.
+     */
+    private static Predicate endsAtOrAfter(CriteriaBuilder cb, Root<Event> e, Instant instant) {
+        return cb.or(
+                cb.greaterThanOrEqualTo(e.get("endsAt"), instant),
+                cb.and(cb.isNull(e.get("endsAt")),
+                        cb.greaterThanOrEqualTo(e.get("startsAt"), instant.minus(EventSchedule.DEFAULT_DURATION))));
+    }
+
+    private static Expression<Boolean> inProgress(CriteriaBuilder cb, Root<Event> e, Instant now) {
+        return cb.<Boolean>selectCase()
+                .when(cb.and(cb.lessThanOrEqualTo(e.get("startsAt"), now), endsAtOrAfter(cb, e, now)), true)
+                .otherwise(false);
     }
 
     private static final String ACCENTED = "áàäâãåéèëêíìïîóòöôõúùüûñç";
@@ -148,7 +166,7 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
     private List<Predicate> predicates(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e,
             Join<Object, Object> community, Long userId, Instant from, EventFilter f) {
         List<Predicate> where = new ArrayList<>();
-        where.add(cb.greaterThanOrEqualTo(e.get("startsAt"), from));
+        where.add(endsAtOrAfter(cb, e, from));
         where.add(cb.equal(e.get("status"), EventStatus.SCHEDULED));
 
         // Visible: public, her own, or of a community she belongs to (not banned)

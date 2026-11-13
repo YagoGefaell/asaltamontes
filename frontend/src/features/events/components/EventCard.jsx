@@ -62,7 +62,10 @@ export default function EventCard({ event, onChange }) {
         </div>
         <div className="event-card__body">
           <h3 className="event-card__title">{event.title}</h3>
-          <p className="event-card__meta">{when}</p>
+          <p className="event-card__meta">
+            {event.inProgress && <span className="event-card__live">En curso</span>}
+            {when}
+          </p>
           {details && <p className="event-card__meta">{details}</p>}
         </div>
       </Link>

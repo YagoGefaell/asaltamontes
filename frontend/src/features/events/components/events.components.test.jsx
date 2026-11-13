@@ -76,6 +76,14 @@ describe('EventCard', () => {
     expect(screen.getByText(/Avanzado · /)).toBeInTheDocument()
   })
 
+  it('labels the event «En curso» only while it is in progress', () => {
+    const base = { id: 9, title: 'Ruta', type: 'TRIP', startsAt: '2026-10-24T07:30:00Z', timezone: 'Europe/Madrid', capacity: 12, attendeeCount: 5 }
+    const { rerender } = render(<MemoryRouter><EventCard event={{ ...base, inProgress: true }} /></MemoryRouter>)
+    expect(screen.getByText('En curso')).toBeInTheDocument()
+    rerender(<MemoryRouter><EventCard event={{ ...base, inProgress: false }} /></MemoryRouter>)
+    expect(screen.queryByText('En curso')).not.toBeInTheDocument()
+  })
+
   it('stacks the avatars of attendeePreview (thumb)', () => {
     const { container } = render(
       <MemoryRouter>
