@@ -43,6 +43,7 @@ class AccountDeletionServiceTest {
     @Mock private GoogleReauthService googleReauth;
     @Mock private MailSender mailSender;
     @Mock private AdminAuditLogRepository auditLog;
+    @Mock private org.springframework.transaction.PlatformTransactionManager txManager;
 
     private AccountDeletionService service;
     private UserAccount googleOnly;
@@ -50,7 +51,7 @@ class AccountDeletionServiceTest {
     @BeforeEach
     void setUp() {
         service = new AccountDeletionService(userRepository, refreshSessions, tokens, passwordEncoder, limiter, googleReauth,
-                mailSender, auditLog, new AccountDeletionProperties());
+                mailSender, auditLog, new AccountDeletionProperties(), txManager);
         googleOnly = new UserAccount();
         googleOnly.setId(7L);
         googleOnly.setEmail("ana@gmail.com");

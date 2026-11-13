@@ -8,7 +8,9 @@ import java.util.Locale;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 
 import io.github.yagogefaell.asaltamontes.admin.domain.AdminAction;
@@ -52,6 +54,7 @@ public class AccountDeletionService {
     private final MailSender mailSender;
     private final AdminAuditLogRepository auditLog;
     private final AccountDeletionProperties properties;
+    private final PlatformTransactionManager txManager;
 
     /** Starts the Google confirmation (T24e). Only for accounts that have no password: with one, that is how she confirms. */
     @Transactional
@@ -63,13 +66,19 @@ public class AccountDeletionService {
         return googleReauth.start(user);
     }
 
-    @Transactional
+    /**
+     * Not transactional on purpose: the confirmation may call Google (code exchange, certificates) and must not hold a
+     * database connection while it waits (as the login does, BUG-91). Only the deactivation runs in a transaction.
+     */
     public AccountDeletionDto request(UserAccount principal, DeleteAccountRequest request) {
         // Counted before checking the confirmation, so it cannot be used to guess the password
         limiter.accountDeletion(principal.getId());
         UserAccount user = userRepository.findById(principal.getId()).orElseThrow(() -> new ForbiddenException(REAUTH_FAILED));
         confirm(user, request);
+        return new TransactionTemplate(txManager).execute(status -> deactivate(user));
+    }
 
+    private AccountDeletionDto deactivate(UserAccount user) {
         if (user.getRole() == UserAccountRole.ADMIN
                 // Locked, so two administrators deleting at the same time cannot both see the other one still active
                 && userRepository.lockActiveAdminIds().size() <= 1) {
