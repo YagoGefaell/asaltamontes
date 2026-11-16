@@ -133,9 +133,9 @@ class EventControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.detail").value("Evento no encontrado"));
         mockMvc.perform(get("/api/events/" + id).with(auth.bearer(banned))).andExpect(status().isNotFound());
 
-        mockMvc.perform(get("/api/events").param("size", "50").with(auth.bearer(member)))
+        mockMvc.perform(get("/api/events").param("q", title).with(auth.bearer(member)))
                 .andExpect(jsonPath("$.content[*].title").value(hasItem(title)));
-        mockMvc.perform(get("/api/events").param("size", "50").with(auth.bearer(outsider)))
+        mockMvc.perform(get("/api/events").param("q", title).with(auth.bearer(outsider)))
                 .andExpect(jsonPath("$.content[*].title").value(not(hasItem(title))));
     }
 
@@ -185,7 +185,7 @@ class EventControllerIT extends AbstractIntegrationTest {
 
         update(ana, id, Map.of("title", "Otra vez")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("No se puede editar un evento cancelado"));
-        mockMvc.perform(get("/api/events").param("size", "50").with(auth.bearer(bea)))
+        mockMvc.perform(get("/api/events").param("q", title).with(auth.bearer(bea)))
                 .andExpect(jsonPath("$.content[*].title").value(not(hasItem(title))));
         assertThat(applicationEvents.stream(EventCancelled.class).filter(e -> e.eventId().equals(internalId(id)))).hasSize(1);
     }
@@ -198,7 +198,7 @@ class EventControllerIT extends AbstractIntegrationTest {
         create(ana, event(later, Map.of("startsAt", NEXT_WEEK.plus(2, ChronoUnit.DAYS).toString())));
         UUID soonerId = idOf(create(ana, event(sooner, Map.of("startsAt", NEXT_WEEK.minus(5, ChronoUnit.DAYS).toString()))));
 
-        String body = mockMvc.perform(get("/api/events").param("size", "50").with(auth.bearer(ana)))
+        String body = mockMvc.perform(get("/api/events").param("organizer", "me").with(auth.bearer(ana)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(body.indexOf(sooner)).isGreaterThan(0).isLessThan(body.indexOf(later));
 
