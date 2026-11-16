@@ -7,7 +7,7 @@
 - **Cierra bugs:** —
 - **Tamaño:** L (tres PRs)
 - **Origen:** Yago, 2026-11-16: «métricas ligeras que no pongan en tensión al servicio»; saber cuántas usuarias hay conectadas y poder ver la información no comprometida de las usuarias, solo para administración.
-- **Datos personales:** T46b y T46c pasan por **`security-reviewer`**.
+- **Datos personales:** T46a (por `last_active_on`), T46b y T46c pasan por **`security-reviewer`**.
 
 ## Objetivo
 Que Yago (con la cuenta de T45 o cualquier `ADMIN`) vea de un vistazo cómo va el servicio y quién lo usa, **sin cargar la base de datos** y sin exponer datos sensibles.
@@ -46,7 +46,7 @@ Las métricas técnicas (latencia, errores, JVM) **no** van aquí: están en Pro
 | Servicio | Versión desplegada (`BuildProperties`/`info`), arrancado desde (`RuntimeMXBean`), disco libre del volumen de media (`Files.getFileStore(...).getUsableSpace()/getTotalSpace()`, sin recorrer ficheros), push activados (cuando exista T42a: dispositivos `WEB_PUSH`) | sin BD |
 | Meta | `generatedAt` (para que el front diga «hace 3 min») | |
 
-**Última actividad (`last_active_on`)**: migración con `users.last_active_on date NULL` + índice. Se actualiza **como mucho una vez al día por usuaria**, al conectar por WebSocket (`SessionConnectedEvent`, donde ya escucha `BusinessMetrics`) con un `UPDATE users SET last_active_on = :hoy WHERE id = :id AND (last_active_on IS NULL OR last_active_on < :hoy)`, **asíncrono** (nunca retrasa la conexión). No toca el flujo de login (D-012). Es un dato personal mínimo: añadirlo a la exportación de cuenta (T24d) y anotar en la PR si la política de privacidad (T25c) lo cubre o hay que mencionarlo (preguntar a Yago, no cambiar textos legales sin su OK).
+**Última actividad (`last_active_on`)**: migración con `users.last_active_on date NULL` + índice. Se actualiza **como mucho una vez al día por usuaria**, al conectar por WebSocket (`SessionConnectedEvent`, donde ya escucha `BusinessMetrics`) con un `UPDATE users SET last_active_on = :hoy WHERE id = :id AND (last_active_on IS NULL OR last_active_on < :hoy)`, **asíncrono** (nunca retrasa la conexión). No toca el flujo de login (D-012). Es un dato personal mínimo: añadirlo a la exportación de cuenta (T24d) y ajustar la política de privacidad (ver «Política de privacidad» abajo).
 
 **Criterios:** [ ] responde en < 200 ms en frío con el seed y < 10 ms con caché; [ ] `MODERATOR` y `USER` → 403; [ ] `STAFF` no cuenta; [ ] `last_active_on` se escribe una sola vez al día aunque se reconecte 50 veces.
 **Tests:** integración de cada cifra con datos controlados (incluida la exclusión de `STAFF`, borradas y suspendidas), permisos, caché (dos llamadas = una consulta), actualización diaria única de `last_active_on`.
@@ -55,7 +55,7 @@ Las métricas técnicas (latencia, errores, JVM) **no** van aquí: están en Pro
 - `GET /api/admin/users?q=&status=&cursor=` paginado con cursor opaco (D-021), 20 por página, orden por alta descendente. `q` busca por prefijo de `username` o nombre visible (usar los índices de la búsqueda existente). `status`: `ACTIVE`, `SUSPENDED`, `PENDING_DELETION`.
   Cada fila: `username`, nombre visible, avatar, rol, estado, fecha de alta, `last_active_on`, nº de comunidades y de quedadas organizadas. **Sin email.**
 - `GET /api/admin/users/{username}`: lo anterior más **email** y si está verificado, método de acceso (contraseña/Google, sin ids de Google), nº de seguidoras/seguidas, denuncias recibidas (número y enlace a la cola) e historial de suspensiones. **Cada consulta del detalle se registra en `admin_audit_log`** (`ADMIN_VIEW_USER`).
-  - **Pendiente de confirmar por Yago:** mostrar el email solo en el detalle (recomendación, 2026-11-16). Si Yago dice que no, se quita del DTO; el resto no cambia.
+  - **Confirmado por Yago (2026-11-16):** el email se muestra **solo en el detalle**, nunca en la lista.
 - Nunca: contraseñas/hashes, tokens, IPs, fecha de nacimiento, ubicación, mensajes, contenido.
 - Acciones: reutilizar las existentes (suspender/reactivar de T23c2/T23c4). No se añaden acciones nuevas en esta tarea.
 
@@ -70,6 +70,14 @@ Las métricas técnicas (latencia, errores, JVM) **no** van aquí: están en Pro
 
 **Criterios:** [ ] la cuenta `STAFF` entra y ve Estado como pestaña inicial; [ ] un `MODERATOR` no ve ni Estado ni Usuarias; [ ] sin errores en consola.
 **Tests:** Vitest de las dos pestañas (carga, vacío, error, permisos).
+
+## Política de privacidad (va en T46a, revisado con Yago 2026-11-16)
+Estado actual de `frontend/src/features/legal/legalDocuments.js` (versión `2026-11-03`): en «Qué datos tratamos y para qué» ya figura la **fecha de último acceso**, pero solo dentro de «Seguridad y moderación», y «Con quién se comparte» dice «No vendemos datos ni hay publicidad ni analítica». Las cifras del panel son un uso nuevo (estadística interna agregada), así que se añade, en la misma PR que empieza a guardar `last_active_on`:
+- En «Qué datos tratamos y para qué», un punto nuevo: *«Funcionamiento del servicio: con la fecha de tu último día de uso calculamos cifras de conjunto (por ejemplo, cuántas usuarias han entrado esta semana) para saber cómo va la app. Solo la administración las ve, nunca se usan para publicidad ni para hacer perfiles.»*
+- En «Base legal», ampliar el punto de interés legítimo: *«Interés legítimo en la seguridad, la moderación y el buen funcionamiento del servicio (denuncias, límites de uso, registros técnicos y cifras de uso de conjunto).»*
+- «No hay analítica» sigue siendo cierto (sin herramientas de terceros ni seguimiento); no se toca.
+- Subir `TERMS_VERSION`/`UPDATED_AT` y `asaltamontes.legal.terms-version` en la misma PR (regla del propio fichero) y actualizar `LegalPage.test.jsx` si comprueba textos. Comprobar qué pasa con las cuentas que aceptaron la versión anterior (si T25c pide volver a aceptar, decidirlo con Yago en la PR; un cambio así puede bastar con informar).
+- Los textos son un borrador del equipo (aviso al principio de `legalDocuments.js`): **Yago los aprueba en la revisión de la PR**; que la PR lo señale en «Riesgos».
 
 ## Fuera de alcance
 - Gráficas históricas y métricas técnicas → Grafana (T27e).

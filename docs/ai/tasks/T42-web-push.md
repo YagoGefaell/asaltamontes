@@ -72,5 +72,9 @@ Excepción expresa a «la PWA solo recibe arreglos» (D-037.3). Alcance:
 
 ## Notas y riesgos
 - Toca datos personales (dispositivos, contenido de mensajes en avisos): **pasar `security-reviewer`** en T42a, T42b y T42c.
-- La política de privacidad (T25c) debe mencionar como destinatarios técnicos del aviso el servicio de push que se use (Expo y/o Google y Apple; Mozilla si hay Web Push), con contenido mínimo. Revisarlo con Yago antes de la beta.
+- **Política de privacidad (va en T42c, la PR que activa los avisos para las usuarias; revisado con Yago 2026-11-16):** en `frontend/src/features/legal/legalDocuments.js`:
+  - «Qué datos tratamos y para qué»: *«Avisos: si los activas, guardamos la suscripción de cada dispositivo (una dirección técnica que da el navegador y el tipo de dispositivo) para mandarte avisos de mensajes y actividad. Se borra al cerrar sesión, al desactivarlos o al borrar la cuenta.»*
+  - Base legal: consentimiento (el permiso del navegador, que se retira desde Ajustes o desde el propio navegador).
+  - «Con quién se comparte»: *«El servicio de avisos de tu navegador (Google para Chrome y Android, Apple para Safari e iPhone, Mozilla para Firefox): recibe el aviso (remitente y, si no lo ocultas en Ajustes, el principio del mensaje) para entregarlo en tu dispositivo.»*
+  - Subir `TERMS_VERSION`/`UPDATED_AT` y `asaltamontes.legal.terms-version` en la misma PR. Yago aprueba los textos en la revisión. Si T46a se mergea antes, partir de su versión.
 - Expo Push Service es un tercero más por el que pasa el contenido del aviso. Si eso pesa (privacidad o dependencia), se elige FCM directo en T42b.

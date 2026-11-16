@@ -111,7 +111,7 @@ Acordado con Yago el 2026-11-16 (D-040, D-041, D-042). Va por delante de la app 
 |---|---|---|---|---|
 | T45 | [Cuenta de administración oculta, creada en el despliegue](tasks/T45-staff-admin-account.md) (T45a backend → T45b front; T45c TOTP opcional) | — | T42a, T47 | Toca la autenticación: `security-reviewer` |
 | T42 | [Avisos push con Web Push en la PWA](tasks/T42-web-push.md) (T42a → T42b → T42c → T42d) | T18 | T45, T47 | OK de Yago; `security-reviewer` en a–c |
-| T46 | [Panel: estado del servicio y usuarias](tasks/T46-admin-service-dashboard.md) (T46a ∥ T46b → T46c) | T45a (T46c: T45b) | T42 | `security-reviewer` en b y c. Email en el detalle pendiente de confirmar |
+| T46 | [Panel: estado del servicio y usuarias](tasks/T46-admin-service-dashboard.md) (T46a ∥ T46b → T46c) | T45a (T46c: T45b) | T42 | `security-reviewer` en a–c. Email solo en el detalle (confirmado). Ajuste de la política de privacidad en T46a |
 | T47 | [Imágenes en GHCR y despliegue por versión](tasks/T47-ghcr-images.md) (T47a → T47b) | — | T42, T45 | CI/infra: probar el workflow en la rama |
 | T48 | 🔍 [Preparar el backend para varias réplicas](tasks/T48-horizontal-scaling-readiness.md) | T47, T28 | — | **Solo spec**: no implementar sin el OK de Yago |
 
