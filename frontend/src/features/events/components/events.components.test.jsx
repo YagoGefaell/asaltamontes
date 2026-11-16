@@ -28,9 +28,9 @@ describe('AttendButton states', () => {
     expect(onLeave).toHaveBeenCalled()
   })
 
-  it('shows the waitlist with her position', () => {
-    button({ waitlistPosition: 3 }, { myStatus: 'WAITLIST' })
-    expect(screen.getByRole('button', { name: /En lista de espera \(#3\)/ })).toBeInTheDocument()
+  it('shows the waitlist state on the button (the position goes in its own line of the detail)', () => {
+    button({}, { myStatus: 'WAITLIST' })
+    expect(screen.getByRole('button', { name: /En lista de espera/ })).toBeInTheDocument()
   })
 
   it('offers the waitlist when the event is full', () => {

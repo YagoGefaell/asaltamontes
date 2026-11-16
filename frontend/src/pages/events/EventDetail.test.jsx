@@ -46,14 +46,19 @@ beforeEach(() => {
 })
 
 describe('EventDetail (T29m)', () => {
-  it('finds her waitlist position beyond the first page (BUG-124)', async () => {
-    getEventAttendeesRequest.mockImplementation(async (_id, { status, page }) => {
-      if (status !== 'WAITLIST') return { items: [], hasMore: false, page: 0 }
-      if (page === 0) return { items: [{ username: 'u1', waitlistPosition: 1 }], hasMore: true, page: 0 }
-      return { items: [{ username: 'ana', waitlistPosition: 51 }], hasMore: false, page: 1 }
-    })
-    renderPage({ myStatus: 'WAITLIST' })
-    expect(await screen.findByText(/51/)).toBeInTheDocument()
+  it('shows her own waitlist position and the public count, with no waitlist request (D-038.4)', async () => {
+    renderPage({ myStatus: 'WAITLIST', myWaitlistPosition: 51, waitlistCount: 60 })
+    expect(await screen.findByText('Eres la 51.ª en la lista de espera')).toBeInTheDocument()
+    expect(screen.getByText(/60 en lista de espera/)).toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+    expect(getEventAttendeesRequest).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ status: 'WAITLIST' }))
+  })
+
+  it('shows no position to someone who is not waiting', async () => {
+    renderPage({ myStatus: 'GOING', waitlistCount: 2 })
+    expect(screen.queryByText(/Eres la .*lista de espera/)).not.toBeInTheDocument()
+    expect(screen.getByText(/2 en lista de espera/)).toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 
   it('has the title in the header and a single main button', async () => {

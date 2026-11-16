@@ -2226,7 +2226,7 @@
     },
     "/api/events/{eventId}/attendees": {
       "get": {
-        "summary": "Attendees by status: GOING (default) in order of arrival, WAITLIST by position. Women blocked by or blocking the caller are not listed (BUG-069)",
+        "summary": "Attendees by status: GOING (default) in order of arrival; WAITLIST by position, only for the organizer (anybody else gets an empty page, D-038.4: the waitlist count and her own position are in the event detail). Women blocked by or blocking the caller are not listed (BUG-069)",
         "tags": ["Events"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -3065,7 +3065,7 @@
       },
       "EventDetails": {
         "type": "object",
-        "description": "CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (SCHEDULED, CANCELLED, FINISHED), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, imageUrl, cancelReason, cancelledAt, myStatus, canEdit"
+        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (SCHEDULED, CANCELLED, FINISHED), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, imageUrl, cancelReason, cancelledAt, myStatus, canEdit"
       },
       "ChatResponse": {
         "type": "object",

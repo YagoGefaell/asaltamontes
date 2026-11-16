@@ -110,4 +110,20 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
         ORDER BY a.event.id
         """)
     List<Object[]> findPlacesBetween(@Param("a") Long a, @Param("b") Long b);
+
+    /** Her own place on the waitlist (null unless she is waiting): one direct query, whatever the length of the list (D-038.4). */
+    @Query("""
+        SELECT a.waitlistPosition FROM EventAttendee a
+        WHERE a.event.id = :eventId AND a.user.id = :userId
+          AND a.status = io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.WAITLIST
+        """)
+    Optional<Integer> findWaitlistPosition(@Param("eventId") Long eventId, @Param("userId") Long userId);
+
+    /** How many wait for a place: public, no names. Active accounts only, like the list; blocks do not change it (it must not depend on who looks). */
+    @Query("""
+        SELECT COUNT(a) FROM EventAttendee a JOIN a.user u
+        WHERE a.event.id = :eventId AND a.status = io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.WAITLIST
+          AND """ + ActiveAccount.U + """
+        """)
+    int countWaitlist(@Param("eventId") Long eventId);
 }

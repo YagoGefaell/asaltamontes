@@ -5,7 +5,7 @@ import { isFull } from '../utils/eventFormat.js'
  * Main action of an event according to its state: join, inside (tap to leave), waitlist (tap to leave),
  * full (join the waitlist), cancelled / finished. Presentational: the state lives in useEventAttendance.
  */
-export default function AttendButton({ event, waitlistPosition = null, isOrganizer = false, pending = false, onJoin, onLeave }) {
+export default function AttendButton({ event, isOrganizer = false, pending = false, onJoin, onLeave }) {
   if (event.status === 'CANCELLED') {
     return <Button variant="secondary" disabled>Cancelado</Button>
   }
@@ -22,7 +22,7 @@ export default function AttendButton({ event, waitlistPosition = null, isOrganiz
     )
   }
   if (event.myStatus === 'WAITLIST') {
-    const label = waitlistPosition ? `En lista de espera (#${waitlistPosition})` : 'En lista de espera'
+    const label = 'En lista de espera'
     return (
       <Button variant="outline" onClick={onLeave} disabled={pending} aria-label={`${label}. Pulsa para salir de la lista`}>
         {label}

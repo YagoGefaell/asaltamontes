@@ -22,3 +22,6 @@ Incluir `myWaitlistPosition` en `EventDetailsDto` (consulta directa por evento y
 
 ## Nota (D-038 punto 4)
 El arreglo de #311 (paginar la lista de espera en el front hasta encontrarse) queda sustituido: la implementación de D-038 devuelve `myWaitlistPosition` en `EventDetailsDto` y retira esa paginación. La lista de espera pasa a ser solo de la organizadora; el número de personas en espera es público.
+
+## Actualización (2026-11-13)
+Sustituido por D-038.4: la posición propia llega en `EventDetailsDto.myWaitlistPosition` (consulta directa) y el front ya no pagina la lista de espera.

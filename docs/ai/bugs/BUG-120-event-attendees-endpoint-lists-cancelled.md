@@ -18,3 +18,6 @@ El parámetro `status` admite cualquier valor del enum. Con `status=CANCELLED` c
 
 ## Arreglo propuesto
 Aceptar solo GOING y WAITLIST (400 para CANCELLED). Valorar que WAITLIST la vea solo la organizadora/moderación y cada usuaria su propia posición (ver BUG-124).
+
+## Actualización (2026-11-13)
+La lista de espera (`status=WAITLIST`) solo responde a la organizadora; a las demás, página vacía (D-038.4). El número va en `waitlistCount` del detalle.
