@@ -16,6 +16,11 @@ public class GoogleAuthService {
     }
 
     public String exchangeCodeForIdToken(String code) {
+        return exchangeCodeForIdToken(code, "postmessage");
+    }
+
+    /** Exchanges the code obtained with the given redirect URI (the same one the authorization request used). */
+    public String exchangeCodeForIdToken(String code, String redirectUri) {
         try {
             GoogleTokenResponse tokenResponse = new GoogleAuthorizationCodeTokenRequest(
                     new NetHttpTransport(),
@@ -24,7 +29,7 @@ public class GoogleAuthService {
                     props.getClientId(),
                     props.getClientSecret(),
                     code,
-                    "postmessage"
+                    redirectUri
             ).execute();
 
             return tokenResponse.getIdToken();

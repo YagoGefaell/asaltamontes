@@ -341,7 +341,7 @@
     },
     "/api/users/me/deletion": {
       "post": {
-        "summary": "Ask to delete the account (T24c, D-025). Confirm with the current password; accounts that only use Google send a fresh Google authorization code (googleCode, obtained just now with prompt=login) instead. The account is deactivated and hidden at once (not found in profiles, searches or lists), her sessions are revoked and the refresh cookie cleared; 14 days later (asaltamontes.account-deletion.grace-period) a scheduled job anonymises it for good. Logging in with her credentials before scheduledFor (password or Google) cancels the deletion",
+        "summary": "Ask to delete the account (T24c, D-025). Confirm with the current password; accounts that only use Google send googleCode, the authorization code of a re-authentication started with POST /api/users/me/deletion/google-reauth (T24e: prompt=login, max_age=0, one-use nonce from the backend; the id_token must carry that nonce, auth_time within 5 minutes and the account's verified email; no fallback to iat) instead. The account is deactivated and hidden at once (not found in profiles, searches or lists), her sessions are revoked and the refresh cookie cleared; 14 days later (asaltamontes.account-deletion.grace-period) a scheduled job anonymises it for good. Logging in with her credentials before scheduledFor (password or Google) cancels the deletion",
         "tags": ["Users"],
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
@@ -364,6 +364,19 @@
           "403": { "description": "The confirmation failed (wrong or missing password, Google code invalid, stale or of another account): same answer for every cause" },
           "409": { "description": "She is the only administrator: name another one first" },
           "429": { "description": "More than 5 requests per hour (every attempt counts, also wrong passwords); see Retry-After" }
+        }
+      }
+    },
+    "/api/users/me/deletion/google-reauth": {
+      "post": {
+        "summary": "First step of the Google confirmation of an account deletion, for accounts without password (T24e). Returns the Google authorization URL built by the backend (prompt=login, max_age=0, one-use nonce valid 5 minutes, redirect to GOOGLE_REAUTH_REDIRECT_URI) and the anti-CSRF state the browser keeps and compares when Google sends her back. A new call replaces the previous nonce",
+        "tags": ["Users"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "{ url, state }", "content": { "application/json": { "schema": { "type": "object", "properties": { "url": { "type": "string" }, "state": { "type": "string" } } } } } },
+          "401": { "description": "Not authenticated" },
+          "409": { "description": "The account has a password (confirm with it) or the Google confirmation is not configured" },
+          "429": { "description": "More than 10 starts per hour; see Retry-After" }
         }
       }
     },

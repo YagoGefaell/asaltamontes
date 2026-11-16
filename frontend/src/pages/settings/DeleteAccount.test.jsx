@@ -3,18 +3,13 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import DeleteAccount from './DeleteAccount.jsx'
 import AccountDeleted from '../access/AccountDeleted.jsx'
-import { deleteAccountRequest } from '../../features/auth/services/auth.service'
+import { deleteAccountRequest, startGoogleReauthRequest } from '../../features/auth/services/auth.service'
 
 const logout = vi.fn()
 let currentUser = { hasPassword: true }
-let googleOptions
-const requestCode = vi.fn()
 
 vi.mock('../../features/auth/hooks/useAuth.js', () => ({ useAuth: () => ({ currentUser, logout }) }))
-vi.mock('../../features/auth/services/auth.service', () => ({ deleteAccountRequest: vi.fn() }))
-vi.mock('@react-oauth/google', () => ({
-  useGoogleLogin: (options) => { googleOptions = options; return requestCode },
-}))
+vi.mock('../../features/auth/services/auth.service', () => ({ deleteAccountRequest: vi.fn(), startGoogleReauthRequest: vi.fn() }))
 
 const fail = (status, extra = {}) => Object.assign(new Error('x'), { status, ...extra })
 
@@ -40,7 +35,8 @@ describe('DeleteAccount', () => {
   beforeEach(() => {
     deleteAccountRequest.mockReset()
     logout.mockReset().mockResolvedValue()
-    requestCode.mockReset()
+    startGoogleReauthRequest.mockReset()
+    sessionStorage.clear()
     currentUser = { hasPassword: true }
   })
 
@@ -85,17 +81,27 @@ describe('DeleteAccount', () => {
     expect(logout).not.toHaveBeenCalled()
   })
 
-  it('Google-only accounts re-authenticate with Google and send the code', async () => {
+  it('Google-only accounts ask the backend for the Google URL, keep the state and go there (T24e)', async () => {
     currentUser = { hasPassword: false }
-    deleteAccountRequest.mockResolvedValue({ scheduledFor: '2026-11-15T10:00:00Z' })
+    startGoogleReauthRequest.mockResolvedValue({ url: 'https://accounts.google.com/o/oauth2/v2/auth?x=1', state: 'st-1' })
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
     renderPage()
     expect(screen.queryByLabelText('Contraseña')).not.toBeInTheDocument()
-    expect(googleOptions.prompt).toBe('login')
     start()
     confirm()
-    expect(requestCode).toHaveBeenCalled()
-    googleOptions.onSuccess({ code: 'google-code' })
-    expect(await screen.findByText('Hasta pronto')).toBeInTheDocument()
-    expect(deleteAccountRequest).toHaveBeenCalledWith({ googleCode: 'google-code' })
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('https://accounts.google.com/o/oauth2/v2/auth?x=1'))
+    expect(JSON.parse(sessionStorage.getItem('google-reauth-state')).state).toBe('st-1')
+    expect(deleteAccountRequest).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
+  it('tells her when Google cannot be opened', async () => {
+    currentUser = { hasPassword: false }
+    startGoogleReauthRequest.mockRejectedValue(fail(409))
+    renderPage()
+    start()
+    confirm()
+    expect(await screen.findByText(/No se ha podido abrir Google/)).toBeInTheDocument()
   })
 })

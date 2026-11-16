@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import io.github.yagogefaell.asaltamontes.auth.dto.AccountDeletionDto;
 import io.github.yagogefaell.asaltamontes.auth.dto.DeleteAccountRequest;
+import io.github.yagogefaell.asaltamontes.auth.dto.GoogleReauthStartDto;
 import io.github.yagogefaell.asaltamontes.auth.service.AccountDeletionService;
 import io.github.yagogefaell.asaltamontes.common.cookies.CookieProperties;
 import io.github.yagogefaell.asaltamontes.common.cookies.CookieUtil;
@@ -37,5 +38,14 @@ public class AccountDeletionController {
         return ResponseEntity.status(HttpStatus.ACCEPTED)
                 .header(HttpHeaders.SET_COOKIE, CookieUtil.clear("refreshToken", "/", cookieProperties).toString())
                 .body(result);
+    }
+
+    /**
+     * First step for accounts without a password (T24e): the Google URL to confirm with a fresh login, with a one-use nonce for
+     * her, and the {@code state} the browser keeps. 409 if she has a password (she confirms with it) or the flow is not configured.
+     */
+    @PostMapping("/google-reauth")
+    public GoogleReauthStartDto startGoogleReauth(@AuthenticationPrincipal UserAccount currentUser) {
+        return deletionService.startGoogleReauth(currentUser);
     }
 }

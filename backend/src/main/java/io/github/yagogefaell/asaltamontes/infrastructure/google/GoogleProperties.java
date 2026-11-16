@@ -10,4 +10,6 @@ import lombok.Data;
 public class GoogleProperties {
     private String clientId;
     private String clientSecret;
+    /** Where Google sends her back after re-authenticating (T24e): must be registered in the OAuth client. Empty: the flow is off. */
+    private String reauthRedirectUri;
 }

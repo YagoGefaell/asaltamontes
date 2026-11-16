@@ -161,6 +161,7 @@ cd ~/asaltamontes && scripts/deploy/deploy-public.sh                         # d
 - Database and secrets: `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `JWT_SECRET`, `JWT_EXPIRATION_MS`, `JWT_REFRESH_EXPIRATION_MS`, optional `MEDIA_SIGNING_SECRET`.
 - Public server: `APP_DOMAIN`, `ACME_EMAIL`, `APP_BASE_URL`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE`, `CORS_ALLOWED_ORIGINS`, `REGISTRATION_MODE=INVITE_ONLY`, `VERIFICATION_ENFORCE`.
 - Google login: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+- Confirm an account deletion with Google (T24e, accounts without password): `GOOGLE_REAUTH_REDIRECT_URI=https://<domain>/settings/delete-account/google-return`, also added as an authorized redirect URI of the OAuth client. Empty: that account type cannot confirm (the endpoint answers 409).
 - Email: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`.
 - Runtime: `SPRING_PROFILES_ACTIVE` (`prod`), `DB_POOL_SIZE`, `BACKEND_JAVA_OPTS`, `TZ`, `BACKUP_TIME`.
 
