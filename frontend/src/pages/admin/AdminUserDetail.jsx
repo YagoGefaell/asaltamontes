@@ -1,0 +1,154 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { useAdminUser } from '../../features/admin/hooks/useAdminData.js'
+import { unsuspendUserRequest } from '../../features/admin/services/admin.service.js'
+import {
+  SIGN_IN_LABELS,
+  SUSPENSION_ACTION_LABELS,
+  USER_ROLE_LABELS,
+  USER_STATUS_LABELS,
+  formatCount,
+  formatDay,
+  formatLastActive,
+} from '../../features/admin/utils/adminLabels.js'
+import StaffMenu from '../../features/admin/components/StaffMenu.jsx'
+import { useAuth } from '../../features/auth/hooks/useAuth.js'
+import { invalidate } from '../../lib/query/invalidations.js'
+import Button from '../../shared/forms/Button.jsx'
+import useBack from '../../shared/hooks/useBack'
+import Avatar from '../../shared/ui/Avatar.jsx'
+import ConfirmSheet from '../../shared/ui/ConfirmSheet.jsx'
+import PageHeader from '../../shared/ui/PageHeader.jsx'
+import Skeleton from '../../shared/ui/Skeleton.jsx'
+import './Admin.css'
+import './AdminTiles.css'
+
+function Field({ label, children }) {
+  return (
+    <div className="admin-field">
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  )
+}
+
+/** One user for the administration (T46c). The email is only here, never in the list. Suspending lives in the report. */
+export default function AdminUserDetail() {
+  const { username } = useParams()
+  const goBack = useBack('/admin/users')
+  const { isStaffAccount } = useAuth()
+  const queryClient = useQueryClient()
+  const { data: user, isPending, error } = useAdminUser(username)
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [actionError, setActionError] = useState('')
+
+  const loadError = !error ? '' : error.status === 404
+    ? 'Esta usuaria no existe.'
+    : error.status === 403 ? 'No tienes acceso a esta sección.' : 'No se ha podido cargar la usuaria.'
+
+  const reactivate = async () => {
+    setBusy(true)
+    setActionError('')
+    try {
+      await unsuspendUserRequest(user.username)
+      await invalidate(queryClient, 'adminUnsuspend', user.username)
+      setConfirming(false)
+    } catch (err) {
+      setActionError(
+        err.status === 409 ? 'Esta cuenta ya no está suspendida.'
+          : err.status === 403 ? 'No tienes permiso para hacer esto.'
+            : 'No se ha podido reactivar la cuenta. Inténtalo de nuevo.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="admin-page">
+      <PageHeader title="Usuaria" onBack={goBack} actions={isStaffAccount ? <StaffMenu /> : undefined} />
+
+      <main className="admin-detail">
+        {loadError && <p className="admin-error" role="alert">{loadError}</p>}
+
+        {isPending && !error && (
+          <>
+            <Skeleton width="50%" height="1.25rem" />
+            <Skeleton width="100%" height="6rem" />
+          </>
+        )}
+
+        {user && (
+          <>
+            <div className="admin-user admin-user--head">
+              <Avatar src={user.avatarUrl} name={user.fullName || user.username} size="lg" />
+              <span className="admin-user__body">
+                <h2 className="admin-detail__title">{user.fullName || user.username}</h2>
+                <span className="admin-user__meta">
+                  @{user.username} · {USER_STATUS_LABELS[user.status] ?? user.status}
+                  {user.role !== 'USER' && ` · ${USER_ROLE_LABELS[user.role] ?? user.role}`}
+                </span>
+              </span>
+            </div>
+
+            <dl className="admin-fields admin-block">
+              <Field label="Email">{user.email}</Field>
+              <Field label="Email verificado">{user.emailVerified ? 'Sí' : 'No'}</Field>
+              <Field label="Acceso con">{SIGN_IN_LABELS[user.signInMethod] ?? user.signInMethod}</Field>
+              <Field label="Alta">{formatDay(user.createdAt)}</Field>
+              <Field label="Última actividad">{formatLastActive(user.lastActiveOn)}</Field>
+              <Field label="Seguidoras">{formatCount(user.followers)}</Field>
+              <Field label="Siguiendo">{formatCount(user.following)}</Field>
+              <Field label="Comunidades">{formatCount(user.communities)}</Field>
+              <Field label="Quedadas organizadas">{formatCount(user.eventsOrganized)}</Field>
+              <Field label="Denuncias recibidas">
+                {formatCount(user.reports?.total)}
+                {user.reports?.open > 0 && (
+                  <> · <Link to="/admin/reports" className="admin-link">{formatCount(user.reports.open)} abiertas</Link></>
+                )}
+              </Field>
+            </dl>
+
+            <section className="admin-block">
+              <h3>Suspensiones</h3>
+              {(user.suspensions ?? []).length === 0 ? (
+                <p className="admin-text">Sin suspensiones.</p>
+              ) : (
+                <ul className="admin-history">
+                  {user.suspensions.map((entry, index) => (
+                    <li key={`${entry.at}-${index}`}>
+                      <strong>{SUSPENSION_ACTION_LABELS[entry.action] ?? entry.action}</strong> · {formatDay(entry.at)}
+                      {entry.note && <span className="admin-text"> {entry.note}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {user.status === 'SUSPENDED' && (
+              <div className="admin-actions">
+                <Button variant="secondary" onClick={() => { setActionError(''); setConfirming(true) }}>Reactivar cuenta</Button>
+              </div>
+            )}
+            {user.status === 'ACTIVE' && (
+              <p className="admin-detail__status">Para suspender esta cuenta, hazlo desde una denuncia abierta sobre ella.</p>
+            )}
+          </>
+        )}
+      </main>
+
+      <ConfirmSheet
+        open={confirming}
+        title="Reactivar cuenta"
+        message={`@${user?.username} podrá volver a iniciar sesión.`}
+        confirmLabel="Reactivar"
+        loading={busy}
+        error={actionError}
+        onConfirm={reactivate}
+        onCancel={() => setConfirming(false)}
+      />
+    </div>
+  )
+}

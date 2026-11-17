@@ -2,6 +2,7 @@ import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import useBack from '../../shared/hooks/useBack'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
 import './Admin.css'
+import './AdminTiles.css'
 
 /** One moderation section on its own screen (T29af): its header, back to Settings, and its content. */
 export default function AdminScreen({ title, actions = null, children }) {

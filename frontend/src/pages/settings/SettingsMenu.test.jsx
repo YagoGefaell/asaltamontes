@@ -109,6 +109,8 @@ describe('SettingsMenu', () => {
     await waitFor(() => expect(admin.getAdminInvitesRequest).toHaveBeenCalled())
     expect(screen.queryByRole('link', { name: /Verificaciones/ })).toBeNull()
     expect(screen.queryByRole('link', { name: /Invitaciones/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Estado/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Usuarias/ })).toBeNull()
   })
 
   it('adds Verificaciones and Invitaciones for an ADMIN', async () => {
@@ -117,5 +119,7 @@ describe('SettingsMenu', () => {
     render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
     expect(await screen.findByRole('link', { name: /Verificaciones/ })).toHaveAttribute('href', '/admin/verifications')
     expect(screen.getByRole('link', { name: /Invitaciones/ })).toHaveAttribute('href', '/admin/invites')
+    expect(screen.getByRole('link', { name: /Estado/ })).toHaveAttribute('href', '/admin/status')
+    expect(screen.getByRole('link', { name: /Usuarias/ })).toHaveAttribute('href', '/admin/users')
   })
 })

@@ -8,6 +8,8 @@ export const STALE = {
   me: 5 * 60 * 1000,
   /** Somebody else's profile: counters and follow state may move, so not for long. */
   profile: 30 * 1000,
+  /** Service figures (T46c): the server caches them 5 min, so at most 1 min here. */
+  adminStats: 60 * 1000,
 };
 
 export function createQueryClient() {

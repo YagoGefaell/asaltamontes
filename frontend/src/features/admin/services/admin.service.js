@@ -64,3 +64,33 @@ export function createInviteRequest({ maxUses, expiresInDays, note }) {
 export function revokeInviteRequest(id) {
   return apiClient.post(`/api/admin/invites/${encodeURIComponent(id)}/revoke`)
 }
+
+// ---------------- SERVICE STATUS AND USERS (T46a/b/c, ADMIN only) ----------------
+/** Aggregated figures of the service (cached 5 min by the server; `generatedAt` says when). */
+export function getAdminStatsRequest() {
+  return apiClient.get('/api/admin/stats')
+}
+
+/** One page of users, newest first. Rows never carry the email. `cursor` is the opaque nextBefore of the previous page. */
+export async function getAdminUsersRequest({ q, status, cursor } = {}) {
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  if (status) params.set('status', status)
+  if (cursor) params.set('cursor', cursor)
+  const query = params.toString()
+  const page = await apiClient.get(`/api/admin/users${query ? `?${query}` : ''}`)
+  return {
+    items: Array.isArray(page?.items) ? page.items : [],
+    nextBefore: page?.nextBefore ?? null,
+  }
+}
+
+/** One user's detail, with her email. Every successful read is written to the audit log by the server. */
+export function getAdminUserRequest(username) {
+  return apiClient.get(`/api/admin/users/${encodeURIComponent(username)}`)
+}
+
+/** Lifts a suspension. */
+export function unsuspendUserRequest(username) {
+  return apiClient.post(`/api/admin/users/${encodeURIComponent(username)}/unsuspend`)
+}

@@ -9,6 +9,8 @@ export const INVALIDATIONS = {
   follow: (username) => [queryKeys.me(), queryKeys.user(username)],
   /** Editing her profile. */
   updateProfile: () => [queryKeys.me()],
+  /** Lifting a suspension (T46c): her detail, the user list and the suspended count of the figures. */
+  adminUnsuspend: (username) => [queryKeys.adminUser(username), ["admin", "users", "list"], queryKeys.adminStats()],
 };
 
 /** Invalidates what `action` touches; without a QueryClient (some tests) it does nothing. */
