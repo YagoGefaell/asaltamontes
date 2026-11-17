@@ -231,6 +231,17 @@ describe('leaving', () => {
     await expect(currentSubscription({})).resolves.toBeNull()
   })
 
+  it('closes the notices still in the tray so the next person does not read them', async () => {
+    const notice = { close: vi.fn() }
+    const { win } = fakeWindow({ subscription: fakeSubscription() })
+    const registration = await win.navigator.serviceWorker.getRegistration()
+    registration.getNotifications = vi.fn().mockResolvedValue([notice])
+
+    await unregisterThisDevice(win.navigator)
+
+    expect(notice.close).toHaveBeenCalled()
+  })
+
   it('drops the local subscription without calling the server (the session is already gone)', async () => {
     const subscription = fakeSubscription()
     const { win } = fakeWindow({ subscription })

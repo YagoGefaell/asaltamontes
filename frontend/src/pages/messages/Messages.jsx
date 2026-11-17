@@ -23,7 +23,7 @@ const LOCKED_TEXT = {
 const CHAT_DISABLED_TEXT = "El chat de esta comunidad está desactivado";
 const GROUP_LOCKED_TEXT = "Solo las administradoras pueden escribir en este chat";
 const PUSH_LINK_WAIT_MS = 6000;
-const OPEN_TO_ALL ={ canWrite: true, lockedText: "" };
+const OPEN_TO_ALL = { canWrite: true, lockedText: "" };
 const writeAccessOf = (details) => ({
   // An older server sends no canWrite: everybody writes, as before T37
   canWrite: details?.canWrite !== false,

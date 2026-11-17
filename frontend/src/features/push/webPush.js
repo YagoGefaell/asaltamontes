@@ -8,6 +8,7 @@ import {
 } from './push.service.js'
 
 const READY_TIMEOUT_MS = 5000
+const UNREGISTER_TIMEOUT_MS = 3000
 // Rutas del servidor: no son pantallas de la app (igual que en public/push-sw.js)
 const NOT_APP_PATH = /^\/(api|auth|actuator|media|ws-asaltamontes)(\/|\?|#|$)/
 
@@ -129,10 +130,22 @@ export async function renewPushDevice(win = window) {
   return true
 }
 
+/** Closes the notices still in the tray: after a logout they would show the previous user's messages. */
+async function closeShownNotifications(nav) {
+  try {
+    const registration = await existingRegistration(nav)
+    const notices = (await registration?.getNotifications?.()) ?? []
+    notices.forEach((notice) => notice.close())
+  } catch {
+    // Best effort
+  }
+}
+
 /** Leaves this browser without a subscription (the push service then refuses it, whatever the server still keeps). */
 export async function dropLocalSubscription(nav = navigator) {
   const subscription = await currentSubscription(nav)
   await subscription?.unsubscribe().catch(() => {})
+  await closeShownNotifications(nav)
   return subscription
 }
 
@@ -145,9 +158,14 @@ export async function unregisterThisDevice(nav = navigator) {
     const subscription = await currentSubscription(nav)
     if (!subscription) return
     try {
-      await unregisterPushDeviceRequest(subscription.endpoint)
+      // Logging out must not wait for a slow or missing network
+      await Promise.race([
+        unregisterPushDeviceRequest(subscription.endpoint),
+        new Promise((resolve) => setTimeout(resolve, UNREGISTER_TIMEOUT_MS)),
+      ])
     } finally {
       await subscription.unsubscribe().catch(() => {})
+      await closeShownNotifications(nav)
     }
   } catch {
     // Offline or already expired: the server drops the device when the push service says it is gone
