@@ -1,4 +1,5 @@
 import Button from '../../../shared/forms/Button.jsx'
+import './AttendButton.css'
 import { isFull } from '../utils/eventFormat.js'
 
 /**
@@ -16,8 +17,8 @@ export default function AttendButton({ event, isOrganizer = false, pending = fal
   if (isOrganizer) return null
   if (event.myStatus === 'GOING') {
     return (
-      <Button variant="outline" onClick={onLeave} disabled={pending} aria-label="Estás dentro. Pulsa para salir de la quedada">
-        Estás dentro ✓
+      <Button variant="outline" className="attend-joined" onClick={onLeave} disabled={pending} aria-label="Apuntada. Pulsa para salir de la quedada">
+        Apuntada
       </Button>
     )
   }

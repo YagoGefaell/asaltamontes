@@ -262,6 +262,39 @@ class EventSearchIT extends AbstractIntegrationTest {
         titles(ana, "q", "x".repeat(80)).andExpect(status().isOk());
     }
 
+    @Test
+    void startedButNotFinishedEvents_stayListedAsInProgress_untilTheirEnd() throws Exception {
+        UserAccount ana = testData.createUser();
+        String city = testData.uniqueName("EnCurso");
+        UUID tripId = idOf(create(ana, ev("excursion", city, 1, Map.of("type", "TRIP"))));        // started, ends tomorrow
+        UUID noEndId = idOf(create(ana, ev("sin-fin", city, 1, Map.of())));                         // started 2 h ago, default 12 h
+        UUID overEndId = idOf(create(ana, ev("acabada-con-fin", city, 1, Map.of())));              // ended 1 h ago
+        UUID overDefaultId = idOf(create(ana, ev("acabada-sin-fin", city, 1, Map.of())));          // started 13 h ago, no end
+        UUID futureId = idOf(create(ana, ev("futura", city, 1, Map.of())));
+        jdbcTemplate.update("UPDATE events SET starts_at = now() - interval '1 day', ends_at = now() + interval '1 day' WHERE public_id = ?", tripId);
+        jdbcTemplate.update("UPDATE events SET starts_at = now() - interval '2 hours' WHERE public_id = ?", noEndId);
+        jdbcTemplate.update("UPDATE events SET starts_at = now() - interval '5 hours', ends_at = now() - interval '1 hour' WHERE public_id = ?", overEndId);
+        jdbcTemplate.update("UPDATE events SET starts_at = now() - interval '13 hours' WHERE public_id = ?", overDefaultId);
+
+        titles(ana, "city", city).andExpect(jsonPath("$.content[*].title")
+                .value(contains(t(city, "excursion"), t(city, "sin-fin"), t(city, "futura"))))
+                .andExpect(jsonPath("$.content[0].inProgress").value(true))
+                .andExpect(jsonPath("$.content[1].inProgress").value(true))
+                .andExpect(jsonPath("$.content[2].inProgress").value(false))
+                .andExpect(jsonPath("$.totalElements").value(3));
+        // Mis quedadas and the organizer's own listing
+        titles(ana, "city", city, "organizer", "me").andExpect(jsonPath("$.totalElements").value(3));
+        mockMvc.perform(get("/api/events").param("attending", "me").param("city", city).with(auth.bearer(ana)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(3));
+        // the detail agrees with the listing
+        mockMvc.perform(get("/api/events/" + tripId).with(auth.bearer(ana)))
+                .andExpect(jsonPath("$.status").value("SCHEDULED")).andExpect(jsonPath("$.inProgress").value(true));
+        mockMvc.perform(get("/api/events/" + futureId).with(auth.bearer(ana)))
+                .andExpect(jsonPath("$.inProgress").value(false));
+        mockMvc.perform(get("/api/events/" + overDefaultId).with(auth.bearer(ana)))
+                .andExpect(jsonPath("$.status").value("FINISHED")).andExpect(jsonPath("$.inProgress").value(false));
+    }
+
     // Title unique per tag, so tests do not see each other's events
     private static String t(String tag, String name) {
         return name + " " + tag;

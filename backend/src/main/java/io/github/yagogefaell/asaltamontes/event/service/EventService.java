@@ -32,6 +32,7 @@ import io.github.yagogefaell.asaltamontes.community.repository.CommunityReposito
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.Event;
 import io.github.yagogefaell.asaltamontes.event.domain.EventAttendee;
+import io.github.yagogefaell.asaltamontes.event.domain.EventSchedule;
 import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
 import io.github.yagogefaell.asaltamontes.event.dto.CreateEventDto;
@@ -58,8 +59,7 @@ import lombok.RequiredArgsConstructor;
 public class EventService {
 
     private static final List<String> REQUIRED_FIELDS = List.of("title", "type", "startsAt", "timezone");
-    // Without an end time, an event counts as finished this long after it starts
-    public static final Duration DEFAULT_DURATION = Duration.ofHours(12);
+    public static final Duration DEFAULT_DURATION = EventSchedule.DEFAULT_DURATION;
     private static final int MAX_PAGE = 50;
     private static final int Q_MIN = 2;
     private static final int Q_MAX = 80;
@@ -674,11 +674,11 @@ public class EventService {
         if (event.getStatus() == EventStatus.CANCELLED) {
             return EventStatus.CANCELLED;
         }
-        Instant end = event.getEndsAt() != null ? event.getEndsAt() : event.getStartsAt().plus(DEFAULT_DURATION);
-        return end.isBefore(now) ? EventStatus.FINISHED : EventStatus.SCHEDULED;
+        return EventSchedule.isOver(event.getStartsAt(), event.getEndsAt(), now) ? EventStatus.FINISHED : EventStatus.SCHEDULED;
     }
 
     private EventDetailsDto toDetails(Event event, UserAccount user, AttendeeStatus myStatus) {
+        Instant now = Instant.now();
         Community community = event.getCommunity();
         UserAccount organizer = event.getOrganizer();
         UserProfile profile = organizer.getProfile();
@@ -687,7 +687,7 @@ public class EventService {
             event.getTitle(),
             event.getDescription(),
             event.getType(),
-            statusAt(event, Instant.now()),
+            statusAt(event, now),
             event.getStartsAt(),
             event.getEndsAt(),
             event.getTimezone(),
@@ -714,7 +714,8 @@ public class EventService {
             myStatus,
             canEdit(event, user),
             attendeeRepository.countWaitlist(event.getId()),
-            attendeeRepository.findWaitlistPosition(event.getId(), user.getId()).orElse(null)
+            attendeeRepository.findWaitlistPosition(event.getId(), user.getId()).orElse(null),
+            event.getStatus() != EventStatus.CANCELLED && EventSchedule.isInProgress(event.getStartsAt(), event.getEndsAt(), now)
         );
     }
 }

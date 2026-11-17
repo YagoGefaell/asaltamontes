@@ -61,6 +61,18 @@ describe('EventDetail (T29m)', () => {
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 
+  it('labels the event «En curso» while it is in progress (BUG-128)', async () => {
+    renderPage({ inProgress: true, endsAt: '2026-11-13T14:00:00Z', timezone: 'Europe/Madrid' })
+    expect(screen.getByRole('status')).toHaveTextContent(/^En curso · termina a las \d\d:\d\d/)
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
+  it('has no «En curso» label before it starts', async () => {
+    renderPage({ inProgress: false })
+    expect(screen.queryByText('En curso')).not.toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
   it('has the title in the header and a single main button', async () => {
     renderPage()
     expect(screen.getByRole('heading', { level: 1, name: 'Trail nocturno' })).toBeInTheDocument()

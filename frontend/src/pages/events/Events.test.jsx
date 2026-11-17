@@ -17,6 +17,19 @@ function renderPage() {
   return render(<MemoryRouter><Events /></MemoryRouter>)
 }
 
+describe('Events page day sections', () => {
+  it('groups the list under «Ahora» and day headers', () => {
+    const inProgress = { id: 'a', title: 'Ruta en marcha', type: 'MEETUP', startsAt: '2026-11-13T06:00:00Z', timezone: 'Europe/Madrid', inProgress: true, attendeeCount: 1 }
+    const later = { id: 'b', title: 'Rodaje', type: 'MEETUP', startsAt: '2099-01-02T08:00:00Z', timezone: 'Europe/Madrid', attendeeCount: 0 }
+    useEvents.mockReturnValue({ ...list, events: [inProgress, later] })
+    render(<MemoryRouter><Events /></MemoryRouter>)
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(headings[0]).toBe('Ahora')
+    expect(headings).toHaveLength(2)
+    expect(screen.getByText('Ruta en marcha')).toBeInTheDocument()
+  })
+})
+
 describe('Events page views', () => {
   it('starts as a list and switches to the map with the same filters', () => {
     renderPage()

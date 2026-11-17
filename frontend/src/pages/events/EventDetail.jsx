@@ -10,7 +10,7 @@ import AddToCalendarButton from '../../features/events/components/AddToCalendarB
 import EventChatButton from '../../features/events/components/EventChatButton.jsx'
 import ShareEventButton from '../../features/events/components/ShareEventButton.jsx'
 import {
-  EVENT_LEVELS, EVENT_TYPES, directionsUrl, formatDistance, formatEventDateTime, formatPlaces, formatViewerDateTime,
+  EVENT_LEVELS, EVENT_TYPES, directionsUrl, formatDistance, formatEventDateTime, formatPlaces, formatTime, formatViewerDateTime,
 } from '../../features/events/utils/eventFormat.js'
 import Avatar from '../../shared/ui/Avatar.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
@@ -211,6 +211,12 @@ export default function EventDetail() {
         {event.status === 'CANCELLED' && (
           <p className="event-detail__cancelled" role="status">
             Quedada cancelada{event.cancelReason ? `: ${event.cancelReason}` : '.'}
+          </p>
+        )}
+
+        {event.inProgress && (
+          <p className="event-detail__live" role="status">
+            En curso{event.endsAt ? ` · termina a las ${formatTime(event.endsAt, event.timezone)}` : ''}
           </p>
         )}
 

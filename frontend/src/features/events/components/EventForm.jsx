@@ -142,6 +142,12 @@ export default function EventForm({
       <p className="event-form__hint">
         Hora local{otherZone ? ` de ${zoneLabel(timeZone)} (la zona de la quedada)` : ` (${zoneLabel(timeZone)})`}.
       </p>
+      {values.endsAt && (
+        // The native picker of phones has no way to empty a datetime-local once it is set (BUG-132)
+        <button type="button" className="event-form__clear" onClick={() => set({ endsAt: '' })}>
+          Quitar hora de fin
+        </button>
+      )}
       <fieldset className="event-form__place">
         <legend>Punto de encuentro</legend>
         <PlaceAutocomplete

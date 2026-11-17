@@ -4,8 +4,9 @@ import Button from '../../../shared/forms/Button.jsx'
 import { useAuth } from '../../auth/hooks/useAuth.js'
 import { useState } from 'react'
 import { useEventAttendance } from '../hooks/useEventAttendance.js'
-import { EVENT_LEVELS, formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, isFull } from '../utils/eventFormat.js'
+import { EVENT_LEVELS, formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatTime, isFull } from '../utils/eventFormat.js'
 import './EventCard.css'
+import './AttendButton.css'
 
 const MAX_AVATARS = 3
 
@@ -28,7 +29,7 @@ function CardAttend({ event, onChange }) {
     </>
   )
   if (event.myStatus === 'GOING') {
-    return withError(<Button size="small" variant="outline" onClick={attempt(leave)} disabled={pending} aria-label="Estás dentro. Pulsa para salir de la quedada">Estás dentro ✓</Button>)
+    return withError(<Button size="small" variant="outline" className="attend-joined" onClick={attempt(leave)} disabled={pending} aria-label="Apuntada. Pulsa para salir de la quedada">Apuntada</Button>)
   }
   if (event.myStatus === 'WAITLIST') {
     return withError(<Button size="small" variant="outline" onClick={attempt(leave)} disabled={pending}>En lista de espera</Button>)
@@ -42,13 +43,17 @@ function CardAttend({ event, onChange }) {
 
 /**
  * Card of a listing (T29e): orange date block, title, metadata in two short lines, stacked avatars (when the
- * listing sends `attendeePreview`) and "Apuntarme". With `onChange` the join button works from the list.
+ * listing sends `attendeePreview`) and "Apuntarme". With `onChange` the join button works from the list. In progress, the
+ * block turns turquoise and says «Ahora». `grouped`: the list already shows the day in a header, so the block gives the time.
  */
-export default function EventCard({ event, onChange }) {
+export default function EventCard({ event, onChange, grouped = false }) {
   const { day, month } = formatDateBadge(event.startsAt, event.timezone)
+  const time = formatTime(event.startsAt, event.timezone)
   const distance = formatDistance(event.distanceKm, event.elevationGainM)
   const place = event.meetingPointName || event.city
-  const when = [formatEventDateTime(event.startsAt, event.timezone), place].filter(Boolean).join(' · ')
+  const when = grouped
+    ? [event.inProgress ? `desde las ${time}` : null, place].filter(Boolean).join(' · ')
+    : [formatEventDateTime(event.startsAt, event.timezone), place].filter(Boolean).join(' · ')
   const details = [event.level && (EVENT_LEVELS[event.level] ?? event.level), distance].filter(Boolean).join(' · ')
   const full = isFull(event)
   const preview = (event.attendeePreview ?? []).slice(0, MAX_AVATARS)
@@ -56,13 +61,26 @@ export default function EventCard({ event, onChange }) {
   return (
     <article className="event-card">
       <Link to={`/events/${event.id}`} className="event-card__main">
-        <div className="event-card__date" aria-hidden="true">
-          <span className="event-card__day">{day}</span>
-          <span className="event-card__month">{month}</span>
+        <div className={`event-card__date${event.inProgress ? ' event-card__date--live' : ''}`} aria-hidden="true">
+          {event.inProgress ? (
+            <span className="event-card__live">Ahora</span>
+          ) : grouped ? (
+            <span className="event-card__time">{time}</span>
+          ) : (
+            <>
+              <span className="event-card__day">{day}</span>
+              <span className="event-card__month">{month}</span>
+            </>
+          )}
         </div>
         <div className="event-card__body">
           <h3 className="event-card__title">{event.title}</h3>
-          <p className="event-card__meta">{when}</p>
+          {(when || event.inProgress) && (
+            <p className="event-card__meta">
+              {event.inProgress && <span className="event-card__sr">En curso · </span>}
+              {when}
+            </p>
+          )}
           {details && <p className="event-card__meta">{details}</p>}
         </div>
       </Link>

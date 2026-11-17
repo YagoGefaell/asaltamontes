@@ -1,6 +1,6 @@
 # BUG-128 — Una quedada en curso desaparece de los listados y de 'Mis quedadas' en cuanto empieza
 
-- **Estado:** decidido, pendiente de implementar
+- **Estado:** resuelto (PR `fix/bug-128-in-progress-events`)
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** backend/event
@@ -22,3 +22,9 @@ Si es intencionado, documentarlo en DECISIONS. Si no, filtrar por `COALESCE(ends
 
 ## Decisión (Yago, D-038 punto 2)
 Una quedada empezada y no terminada sigue saliendo en Próximas, en el mapa y en todas las listas (Mis quedadas, perfil de la organizadora, comunidad) hasta su hora de fin, con la etiqueta «En curso». Filtro `COALESCE(endsAt, startsAt + duración por defecto) >= ahora`, con índice si hace falta y midiendo la consulta.
+
+## Nota (2026-11-11)
+Sin tocar: qué cuenta como «en curso» y si debe listarse es decisión de producto (no hay entrada en DECISIONS) y cambia índices y orden. Pregunta para Yago en la PR de BUG-126: ¿las quedadas ya empezadas y no terminadas deben aparecer en Próximas/mapa, o solo en `attending=me`/`organizer=me`?
+
+## Resolución (2026-11-12)
+Decisión de Yago: una quedada empezada y no terminada sigue en Próximas, mapa y todas las listas hasta su hora de fin, con la etiqueta «En curso». Filtro `endsAt >= ahora OR (endsAt IS NULL AND startsAt >= ahora - 12 h)`; la duración por defecto vive solo en `EventSchedule` (la usan el filtro y `statusAt`). `inProgress` en el resumen y el detalle. Migración V36: índice parcial `idx_events_ends_at` (solo quedadas con hora de fin) para la rama `endsAt >= ahora`; la rama sin fin usa `idx_events_starts_at`.

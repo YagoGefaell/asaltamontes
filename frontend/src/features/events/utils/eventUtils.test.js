@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dateRange, hasActiveFilters, EMPTY_FILTERS } from './eventFilters.js'
-import { directionsUrl, formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatViewerDateTime, isFull } from './eventFormat.js'
+import { directionsUrl, formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatViewerDateTime, isFull, groupEventsByDay } from './eventFormat.js'
 
 describe('formatting', () => {
   it('formats the date in Spanish in the event zone', () => {
@@ -90,5 +90,32 @@ describe('date presets', () => {
     expect(hasActiveFilters(EMPTY_FILTERS)).toBe(false)
     expect(hasActiveFilters({ ...EMPTY_FILTERS, mine: true })).toBe(true)
     expect(hasActiveFilters({ ...EMPTY_FILTERS, city: '  ' })).toBe(false)
+  })
+})
+
+describe('groupEventsByDay', () => {
+  const now = new Date('2026-11-13T09:00:00Z')
+  const at = (iso, extra = {}) => ({ id: iso + JSON.stringify(extra), startsAt: iso, timezone: 'Europe/Madrid', ...extra })
+
+  it('puts the ones in progress under «Ahora», then Hoy, Mañana and the weekday', () => {
+    const sections = groupEventsByDay([
+      at('2026-11-13T06:00:00Z', { inProgress: true }),
+      at('2026-11-13T17:00:00Z'),
+      at('2026-11-13T18:00:00Z'),
+      at('2026-11-14T08:00:00Z'),
+      at('2026-11-21T08:00:00Z'),
+    ], now, 'es-ES')
+    expect(sections.map((s) => s.label)).toEqual(['Ahora', 'Hoy', 'Mañana', 'sábado, 21 de noviembre'])
+    expect(sections.map((s) => s.events.length)).toEqual([1, 2, 1, 1])
+  })
+
+  it('judges the day at the place of the event, not at the viewer', () => {
+    // 23:30 in Madrid on the 13th is already the 14th in Tokyo; the label follows the event's own zone
+    const sections = groupEventsByDay([at('2026-11-13T22:30:00Z', { timezone: 'Europe/Madrid' })], now, 'es-ES')
+    expect(sections[0].label).toBe('Hoy')
+  })
+
+  it('is empty for no events', () => {
+    expect(groupEventsByDay([], now)).toEqual([])
   })
 })
