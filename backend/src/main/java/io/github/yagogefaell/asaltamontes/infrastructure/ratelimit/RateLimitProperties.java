@@ -24,6 +24,8 @@ public class RateLimitProperties {
     private int googlePerMinute = 10;
     /** Per user (not per IP: behind the proxy every IP looks the same), for POST /api/notifications/read. */
     private int notificationsReadPerMinute = 60;
+    /** Per user: registering and removing push devices by token (T42a). */
+    private int pushDevicesPerMinute = 20;
     /** Per user: PATCH of events (T18). */
     private int eventEditsPerHour = 30;
     /** Per user: groups created (T18). */
