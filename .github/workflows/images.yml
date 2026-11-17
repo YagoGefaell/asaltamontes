@@ -47,7 +47,8 @@ jobs:
 
   # Push to main (called by release.yml): publish to GHCR with the minimum permissions
   publish:
-    if: ${{ inputs.version != '' }}
+    # Not on pull requests; with an empty version from release.yml the check below fails the job instead of skipping it
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
