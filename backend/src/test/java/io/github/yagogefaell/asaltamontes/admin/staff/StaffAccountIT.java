@@ -138,6 +138,29 @@ class StaffAccountIT extends AbstractIntegrationTest {
         assertThat(output.getAll()).doesNotContain(PASSWORD);
     }
 
+    @Test
+    void changingTheUsername_suspendsTheOldAccount_andClosesItsSessions() throws Exception {
+        String oldName = testData.uniqueName("staff");
+        String newName = testData.uniqueName("staff");
+        service.ensure(oldName, PASSWORD);
+        Cookie oldRefresh = refreshCookie(login(oldName, PASSWORD));
+
+        assertThat(service.ensure(newName, "second-long-staff-password")).isEqualTo(Outcome.CREATED);
+
+        login(oldName, PASSWORD).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/auth/refresh").cookie(oldRefresh)).andExpect(status().isUnauthorized());
+        login(newName, "second-long-staff-password").andExpect(status().isOk());
+    }
+
+    @Test
+    void theStaffAccount_doesNotCountAsTheLastAdminGuard() {
+        String username = testData.uniqueName("staff");
+        service.ensure(username, PASSWORD);
+        Long staffId = users.findByUsernameIgnoreCase(username).orElseThrow().getId();
+
+        assertThat(users.lockActiveAdminIds()).doesNotContain(staffId);
+    }
+
     // ---- allow-list ----
 
     @Test

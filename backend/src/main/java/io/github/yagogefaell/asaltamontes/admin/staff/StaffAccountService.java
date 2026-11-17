@@ -51,6 +51,12 @@ public class StaffAccountService {
     public Outcome ensure(String username, String password) {
         validate(username, password);
 
+        Outcome outcome = createOrReconcile(username, password);
+        retireOtherStaffAccounts(username);
+        return outcome;
+    }
+
+    private Outcome createOrReconcile(String username, String password) {
         Optional<UserAccount> existing = users.findByUsernameIgnoreCase(username);
         if (existing.isEmpty()) {
             try {
@@ -66,6 +72,23 @@ public class StaffAccountService {
             }
         }
         return reconcile(existing.get(), password);
+    }
+
+    /**
+     * One STAFF account per deployment: if the username changed, the old account (and its old password, maybe leaked)
+     * is suspended and loses its sessions, so it cannot be left behind as a second administrator.
+     */
+    private void retireOtherStaffAccounts(String currentUsername) {
+        Long keepId = users.findByUsernameIgnoreCase(currentUsername).orElseThrow().getId();
+        tx.executeWithoutResult(status -> {
+            for (UserAccount old : users.findActiveStaffExcept(keepId)) {
+                old.setSuspendedPermanently(true);
+                users.save(old);
+                refreshSessions.revokeAllByUserId(old.getId(), LocalDateTime.now());
+                log.info("Previous STAFF administration account '{}' suspended: the configured username is now '{}'",
+                        old.getUsername(), currentUsername);
+            }
+        });
     }
 
     private void validate(String username, String password) {

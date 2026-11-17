@@ -98,8 +98,12 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
      * Locks every active administrator (always in id order, so two callers cannot deadlock) and returns their ids. Whoever
      * asks second waits for the first to commit and then sees the rows as they are after it (BUG-89).
      */
-    @Query(value = "SELECT id FROM users WHERE role = 'ADMIN' AND deletion_requested_at IS NULL AND deleted_at IS NULL ORDER BY id FOR UPDATE", nativeQuery = true)
+    @Query(value = "SELECT id FROM users WHERE role = 'ADMIN' AND account_type <> 'STAFF' AND deletion_requested_at IS NULL AND deleted_at IS NULL ORDER BY id FOR UPDATE", nativeQuery = true)
     java.util.List<Long> lockActiveAdminIds();
+
+    /** Active STAFF accounts other than {@code keepId}: the ones left behind when {@code STAFF_ADMIN_USERNAME} changes (T45a). */
+    @Query("SELECT u FROM UserAccount u WHERE u.accountType = io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF AND u.id <> :keepId AND u.suspendedPermanently = false")
+    java.util.List<UserAccount> findActiveStaffExcept(@Param("keepId") Long keepId);
 
     /** Only the request that flips it gets 1 (a second click, or two devices at once, change nothing). */
     @Modifying(flushAutomatically = true, clearAutomatically = true)

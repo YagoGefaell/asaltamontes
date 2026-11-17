@@ -141,7 +141,7 @@ scripts/deploy/deploy-public.sh             # backup, pull, build, up, pruebas d
    La primera vez, Caddy obtiene el certificado al arrancar (unos segundos). El script llega con T07c2; hasta entonces no despliegues.
 2. Entra en `https://<dominio>` con `STAFF_ADMIN_USERNAME` y `STAFF_ADMIN_PASSWORD` (cuenta de administración oculta, T45a): el despliegue la crea al arrancar y solo sirve para el panel. Ya no hace falta registrar una cuenta de persona y subirla a `ADMIN` a mano.
    - **Cambiar la contraseña**: edita `STAFF_ADMIN_PASSWORD` en `/etc/asaltamontes.env` y vuelve a desplegar; se actualiza la contraseña y se cierran sus sesiones. Si el backend no arranca, mira el log: dice si la contraseña tiene menos de 16 caracteres, si el usuario no es válido o si ya es una cuenta de persona (nunca imprime la contraseña).
-   - **Cambiar el usuario**: la cuenta antigua no se borra sola. Suspéndela en la BD (`UPDATE users SET suspended_permanently = true WHERE username = '<antiguo>' AND account_type = 'STAFF';`) y quita sus sesiones (`UPDATE refresh_sessions SET revoked_at = now() WHERE user_id = (SELECT id FROM users WHERE username = '<antiguo>') AND revoked_at IS NULL;`).
+   - **Cambiar el usuario**: se crea la cuenta nueva y la antigua queda suspendida y sin sesiones de refresco automáticamente (no se borra). Los access tokens ya emitidos duran hasta caducar (15 min). Elige un nombre poco predecible: si una usuaria lo registrase antes del primer despliegue, el backend no arrancaría y tendrías que elegir otro.
 3. Genera las invitaciones desde el panel de administración.
 4. Comprueba la nota de `https://www.ssllabs.com/ssltest/` (objetivo: A o A+).
 
