@@ -127,3 +127,30 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+
+.settings-row--static {
+  cursor: default;
+}
+
+.settings-row__button {
+  flex-shrink: 0;
+  min-height: var(--touch-min);
+  margin: -0.75rem -0.5rem -0.75rem 0;
+  padding: 0 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--error);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-row__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.settings-row__button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}

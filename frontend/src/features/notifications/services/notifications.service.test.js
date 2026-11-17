@@ -44,11 +44,15 @@ describe('notifications service', () => {
     expect(apiClient.post).toHaveBeenCalledWith('/api/notifications/read', { all: true })
   })
 
-  it('reads and patches the preferences', async () => {
+  it('reads and patches the preferences, with the push switches on unless the server says otherwise', async () => {
     apiClient.get.mockResolvedValue({ types: { NEW_FOLLOWER: true } })
-    expect(await getNotificationPreferencesRequest()).toEqual({ NEW_FOLLOWER: true })
-    apiClient.patch.mockResolvedValue({ types: { NEW_FOLLOWER: false } })
-    expect(await updateNotificationPreferencesRequest({ NEW_FOLLOWER: false })).toEqual({ NEW_FOLLOWER: false })
+    expect(await getNotificationPreferencesRequest()).toEqual({ types: { NEW_FOLLOWER: true }, chatMessages: true, pushPreview: true })
+    apiClient.patch.mockResolvedValue({ types: { NEW_FOLLOWER: false }, chatMessages: false, pushPreview: true })
+    expect(await updateNotificationPreferencesRequest({ types: { NEW_FOLLOWER: false } })).toEqual({
+      types: { NEW_FOLLOWER: false }, chatMessages: false, pushPreview: true,
+    })
     expect(apiClient.patch).toHaveBeenCalledWith('/api/notifications/preferences', { types: { NEW_FOLLOWER: false } })
+    await updateNotificationPreferencesRequest({ pushPreview: false })
+    expect(apiClient.patch).toHaveBeenLastCalledWith('/api/notifications/preferences', { pushPreview: false })
   })
 })

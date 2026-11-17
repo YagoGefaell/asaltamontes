@@ -9,3 +9,10 @@
   margin: 0 0 var(--space-4);
   color: var(--text-muted);
 }
+
+.notification-settings-note {
+  margin: calc(var(--space-2) * -1) 0 var(--space-5);
+  padding: 0 1rem;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

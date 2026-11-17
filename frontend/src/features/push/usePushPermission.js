@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth/hooks/useAuth'
 import { getWebPushConfigRequest } from './push.service.js'
-import { currentSubscription, enablePush, getPushSupport } from './webPush.js'
+import { currentSubscription, disablePush, enablePush, getPushSupport } from './webPush.js'
 
 /**
- * Estado de los avisos en este dispositivo (T42c):
+ * Estado de las notificaciones en este dispositivo (T42c):
  * `loading`, `unsupported` (navegador o servidor sin Web Push), `ios-install` (hay que instalar la app primero),
  * `denied`, `ask` (se puede pedir el permiso o, si ya estaba concedido, solo suscribirse) y `on`.
  */
@@ -14,6 +14,8 @@ export function usePushPermission() {
   const [publicKey, setPublicKey] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // Bumped to look at the device again (Ajustes removes this browser's device from the list)
+  const [checks, setChecks] = useState(0)
 
   useEffect(() => {
     if (!isAuthenticated) return undefined
@@ -34,7 +36,7 @@ export function usePushPermission() {
     }
     detect()
     return () => { cancelled = true }
-  }, [isAuthenticated])
+  }, [isAuthenticated, checks])
 
   const enable = useCallback(async () => {
     if (!publicKey || busy) return
@@ -51,5 +53,22 @@ export function usePushPermission() {
     }
   }, [publicKey, busy])
 
-  return { status, busy, error, enable }
+  /** Ajustes (T42d): stops the notifications on this device. The browser permission stays, so enabling is one tap. */
+  const disable = useCallback(async () => {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await disablePush()
+      setStatus('ask')
+    } catch {
+      setError('No hemos podido desactivar las notificaciones. Inténtalo de nuevo.')
+    } finally {
+      setBusy(false)
+    }
+  }, [busy])
+
+  const recheck = useCallback(() => setChecks((n) => n + 1), [])
+
+  return { status, busy, error, enable, disable, recheck }
 }

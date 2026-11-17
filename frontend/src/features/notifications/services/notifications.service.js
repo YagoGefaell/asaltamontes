@@ -28,14 +28,23 @@ export function markAllNotificationsReadRequest() {
   return apiClient.post('/api/notifications/read', { all: true })
 }
 
-/** { NEW_FOLLOWER: true, ... }: every type, enabled unless switched off */
+/**
+ * `{ types: { NEW_FOLLOWER: true, ... }, chatMessages, pushPreview }`: every type is enabled unless switched off;
+ * `chatMessages` is push for chat messages and `pushPreview` whether the lock screen shows the start of the message (T42d).
+ */
 export async function getNotificationPreferencesRequest() {
-  const result = await apiClient.get('/api/notifications/preferences')
-  return result?.types ?? {}
+  return normalizePreferences(await apiClient.get('/api/notifications/preferences'))
 }
 
-/** Only the types given change; resolves with all of them. */
-export async function updateNotificationPreferencesRequest(types) {
-  const result = await apiClient.patch('/api/notifications/preferences', { types })
-  return result?.types ?? {}
+/** Only what is given changes: `{ types: { NEW_FOLLOWER: false } }`, `{ chatMessages: false }`, `{ pushPreview: false }`. */
+export async function updateNotificationPreferencesRequest(changes) {
+  return normalizePreferences(await apiClient.patch('/api/notifications/preferences', changes))
+}
+
+function normalizePreferences(result) {
+  return {
+    types: result?.types ?? {},
+    chatMessages: result?.chatMessages !== false,
+    pushPreview: result?.pushPreview !== false,
+  }
 }

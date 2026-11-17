@@ -2,11 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   currentSubscription,
   deviceLabel,
+  disablePush,
   dropLocalSubscription,
   enablePush,
   getPushSupport,
   isSafeAppPath,
+  PUSH_DEVICE_ID_KEY,
+  removePushDevice,
   renewPushDevice,
+  thisPushDeviceId,
   unregisterThisDevice,
   urlBase64ToBytes,
 } from './webPush.js'
@@ -15,6 +19,7 @@ import * as service from './push.service.js'
 vi.mock('./push.service.js', () => ({
   getWebPushConfigRequest: vi.fn(),
   registerPushDeviceRequest: vi.fn(),
+  removePushDeviceRequest: vi.fn(),
   unregisterPushDeviceRequest: vi.fn(),
 }))
 
@@ -54,6 +59,8 @@ function fakeWindow({ userAgent = ANDROID, permission = 'default', subscription 
 }
 
 beforeEach(() => {
+  localStorage.clear()
+  service.removePushDeviceRequest.mockResolvedValue(undefined)
   service.registerPushDeviceRequest.mockResolvedValue({})
   service.unregisterPushDeviceRequest.mockResolvedValue(undefined)
 })
@@ -250,5 +257,62 @@ describe('leaving', () => {
 
     expect(subscription.unsubscribe).toHaveBeenCalled()
     expect(service.unregisterPushDeviceRequest).not.toHaveBeenCalled()
+  })
+
+  describe('Ajustes (T42d)', () => {
+    it('remembers the id the server gave this browser, and forgets it when it leaves', async () => {
+      service.registerPushDeviceRequest.mockResolvedValue({ publicId: 'dev-1' })
+      const { win } = fakeWindow({ permission: 'default' })
+
+      await enablePush(KEY, win)
+      expect(thisPushDeviceId()).toBe('dev-1')
+
+      await dropLocalSubscription(win.navigator)
+      expect(thisPushDeviceId()).toBeNull()
+      expect(localStorage.getItem(PUSH_DEVICE_ID_KEY)).toBeNull()
+    })
+
+    it('disabling asks the server first, then leaves the browser; if the server fails nothing changes', async () => {
+      const subscription = fakeSubscription()
+      const { win } = fakeWindow({ subscription })
+      localStorage.setItem(PUSH_DEVICE_ID_KEY, JSON.stringify('dev-1'))
+
+      service.unregisterPushDeviceRequest.mockRejectedValueOnce(new Error('offline'))
+      await expect(disablePush(win.navigator)).rejects.toThrow('offline')
+      expect(subscription.unsubscribe).not.toHaveBeenCalled()
+      expect(thisPushDeviceId()).toBe('dev-1')
+
+      await disablePush(win.navigator)
+      expect(service.unregisterPushDeviceRequest).toHaveBeenLastCalledWith(subscription.endpoint)
+      expect(subscription.unsubscribe).toHaveBeenCalled()
+      expect(thisPushDeviceId()).toBeNull()
+    })
+
+    it('removing another device only asks the server; removing this one also drops the subscription', async () => {
+      const subscription = fakeSubscription()
+      const { win } = fakeWindow({ subscription })
+      localStorage.setItem(PUSH_DEVICE_ID_KEY, JSON.stringify('mine'))
+
+      await removePushDevice('other', win.navigator)
+      expect(service.removePushDeviceRequest).toHaveBeenCalledWith('other')
+      expect(subscription.unsubscribe).not.toHaveBeenCalled()
+
+      await removePushDevice('mine', win.navigator)
+      expect(service.removePushDeviceRequest).toHaveBeenCalledWith('mine')
+      expect(subscription.unsubscribe).toHaveBeenCalled()
+      expect(thisPushDeviceId()).toBeNull()
+    })
+
+    it('if removing fails on the server, this browser keeps its subscription', async () => {
+      const subscription = fakeSubscription()
+      const { win } = fakeWindow({ subscription })
+      localStorage.setItem(PUSH_DEVICE_ID_KEY, JSON.stringify('mine'))
+      service.removePushDeviceRequest.mockRejectedValue(new Error('500'))
+
+      await expect(removePushDevice('mine', win.navigator)).rejects.toThrow('500')
+
+      expect(subscription.unsubscribe).not.toHaveBeenCalled()
+      expect(thisPushDeviceId()).toBe('mine')
+    })
   })
 })
