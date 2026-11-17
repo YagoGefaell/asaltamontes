@@ -103,14 +103,27 @@ La demo sale en dos hitos (Yago, 2026-11-11). El VPS ya funciona y se despliega 
 - **T28**: pruebas de carga con k6 y tuning, ya con usuarias reales en el VPS. Hay que acordar dónde se lanzan: ventana con cuentas de prueba separadas o un entorno aparte, y no vaciar la BD.
 - **T26d**: verificación de la PWA en móviles reales contra el VPS.
 
+## Siguiente bloque (2026-11-16): avisos, administración y despliegue
+
+Acordado con Yago el 2026-11-16 (D-040, D-041, D-042). Va por delante de la app nativa.
+
+| # | Tarea | Depende de | Paralelizable con | Notas |
+|---|---|---|---|---|
+| T45 | [Cuenta de administración oculta, creada en el despliegue](tasks/T45-staff-admin-account.md) (T45a backend → T45b front; T45c TOTP opcional) | — | T42a, T47 | Toca la autenticación: `security-reviewer` |
+| T42 | [Avisos push con Web Push en la PWA](tasks/T42-web-push.md) (T42a → T42b → T42c → T42d) | T18 | T45, T47 | OK de Yago; `security-reviewer` en a–c |
+| T46 | [Panel: estado del servicio y usuarias](tasks/T46-admin-service-dashboard.md) (T46a ∥ T46b → T46c) | T45a (T46c: T45b) | T42 | `security-reviewer` en a–c. Email solo en el detalle (confirmado). Ajuste de la política de privacidad en T46a |
+| T47 | [Imágenes en GHCR y despliegue por versión](tasks/T47-ghcr-images.md) (T47a → T47b) | — | T42, T45 | CI/infra: probar el workflow en la rama |
+| T48 | 🔍 [Preparar el backend para varias réplicas](tasks/T48-horizontal-scaling-readiness.md) | T47, T28 | — | **Solo spec**: no implementar sin el OK de Yago |
+
+**Orden sugerido:** T45a → T42a → T42b → T45b → T42c → T46a → T46b → T46c → T42d → T47a → T47b. Respetar el límite WIP (WORKFLOW §4): si hay 4 PRs sin revisar, refinar specs o hacer bug hunting.
+
 ## App móvil nativa y beta (después de lanzar la demo, D-037)
 
-La demo sale con la PWA. Desde entonces la PWA solo recibe arreglos, y el trabajo nuevo va a la app de React Native (Expo).
+La demo sale con la PWA. Desde entonces la PWA solo recibe arreglos, y el trabajo nuevo va a la app de React Native (Expo). **Excepciones (2026-11-16):** los avisos por Web Push (T42, D-040) y el panel de administración (T45b, T46c) se hacen en la PWA; T42 se ha movido al «Siguiente bloque».
 
 | # | Tarea | Depende de | Paralelizable con | Cierra bugs |
 |---|---|---|---|---|
-| T44 | 🔍 [Autenticación para clientes móviles](tasks/T44-mobile-auth.md) — **esperar el OK de Yago antes de programar** (D-012) | — | T42a–b | — |
-| T42 | [Push: dispositivos y envío genérico](tasks/T42-web-push.md) (T42a–b backend primero; T42c, Web Push en la PWA, opcional; T42d ajustes) | T18 (T07c y T26 solo para T42c) | T44 | — |
+| T44 | 🔍 [Autenticación para clientes móviles](tasks/T44-mobile-auth.md) — **esperar el OK de Yago antes de programar** (D-012). No hace falta para la PWA (D-040): espera a T43 | — | — | — |
 | T43 | 🔍 [App móvil con React Native (Expo)](tasks/T43-mobile-app-expo.md) (fases: base y acceso → chat → notificaciones y push → testers → quedadas → comunidades y feed → resto → tiendas) | T44 (acceso), T42a–b (push) | T42c–d | — |
 
 **Hito: app con las testers** = T43 hasta la fase de testers (acceso, chat, notificaciones con push) en TestFlight y en la prueba interna de Google Play.
@@ -118,8 +131,8 @@ La demo sale con la PWA. Desde entonces la PWA solo recibe arreglos, y el trabaj
 
 ## Después de la demo (no planificado al detalle)
 
-- Perfeccionar el pipeline (Yago, 2026-10-21): p. ej. imágenes construidas en CI y publicadas en GHCR, deploy por tag/imagen en lugar de build en el servidor, rollback automático si el healthcheck falla, smoke tests tras el deploy, escaneo de dependencias (Dependabot/OWASP). Hasta entonces, T07 solo hace las mejoras mínimas de `deploy.yml`.
-- Redis: caché, rate limiting distribuido, relay de STOMP para varias instancias del backend.
+- ~~Perfeccionar el pipeline~~ → imágenes en GHCR: [T47](tasks/T47-ghcr-images.md) (D-042). Lo que queda de la idea original (Yago, 2026-10-21): p. ej. imágenes construidas en CI y publicadas en GHCR, deploy por tag/imagen en lugar de build en el servidor, rollback automático si el healthcheck falla, smoke tests tras el deploy, escaneo de dependencias (Dependabot/OWASP). Hasta entonces, T07 solo hace las mejoras mínimas de `deploy.yml`.
+- Varias réplicas del backend (relay STOMP con RabbitMQ, rate limit en Redis, ShedLock, media en S3): [T48](tasks/T48-horizontal-scaling-readiness.md) (D-042). Sin XMPP ni k3s por ahora.
 - Migración a hosting (VPS público/gestionado), CDN para imágenes (Cloudflare R2). Intención de Yago (2026-11-03): un VPS para la beta, en un subdominio del dominio ya comprado (p. ej. `app.<dominio>`).
 - Monetización: perfiles de marca, posts y eventos patrocinados, ventajas para usuarias y cifras agregadas para marcas, según los principios de D-028. Primero el marco legal: [T34](tasks/T34-monetization-legal.md).
 - GPX de rutas, integración con Strava.

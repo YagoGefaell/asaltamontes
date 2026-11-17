@@ -225,6 +225,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** cambio aditivo en la autenticación (D-012): `POST /auth/google` no crea cuentas y devuelve un «registro pendiente» con un token firmado de 15 minutos; `POST /auth/google/complete` las crea con las mismas reglas que `/auth/register`. Como el código OAuth de Google es de un solo uso, el token firmado es lo que viaja entre los dos pasos. Pasó por `security-reviewer`.
 
 ## D-037 · App móvil nativa con React Native (Expo); la web queda como apoyo (2026-11-09)
+- **Modificada por D-040 (2026-11-16):** los avisos llegan primero por Web Push en la PWA; la app de React Native sigue siendo el plan para las tiendas, sin fecha.
 - **Contexto (Yago, 2026-11-09):** Asaltamontes es una app para el móvil; nadie la va a usar de verdad en un navegador. Envolver la web con Capacitor (D-035) mantiene la sensación de web. Si de todos modos hay que pasar por las tiendas, compensa que la app sea nativa de verdad.
 - **Decisión (Yago):**
   1. La app principal será **React Native con Expo** (EAS Build para compilar iOS sin Mac, EAS Update para arreglos de JS sin pasar por revisión): [T43](tasks/T43-mobile-app-expo.md). **Sustituye a Capacitor** (D-035 punto 2) y retira el descarte de React Native (D-035 punto 3).
@@ -235,7 +236,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:**
   - El backend no cambia de arquitectura: REST + STOMP sirven igual a la app (`@stomp/stompjs` funciona en React Native). Se reutilizan la capa de servicios, el contrato de la API y la lógica de datos (TanStack Query, D-031). La interfaz se reescribe entera.
   - La autenticación se **extiende** para clientes móviles, sin sustituir la de la web (D-012): T44, con el OK de Yago antes de programar y `security-reviewer`.
-  - Web Push en la PWA (T42c) pasa a ser **opcional**: solo si la app no llega a las testers cuando se abra la beta.
+  - ~~Web Push en la PWA (T42c) pasa a ser **opcional**: solo si la app no llega a las testers cuando se abra la beta.~~ **Sustituido por D-040 (2026-11-16):** T42c es prioritaria.
   - El cuello de botella es la revisión de PRs de Yago: la app se hace por pantallas, en PRs pequeñas y en el orden de prioridades de producto (chat → quedadas → comunidades).
   - Costes de Yago: Apple Developer Program (99 $/año), Google Play Console (25 $ una vez) y cuenta de Expo (plan gratuito al empezar).
   - La barra ↑ ↓ «Listo» del teclado de iOS desaparece con los campos nativos de la app; sigue sin ser un bug de la PWA.
@@ -254,3 +255,34 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - **Punto 3:** la cancelación de plaza reutiliza el camino de «salir» (promoción de la lista de espera, contadores, aviso a quien sube). El bloqueo se comprueba al bloquear/desbloquear (cancelar plazas ya existentes) y en `EventChatService.open` y `requireCanWrite` (sin chat para quien tenga bloqueo con la organizadora). Entre apuntadas, el plegado es solo de cliente, como en D-022.6.
   - **Punto 4:** esta decisión **sustituye el arreglo de BUG-124 (#311) en el frontend**, que paginaba la lista de espera completa para encontrar la posición propia. La implementación debe **devolver `myWaitlistPosition` en `EventDetailsDto`** (consulta directa por evento y usuaria, no solo para quien está en espera) y **retirar esa paginación** de `EventDetail.jsx`. `GET /events/{id}/attendees?status=WAITLIST` pasa a responder solo a la organizadora (a las demás, sin datos); el número de personas en espera va en el detalle. Cierra el «valorar» de BUG-120.
   - **Punto 5:** los arreglos de BUG-118 y BUG-083 tocan el flujo de entrada (`JwtAuthFilter`, `WebSocketJwtInterceptor`, `AuthService.googleLogin`): se **extienden en el sitio, sin sustituir** nada (D-012) y llevan marca «requiere OK» en su spec. BUG-031 es de frontend y BUG-86 toca el alta y la purga, no el login. Las specs respetan D-022 y D-023 (bloqueos y visibilidad) y D-026 (la moderación ve lo suyo), y D-036 (el alta con Google pasa por el formulario).
+
+## D-040 · Avisos con Web Push en la PWA ya; Capacitor descartado (2026-11-16)
+- **Contexto (Yago, 2026-11-16):** hacen falta avisos nativos (mensajes nuevos, quedadas, fotos…). Se planteó volver a Capacitor (D-035) en lugar de React Native (D-037). Condición de Yago: solo cambiar si arregla el problema **sin publicar la app en Android e iOS**, con la app añadida desde el navegador.
+- **Decisión (Yago):**
+  1. **Capacitor no se usa:** solo sirve publicando en las tiendas (o instalando el APK a mano en Android); a la app añadida desde el navegador no le aporta nada.
+  2. **Los avisos llegan por Web Push estándar en la PWA** (VAPID, sin servicios de terceros): [T42](tasks/T42-web-push.md) a–d, **prioritaria** y con el OK de Yago. T42c deja de ser opcional. Es una excepción expresa a «la PWA solo recibe arreglos» (D-037.3).
+  3. **React Native (D-037) sigue siendo el plan** para cuando se quiera estar en las tiendas, sin fecha. El backend de push queda listo para añadir el canal `EXPO` sin tocar el resto.
+  4. [T44](tasks/T44-mobile-auth.md) (autenticación para la app nativa) **no hace falta** para la PWA: espera a T43.
+- **Consecuencias:**
+  - Android: avisos en Chrome, Edge y Firefox, instalada o no. iPhone: solo con iOS 16.4+ y la PWA **añadida a la pantalla de inicio desde Safari**, y tras pulsar un botón que pida permiso. La hoja «Instalar app» (T26c) es parte del alta.
+  - La barra ↑ ↓ «Listo» del teclado de iOS sigue ahí (solo se quita con app de tienda); no es un bug.
+  - Orden: T42a → T42b (solo `WebPushSender`) → T42c → T42d. `security-reviewer` en T42a–c.
+
+## D-041 · Cuenta de administración oculta, creada en el despliegue (2026-11-16)
+- **Contexto (Yago, 2026-11-16):** Yago no tiene cuenta de usuaria en la app, pero quiere entrar al panel para saber cómo va el servicio. Hoy un admin es una cuenta normal con rol `ADMIN`, visible en búsquedas y perfiles.
+- **Decisión (Yago):**
+  1. Tipo de cuenta nuevo **`STAFF`** (`users.account_type`; las demás, `PERSON`), con rol `ADMIN`, **usuario y contraseña propios, sin la identidad de nadie** (email marcador `@staff.invalid`, sin Google).
+  2. **Se crea en el despliegue** a partir de `STAFF_ADMIN_USERNAME` y `STAFF_ADMIN_PASSWORD` del `.env` del servidor; nunca desde la web. Cambiar la contraseña = cambiar la variable y redesplegar (cierra sus sesiones).
+  3. **Solo sirve para el panel:** el backend le permite únicamente login/refresh/logout, `GET /api/users/me` y `/api/admin/**` (lista blanca), sin WebSocket. **Invisible** para las usuarias: perfil 404, fuera de búsqueda, sugerencias y menciones; las acciones de moderación no la nombran.
+  4. Las administradoras reales del futuro siguen siendo cuentas `PERSON` con rol `ADMIN`.
+  5. **Segundo factor (TOTP, código de 6 cifras de una app de autenticación al entrar):** no por ahora; T45c queda como opcional, solo si Yago lo pide.
+- **Consecuencias:** extensión de la autenticación sin sustituir nada (D-012), con `security-reviewer`: [T45](tasks/T45-staff-admin-account.md). El panel gana «Estado del servicio» y «Usuarias» (cifras ligeras, cacheadas, sin contenido; el email de una usuaria solo en su detalle (confirmado por Yago) y cada consulta de detalle registrada en `admin_audit_log`. La política de privacidad se amplía para cubrir las cifras de uso de conjunto (T46a) y los avisos push (T42c), con los textos aprobados por Yago en cada PR): [T46](tasks/T46-admin-service-dashboard.md). Las métricas técnicas siguen en Prometheus/Grafana (T27).
+
+## D-042 · Escalado: imágenes por versión primero, réplicas con relay STOMP después; ni XMPP ni k3s por ahora (2026-11-16)
+- **Contexto (Yago, 2026-11-16):** se planteó k8s/k3s para organizar el despliegue y poder repartir en varios servicios, y un servidor XMPP para el chat, pensando en llegar a unos cuantos miles de usuarias.
+- **Decisión (Yago):**
+  1. **Primero, imágenes construidas en CI y publicadas en GHCR**, desplegadas por versión en la Pi y en el VPS, con vuelta atrás en un comando: [T47](tasks/T47-ghcr-images.md).
+  2. **Escalar = varias réplicas del mismo backend** (monolito modular, D-001). Requisitos, en [T48](tasks/T48-horizontal-scaling-readiness.md) (solo spec hasta que T28 o el crecimiento lo pidan): relay STOMP con **RabbitMQ** (D-007), rate limit compartido (Redis), **ShedLock** para las tareas programadas y media en S3 (D-004).
+  3. **Sin XMPP:** obligaría a rehacer el chat (bloqueos, moderación, D-033, D-034, chats de quedada y comunidad) y su integración con la autenticación; el relay STOMP escala el chat actual con poco código.
+  4. **Sin k3s/Kubernetes por ahora:** con un solo VPS no da alta disponibilidad y añade consumo y operación. Se replantea con más de un nodo; T47 y T48 dejan la app lista para ello.
+- **Consecuencias:** sustituye la línea «Perfeccionar el pipeline» y concreta la de «Redis» de «Después de la demo» del ROADMAP. Las tareas nuevas que guarden estado en memoria deben anotar cómo se comportarían con dos réplicas.
