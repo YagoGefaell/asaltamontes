@@ -13,6 +13,7 @@ public class UserAssembler {
         return new UserSelfDto(
                 user.getUsername(),
                 user.getEmail(),
+                user.getAccountType().name(),
                 user.getIsVerified(),
                 user.getPassword() != null,
                 safe(profile.getFullName()),

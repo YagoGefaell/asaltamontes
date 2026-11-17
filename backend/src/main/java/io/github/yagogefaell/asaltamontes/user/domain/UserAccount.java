@@ -48,6 +48,11 @@ public class UserAccount implements UserDetails {
     @Column(nullable = false, length = 10)
     private UserAccountRole role;
 
+    /** {@code STAFF}: hidden administration account created by the deployment (T45a, D-041). Never changes after creation. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_type", nullable = false, length = 10, updatable = false)
+    private UserAccountType accountType = UserAccountType.PERSON;
+
     @Column(name = "is_verified", nullable = false)
     private Boolean isVerified;
 
@@ -118,6 +123,10 @@ public class UserAccount implements UserDetails {
     /** Suspended now: forever, or until a date that has not passed yet. A temporary suspension ends by itself. */
     public boolean isSuspended() {
         return suspendedPermanently || (suspendedUntil != null && suspendedUntil.isAfter(LocalDateTime.now()));
+    }
+
+    public boolean isStaff() {
+        return accountType == UserAccountType.STAFF;
     }
 
     /** Waiting for the purge, or already purged: out of sessions and of every listing. */

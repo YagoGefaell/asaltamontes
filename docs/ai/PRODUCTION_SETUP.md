@@ -95,6 +95,9 @@ APP_BASE_URL=https://<dominio>
 COOKIE_SECURE=true
 REGISTRATION_MODE=INVITE_ONLY
 SPRING_PROFILES_ACTIVE=prod
+# Cuenta de administración oculta (T45a, D-041): tu acceso al panel, sin cuenta de persona
+STAFF_ADMIN_USERNAME=<un nombre que no use nadie, p. ej. el que prefieras>
+STAFF_ADMIN_PASSWORD=<al menos 16 caracteres: openssl rand -base64 24>
 # MAIL_* del paso 8 y GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REAUTH_REDIRECT_URI del paso 7
 ```
 
@@ -136,7 +139,9 @@ scripts/deploy/deploy-public.sh --dry-run   # qué commits entran y qué haría
 scripts/deploy/deploy-public.sh             # backup, pull, build, up, pruebas de humo
 ```
    La primera vez, Caddy obtiene el certificado al arrancar (unos segundos). El script llega con T07c2; hasta entonces no despliegues.
-2. Abre `https://<dominio>` en el móvil y crea tu cuenta de admin como hiciste en la Pi.
+2. Entra en `https://<dominio>` con `STAFF_ADMIN_USERNAME` y `STAFF_ADMIN_PASSWORD` (cuenta de administración oculta, T45a): el despliegue la crea al arrancar y solo sirve para el panel. Ya no hace falta registrar una cuenta de persona y subirla a `ADMIN` a mano.
+   - **Cambiar la contraseña**: edita `STAFF_ADMIN_PASSWORD` en `/etc/asaltamontes.env` y vuelve a desplegar; se actualiza la contraseña y se cierran sus sesiones. Si el backend no arranca, mira el log: dice si la contraseña tiene menos de 16 caracteres, si el usuario no es válido o si ya es una cuenta de persona (nunca imprime la contraseña).
+   - **Cambiar el usuario**: se crea la cuenta nueva y la antigua queda suspendida y sin sesiones de refresco automáticamente (no se borra). Los access tokens ya emitidos duran hasta caducar (15 min). Elige un nombre poco predecible: si una usuaria lo registrase antes del primer despliegue, el backend no arrancaría y tendrías que elegir otro.
 3. Genera las invitaciones desde el panel de administración.
 4. Comprueba la nota de `https://www.ssllabs.com/ssltest/` (objetivo: A o A+).
 

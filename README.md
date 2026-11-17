@@ -161,13 +161,16 @@ cd ~/asaltamontes && scripts/deploy/deploy-public.sh                         # d
 - Database and secrets: `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`, `JWT_SECRET`, `JWT_EXPIRATION_MS`, `JWT_REFRESH_EXPIRATION_MS`, optional `MEDIA_SIGNING_SECRET`.
 - Public server: `APP_DOMAIN`, `ACME_EMAIL`, `APP_BASE_URL`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE`, `CORS_ALLOWED_ORIGINS`, `REGISTRATION_MODE=INVITE_ONLY`, `VERIFICATION_ENFORCE`.
 - Google login: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+- Hidden administration account (T45a): `STAFF_ADMIN_USERNAME`, `STAFF_ADMIN_PASSWORD` (see "Hidden administration account" below).
 - Confirm an account deletion with Google (T24e, accounts without password): `GOOGLE_REAUTH_REDIRECT_URI=https://<domain>/settings/delete-account/google-return`, also added as an authorized redirect URI of the OAuth client. Empty: that account type cannot confirm (the endpoint answers 409).
 - Email: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`.
 - Runtime: `SPRING_PROFILES_ACTIVE` (`prod`), `DB_POOL_SIZE`, `BACKEND_JAVA_OPTS`, `TZ`, `BACKUP_TIME`.
 
 **Secrets check**: the script refuses to deploy if `JWT_SECRET`, `DATABASE_PASSWORD` or `MEDIA_SIGNING_SECRET` (if set) contain `$(` or a backtick (the file is read as data, so `JWT_SECRET=$(openssl rand ...)` would be used literally) or have fewer than 32 characters. Generate the value first and paste it: `openssl rand -base64 48`.
 
-**First admin account** (once, after the first deploy; with `REGISTRATION_MODE=INVITE_ONLY` there is no invitation yet to create it):
+**Hidden administration account (T45a, D-041)**: the way to get into the admin panel without a personal account. Set `STAFF_ADMIN_USERNAME` and `STAFF_ADMIN_PASSWORD` (at least 16 characters) in the server's variables file and deploy: at startup the backend creates an account of type `STAFF` (role `ADMIN`, verified, marker email `<username>@staff.invalid`, display name "Administración"). It logs in with the normal form (username and password), only reaches `/api/admin/**` and `GET /api/users/me` (every other API route answers 403), cannot open the WebSocket and is invisible to the users (profile 404, not in search or recommendations). Both variables empty: nothing is created. A weak password, an invalid username or the name of an existing person account **stop the backend from starting** with a message that says why (never printing the password). To change the password, edit the variable and redeploy: the hash is updated and the account's sessions are closed. If you change `STAFF_ADMIN_USERNAME`, a new account is created and the old `STAFF` account is suspended and loses its sessions automatically (it is not deleted). Already-issued access tokens (15 minutes) live until they expire. Choose a username nobody would guess: it is reserved only once the account exists. The account never receives email and cannot reset its password from the web.
+
+**Real administrators (ordinary accounts with role `ADMIN`, optional)**: promoted by hand. To create the very first one (once, after the first deploy; with `REGISTRATION_MODE=INVITE_ONLY` there is no invitation yet to create it):
 1. Set `REGISTRATION_MODE=OPEN` in `/etc/asaltamontes.env`, run `scripts/deploy/deploy-public.sh` and register the account in the app (or with Google) with the email you will use.
 2. Promote it and mark the email as verified (replace the email):
    ```bash

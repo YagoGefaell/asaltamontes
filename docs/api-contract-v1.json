@@ -448,6 +448,7 @@
                   "properties": {
                     "username": { "type": "string", "example": "runner123" },
                     "email": { "type": "string", "example": "runner@example.com" },
+                    "accountType": { "type": "string", "enum": ["PERSON", "STAFF"], "example": "PERSON", "description": "T45a (D-041): STAFF es la cuenta de administración oculta creada por el despliegue (rol ADMIN, email marcador @staff.invalid). Solo puede llamar a /auth/login, /auth/refresh, /auth/logout, GET /api/users/me y /api/admin/**; cualquier otra ruta de la API responde 403, no puede abrir el WebSocket y su perfil es 404 para el resto" },
                     "isVerified": { "type": "boolean", "example": true },
                     "hasPassword": { "type": "boolean", "example": true, "description": "false en cuentas solo-Google" },
                     "fullName": { "type": "string", "example": "María Runner" },

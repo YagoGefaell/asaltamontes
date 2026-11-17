@@ -89,17 +89,21 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     /**
      * The account for everything that looks somebody up on behalf of someone else (profiles, follows, messages, reports...):
      * an account that asked to be deleted, or was purged, does not exist (T24c). Login and the staff keep using
-     * {@link #findByUsernameIgnoreCase}.
+     * {@link #findByUsernameIgnoreCase}. The hidden STAFF account (T45a) does not exist for anyone: 404 like an unknown user.
      */
-    @Query("SELECT u FROM UserAccount u WHERE LOWER(u.username) = LOWER(:username) AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL")
+    @Query("SELECT u FROM UserAccount u WHERE LOWER(u.username) = LOWER(:username) AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL AND u.accountType <> io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF")
     Optional<UserAccount> findVisibleByUsernameIgnoreCase(@Param("username") String username);
 
     /**
      * Locks every active administrator (always in id order, so two callers cannot deadlock) and returns their ids. Whoever
      * asks second waits for the first to commit and then sees the rows as they are after it (BUG-89).
      */
-    @Query(value = "SELECT id FROM users WHERE role = 'ADMIN' AND deletion_requested_at IS NULL AND deleted_at IS NULL ORDER BY id FOR UPDATE", nativeQuery = true)
+    @Query(value = "SELECT id FROM users WHERE role = 'ADMIN' AND account_type <> 'STAFF' AND deletion_requested_at IS NULL AND deleted_at IS NULL ORDER BY id FOR UPDATE", nativeQuery = true)
     java.util.List<Long> lockActiveAdminIds();
+
+    /** Active STAFF accounts other than {@code keepId}: the ones left behind when {@code STAFF_ADMIN_USERNAME} changes (T45a). */
+    @Query("SELECT u FROM UserAccount u WHERE u.accountType = io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF AND u.id <> :keepId AND u.suspendedPermanently = false")
+    java.util.List<UserAccount> findActiveStaffExcept(@Param("keepId") Long keepId);
 
     /** Only the request that flips it gets 1 (a second click, or two devices at once, change nothing). */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
@@ -120,7 +124,7 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     /** Accounts whose grace period is over and still wait for the purge, oldest first. */
     @Query("SELECT u.id FROM UserAccount u WHERE u.deletedAt IS NULL AND u.deletionRequestedAt IS NOT NULL AND u.deletionRequestedAt <= :cutoff ORDER BY u.deletionRequestedAt")
     java.util.List<Long> findDueForPurge(@Param("cutoff") java.time.LocalDateTime cutoff, org.springframework.data.domain.Limit limit);
-    @Query("SELECT u FROM UserAccount u WHERE LOWER(u.username) IN :usernames AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL")
+    @Query("SELECT u FROM UserAccount u WHERE LOWER(u.username) IN :usernames AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL AND u.accountType <> io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF")
     java.util.List<UserAccount> findByLowerUsernameIn(@Param("usernames") java.util.Collection<String> usernames);
     Optional<UserAccount> findByEmailIgnoreCase(String email);
 

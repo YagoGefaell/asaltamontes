@@ -11,7 +11,7 @@ public final class ActiveAccountSql {
 
     /** Condition true when the account in {@code alias} (a row of {@code users}) is active. */
     public static String isActive(String alias) {
-        return "(NOT " + alias + ".suspended_permanently"
+        return "(" + alias + ".account_type <> 'STAFF' AND NOT " + alias + ".suspended_permanently"
                 + " AND (" + alias + ".suspended_until IS NULL OR " + alias + ".suspended_until <= :now)"
                 + " AND " + alias + ".deletion_requested_at IS NULL AND " + alias + ".deleted_at IS NULL)";
     }

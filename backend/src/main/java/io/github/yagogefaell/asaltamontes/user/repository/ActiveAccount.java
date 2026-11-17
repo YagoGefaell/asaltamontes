@@ -11,6 +11,7 @@ package io.github.yagogefaell.asaltamontes.user.repository;
 public final class ActiveAccount {
 
     public static final String U = " u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL "
+            + "AND u.accountType <> io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF "
             + "AND u.suspendedPermanently = false AND (u.suspendedUntil IS NULL OR u.suspendedUntil <= CURRENT_TIMESTAMP) ";
 
     private ActiveAccount() {
