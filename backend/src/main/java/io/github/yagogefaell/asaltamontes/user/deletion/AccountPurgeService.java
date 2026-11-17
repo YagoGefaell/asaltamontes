@@ -175,7 +175,7 @@ public class AccountPurgeService {
                 """, DELETED_NAME, id);
         jdbc.update("""
                 UPDATE users SET username = ?, email = ?, password_hash = NULL, is_verified = false, role = 'USER',
-                    last_connection = NULL, suspended_until = NULL, suspended_permanently = false, deleted_at = now(), updated_at = now()
+                    last_connection = NULL, last_active_on = NULL, suspended_until = NULL, suspended_permanently = false, deleted_at = now(), updated_at = now()
                 WHERE id = ?
                 """, ghost, ghost + "@deleted.invalid", id);
     }
