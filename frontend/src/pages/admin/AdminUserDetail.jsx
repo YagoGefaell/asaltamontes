@@ -15,6 +15,7 @@ import {
 import StaffMenu from '../../features/admin/components/StaffMenu.jsx'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { invalidate } from '../../lib/query/invalidations.js'
+import { queryKeys } from '../../lib/query/queryKeys.js'
 import Button from '../../shared/forms/Button.jsx'
 import useBack from '../../shared/hooks/useBack'
 import Avatar from '../../shared/ui/Avatar.jsx'
@@ -53,7 +54,8 @@ export default function AdminUserDetail() {
     setActionError('')
     try {
       await unsuspendUserRequest(user.username)
-      await invalidate(queryClient, 'adminUnsuspend', user.username)
+      queryClient.setQueryData(queryKeys.adminUser(user.username), { ...user, status: 'ACTIVE' })
+      await invalidate(queryClient, 'adminUnsuspend')
       setConfirming(false)
     } catch (err) {
       setActionError(

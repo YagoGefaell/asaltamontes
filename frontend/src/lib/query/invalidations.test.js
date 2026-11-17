@@ -12,9 +12,8 @@ describe('invalidation map (T36)', () => {
     expect(INVALIDATIONS.updateProfile()).toEqual([['me']])
   })
 
-  it('reactivating a user refreshes her detail, the user list and the figures (T46c)', () => {
+  it('reactivating a user refreshes the user list and the figures (T46c)', () => {
     expect(INVALIDATIONS.adminUnsuspend('Ana')).toEqual([
-      ['admin', 'users', 'detail', 'ana'],
       ['admin', 'users', 'list'],
       ['admin', 'stats'],
     ])

@@ -49,7 +49,8 @@ export function useAdminUser(username) {
     queryKey: queryKeys.adminUser(username),
     queryFn: () => getAdminUserRequest(username),
     gcTime: 0,
-    refetchOnWindowFocus: false, // each read is audited: not one per focus
+    refetchOnWindowFocus: false, // each read is audited: not one per focus or reconnection
+    refetchOnReconnect: false,
     retry: (count, error) => error?.status !== 404 && error?.status !== 403 && count < 1,
   })
 }
