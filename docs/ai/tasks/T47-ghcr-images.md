@@ -1,6 +1,6 @@
 # T47 — Imágenes construidas en CI y publicadas en GHCR; despliegue por versión
 
-- **Estado:** pendiente (🔍 refinar al empezar: comprobar los detalles marcados abajo)
+- **Estado:** pendiente (T47a hecho; falta T47b)
 - **Fase:** Siguiente bloque (2026-11-16): despliegue y escalado (D-042)
 - **Depende de:** —
 - **Rama sugerida:** `ci/T47a-build-push-images`, `ci/T47b-deploy-by-image`
@@ -19,6 +19,13 @@ Que la Pi (staging) y el VPS (producción) ejecuten **exactamente la misma image
 - Todo es **arm64** (D-016, D-029).
 - **Ojo, el frontend se configura al compilar:** `VITE_GOOGLE_CLIENT_ID`, `VITE_PWA_DISABLED` y `VITE_PWA_KILL_SWITCH` son `build args`. Una imagen única para la Pi y el VPS exige pasarlos **en tiempo de ejecución** (ver T47a).
 
+## Refinado de T47a (2026-11-17)
+- **El repo es privado** (`gh repo view`: PRIVATE), no público como suponía la spec. Consecuencias: (1) los paquetes de GHCR nacen **privados**; para que la Pi y el VPS hagan `pull` sin credenciales, Yago debe hacerlos públicos una vez en GitHub (o usar `docker login ghcr.io` con un token `read:packages`); (2) los runners arm64 alojados por GitHub no son gratis en repos privados: los minutos se facturan/consumen de la cuota. Se mantiene `ubuntu-24.04-arm` (sin QEMU, no carga la Pi); plan B, `runs-on: self-hosted` (la Pi, más lento y compite con producción).
+- **Estructura:** `images.yml` (reutilizable, `workflow_call`) + trabajo `publish-images` en `release.yml`, que lo llama tras calcular la versión. Así la versión del tag y la de la imagen son la misma, y `packages: write` solo existe en ese trabajo. En `pull_request` el mismo `images.yml` construye con `push: false`, sin login y con token de solo lectura.
+- **Docs-only:** `release.yml` crea un tag en cada push a `main` (también de solo docs), así que se construyen imágenes en cada uno; la caché de capas (`type=gha`) hace que sea casi gratis.
+- **Configuración en runtime:** `GOOGLE_CLIENT_ID` y los dos flags de PWA. El front usa el valor de runtime si no está vacío y, si no, el de compilación (compatibilidad con los build args actuales). `PWA_DISABLED` se resuelve en el cliente (no registra el worker); `PWA_KILL_SWITCH` sustituye `sw.js` por un worker autodestructivo (`frontend/docker/sw-kill.js`) al arrancar. `VITE_API_URL` queda como build arg (vacío = mismo origen).
+- **`docker-compose.yml` con `image:`** pasa a T47b (junto con `deploy.yml`): cambiarlo aquí alteraría el despliegue de producción en cada push a `main`.
+
 ## Alcance
 
 ### T47a — Construir y publicar
@@ -28,7 +35,7 @@ Que la Pi (staging) y el VPS (producción) ejecuten **exactamente la misma image
   - Permisos mínimos: `packages: write` solo en ese trabajo, con `GITHUB_TOKEN` (sin tokens personales).
   - Paquetes **públicos** (el repo ya lo es): la Pi y el VPS hacen `pull` sin credenciales. No contienen secretos: verificar que ninguna imagen lleva `.env` ni claves (añadir `.dockerignore` si falta algo).
 - **Configuración del frontend en tiempo de ejecución:** el contenedor de nginx genera al arrancar un `/config.js` (o `env.js`) con las variables públicas (`GOOGLE_CLIENT_ID`, `PWA_DISABLED`, `PWA_KILL_SWITCH`) a partir del entorno, y el front lo lee en vez de `import.meta.env`. Con caché `no-store` para ese fichero y compatible con la CSP y el service worker (T26: el SW no debe cachearlo). Si al refinar se ve más sencillo, alternativa: dos imágenes de frontend etiquetadas por entorno; justificar.
-- `docker-compose.yml`: `image: ghcr.io/...:${APP_VERSION}` para `backend` y `frontend`, **conservando `build:`** para desarrollo local (`docker compose build` sigue funcionando).
+- ~~`docker-compose.yml`: `image: ghcr.io/...:${APP_VERSION}`~~ → movido a T47b (ver «Refinado»). Debe **conservar `build:`** para desarrollo local.
 
 ### T47b — Desplegar por imagen
 - `deploy.yml` (Pi): en lugar de `build`, espera a que existan las imágenes del commit (o se encadena con `workflow_run`) y hace `APP_VERSION=<sha> docker compose pull && up -d --wait`. Mantiene concurrencia, ajuste de límites de memoria (BUG-044) y smoke test.

@@ -1,0 +1,14 @@
+# Keep secrets and local state out of the build context (T47a)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+target
+.git
+.idea
+.vscode
+*.log
+HELP.md

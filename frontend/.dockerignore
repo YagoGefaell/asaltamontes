@@ -1,0 +1,14 @@
+# Keep secrets and local state out of the image (T47a): `COPY . .` must never pick them up
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+node_modules
+dist
+coverage
+.git
+.gitignore
+*.log
+Dockerfile
+.dockerignore

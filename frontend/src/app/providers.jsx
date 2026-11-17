@@ -8,10 +8,11 @@ import { GoogleOAuthProvider } from '@react-oauth/google';
 import { UserProfileProvider } from "../features/users/hooks/UserProfileProvider.jsx";
 import ScrollToTop from "../shared/components/ScrollToTop.jsx";
 import { NotificationsProvider } from "../features/notifications/components/notifications.provider.jsx";
+import { readRuntimeConfig } from "../config/runtimeConfig.js";
 import { ConversationsProvider } from "../features/messages/components/conversations.provider.jsx";
 
 export function Providers({ children }) {
-  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+  const { googleClientId } = readRuntimeConfig();
   // One cache per app instance (T36, D-031)
   const [queryClient] = useState(createQueryClient);
 

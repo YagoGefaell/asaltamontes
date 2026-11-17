@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { registerSW } from 'virtual:pwa-register'
 
+import { readRuntimeConfig } from '../../config/runtimeConfig.js'
 import { PwaUpdateContext, UPDATE_CHECK_MS } from './pwaUpdateContext.js'
 
 function watchForUpdates(registration, onChecked) {
@@ -38,6 +39,8 @@ export function PwaUpdateProvider({ children }) {
   const registration = useRef(null)
 
   useEffect(() => {
+    // PWA_DISABLED en runtime (T47a): no se registra. El kill switch sí, para que el navegador recoja su sw.js
+    if (readRuntimeConfig().pwaDisabled) return
     updateSW.current = registerSW({
       onNeedRefresh: () => setNeedRefresh(true),
       onRegisteredSW: (_url, reg) => {

@@ -60,3 +60,6 @@ jobs:
         run: npm test
       - name: Build Frontend
         run: npm run build
+      - name: Runtime config entrypoint (T47a)
+        working-directory: .
+        run: bash scripts/frontend/test/test-runtime-config.sh

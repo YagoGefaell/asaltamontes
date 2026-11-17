@@ -21,8 +21,9 @@ export function pwaOptions(env = {}) {
       globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
       // T42c: manejadores `push` y `notificationclick` (public/push-sw.js). Sin caché: solo avisos
       importScripts: ['push-sw.js'],
-      // Se sirve siempre revalidado (nginx) y el navegador lo vigila al buscar un sw.js nuevo: fuera del precaché
-      globIgnores: ['push-sw.js'],
+      // push-sw.js: se sirve siempre revalidado (nginx) y el navegador lo vigila al buscar un sw.js nuevo.
+      // config.js (T47a): lo genera nginx al arrancar y cambia sin recompilar: el worker nunca debe cachearlo.
+      globIgnores: ['push-sw.js', 'config.js'],
       navigateFallback: '/index.html',
       navigateFallbackDenylist: NEVER_CACHED,
       cleanupOutdatedCaches: true,

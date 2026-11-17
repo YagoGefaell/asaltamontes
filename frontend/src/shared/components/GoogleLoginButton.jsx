@@ -1,5 +1,6 @@
 import { useGoogleLogin } from '@react-oauth/google';
 import { FcGoogle } from 'react-icons/fc';
+import { readRuntimeConfig } from '../../config/runtimeConfig.js';
 import './GoogleLoginButton.css';
 
 /**
@@ -7,8 +8,8 @@ import './GoogleLoginButton.css';
  */
 export function GoogleLoginButton(props) {
   // Without a client id there is no GoogleOAuthProvider (see providers.jsx): hide the button (BUG-075)
-  if (!import.meta.env.VITE_GOOGLE_CLIENT_ID) {
-    if (import.meta.env.DEV) console.warn('VITE_GOOGLE_CLIENT_ID is not set: Google login is hidden');
+  if (!readRuntimeConfig().googleClientId) {
+    if (import.meta.env.DEV) console.warn('Google client id is not set: Google login is hidden');
     return null;
   }
   return <GoogleLoginButtonInner {...props} />;
