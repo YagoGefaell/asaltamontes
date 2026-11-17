@@ -47,6 +47,18 @@ describe('EventForm', () => {
     }
   })
 
+  it('lets her remove the end time once set (BUG-132): datetime-local has no clear button on phones', async () => {
+    const onSubmit = await renderForm({
+      initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2099-11-02T09:30', endsAt: '2099-11-02T11:30' },
+    })
+    expect(screen.getByLabelText('Termina')).toHaveValue('2099-11-02T11:30')
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar hora de fin' }))
+    expect(screen.getByLabelText('Termina')).toHaveValue('')
+    expect(screen.queryByRole('button', { name: 'Quitar hora de fin' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Crear quedada' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ endsAt: '' }))
+  })
+
   it('shows the API-mirrored errors and does not submit an invalid form', async () => {
     const onSubmit = await renderForm()
     fireEvent.click(screen.getByRole('button', { name: 'Crear quedada' }))
