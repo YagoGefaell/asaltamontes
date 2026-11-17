@@ -270,6 +270,10 @@ class PushDeviceIT extends AbstractIntegrationTest {
                 "https://fcm.googleapis.com:8443/fcm/send/abc",
                 "https://user:pass@fcm.googleapis.com/fcm/send/abc",
                 "ftp://fcm.googleapis.com/fcm/send/abc",
+                "https://localhost./push/abc",
+                "https://metadata.google.internal./push/abc",
+                "https://evil.example.com/push/abc",
+                "https://fcm.googleapis.com.evil.example.com/push/abc",
                 "not a url")) {
             register(ana, web(bad)).andExpect(status().isBadRequest());
         }

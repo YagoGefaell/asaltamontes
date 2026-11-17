@@ -38,8 +38,8 @@ public class PushDeviceService {
     private static final long LOCK_KEY = 0x50555348_00000000L;
 
     private static final Pattern EXPO_TOKEN = Pattern.compile("^Expo(nent)?PushToken\\[[A-Za-z0-9_-]{8,128}\\]$");
-    private static final Pattern IPV4_LITERAL = Pattern.compile("^[0-9.]+$");
-    private static final List<String> PRIVATE_SUFFIXES = List.of(".localhost", ".local", ".internal", ".lan", ".home.arpa", ".intranet");
+    private static final List<String> PUSH_SERVICE_DOMAINS = List.of(
+            "fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com", "notify.windows.com");
 
     private final PushDeviceRepository repository;
     private final JdbcTemplate jdbc;
@@ -61,16 +61,18 @@ public class PushDeviceService {
         }
 
         repository.lockUser(LOCK_KEY ^ userId);
+        // clock_timestamp(), not now(): after waiting for the lock, now() is the start of the transaction and the row
+        // just written could look older than the others and be the one the limit removes
         // A token that changes hands also gets a new public id and creation date: the previous owner's id must be dead
         UUID newId = UuidV7.next();
         PushDeviceDto device = jdbc.queryForObject("""
                 INSERT INTO push_devices (public_id, user_id, channel, token, p256dh, auth, platform, label, created_at, last_used_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, now(), now())
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, clock_timestamp(), clock_timestamp())
                 ON CONFLICT (channel, token) DO UPDATE SET
                     public_id = CASE WHEN push_devices.user_id = EXCLUDED.user_id THEN push_devices.public_id ELSE EXCLUDED.public_id END,
-                    created_at = CASE WHEN push_devices.user_id = EXCLUDED.user_id THEN push_devices.created_at ELSE now() END,
+                    created_at = CASE WHEN push_devices.user_id = EXCLUDED.user_id THEN push_devices.created_at ELSE clock_timestamp() END,
                     user_id = EXCLUDED.user_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth,
-                    platform = EXCLUDED.platform, label = EXCLUDED.label, last_used_at = now()
+                    platform = EXCLUDED.platform, label = EXCLUDED.label, last_used_at = clock_timestamp()
                 RETURNING public_id, channel, platform, label, created_at, last_used_at
                 """, (rs, i) -> new PushDeviceDto(
                         rs.getObject("public_id", UUID.class),
@@ -129,9 +131,11 @@ public class PushDeviceService {
     }
 
     /**
-     * The endpoint is a URL that the server will POST to (T42b): only HTTPS on 443, with a real domain name. IP
-     * literals, localhost and private-looking names are refused, so a user cannot aim the server at its own network.
-     * The sender of T42b must apply the same rule again (DNS can still point a name at a private address).
+     * The endpoint is a URL that the server will POST to (T42b), so it must belong to a real push service: HTTPS on 443
+     * and a host that is, or is under, one of {@link #PUSH_SERVICE_DOMAINS} (FCM for Chrome/Android/Edge-Chromium family,
+     * Mozilla, Apple, Windows). An allow-list, not a block-list: IP literals, localhost, private names and trailing-dot
+     * tricks ("localhost.") all fall outside it. A new browser vendor means adding its domain here.
+     * The sender of T42b must still resolve the host when it sends and refuse private addresses (DNS can be changed later).
      */
     static boolean isPublicHttpsEndpoint(String endpoint) {
         try {
@@ -142,10 +146,15 @@ public class PushDeviceService {
                 return false;
             }
             String h = host.toLowerCase(Locale.ROOT);
-            if (h.startsWith("[") || IPV4_LITERAL.matcher(h).matches() || !h.contains(".") || h.equals("localhost")) {
-                return false;
+            while (h.endsWith(".")) {
+                h = h.substring(0, h.length() - 1);
             }
-            return PRIVATE_SUFFIXES.stream().noneMatch(h::endsWith);
+            for (String domain : PUSH_SERVICE_DOMAINS) {
+                if (h.equals(domain) || h.endsWith("." + domain)) {
+                    return true;
+                }
+            }
+            return false;
         } catch (URISyntaxException e) {
             return false;
         }
