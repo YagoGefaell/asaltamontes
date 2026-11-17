@@ -21,6 +21,7 @@ public class AsyncConfig {
 
     public static final String NOTIFICATIONS_EXECUTOR = "notificationExecutor";
     public static final String PUSH_EXECUTOR = "pushExecutor";
+    public static final String ACTIVITY_EXECUTOR = "activityExecutor";
 
     private static final Logger log = LoggerFactory.getLogger(AsyncConfig.class);
 
@@ -49,6 +50,21 @@ public class AsyncConfig {
                 log.warn("Push queue full ({} queued): dropping a push task", pool.getQueue().size()));
         executor.setWaitForTasksToCompleteOnShutdown(true);
         executor.setAwaitTerminationSeconds(10);
+        return executor;
+    }
+
+    /** Last active day (T46a): one tiny UPDATE per user per day; if it is ever dropped, the next connection writes it. */
+    @Bean(ACTIVITY_EXECUTOR)
+    public Executor activityExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setThreadNamePrefix("activity-");
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(2);
+        executor.setQueueCapacity(500);
+        executor.setRejectedExecutionHandler((Runnable task, ThreadPoolExecutor pool) ->
+                log.warn("Activity queue full ({} queued): dropping an activity task", pool.getQueue().size()));
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(5);
         return executor;
     }
 

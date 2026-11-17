@@ -37,7 +37,7 @@ public class DataExportService {
 
     private static final String ACCOUNT_SQL = """
             SELECT u.username, u.email, u.is_verified AS "emailVerified", u.created_at AS "createdAt",
-                   u.last_connection AS "lastConnection", u.terms_version AS "termsVersion", u.terms_accepted_at AS "termsAcceptedAt", p.full_name AS "fullName", p.bio, p.city,
+                   u.last_connection AS "lastConnection", u.last_active_on AS "lastActiveOn", u.terms_version AS "termsVersion", u.terms_accepted_at AS "termsAcceptedAt", p.full_name AS "fullName", p.bio, p.city,
                    p.running_level AS "runningLevel", p.birth_date AS "birthDate", p.phone_number AS "phoneNumber",
                    p.profile_picture_url AS "profilePictureUrl", p.is_public_profile AS "publicProfile",
                    p.dm_policy AS "dmPolicy", p.followers_count AS "followersCount", p.following_count AS "followingCount"

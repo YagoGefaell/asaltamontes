@@ -236,6 +236,7 @@ class AccountDeletionIT extends AbstractIntegrationTest {
         UserAccount dave = testData.createUser();
         String oldUsername = ana.getUsername();
         String oldEmail = ana.getEmail();
+        jdbc.update("UPDATE users SET last_active_on = current_date WHERE id = ?", ana.getId());
 
         // Social graph and counters
         followService.followUser(ana.getId(), bea.getUsername());
@@ -288,6 +289,7 @@ class AccountDeletionIT extends AbstractIntegrationTest {
         assertThat((String) user.get("email")).endsWith("@deleted.invalid").isNotEqualTo(oldEmail);
         assertThat(user.get("password_hash")).isNull();
         assertThat(user.get("deleted_at")).isNotNull();
+        assertThat(jdbc.queryForObject("SELECT last_active_on FROM users WHERE id = ?", java.sql.Date.class, ana.getId())).isNull();
         Map<String, Object> profile = jdbc.queryForMap("SELECT full_name, bio, city, phone_number, avatar_media_id FROM user_profiles WHERE user_id = ?", ana.getId());
         assertThat(profile.get("full_name")).isEqualTo("Usuaria eliminada");
         assertThat(profile.get("bio")).isNull();
