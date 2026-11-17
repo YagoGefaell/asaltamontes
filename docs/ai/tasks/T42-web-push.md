@@ -47,6 +47,7 @@ Que una usuaria reciba en el móvil un aviso del sistema cuando le escriben o pa
   - `WebPushSender` va sobre el JDK (ECDH, HKDF, AES-GCM) y jjwt (ES256) sin librería nueva, y conecta por un socket TLS a la IP ya comprobada (`PinnedHttpsTransport`).
   - Payload cifrado (JSON): `{title, body, url, tag, kind, type}`. `kind` = `message` | `notification`; `url` es una ruta de la app. **El SW de T42c debe mostrar siempre `title`/`body`, usar `tag` como `tag` de la notificación y navegar a `url` en `notificationclick`.**
   - Los chats llevan `url = /messages?conversation=<uuid>`: **T42c debe hacer que `pages/messages/Messages.jsx` abra el chat desde ese parámetro** (hoy solo lo hace desde `location.state.selectedConversation`).
+  - El SW debe validar que `url` es una ruta del propio origen (empieza por `/` y no por `//`) antes de navegar (security-reviewer de T42b).
   - Todavía no hay preferencia de «mensajes de chat» ni de ocultar la vista previa (T42d): el dispatcher envía siempre un extracto de 120 caracteres.
   - Cerrar sesión en el servidor no sabe qué dispositivo es: el cliente debe llamar a `POST /api/push/devices/unregister` antes de cerrar sesión (T42c). Sí se borran todos los dispositivos al «cerrar todas las sesiones» (`revoke-all`) y al suspender o bloquear una cuenta desde moderación.
 
