@@ -20,6 +20,7 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 public class AsyncConfig {
 
     public static final String NOTIFICATIONS_EXECUTOR = "notificationExecutor";
+    public static final String PUSH_EXECUTOR = "pushExecutor";
 
     private static final Logger log = LoggerFactory.getLogger(AsyncConfig.class);
 
@@ -31,6 +32,21 @@ public class AsyncConfig {
         executor.setMaxPoolSize(4);
         executor.setQueueCapacity(500);
         executor.setRejectedExecutionHandler(dropAndLog());
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(10);
+        return executor;
+    }
+
+    /** Push (T42b): sending calls external services that can be slow, so it has its own pool and never competes with T18. */
+    @Bean(PUSH_EXECUTOR)
+    public Executor pushExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setThreadNamePrefix("push-");
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(4);
+        executor.setQueueCapacity(1000);
+        executor.setRejectedExecutionHandler((Runnable task, ThreadPoolExecutor pool) ->
+                log.warn("Push queue full ({} queued): dropping a push task", pool.getQueue().size()));
         executor.setWaitForTasksToCompleteOnShutdown(true);
         executor.setAwaitTerminationSeconds(10);
         return executor;

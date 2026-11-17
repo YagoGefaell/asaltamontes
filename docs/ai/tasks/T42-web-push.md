@@ -1,6 +1,6 @@
 # T42 — Notificaciones push: dispositivos, envío genérico y Web Push en la PWA
 
-- **Estado:** pendiente (T42a hecho; T42b, T42c y T42d pendientes)
+- **Estado:** pendiente (T42a y T42b hechos; T42c y T42d pendientes)
 - **Fase:** Siguiente bloque (2026-11-16): avisos en la PWA (D-040)
 - **Depende de:** T18 (notificaciones). Solo para T42c: T07c (HTTPS, hecho) y T26 (service worker)
 - **Rama sugerida:** `feat/T42a-push-devices`, `feat/T42b-push-dispatcher`, `feat/T42c-web-push-pwa`, `feat/T42d-push-settings`
@@ -42,6 +42,13 @@ Que una usuaria reciba en el móvil un aviso del sistema cuando le escriben o pa
 - Variables nuevas (`.env.example`, `docker-compose.yml`, README, `PRODUCTION_SETUP.md`): claves VAPID (`WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY`, `WEB_PUSH_SUBJECT` = `mailto:` del contacto de la asociación) y cómo generarlas (comando documentado en el README). Las de Expo/FCM, con T43. Sin credenciales, el push queda desactivado y la app funciona igual.
 - Métricas/logs (T27): enviados, fallidos y dispositivos borrados, sin tokens ni contenido en los logs.
 - Heredado de T42a (criterios de aceptación de T42b): (1) el alta solo acepta endpoints `https` en el 443 de una lista blanca de servicios push (`PushDeviceService.PUSH_SERVICE_DOMAINS`: FCM, Mozilla, Apple, Windows), pero el DNS puede cambiar: `WebPushSender` debe resolver el host al enviar y rechazar direcciones privadas/loopback/link-local, sin seguir redirecciones y con timeout. (1b) Cerrar sesión en servidor no da de baja el dispositivo: si el cliente no llama a `/api/push/devices/unregister` (móvil compartido, sin red), el dispositivo sigue ligado a la usuaria anterior; valorar en T42b/T42c ligar el dispositivo a la sesión de refresco y borrarlo al revocarla. (2) Las cuentas con borrado solicitado (periodo de gracia) conservan sus dispositivos hasta la purga: el dispatcher no debe enviarles avisos.
+
+- **Resultado de T42b (notas para T42c y T42d):**
+  - `WebPushSender` va sobre el JDK (ECDH, HKDF, AES-GCM) y jjwt (ES256) sin librería nueva, y conecta por un socket TLS a la IP ya comprobada (`PinnedHttpsTransport`).
+  - Payload cifrado (JSON): `{title, body, url, tag, kind, type}`. `kind` = `message` | `notification`; `url` es una ruta de la app. **El SW de T42c debe mostrar siempre `title`/`body`, usar `tag` como `tag` de la notificación y navegar a `url` en `notificationclick`.**
+  - Los chats llevan `url = /messages?conversation=<uuid>`: **T42c debe hacer que `pages/messages/Messages.jsx` abra el chat desde ese parámetro** (hoy solo lo hace desde `location.state.selectedConversation`).
+  - Todavía no hay preferencia de «mensajes de chat» ni de ocultar la vista previa (T42d): el dispatcher envía siempre un extracto de 120 caracteres.
+  - Cerrar sesión en el servidor no sabe qué dispositivo es: el cliente debe llamar a `POST /api/push/devices/unregister` antes de cerrar sesión (T42c). Sí se borran todos los dispositivos al «cerrar todas las sesiones» (`revoke-all`) y al suspender o bloquear una cuenta desde moderación.
 
 ### T42c — Web Push en la PWA (prioritaria, D-040)
 Excepción expresa a «la PWA solo recibe arreglos» (D-037.3). Alcance:

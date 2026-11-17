@@ -137,7 +137,7 @@ public class PushDeviceService {
      * tricks ("localhost.") all fall outside it. A new browser vendor means adding its domain here.
      * The sender of T42b must still resolve the host when it sends and refuse private addresses (DNS can be changed later).
      */
-    static boolean isPublicHttpsEndpoint(String endpoint) {
+    public static boolean isPublicHttpsEndpoint(String endpoint) {
         try {
             URI uri = new URI(endpoint);
             String host = uri.getHost();

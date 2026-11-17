@@ -1,0 +1,296 @@
+package io.github.yagogefaell.asaltamontes.push;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import io.github.yagogefaell.asaltamontes.community.domain.Community;
+import io.github.yagogefaell.asaltamontes.message.service.MessageService;
+import io.github.yagogefaell.asaltamontes.push.service.PushMessage;
+import io.github.yagogefaell.asaltamontes.push.service.PushSender.Result;
+import io.github.yagogefaell.asaltamontes.support.StompTestClient;
+import io.github.yagogefaell.asaltamontes.support.StompTestClient.Connection;
+import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
+import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
+
+/**
+ * T42b: what the dispatcher sends and to whom, with a recording {@code PushSender} instead of a push service. The
+ * pushes are asynchronous: a positive is awaited, and a "nobody else got it" is checked after the control recipient of
+ * the same dispatch did (the filters run before any send, so by then the decision about the others is made). Each test
+ * uses its own users and endpoints, so none looks at what another created.
+ */
+class PushDispatcherIT extends AbstractIntegrationTest {
+
+    private static final String KEY = "BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM";
+    private static final String AUTH = "tBHItJI5svbpez7KI4CCXg";
+
+    @LocalServerPort
+    private int port;
+
+    @Autowired private MessageService messageService;
+    @Autowired private JdbcTemplate jdbc;
+
+    private String device(UserAccount user) {
+        String endpoint = "https://fcm.googleapis.com/fcm/send/" + UUID.randomUUID();
+        jdbc.update("INSERT INTO push_devices (public_id, user_id, channel, token, p256dh, auth, platform, label) "
+                + "VALUES (?, ?, 'WEB_PUSH', ?, ?, ?, 'WEB', 'test')", UUID.randomUUID(), user.getId(), endpoint, KEY, AUTH);
+        return endpoint;
+    }
+
+    /** What was pushed to a device, apart from the notification of the group that the test created (async, late). */
+    private List<PushMessage> messagesOf(String token) {
+        return pushes.sentTo(token).stream().filter(p -> p.kind().equals("message")).toList();
+    }
+
+    private void awaitMessages(String token, int count) {
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(messagesOf(token)).hasSize(count));
+    }
+
+    private void awaitPush(String token, int count) {
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(pushes.sentTo(token)).hasSize(count));
+    }
+
+    private int deviceRows(String token) {
+        return jdbc.queryForObject("SELECT count(*) FROM push_devices WHERE token = ?", Integer.class, token);
+    }
+
+    private void block(UserAccount blocker, UserAccount blocked) throws Exception {
+        mockMvc.perform(post("/api/users/{u}/block", blocked.getUsername()).with(auth.bearer(blocker))).andExpect(status().isNoContent());
+    }
+
+    // ---- chat messages ----
+
+    @Test
+    void aPrivateMessage_pushesToTheOtherPerson_withTheNameAndAShortPreview_andNotToTheAuthor() {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UUID chat = testData.createPrivateConversation(ana, bea);
+        String anaDevice = device(ana);
+        String beaDevice = device(bea);
+
+        messageService.processIncomingMessage(chat, ana.getId(), "Hola Bea,\n  ¿salimos el sábado?");
+
+        awaitMessages(beaDevice, 1);
+        PushMessage push = messagesOf(beaDevice).get(0);
+        assertThat(push.title()).isEqualTo("Test User");
+        assertThat(push.body()).isEqualTo("Hola Bea, ¿salimos el sábado?");
+        assertThat(push.url()).isEqualTo("/messages?conversation=" + chat);
+        assertThat(push.tag()).isEqualTo("chat:" + chat);
+        assertThat(push.kind()).isEqualTo("message");
+        assertThat(messagesOf(anaDevice)).isEmpty();
+    }
+
+    @Test
+    void aGroupMessage_titlesWithTheGroupAndTheAuthor_andLongTextsAreCut() {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UUID chat = testData.createGroup(ana, bea);
+        String groupName = jdbc.queryForObject("SELECT group_name FROM conversations WHERE public_id = ?", String.class, chat);
+        String beaDevice = device(bea);
+
+        messageService.processIncomingMessage(chat, ana.getId(), "x".repeat(400));
+
+        awaitMessages(beaDevice, 1);
+        PushMessage push = messagesOf(beaDevice).get(0);
+        assertThat(push.title()).isEqualTo(groupName);
+        assertThat(push.body()).startsWith("Test User: xxx").hasSize(120).endsWith("…");
+    }
+
+    @Test
+    void blocksCutThePushInBothDirections_butNotTheOthersOfTheGroup() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount blockedByAna = testData.createUser();
+        UserAccount blockingAna = testData.createUser();
+        UserAccount control = testData.createUser();
+        UUID chat = testData.createGroup(ana, blockedByAna, blockingAna, control);
+        block(ana, blockedByAna);
+        block(blockingAna, ana);
+        String blockedDevice = device(blockedByAna);
+        String blockingDevice = device(blockingAna);
+        String controlDevice = device(control);
+
+        messageService.processIncomingMessage(chat, ana.getId(), "hola");
+
+        awaitMessages(controlDevice, 1);
+        assertThat(messagesOf(blockedDevice)).isEmpty();
+        assertThat(messagesOf(blockingDevice)).isEmpty();
+    }
+
+    @Test
+    void whoHasTheAppOpen_anActiveStompSession_isNotPushed() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount open = testData.createUser();
+        UserAccount closed = testData.createUser();
+        UUID chat = testData.createGroup(ana, open, closed);
+        String openDevice = device(open);
+        String closedDevice = device(closed);
+
+        Connection connection = new StompTestClient(port, objectMapper).connect("Bearer " + auth.loginAs(open));
+        try {
+            messageService.processIncomingMessage(chat, ana.getId(), "hola");
+            awaitMessages(closedDevice, 1);
+            assertThat(messagesOf(openDevice)).isEmpty();
+        } finally {
+            connection.disconnect();
+        }
+        // Once the session is closed she is pushed again
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            messageService.processIncomingMessage(chat, ana.getId(), "otra vez");
+            assertThat(messagesOf(openDevice)).isNotEmpty();
+        });
+    }
+
+    @Test
+    void accountsThatAskedToBeDeletedOrAreSuspended_areNotPushed() {
+        UserAccount ana = testData.createUser();
+        UserAccount leaving = testData.createUser();
+        UserAccount suspended = testData.createUser();
+        UserAccount control = testData.createUser();
+        UUID chat = testData.createGroup(ana, leaving, suspended, control);
+        jdbc.update("UPDATE users SET deletion_requested_at = now() WHERE id = ?", leaving.getId());
+        jdbc.update("UPDATE users SET suspended_permanently = true WHERE id = ?", suspended.getId());
+        String leavingDevice = device(leaving);
+        String suspendedDevice = device(suspended);
+        String controlDevice = device(control);
+
+        messageService.processIncomingMessage(chat, ana.getId(), "hola");
+
+        awaitMessages(controlDevice, 1);
+        assertThat(messagesOf(leavingDevice)).isEmpty();
+        assertThat(messagesOf(suspendedDevice)).isEmpty();
+    }
+
+    @Test
+    void aCommunityChat_pushesAtMostOncePerPersonEveryFiveMinutes_whileAGroupPushesEveryMessage() throws Exception {
+        UserAccount owner = testData.createUser();
+        UserAccount member = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        mockMvc.perform(post("/api/communities/" + community.getPublicId() + "/join").with(auth.bearer(member))).andExpect(status().isCreated());
+        UUID chat = UUID.fromString(objectMapper.readTree(mockMvc.perform(get("/api/communities/" + community.getPublicId() + "/chat")
+                .with(auth.bearer(owner))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("conversationId").asText());
+        String memberDevice = device(member);
+
+        messageService.processIncomingMessage(chat, owner.getId(), "primero");
+        awaitMessages(memberDevice, 1);
+
+        // Someone who joins afterwards has not been pushed yet: she is the control that the second dispatch was done
+        UserAccount late = testData.createUser();
+        mockMvc.perform(post("/api/communities/" + community.getPublicId() + "/join").with(auth.bearer(late))).andExpect(status().isCreated());
+        String lateDevice = device(late);
+        messageService.processIncomingMessage(chat, owner.getId(), "segundo");
+        awaitMessages(lateDevice, 1);
+        assertThat(messagesOf(memberDevice)).hasSize(1);
+
+        // A manual group is not throttled
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UUID group = testData.createGroup(ana, bea);
+        String beaDevice = device(bea);
+        messageService.processIncomingMessage(group, ana.getId(), "uno");
+        messageService.processIncomingMessage(group, ana.getId(), "dos");
+        awaitMessages(beaDevice, 2);
+    }
+
+    @Test
+    void whenThePushServiceSaysTheDeviceIsGone_itIsDeleted_andOtherFailuresKeepIt() {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UUID chat = testData.createPrivateConversation(ana, bea);
+        String gone = device(bea);
+        String failing = device(bea);
+        String fine = device(bea);
+        pushes.answer(gone, Result.GONE);
+        pushes.answer(failing, Result.FAILED);
+
+        messageService.processIncomingMessage(chat, ana.getId(), "hola");
+
+        awaitMessages(fine, 1);
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(deviceRows(gone)).isZero());
+        assertThat(deviceRows(failing)).isEqualTo(1);
+        assertThat(deviceRows(fine)).isEqualTo(1);
+    }
+
+    @Test
+    void aSystemMessage_neverPushes() {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UserAccount control = testData.createUser();
+        String beaDevice = device(bea);
+        String controlDevice = device(control);
+
+        // Creating the group writes a SYSTEM message ("ana created the group"); the notification is the only push
+        testData.createGroup(ana, bea, control);
+
+        awaitPush(controlDevice, 1);
+        awaitPush(beaDevice, 1);
+        assertThat(pushes.sentTo(controlDevice)).allMatch(p -> p.kind().equals("notification"));
+        assertThat(pushes.sentTo(beaDevice)).allMatch(p -> p.kind().equals("notification"));
+    }
+
+    // ---- notifications of T18 ----
+
+    @Test
+    void aNotification_pushesWithItsTextAndRoute_andNotToItsActor() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        String anaDevice = device(ana);
+        String beaDevice = device(bea);
+
+        mockMvc.perform(post("/api/users/follow/{u}", bea.getUsername()).with(auth.bearer(ana))).andExpect(status().isOk());
+
+        awaitPush(beaDevice, 1);
+        PushMessage push = pushes.sentTo(beaDevice).get(0);
+        assertThat(push.title()).isEqualTo("Test User");
+        assertThat(push.body()).isEqualTo("ha empezado a seguirte");
+        assertThat(push.url()).isEqualTo("/users/" + ana.getUsername());
+        assertThat(push.kind()).isEqualTo("notification");
+        assertThat(push.type()).isEqualTo("NEW_FOLLOWER");
+        assertThat(pushes.sentTo(anaDevice)).isEmpty();
+    }
+
+    @Test
+    void aTypeSwitchedOffInThePreferences_doesNotPush_andTheOthersOfTheSameActionDo() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount off = testData.createUser();
+        UserAccount on = testData.createUser();
+        mockMvc.perform(patch("/api/notifications/preferences").with(auth.bearer(off)).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"types\":{\"ADDED_TO_GROUP\":false}}")).andExpect(status().isOk());
+        String offDevice = device(off);
+        String onDevice = device(on);
+
+        UUID group = testData.createGroup(ana, off, on);
+
+        awaitPush(onDevice, 1);
+        PushMessage push = pushes.sentTo(onDevice).get(0);
+        assertThat(push.type()).isEqualTo("ADDED_TO_GROUP");
+        assertThat(push.url()).isEqualTo("/messages?conversation=" + group);
+        assertThat(pushes.sentTo(offDevice)).isEmpty();
+    }
+
+    // ---- sessions ----
+
+    @Test
+    void revokingAllTheSessions_dropsThePushDevices() throws Exception {
+        UserAccount ana = testData.createUser();
+        String first = device(ana);
+        String second = device(ana);
+
+        mockMvc.perform(post("/api/users/me/sessions/revoke-all").with(auth.bearer(ana))).andExpect(status().is2xxSuccessful());
+
+        assertThat(deviceRows(first)).isZero();
+        assertThat(deviceRows(second)).isZero();
+    }
+}

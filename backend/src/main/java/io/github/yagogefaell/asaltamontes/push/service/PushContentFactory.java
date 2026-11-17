@@ -1,0 +1,166 @@
+package io.github.yagogefaell.asaltamontes.push.service;
+
+import java.time.Duration;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.stereotype.Component;
+
+import io.github.yagogefaell.asaltamontes.notification.domain.NotificationType;
+import io.github.yagogefaell.asaltamontes.notification.dto.ActorDto;
+import io.github.yagogefaell.asaltamontes.notification.dto.NotificationDto;
+import io.github.yagogefaell.asaltamontes.push.service.PushMessage.Urgency;
+
+/**
+ * The text and the destination of each push. The lock screen shows little: the name of the person or of the chat, and a
+ * short line. Routes only carry public ids, slugs and usernames (D-021) and match what the app does when she taps a
+ * notification in the list ({@code notificationDestination}); a chat opens with {@code /messages?conversation=<id>}.
+ */
+@Component
+public class PushContentFactory {
+
+    static final int MAX_TITLE = 80;
+    static final int MAX_BODY = 120;
+    private static final String APP_NAME = "Asaltamontes";
+    private static final Duration DEFAULT_TTL = Duration.ofHours(4);
+    private static final Duration REMINDER_TTL = Duration.ofHours(2);
+
+    /** {@code groupName} is null in a private chat, where the title is the person. */
+    public PushMessage forChatMessage(UUID conversationId, String groupName, String senderName, String content) {
+        String preview = shorten(content, MAX_BODY);
+        boolean group = groupName != null;
+        String title = shorten(group ? (groupName.isBlank() ? "Grupo" : groupName) : senderName, MAX_TITLE);
+        String body = group ? shorten(senderName + ": " + preview, MAX_BODY) : preview;
+        return new PushMessage(title, body, "/messages?conversation=" + conversationId, "chat:" + conversationId,
+                "message", null, Urgency.HIGH, DEFAULT_TTL);
+    }
+
+    public PushMessage forNotification(NotificationDto n) {
+        Map<String, Object> payload = n.payload() == null ? Map.of() : n.payload();
+        String who = who(n.actor(), n.actorCount());
+        boolean plural = n.actorCount() > 1;
+        String title = APP_NAME;
+        String body = "Tienes una notificación nueva";
+        Urgency urgency = Urgency.NORMAL;
+        Duration ttl = DEFAULT_TTL;
+        String eventTitle = text(payload.get("title"), "la quedada");
+        String community = text(payload.get("communityName"), "tu comunidad");
+
+        switch (n.type()) {
+            case NEW_FOLLOWER -> {
+                title = who;
+                body = plural ? "han empezado a seguirte" : "ha empezado a seguirte";
+            }
+            case FOLLOW_REQUEST -> {
+                title = who;
+                body = "quiere seguirte";
+            }
+            case FOLLOW_REQUEST_APPROVED -> {
+                title = who;
+                body = "ha aceptado tu solicitud de seguimiento";
+            }
+            case EVENT_JOINED -> {
+                title = who;
+                body = Boolean.TRUE.equals(payload.get("waitlisted"))
+                        ? "se ha apuntado a la lista de espera de «" + eventTitle + "»"
+                        : (plural ? "se han apuntado a «" : "se ha apuntado a «") + eventTitle + "»";
+            }
+            case EVENT_UPDATED -> {
+                title = eventTitle;
+                body = "La quedada se ha actualizado";
+            }
+            case EVENT_CANCELLED -> {
+                title = eventTitle;
+                body = "La quedada se ha cancelado";
+                urgency = Urgency.HIGH;
+            }
+            case WAITLIST_PROMOTED -> {
+                title = eventTitle;
+                body = "¡Tienes plaza!";
+                urgency = Urgency.HIGH;
+            }
+            case EVENT_REMINDER -> {
+                title = eventTitle;
+                Object hours = payload.get("hoursBefore");
+                body = hours instanceof Number h ? "Empieza en " + h.intValue() + " h" : "Empieza pronto";
+                urgency = Urgency.HIGH;
+                ttl = REMINDER_TTL;
+            }
+            case ADDED_TO_GROUP -> {
+                title = text(payload.get("groupName"), "Grupo");
+                body = who + " te ha añadido al grupo";
+            }
+            case COMMUNITY_JOIN_REQUEST -> {
+                title = community;
+                body = who + (plural ? " quieren unirse" : " quiere unirse");
+            }
+            case COMMUNITY_JOIN_APPROVED -> {
+                title = community;
+                body = "Tu solicitud ha sido aceptada";
+            }
+            case COMMUNITY_JOIN_REJECTED -> {
+                title = community;
+                body = "Tu solicitud no ha sido aceptada";
+            }
+            case POST_COMMENT -> {
+                title = who;
+                body = plural ? "han comentado tu publicación" : "ha comentado tu publicación";
+            }
+        }
+        String ref = n.target() == null ? null : n.target().ref();
+        return new PushMessage(shorten(title, MAX_TITLE), shorten(body, MAX_BODY), route(n), "n:" + n.type() + ":" + ref,
+                "notification", n.type().name(), urgency, ttl);
+    }
+
+    /** Mirrors {@code notificationDestination} of the frontend; always an in-app path. */
+    static String route(NotificationDto n) {
+        if (n.type() == NotificationType.NEW_FOLLOWER) {
+            return n.actorCount() > 1 || n.actor() == null ? "/me/followers" : "/users/" + encode(n.actor().username());
+        }
+        if (n.target() == null || n.target().ref() == null || n.target().type() == null) {
+            return "/notifications";
+        }
+        String ref = encode(n.target().ref());
+        return switch (n.target().type()) {
+            case EVENT -> "/events/" + ref;
+            case COMMUNITY -> n.type() == NotificationType.COMMUNITY_JOIN_REQUEST
+                    ? "/communities/" + ref + "/settings/requests" : "/communities/" + ref;
+            case POST -> "/posts/" + ref + "?comments=1";
+            case USER -> n.type() == NotificationType.FOLLOW_REQUEST ? "/notifications/requests" : "/users/" + ref;
+            case CONVERSATION -> "/messages?conversation=" + ref;
+        };
+    }
+
+    private static String who(ActorDto actor, int count) {
+        if (actor == null) {
+            return "Alguien";
+        }
+        String name = actor.fullName() == null || actor.fullName().isBlank() ? actor.username() : actor.fullName();
+        return count > 1 ? name + " y " + (count - 1) + " más" : name;
+    }
+
+    private static String text(Object value, String fallback) {
+        return value instanceof String s && !s.isBlank() ? s : fallback;
+    }
+
+    private static String encode(String segment) {
+        return java.net.URLEncoder.encode(segment, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20");
+    }
+
+    /** One line, no more than {@code max} characters. */
+    static String shorten(String value, int max) {
+        if (value == null) {
+            return "";
+        }
+        String line = value.replaceAll("\\s+", " ").trim();
+        if (line.length() <= max) {
+            return line;
+        }
+        int end = max - 1;
+        // Do not cut a surrogate pair in half
+        if (Character.isHighSurrogate(line.charAt(end - 1))) {
+            end--;
+        }
+        return line.substring(0, end).trim() + "…";
+    }
+}
