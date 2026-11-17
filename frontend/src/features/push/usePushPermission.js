@@ -45,7 +45,7 @@ export function usePushPermission() {
       if (result === 'on') setStatus('on')
       else if (result === 'denied') setStatus('denied')
     } catch {
-      setError('No hemos podido activar los avisos. Inténtalo de nuevo.')
+      setError('No hemos podido activar las notificaciones. Inténtalo de nuevo.')
     } finally {
       setBusy(false)
     }

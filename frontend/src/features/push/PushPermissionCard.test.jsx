@@ -38,26 +38,26 @@ beforeEach(() => {
 afterEach(() => localStorage.clear())
 
 describe('PushPermissionCard', () => {
-  it('offers the notifications and asks the permission only when she taps «Activar avisos»', async () => {
+  it('offers the notifications and asks the permission only when she taps «Activar»', async () => {
     webPush.getPushSupport.mockReturnValue('default')
     webPush.enablePush.mockResolvedValue('on')
     renderCard()
 
-    const button = await screen.findByRole('button', { name: 'Activar avisos' })
+    const button = await screen.findByRole('button', { name: 'Activar' })
     expect(webPush.enablePush).not.toHaveBeenCalled()
 
     fireEvent.click(button)
 
     await waitFor(() => expect(webPush.enablePush).toHaveBeenCalledWith('KEY'))
     // Granted: the card goes away by itself, with no message
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Avisos' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Notificaciones' })).not.toBeInTheDocument())
   })
 
   it('offers to subscribe when the permission was already granted but this device has no subscription', async () => {
     webPush.getPushSupport.mockReturnValue('granted')
     renderCard()
 
-    expect(await screen.findByRole('button', { name: 'Activar avisos' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Activar' })).toBeInTheDocument()
   })
 
   it('is not shown when the notifications are already on', async () => {
@@ -66,7 +66,7 @@ describe('PushPermissionCard', () => {
     renderCard()
 
     await waitFor(() => expect(service.getWebPushConfigRequest).toHaveBeenCalled())
-    expect(screen.queryByRole('region', { name: 'Avisos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Notificaciones' })).not.toBeInTheDocument()
   })
 
   it('disappears when the browser denies the permission', async () => {
@@ -74,9 +74,9 @@ describe('PushPermissionCard', () => {
     webPush.enablePush.mockResolvedValue('denied')
     renderCard()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Activar avisos' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Activar' }))
 
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'Avisos' })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Notificaciones' })).not.toBeInTheDocument())
   })
 
   it('shows a message in place when activating fails, and lets her retry', async () => {
@@ -84,10 +84,10 @@ describe('PushPermissionCard', () => {
     webPush.enablePush.mockRejectedValue(new Error('boom'))
     renderCard()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Activar avisos' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Activar' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('No hemos podido activar los avisos')
-    expect(screen.getByRole('button', { name: 'Activar avisos' })).toBeEnabled()
+    expect(await screen.findByRole('alert')).toHaveTextContent('No hemos podido activar las notificaciones')
+    expect(screen.getByRole('button', { name: 'Activar' })).toBeEnabled()
   })
 
   it.each(['unsupported', 'denied'])('is not shown when the support is %s', async (support) => {
@@ -95,7 +95,7 @@ describe('PushPermissionCard', () => {
     renderCard()
 
     await waitFor(() => expect(webPush.getPushSupport).toHaveBeenCalled())
-    expect(screen.queryByRole('region', { name: 'Avisos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Notificaciones' })).not.toBeInTheDocument()
   })
 
   it('is not shown when the server has no push keys', async () => {
@@ -104,15 +104,15 @@ describe('PushPermissionCard', () => {
     renderCard()
 
     await waitFor(() => expect(service.getWebPushConfigRequest).toHaveBeenCalled())
-    expect(screen.queryByRole('region', { name: 'Avisos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Notificaciones' })).not.toBeInTheDocument()
   })
 
   it('on an iPhone without the installed app it teaches to install it instead of asking the permission', async () => {
     webPush.getPushSupport.mockReturnValue('ios-install')
     renderCard()
 
-    expect(await screen.findByText('Instala la app para recibir avisos')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Activar avisos' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Instala la app para recibir notificaciones')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Activar' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Cómo instalarla' }))
 
@@ -126,11 +126,11 @@ describe('PushPermissionCard', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Ahora no' }))
 
-    expect(screen.queryByRole('region', { name: 'Avisos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Notificaciones' })).not.toBeInTheDocument()
     expect(JSON.parse(localStorage.getItem(PUSH_CARD_DISMISSED_KEY))).toBe(true)
     unmount()
     renderCard()
     await waitFor(() => expect(webPush.getPushSupport).toHaveBeenCalled())
-    expect(screen.queryByRole('region', { name: 'Avisos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Notificaciones' })).not.toBeInTheDocument()
   })
 })

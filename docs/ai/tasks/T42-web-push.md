@@ -55,7 +55,7 @@ Que una usuaria reciba en el móvil un aviso del sistema cuando le escriben o pa
 Excepción expresa a «la PWA solo recibe arreglos» (D-037.3). Alcance:
 - SW con manejadores `push` (siempre muestra la notificación: Safari revoca la suscripción si se reciben push sin aviso visible) y `notificationclick` (enfoca una ventana abierta y navega, o abre una nueva). Se mantienen los principios de T26b (nada de caché de API) y el kill switch.
 - `features/push/`: suscripción con la clave VAPID, alta en `/api/push/devices` (`channel=WEB_PUSH`), renovación al arrancar.
-- Pedir permiso solo tras un gesto y con contexto (tarjeta en Inicio o en el chat), nunca nada más entrar. En iPhone solo con la PWA instalada desde Safari (iOS 16.4 o posterior); si no está instalada, se enseña a instalarla (hoja de T26c).
+- Pedir permiso solo tras un gesto y con contexto (Yago, 2026-11-17: **flotante abajo, encima de la barra inferior**, como el aviso de versión nueva; se dice «notificaciones», no «avisos»), nunca nada más entrar. En iPhone solo con la PWA instalada desde Safari (iOS 16.4 o posterior); si no está instalada, se enseña a instalarla (hoja de T26c).
 - **Resultado de T42c (notas para T42d):**
   - Los manejadores viven en `frontend/public/push-sw.js` (cargado con `importScripts` desde el `sw.js` generado; sin `injectManifest`, así el test de T26b sigue vigilando la ausencia de caché). El SW valida `url` como ruta propia y, si no lo es (o es del servidor: `/api`, `/auth`…), abre `/home`.
   - Clave pública: `GET /api/push/web-config` → `{ enabled, publicKey }` (autenticado). Con `enabled=false` el cliente no ofrece nada.
@@ -90,8 +90,8 @@ Excepción expresa a «la PWA solo recibe arreglos» (D-037.3). Alcance:
 ## Notas y riesgos
 - Toca datos personales (dispositivos, contenido de mensajes en avisos): **pasar `security-reviewer`** en T42a, T42b y T42c.
 - **Política de privacidad (va en T42c, la PR que activa los avisos para las usuarias; revisado con Yago 2026-11-16):** en `frontend/src/features/legal/legalDocuments.js`:
-  - «Qué datos tratamos y para qué»: *«Avisos: si los activas, guardamos la suscripción de cada dispositivo (una dirección técnica que da el navegador y el tipo de dispositivo) para mandarte avisos de mensajes y actividad. Se borra al cerrar sesión, al desactivarlos o al borrar la cuenta.»*
+  - «Qué datos tratamos y para qué»: *«Notificaciones: si las activas, guardamos la suscripción de cada dispositivo (una dirección técnica que da el navegador y el tipo de dispositivo) para mandarte notificaciones de mensajes y actividad. Se borra al cerrar sesión, al desactivarlas o al borrar la cuenta.»*
   - Base legal: consentimiento (el permiso del navegador, que se retira desde Ajustes o desde el propio navegador).
-  - «Con quién se comparte»: *«El servicio de avisos de tu navegador (Google para Chrome y Android, Apple para Safari e iPhone, Mozilla para Firefox): recibe el aviso (remitente y, si no lo ocultas en Ajustes, el principio del mensaje) para entregarlo en tu dispositivo.»*
+  - «Con quién se comparte»: *«El servicio de notificaciones de tu navegador (Google para Chrome y Android, Apple para Safari e iPhone, Mozilla para Firefox): recibe la notificación (remitente y, si no lo ocultas en Ajustes, el principio del mensaje) para entregarlo en tu dispositivo.»*
   - Subir `TERMS_VERSION`/`UPDATED_AT` y `asaltamontes.legal.terms-version` en la misma PR. Yago aprueba los textos en la revisión. Si T46a se mergea antes, partir de su versión.
 - Expo Push Service es un tercero más por el que pasa el contenido del aviso. Si eso pesa (privacidad o dependencia), se elige FCM directo en T42b.
