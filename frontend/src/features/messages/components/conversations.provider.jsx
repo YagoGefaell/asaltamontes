@@ -17,7 +17,9 @@ import { countUnreadChats, mergeChatPages, unreadChatsElsewhere } from "../utils
 const INITIAL_CHATS_PAGING = { hasMore: false, nextBefore: null, loading: false, pages: 0 };
 
 export const ConversationsProvider = ({ children }) => {
-  const { websocketClient, websocketConnected, isAuthenticated, sendMessage, currentUser } = useAuth();
+  const { websocketClient, websocketConnected, isAuthenticated: signedIn, appDataPaused, sendMessage, currentUser } = useAuth();
+  // The STAFF account has no chats (and the API would answer 403), T45b
+  const isAuthenticated = signedIn && !appDataPaused;
 
   const [chats, setChats] = useState([]);
   // Last error of a message we sent (from /user/queue/errors); Messages shows it and restores the text

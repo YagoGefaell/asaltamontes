@@ -17,14 +17,28 @@ function AuthProvider({ children }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [currentUser, setCurrentUser] = useState(null);
+  // Whether the first /api/users/me of this session has ended (T45b): until then we do not know the account type
+  const [accountResolved, setAccountResolved] = useState(false);
 
-  const { sendMessage, websocketClient, websocketConnected, websocketStatus } = useWebSocket(isAuthenticated);
+  // The hidden administration account (STAFF, D-041) only works with the panel: the API answers 403 to anything else
+  // and the STOMP CONNECT is rejected. So, until we know who she is, nothing else than /me is asked or connected.
+  const isStaffAccount = isAuthenticated && currentUser?.accountType === "STAFF";
+  const appDataPaused = isAuthenticated && (!accountResolved || isStaffAccount);
+
+  const { sendMessage, websocketClient, websocketConnected, websocketStatus } = useWebSocket(isAuthenticated && !appDataPaused);
 
   useEffect(() => {
     let mounted = true;
 
     const loadCurrentUser = async () => {
-      if (!isAuthenticated || currentUser) return;
+      if (!isAuthenticated) {
+        setAccountResolved(false);
+        return;
+      }
+      if (currentUser) {
+        setAccountResolved(true);
+        return;
+      }
 
       try {
         const me = await getMeRequest();
@@ -33,6 +47,9 @@ function AuthProvider({ children }) {
         }
       } catch {
         // Keep current auth flow resilient; profile can load later.
+      } finally {
+        // Also when it failed: she is then treated as a regular account and the rest of the app does not stay blocked
+        if (mounted) setAccountResolved(true);
       }
     };
 
@@ -177,6 +194,9 @@ function AuthProvider({ children }) {
         isAuthenticated,
         checkingAuth,
         currentUser,
+        isStaffAccount,
+        accountResolved,
+        appDataPaused,
         login,
         loginWithGoogle,
         completeGoogleSignup,

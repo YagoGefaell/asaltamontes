@@ -20,6 +20,8 @@ import ConfirmSheet from '../../shared/ui/ConfirmSheet.jsx'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import './Admin.css'
+import { useAuth } from '../../features/auth/hooks/useAuth.js'
+import StaffMenu from '../../features/admin/components/StaffMenu.jsx'
 import useBack from '../../shared/hooks/useBack'
 
 const NOTE_MAX = 1000
@@ -41,6 +43,7 @@ function Field({ label, children }) {
 function AdminReportDetail() {
   const { id } = useParams()
   const goBack = useBack('/admin/reports')
+  const { isStaffAccount } = useAuth()
   const [report, setReport] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [sheet, setSheet] = useState(null) // 'dismiss' | 'remove' | 'suspend' | null
@@ -104,7 +107,7 @@ function AdminReportDetail() {
 
   return (
     <div className="admin-page">
-      <PageHeader title="Denuncia" onBack={goBack} />
+      <PageHeader title="Denuncia" onBack={goBack} actions={isStaffAccount ? <StaffMenu /> : undefined} />
 
       <main className="admin-detail">
         {loadError && <p className="admin-error" role="alert">{loadError}</p>}

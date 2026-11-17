@@ -1,6 +1,6 @@
 # T45 — Cuenta de administración oculta, creada en el despliegue
 
-- **Estado:** pendiente (T45a hecho; T45b y T45c pendientes)
+- **Estado:** pendiente (T45a y T45b hechos; T45c pendiente)
 - **Fase:** Siguiente bloque (2026-11-16): administración (D-041)
 - **Depende de:** — (T23 y T25, hechas: rol `ADMIN`, `admin_audit_log`, panel `pages/admin`)
 - **Rama sugerida:** `feat/T45a-staff-account`, `feat/T45b-staff-panel-only-front`
@@ -95,8 +95,10 @@ Hacer un `grep` de las consultas que listan `UserAccount` sin relación (búsque
 - El formulario de login es el mismo (usuario + contraseña); el botón de Google no aplica a esta cuenta (si intenta entrar con Google, el backend no tiene email real con el que casar).
 - Pantallas en móvil y en ordenador (el panel se usará sobre todo en ordenador, D-037.5): `/ui-review` de `/admin` con la cuenta `STAFF`.
 
-**Criterios:** [ ] con la cuenta `STAFF` no se ve nada fuera del panel ni se lanzan peticiones que acaben en 403 (consola y red limpias); [ ] con una cuenta `PERSON` admin todo sigue igual.
+**Criterios:** [x] con la cuenta `STAFF` no se ve nada fuera del panel ni se lanzan peticiones que acaben en 403 (consola y red limpias); [x] con una cuenta `PERSON` admin todo sigue igual.
 **Tests:** Vitest del enrutado por `accountType` y de que no se inicia STOMP.
+
+**Hecho (T45b).** `AuthProvider` expone `isStaffAccount`, `accountResolved` y `appDataPaused` (true mientras no se conoce el tipo de cuenta o es STAFF): con él `useWebSocket`, `NotificationsProvider`, `ConversationsProvider` y `AuthGuard` no arrancan. `StaffRoutes` (`app/router.jsx`) solo monta el panel dentro de `StaffLayout` (cabecera «Administración», pestañas de secciones y menú ⋯ con «Cerrar sesión»); cualquier otra ruta va a `/admin`. Si `/me` falla se trata como persona (BUG-138). Sin barra inferior ni Ajustes. El botón de Google del login no se oculta: no se sabe quién entra antes de autenticarse. Tests: `app/staffAccess.test.jsx`.
 
 ### T45c — Segundo factor (TOTP) · opcional, pendiente de Yago
 No se hace hasta que Yago lo pida. Si se hace: TOTP (RFC 6238) solo para cuentas `STAFF`/`ADMIN`, secreto cifrado en BD, alta con QR desde el panel, códigos de recuperación. Tarea aparte con su spec.
