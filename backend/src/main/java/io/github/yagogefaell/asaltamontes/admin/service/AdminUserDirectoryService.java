@@ -2,7 +2,6 @@ package io.github.yagogefaell.asaltamontes.admin.service;
 
 import java.nio.charset.StandardCharsets;
 import java.sql.Date;
-import java.sql.Timestamp;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -88,7 +87,7 @@ public class AdminUserDirectoryService {
         }
         if (after != null) {
             where.append(" AND (u.created_at, lower(u.username)) < (?, ?)");
-            args.add(Timestamp.valueOf(after.createdAt()));
+            args.add(after.createdAt());
             args.add(after.username());
         }
         args.add(PAGE_SIZE + 1);
@@ -148,7 +147,7 @@ public class AdminUserDirectoryService {
                 WHERE target_user_id = ? AND action IN ('USER_SUSPENDED', 'USER_UNSUSPENDED')
                 ORDER BY created_at DESC, id DESC LIMIT ?
                 """, (rs, i) -> new AdminUserDetailDto.SuspensionEntry(rs.getString(1),
-                rs.getTimestamp(2).toLocalDateTime().toInstant(ZoneOffset.UTC), cut(rs.getString(3))), id, MAX_SUSPENSIONS);
+                rs.getObject(2, LocalDateTime.class).toInstant(ZoneOffset.UTC), cut(rs.getString(3))), id, MAX_SUSPENSIONS);
 
         return new AdminUserDetailDto((String) r[1], (String) r[2], (String) r[3], (String) r[4], (String) r[5],
                 (LocalDateTime) r[6], (LocalDate) r[7], (Long) r[13], (Long) r[14],
