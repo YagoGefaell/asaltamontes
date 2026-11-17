@@ -24,7 +24,7 @@ describe('AttendButton states', () => {
 
   it('shows she is inside and leaves on tap', () => {
     const { onLeave } = button({}, { myStatus: 'GOING' })
-    fireEvent.click(screen.getByRole('button', { name: /Estás dentro/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Apuntada/ }))
     expect(onLeave).toHaveBeenCalled()
   })
 

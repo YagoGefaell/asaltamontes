@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { useEventAttendance } from '../hooks/useEventAttendance.js'
 import { EVENT_LEVELS, formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatTime, isFull } from '../utils/eventFormat.js'
 import './EventCard.css'
+import './AttendButton.css'
 
 const MAX_AVATARS = 3
 
@@ -28,7 +29,7 @@ function CardAttend({ event, onChange }) {
     </>
   )
   if (event.myStatus === 'GOING') {
-    return withError(<Button size="small" variant="outline" onClick={attempt(leave)} disabled={pending} aria-label="Estás dentro. Pulsa para salir de la quedada">Estás dentro ✓</Button>)
+    return withError(<Button size="small" variant="outline" className="attend-joined" onClick={attempt(leave)} disabled={pending} aria-label="Apuntada. Pulsa para salir de la quedada">Apuntada</Button>)
   }
   if (event.myStatus === 'WAITLIST') {
     return withError(<Button size="small" variant="outline" onClick={attempt(leave)} disabled={pending}>En lista de espera</Button>)
