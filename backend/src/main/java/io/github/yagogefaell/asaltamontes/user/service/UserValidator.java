@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
+import io.github.yagogefaell.asaltamontes.admin.staff.StaffAccountService;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.MultipleFieldConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.SelfFollowException;
@@ -138,7 +139,9 @@ public class UserValidator {
     private void validateEmail(String email, Long excludeId, Map<String, String> errors) {
         if (email == null || email.isBlank()) {
             errors.put("email", "Email requerido");
-        } else if (!email.matches(UserFieldRules.EMAIL_PATTERN)) {
+        } else if (!email.matches(UserFieldRules.EMAIL_PATTERN)
+                || email.toLowerCase().endsWith("@" + StaffAccountService.EMAIL_DOMAIN)) {
+            // The non-deliverable domain of the hidden STAFF account (T45a) is not a real mailbox
             errors.put("email", UserFieldRules.EMAIL_PATTERN_MESSAGE);
         } else {
             boolean exists = (excludeId == null)

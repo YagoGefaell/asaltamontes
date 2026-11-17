@@ -52,6 +52,10 @@ public class WebSocketJwtInterceptor implements ChannelInterceptor {
                 if (userDetails.isSuspended() || userDetails.isDeactivated()) {
                     throw new InvalidTokenException("Token inválido");
                 }
+                // The hidden STAFF account (T45a) only serves the panel: no live connection, it is not "online" for anyone
+                if (userDetails.isStaff()) {
+                    throw new InvalidTokenException("Token inválido");
+                }
 
                 // The principal's name is the user id: messages are routed by id (/user/{id}/queue/...),
                 // so they keep arriving after a username change
@@ -74,7 +78,7 @@ public class WebSocketJwtInterceptor implements ChannelInterceptor {
             // An open connection does not outlive her suspension (T23c2): the principal's name is her id
             try {
                 var current = userService.loadUserById(Long.parseLong(accessor.getUser().getName()));
-                if (current.isSuspended() || current.isDeactivated()) {
+                if (current.isSuspended() || current.isDeactivated() || current.isStaff()) {
                     throw new InvalidTokenException("Token inválido");
                 }
             } catch (NumberFormatException e) {

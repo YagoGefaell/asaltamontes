@@ -89,9 +89,9 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     /**
      * The account for everything that looks somebody up on behalf of someone else (profiles, follows, messages, reports...):
      * an account that asked to be deleted, or was purged, does not exist (T24c). Login and the staff keep using
-     * {@link #findByUsernameIgnoreCase}.
+     * {@link #findByUsernameIgnoreCase}. The hidden STAFF account (T45a) does not exist for anyone: 404 like an unknown user.
      */
-    @Query("SELECT u FROM UserAccount u WHERE LOWER(u.username) = LOWER(:username) AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL")
+    @Query("SELECT u FROM UserAccount u WHERE LOWER(u.username) = LOWER(:username) AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL AND u.accountType <> io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF")
     Optional<UserAccount> findVisibleByUsernameIgnoreCase(@Param("username") String username);
 
     /**
@@ -120,7 +120,7 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     /** Accounts whose grace period is over and still wait for the purge, oldest first. */
     @Query("SELECT u.id FROM UserAccount u WHERE u.deletedAt IS NULL AND u.deletionRequestedAt IS NOT NULL AND u.deletionRequestedAt <= :cutoff ORDER BY u.deletionRequestedAt")
     java.util.List<Long> findDueForPurge(@Param("cutoff") java.time.LocalDateTime cutoff, org.springframework.data.domain.Limit limit);
-    @Query("SELECT u FROM UserAccount u WHERE LOWER(u.username) IN :usernames AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL")
+    @Query("SELECT u FROM UserAccount u WHERE LOWER(u.username) IN :usernames AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL AND u.accountType <> io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF")
     java.util.List<UserAccount> findByLowerUsernameIn(@Param("usernames") java.util.Collection<String> usernames);
     Optional<UserAccount> findByEmailIgnoreCase(String email);
 

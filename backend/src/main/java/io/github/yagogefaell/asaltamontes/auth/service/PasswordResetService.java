@@ -49,7 +49,8 @@ public class PasswordResetService {
 
         UserAccount user = userRepository.findByEmailIgnoreCase(email).orElse(null);
         // Own cap (3/hour per typed address); not the shared per-address one, or verification emails could block a legitimate reset
-        if (user == null) {
+        // The hidden STAFF account (T45a) has no real mailbox and no reset: same silence as for an unknown address
+        if (user == null || user.isStaff()) {
             return;
         }
         try {

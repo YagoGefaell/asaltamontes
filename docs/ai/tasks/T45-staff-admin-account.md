@@ -1,6 +1,6 @@
 # T45 — Cuenta de administración oculta, creada en el despliegue
 
-- **Estado:** pendiente
+- **Estado:** pendiente (T45a hecho; T45b y T45c pendientes)
 - **Fase:** Siguiente bloque (2026-11-16): administración (D-041)
 - **Depende de:** — (T23 y T25, hechas: rol `ADMIN`, `admin_audit_log`, panel `pages/admin`)
 - **Rama sugerida:** `feat/T45a-staff-account`, `feat/T45b-staff-panel-only-front`
@@ -70,15 +70,24 @@ Hacer un `grep` de las consultas que listan `UserAccount` sin relación (búsque
 
 ### T45a — Backend (migración + bootstrap + lista blanca + invisibilidad)
 **Criterios de aceptación**
-- [ ] Con las dos variables definidas, el primer arranque crea la cuenta y el login con usuario/contraseña devuelve tokens; el segundo arranque no cambia nada.
-- [ ] Cambiar la contraseña en la variable y reiniciar actualiza el hash y cierra las sesiones abiertas.
-- [ ] Sin variables, arranca igual que hoy. Con contraseña corta o usuario de persona, no arranca y el mensaje lo explica.
-- [ ] Con un token de `STAFF`: `/api/admin/**` y `GET /api/users/me` responden; cualquier otra ruta `/api/**` (seguir, publicar, chat, quedadas, comunidades, ajustes, borrar cuenta) da 403; el `CONNECT` de STOMP se rechaza.
-- [ ] Su perfil da 404 y no aparece en búsqueda, sugerencias ni menciones.
-- [ ] `/api/users/me` incluye `accountType`. `docs/api-contract-v1.json` actualizado.
-- [ ] Contraseña ausente en logs. Variables en `.env.example`, `docker-compose.yml`, README y `PRODUCTION_SETUP.md`.
+- [x] Con las dos variables definidas, el primer arranque crea la cuenta y el login con usuario/contraseña devuelve tokens; el segundo arranque no cambia nada.
+- [x] Cambiar la contraseña en la variable y reiniciar actualiza el hash y cierra las sesiones abiertas.
+- [x] Sin variables, arranca igual que hoy. Con contraseña corta o usuario de persona, no arranca y el mensaje lo explica.
+- [x] Con un token de `STAFF`: `/api/admin/**` y `GET /api/users/me` responden; cualquier otra ruta `/api/**` (seguir, publicar, chat, quedadas, comunidades, ajustes, borrar cuenta) da 403; el `CONNECT` de STOMP se rechaza.
+- [x] Su perfil da 404 y no aparece en búsqueda, sugerencias ni menciones.
+- [x] `/api/users/me` incluye `accountType`. `docs/api-contract-v1.json` actualizado.
+- [x] Contraseña ausente en logs. Variables en `.env.example`, `docker-compose.yml`, README y `PRODUCTION_SETUP.md`.
 
 **Tests requeridos** (integración con Testcontainers): los cinco casos del bootstrap; la lista blanca (una muestra representativa de rutas prohibidas y todas las permitidas); WebSocket rechazado; 404 de perfil y exclusión en búsqueda y recomendaciones; que una cuenta `PERSON` con rol `ADMIN` sigue funcionando exactamente igual (sin cambios en los tests existentes).
+
+**Hecho (T45a).** Notas de implementación:
+- Migración `V38__users_account_type.sql`; `UserAccountType`; `UserSelfDto.accountType`.
+- Bootstrap: `admin/staff/` (`StaffAccountBootstrap` → `StaffAccountService`, `StaffAdminProperties`). Va en `admin/` porque la cuenta solo existe para el panel; el login es el normal de `AuthService`. Contraseña de 16 a 72 bytes (límite de BCrypt).
+- Lista blanca: `StaffAccessPolicy`, último `AuthorizationManager` de `SecurityConfig` (`anyRequest().access(...)`); cualquier cuenta no STAFF se comporta igual que con `authenticated()`. `/internal/media-auth` no necesita cambios: valida la firma de la URL sin mirar a la usuaria.
+- WebSocket: `WebSocketJwtInterceptor` rechaza `CONNECT` (y SEND/SUBSCRIBE de una sesión ya abierta) de STAFF. `PasswordResetService` ignora `@staff.invalid`; el registro y el cambio de email rechazan ese dominio.
+- Invisibilidad: filtro `account_type <> 'STAFF'` en `ActiveAccount.U` (búsqueda, seguidoras, miembros, asistentes, solicitudes), `ActiveAccountSql.isActive` (las tres recomendaciones), `findVisibleByUsernameIgnoreCase` (perfil, seguir, bloquear, informar, comunidades, quedadas, publicaciones: 404) y `findByLowerUsernameIn` (alta en grupos por nombre). No existe autocompletado de menciones en el backend.
+- Consultas revisadas sin cambio: las del panel (`AdminReportQueries`, invitaciones, feedback, verificación) y las de unión por id de autoría, que solo muestran a quien ya escribió algo (STAFF no escribe).
+- Acciones de moderación: ninguna notificación, mensaje de sistema ni email nombra al moderador (la cancelación de quedada por moderación usa a la organizadora como actor, el rechazo de verificación no dice quién decidió). Sin cambios; `admin_audit_log` guarda el actor real.
 
 ### T45b — Frontend: la cuenta `STAFF` solo ve el panel
 - Tras el login, si `me.accountType === 'STAFF'`, la app redirige a `/admin` y **solo** monta el panel: sin barra inferior, sin cabecera de Inicio, sin conexión STOMP (no intentar conectar: el backend la rechazaría y se vería un error de reconexión), sin TanStack Query de feed/notificaciones. Menú mínimo con «Cerrar sesión».

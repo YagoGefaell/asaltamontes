@@ -16,6 +16,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 
 import io.github.yagogefaell.asaltamontes.infrastructure.security.JwtAuthFilter;
 import io.github.yagogefaell.asaltamontes.infrastructure.security.SecurityProblemHandler;
+import io.github.yagogefaell.asaltamontes.infrastructure.security.StaffAccessPolicy;
 
 @Configuration
 @EnableWebSecurity
@@ -51,7 +52,8 @@ public class SecurityConfig {
                         // (8081, not published by docker-compose, never proxied by nginx); on the public port it does
                         // not exist. The management context goes through this chain (ActuatorIT: 401 without this rule).
                         .requestMatchers("/actuator/prometheus").permitAll()
-                        .anyRequest().authenticated())
+                        // Authenticated; the hidden STAFF account (T45a) only reaches the administration panel
+                        .anyRequest().access(new StaffAccessPolicy()))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(securityProblemHandler)
                         .accessDeniedHandler(securityProblemHandler))
