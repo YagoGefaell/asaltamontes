@@ -33,7 +33,7 @@ export const formatters = {
 
 // Device choices that are not data of the user: clearAppData (on start and on logout) never removes them.
 // Without this, the "asaltamontes" match below wiped the cookie notice decision on every reload (BUG-95).
-const DEVICE_KEYS = ['asaltamontes.cookieNoticeSeen']
+const DEVICE_KEYS = ['asaltamontes.cookieNoticeSeen', 'asaltamontes.pushCardDismissed']
 // Data of a user that should survive a reload but not a logout, by key prefix (one key per user, BUG-96)
 const USER_DATA_PREFIXES = ['asaltamontes.recentSearches.']
 

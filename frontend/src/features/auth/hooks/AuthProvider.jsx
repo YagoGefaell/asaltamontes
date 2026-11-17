@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { AuthContext } from "./auth.context";
 import { apiClient } from "../../../lib/api-client.js";
 import { useWebSocket } from "../../messages/hooks/useWebSocket.js";
+import { dropLocalSubscription, unregisterThisDevice } from "../../push/webPush.js";
 import { getMeRequest } from "../../users/services/users.service.js";
 import {
   registerRequest,
@@ -52,6 +53,8 @@ function AuthProvider({ children }) {
         setIsAuthenticated(false)
         setCurrentUser(null)
       }
+      // The session is gone, so the server cannot be told: leave the browser without a subscription instead (T42c)
+      dropLocalSubscription().catch(() => {})
     })
 
     const verifySession = async () => {
@@ -121,6 +124,8 @@ function AuthProvider({ children }) {
   // ---------------- LOGOUT ----------------
   const logout = async () => {
     try {
+      // First: removing the device needs the session that logging out ends (T42c)
+      await unregisterThisDevice();
       await logoutRequest();
     } finally {
       setIsAuthenticated(false);

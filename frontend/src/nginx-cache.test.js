@@ -13,3 +13,14 @@ describe('nginx cache of images', () => {
     expect(block).not.toMatch(/immutable|public/)
   })
 })
+
+describe('nginx cache of the service worker scripts', () => {
+  it('serves push-sw.js (T42c) like sw.js: revalidated and as JavaScript', () => {
+    const start = conf.indexOf('location = /push-sw.js')
+    expect(start).toBeGreaterThan(-1)
+    const block = conf.slice(start, conf.indexOf('try_files', start))
+    expect(block).toContain('default_type application/javascript;')
+    expect(block).toContain('add_header Cache-Control "no-cache" always;')
+    expect(conf.slice(start, start + 600)).toContain('try_files $uri =404;')
+  })
+})

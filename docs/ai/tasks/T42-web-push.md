@@ -1,6 +1,6 @@
 # T42 — Notificaciones push: dispositivos, envío genérico y Web Push en la PWA
 
-- **Estado:** pendiente (T42a y T42b hechos; T42c y T42d pendientes)
+- **Estado:** pendiente (T42a, T42b y T42c hechos; T42d pendiente)
 - **Fase:** Siguiente bloque (2026-11-16): avisos en la PWA (D-040)
 - **Depende de:** T18 (notificaciones). Solo para T42c: T07c (HTTPS, hecho) y T26 (service worker)
 - **Rama sugerida:** `feat/T42a-push-devices`, `feat/T42b-push-dispatcher`, `feat/T42c-web-push-pwa`, `feat/T42d-push-settings`
@@ -51,11 +51,19 @@ Que una usuaria reciba en el móvil un aviso del sistema cuando le escriben o pa
   - Todavía no hay preferencia de «mensajes de chat» ni de ocultar la vista previa (T42d): el dispatcher envía siempre un extracto de 120 caracteres.
   - Cerrar sesión en el servidor no sabe qué dispositivo es: el cliente debe llamar a `POST /api/push/devices/unregister` antes de cerrar sesión (T42c). Sí se borran todos los dispositivos al «cerrar todas las sesiones» (`revoke-all`) y al suspender o bloquear una cuenta desde moderación.
 
-### T42c — Web Push en la PWA (prioritaria, D-040)
+### T42c — Web Push en la PWA (prioritaria, D-040) — hecho
 Excepción expresa a «la PWA solo recibe arreglos» (D-037.3). Alcance:
 - SW con manejadores `push` (siempre muestra la notificación: Safari revoca la suscripción si se reciben push sin aviso visible) y `notificationclick` (enfoca una ventana abierta y navega, o abre una nueva). Se mantienen los principios de T26b (nada de caché de API) y el kill switch.
 - `features/push/`: suscripción con la clave VAPID, alta en `/api/push/devices` (`channel=WEB_PUSH`), renovación al arrancar.
 - Pedir permiso solo tras un gesto y con contexto (tarjeta en Inicio o en el chat), nunca nada más entrar. En iPhone solo con la PWA instalada desde Safari (iOS 16.4 o posterior); si no está instalada, se enseña a instalarla (hoja de T26c).
+- **Resultado de T42c (notas para T42d):**
+  - Los manejadores viven en `frontend/public/push-sw.js` (cargado con `importScripts` desde el `sw.js` generado; sin `injectManifest`, así el test de T26b sigue vigilando la ausencia de caché). El SW valida `url` como ruta propia y, si no lo es (o es del servidor: `/api`, `/auth`…), abre `/home`.
+  - Clave pública: `GET /api/push/web-config` → `{ enabled, publicKey }` (autenticado). Con `enabled=false` el cliente no ofrece nada.
+  - `features/push/`: `webPush.js` (soporte, suscripción, alta, renovación, baja), `usePushPermission` (estados `loading | unsupported | ios-install | denied | ask | on`, reutilizable en Ajustes), `PushPermissionCard` (Inicio; «Ahora no» se recuerda en `asaltamontes.pushCardDismissed`, clave de dispositivo) y `PushBridge` (renovación al arrancar y navegación al tocar un aviso con la app abierta).
+  - La renovación al arrancar solo actúa si ya hay suscripción: tras cerrar sesión no la hay (se borra en servidor y en el navegador), así que la siguiente usuaria del móvil no queda suscrita sin pedirlo; el permiso del navegador sí persiste y la tarjeta le ofrece «Activar avisos» sin volver a preguntar.
+  - Si la sesión caduca (no se puede avisar al servidor) se borra la suscripción del navegador: el servicio push responderá 404/410 y el servidor borrará el dispositivo.
+  - `Messages.jsx` abre el chat de `?conversation=<uuid>` (espera a la lista y suelta el parámetro a los 6 s si el chat no está en ella).
+  - La política de privacidad promete poder ocultar la vista previa «en Ajustes» y desactivar los avisos: hasta T42d solo se puede desde el navegador.
 
 ### T42d — Ajustes de avisos
 - **Backend:** «Mensajes de chat» como preferencia más (junto a los tipos de T18) y la preferencia de mostrar u ocultar la vista previa del mensaje.

@@ -1,0 +1,41 @@
+/* T42c: tarjeta de avisos en Inicio. Compacta: no debe empujar la primera publicación fuera de la pantalla */
+.push-card {
+  margin: var(--space-3) var(--space-4) 0;
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+.push-card__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.push-card__description {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.push-card__error {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--error);
+}
+
+.push-card__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.push-card__actions .btn {
+  min-height: var(--touch-min);
+  width: auto;
+}

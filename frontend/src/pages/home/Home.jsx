@@ -19,6 +19,7 @@ import { communityPath } from "../../features/communities/utils/communityPath";
 import { ConversationsContext } from "../../features/messages/hooks/conversations.context";
 import { useNotifications } from "../../features/notifications/hooks/useNotifications";
 import LoadMore from "../../shared/ui/LoadMore";
+import PushPermissionCard from "../../features/push/PushPermissionCard";
 
 const formatCount = (n) => (n > 9 ? "9+" : n);
 const SUGGESTED_COMMUNITIES = 10;
@@ -137,6 +138,8 @@ const Home = () => {
           </>
         }
       />
+
+      <PushPermissionCard />
 
       {loading && (
         <div className="home-skeletons" data-testid="home-skeleton">

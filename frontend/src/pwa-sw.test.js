@@ -22,6 +22,11 @@ describe('pwaOptions', () => {
     expect(options.workbox).not.toHaveProperty('clientsClaim')
   })
 
+  it('imports the Web Push handlers (T42c) and keeps them out of the precache', () => {
+    expect(options.workbox.importScripts).toEqual(['push-sw.js'])
+    expect(options.workbox.globIgnores).toEqual(['push-sw.js'])
+  })
+
   it('only precaches static shell files', () => {
     expect(options.workbox.globPatterns).toEqual(['**/*.{js,css,html,svg,png,woff2}'])
   })
@@ -82,6 +87,14 @@ describe('production build', () => {
     for (const strategy of ['NetworkFirst', 'StaleWhileRevalidate', 'CacheFirst', 'NetworkOnly', 'ExpirationPlugin']) {
       expect(sw).not.toContain(strategy)
     }
+    // T42c: push and notificationclick live in an imported script; the worker itself has no fetch handler of its own
+    expect(sw).toMatch(/importScripts\(["']push-sw\.js["']\)/)
+    expect(sw).not.toContain('addEventListener("fetch"')
+    expect(fs.existsSync(path.join(dir, 'push-sw.js'))).toBe(true)
+    const pushScript = fs.readFileSync(path.join(dir, 'push-sw.js'), 'utf8')
+    expect(pushScript).toContain("addEventListener('push'")
+    expect(pushScript).toContain("addEventListener('notificationclick'")
+    expect(pushScript).not.toMatch(/\b(fetch|caches)\b/)
     // denylist emitted for the sensitive paths
     for (const p of ['api', 'auth', 'ws-asaltamontes', 'actuator', 'media']) {
       expect(sw).toContain(`/^\\/${p}`)
@@ -91,6 +104,7 @@ describe('production build', () => {
     expect(urls.length).toBeGreaterThan(5)
     expect(urls).toContain('index.html')
     for (const u of urls) {
+      expect(u).not.toBe('push-sw.js')
       expect(u).toMatch(/\.(js|css|html|svg|png|woff2)$/)
       expect(u).not.toMatch(/^(api|auth|media|actuator|ws-asaltamontes)\b/)
     }
