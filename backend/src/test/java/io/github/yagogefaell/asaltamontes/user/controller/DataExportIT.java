@@ -63,6 +63,13 @@ class DataExportIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void exportIncludesTheLastActiveDay() throws Exception {
+        UserAccount ana = testData.createUser();
+        jdbc.update("UPDATE users SET last_active_on = DATE '2026-11-10' WHERE id = ?", ana.getId());
+        assertThat(export(ana).get("account").get("lastActiveOn").asText()).isEqualTo("2026-11-10");
+    }
+
+    @Test
     void exportContainsOnlyHerOwnData_andNoInternalIds() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();

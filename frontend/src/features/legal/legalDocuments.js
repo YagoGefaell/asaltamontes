@@ -97,6 +97,7 @@ export const LEGAL_DOCUMENTS = {
           "Mensajes: chats privados, de grupo y de quedada.",
           "Notificaciones: si las activas, guardamos la suscripción de cada dispositivo (una dirección técnica que da el navegador y el tipo de dispositivo) para mandarte notificaciones de mensajes y actividad. Se borra al cerrar sesión, al desactivarlas o al borrar la cuenta.",
           "Seguridad y moderación: denuncias, registro de acciones de moderación, fecha de último acceso, sesiones abiertas y registros técnicos del servidor (dirección IP, fecha y ruta pedida) que se rotan y se borran con el tiempo.",
+          "Funcionamiento del servicio: con la fecha de tu último día de uso calculamos cifras de conjunto (por ejemplo, cuántas usuarias han entrado esta semana) para saber cómo va la app. Solo la administración las ve, nunca se usan para publicidad ni para hacer perfiles.",
           "Aceptación de estos textos: versión que aceptaste y fecha.",
         ],
       },
@@ -106,7 +107,7 @@ export const LEGAL_DOCUMENTS = {
           "Ejecución del servicio que pides al crear la cuenta (cuenta, perfil, publicaciones, mensajes).",
           "Tu consentimiento para lo opcional (foto, teléfono, fecha de nacimiento, ubicación del dispositivo). Puedes retirarlo cuando quieras.",
           "Tu consentimiento para las notificaciones: es el permiso del navegador, que retiras desde Ajustes o desde el propio navegador.",
-          "Interés legítimo en la seguridad y la moderación (denuncias, límites de uso, registros técnicos).",
+          "Interés legítimo en la seguridad, la moderación y el buen funcionamiento del servicio (denuncias, límites de uso, registros técnicos y cifras de uso de conjunto).",
         ],
       },
       {

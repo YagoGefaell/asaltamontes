@@ -2575,6 +2575,29 @@
         }
       }
     },
+    "/api/admin/stats": {
+      "get": {
+        "summary": "Service status for the administration panel (T46a). ADMIN only (the hidden STAFF account included), not MODERATOR",
+        "description": "Aggregated figures only (no user, no content). The STAFF account is in none of them. Everything except `now` is computed with COUNT/SUM over indexes and cached in memory for 5 minutes (`generatedAt` is the instant of that computation). `now.connectedUsers` is the number of distinct users with an open STOMP session (not installed apps), read from memory, not cached. Activity comes from `users.last_active_on` (a date, written at most once a day when she connects): `today`, last 7 and last 30 calendar days including today. `users.total` = people not deleted and not waiting for deletion (suspended ones included). `service.version`, `diskFreeBytes` and `diskTotalBytes` may be null. Response is `Cache-Control: no-store`.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Figures", "content": { "application/json": { "schema": { "type": "object", "properties": {
+            "generatedAt": { "type": "string", "format": "date-time" },
+            "now": { "type": "object", "properties": { "connectedUsers": { "type": "integer" } } },
+            "users": { "type": "object", "properties": { "total": { "type": "integer" }, "new7Days": { "type": "integer" }, "new30Days": { "type": "integer" }, "suspended": { "type": "integer" } } },
+            "activity": { "type": "object", "properties": { "today": { "type": "integer" }, "last7Days": { "type": "integer" }, "last30Days": { "type": "integer" } } },
+            "chat": { "type": "object", "properties": { "messagesToday": { "type": "integer" }, "messages7Days": { "type": "integer" } } },
+            "events": { "type": "object", "properties": { "upcoming": { "type": "integer" }, "created7Days": { "type": "integer" }, "seatsTaken": { "type": "integer", "description": "Places taken in the upcoming events" } } },
+            "communities": { "type": "object", "properties": { "total": { "type": "integer" }, "new30Days": { "type": "integer" } } },
+            "moderation": { "type": "object", "properties": { "pendingReports": { "type": "integer" }, "unseenFeedback": { "type": "integer" }, "pendingVerifications": { "type": "integer" } } },
+            "service": { "type": "object", "properties": { "version": { "type": "string", "nullable": true }, "startedAt": { "type": "string", "format": "date-time" }, "diskFreeBytes": { "type": "integer", "format": "int64", "nullable": true }, "diskTotalBytes": { "type": "integer", "format": "int64", "nullable": true }, "webPushDevices": { "type": "integer", "description": "Registered WEB_PUSH devices" } } }
+          } } } } },
+          "401": { "description": "Not authenticated" },
+          "403": { "description": "Not an ADMIN (USER, MODERATOR)" }
+        }
+      }
+    },
     "/api/admin/invites": {
       "post": {
         "summary": "Create an invitation code (T25a). ADMIN only (not MODERATOR)",
