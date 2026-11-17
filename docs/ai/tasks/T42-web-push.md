@@ -1,6 +1,6 @@
 # T42 — Notificaciones push: dispositivos, envío genérico y Web Push en la PWA
 
-- **Estado:** pendiente
+- **Estado:** pendiente (T42a hecho; T42b, T42c y T42d pendientes)
 - **Fase:** Siguiente bloque (2026-11-16): avisos en la PWA (D-040)
 - **Depende de:** T18 (notificaciones). Solo para T42c: T07c (HTTPS, hecho) y T26 (service worker)
 - **Rama sugerida:** `feat/T42a-push-devices`, `feat/T42b-push-dispatcher`, `feat/T42c-web-push-pwa`, `feat/T42d-push-settings`
@@ -41,6 +41,7 @@ Que una usuaria reciba en el móvil un aviso del sistema cuando le escriben o pa
 - Respuestas del servicio: token inválido o caducado (`DeviceNotRegistered` en Expo, `404`/`410` en Web Push) → se borra el dispositivo; `429`/`5xx` → se registra y no se reintenta en bucle. Caducidad corta en los mensajes (que no lleguen avisos de hace dos días).
 - Variables nuevas (`.env.example`, `docker-compose.yml`, README, `PRODUCTION_SETUP.md`): claves VAPID (`WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY`, `WEB_PUSH_SUBJECT` = `mailto:` del contacto de la asociación) y cómo generarlas (comando documentado en el README). Las de Expo/FCM, con T43. Sin credenciales, el push queda desactivado y la app funciona igual.
 - Métricas/logs (T27): enviados, fallidos y dispositivos borrados, sin tokens ni contenido en los logs.
+- Heredado de T42a: (1) el alta solo acepta endpoints `https` en el 443 con nombre de dominio (sin IP, `localhost` ni nombres privados), pero el DNS puede apuntar un nombre a una IP privada: `WebPushSender` debe repetir la comprobación al enviar (resolver el host y rechazar direcciones privadas/loopback/link-local, sin seguir redirecciones). (2) Las cuentas con borrado solicitado (periodo de gracia) conservan sus dispositivos hasta la purga: el dispatcher no debe enviarles avisos.
 
 ### T42c — Web Push en la PWA (prioritaria, D-040)
 Excepción expresa a «la PWA solo recibe arreglos» (D-037.3). Alcance:

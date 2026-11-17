@@ -1102,6 +1102,78 @@
         }
       }
     },
+    "/api/push/devices": {
+      "get": {
+        "summary": "The caller's push devices",
+        "description": "T42a. Most recently used first; at most 10 (the limit per user), so it is not paginated. The token and the keys are never returned.",
+        "tags": ["Push"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Devices",
+            "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/PushDevice" } } } }
+          },
+          "401": { "description": "Not authenticated" }
+        }
+      },
+      "post": {
+        "summary": "Register or refresh a push device",
+        "description": "T42a. Idempotent by channel + token: registering the same device again refreshes it (200, same publicId). A token that belonged to another user is reassigned to the caller (201, new publicId; the previous id stops working). At most 10 devices per user: the least recently used one is removed. WEB_PUSH needs p256dh and auth, platform WEB and an https endpoint on port 443 with a real domain name (no IP literals, localhost or private-looking names); EXPO needs an ExponentPushToken[...] and platform IOS or ANDROID. Rate limit per user (429 + Retry-After).",
+        "tags": ["Push"],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RegisterPushDevice" } } }
+        },
+        "responses": {
+          "200": { "description": "Already registered by the caller; refreshed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PushDevice" } } } },
+          "201": { "description": "New device for the caller", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PushDevice" } } } },
+          "400": { "description": "Invalid channel, token, keys, platform or label" },
+          "401": { "description": "Not authenticated" },
+          "429": { "description": "Too many requests" }
+        }
+      }
+    },
+    "/api/push/devices/{publicId}": {
+      "delete": {
+        "summary": "Remove one of the caller's push devices",
+        "description": "T42a. Idempotent: 204 also when it does not exist or is not hers (nothing is removed and nothing is revealed).",
+        "tags": ["Push"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "publicId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": {
+          "204": { "description": "Removed or not there" },
+          "400": { "description": "Malformed id" },
+          "401": { "description": "Not authenticated" }
+        }
+      }
+    },
+    "/api/push/devices/unregister": {
+      "post": {
+        "summary": "Remove a push device by token (on logout)",
+        "description": "T42a. POST so that the token stays out of the URL and the access logs. Idempotent; only the caller's own device is removed. Rate limit per user.",
+        "tags": ["Push"],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": { "channel": { "type": "string", "enum": ["EXPO", "WEB_PUSH"] }, "token": { "type": "string" } },
+                "required": ["channel", "token"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": { "description": "Removed or not there" },
+          "400": { "description": "Invalid request" },
+          "401": { "description": "Not authenticated" },
+          "429": { "description": "Too many requests" }
+        }
+      }
+    },
     "/api/conversations": {
       "get": {
         "summary": "Get one page of the authenticated user's conversations (cursor)",
@@ -3110,6 +3182,29 @@
       "NotificationPreferences": {
         "type": "object",
         "properties": { "types": { "type": "object", "additionalProperties": { "type": "boolean" } } }
+      },
+      "PushDevice": {
+        "type": "object",
+        "properties": {
+          "publicId": { "type": "string", "format": "uuid" },
+          "channel": { "type": "string", "enum": ["EXPO", "WEB_PUSH"] },
+          "platform": { "type": "string", "enum": ["IOS", "ANDROID", "WEB"] },
+          "label": { "type": "string", "nullable": true, "description": "Model or browser, so she recognises the device" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "lastUsedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "RegisterPushDevice": {
+        "type": "object",
+        "required": ["channel", "token", "platform"],
+        "properties": {
+          "channel": { "type": "string", "enum": ["EXPO", "WEB_PUSH"] },
+          "token": { "type": "string", "maxLength": 1024, "description": "Expo push token, or the endpoint of the Web Push subscription" },
+          "p256dh": { "type": "string", "nullable": true, "description": "Base64url key of the subscription; required for WEB_PUSH" },
+          "auth": { "type": "string", "nullable": true, "description": "Base64url auth secret of the subscription; required for WEB_PUSH" },
+          "platform": { "type": "string", "enum": ["IOS", "ANDROID", "WEB"] },
+          "label": { "type": "string", "maxLength": 80, "nullable": true }
+        }
       },
       "ChatSummary": {
         "type": "object",
