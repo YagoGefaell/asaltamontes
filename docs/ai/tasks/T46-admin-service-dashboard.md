@@ -1,6 +1,6 @@
 # T46 — Panel de administración: estado del servicio y usuarias
 
-- **Estado:** pendiente (T46a hecho; T46b y T46c pendientes)
+- **Estado:** pendiente (T46a y T46b hechos; T46c pendiente)
 - **Fase:** Siguiente bloque (2026-11-16): administración (D-041)
 - **Depende de:** T45a (la cuenta `STAFF` debe quedar fuera de las cifras y poder usar estas rutas). T46c depende además de T45b
 - **Rama sugerida:** `feat/T46a-admin-stats`, `feat/T46b-admin-users`, `feat/T46c-admin-dashboard-front`
