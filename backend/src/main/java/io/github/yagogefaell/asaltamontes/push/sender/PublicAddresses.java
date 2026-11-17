@@ -32,6 +32,10 @@ final class PublicAddresses {
             if (first == 0x20 && b[1] == 0x01 && b[2] == 0x0d && (b[3] & 0xff) == 0xb8) {
                 return false;
             }
+            // 2002::/16 (6to4) and 2001::/32 (Teredo) embed an IPv4 address too
+            if (first == 0x20 && ((b[1] == 0x02) || (b[1] == 0x01 && b[2] == 0 && b[3] == 0))) {
+                return false;
+            }
             // 64:ff9b::/96 NAT64 and ::/96 (IPv4-compatible): they embed an IPv4 address we would have to check
             boolean zeros = true;
             for (int i = 0; i < 12; i++) {

@@ -30,6 +30,14 @@ final class PinnedHttpsTransport {
     static final int CONNECT_TIMEOUT_MS = 4_000;
     static final int READ_TIMEOUT_MS = 8_000;
     private static final int MAX_STATUS_LINE = 256;
+    /** The whole exchange (connect, handshake, request, status line) must end by then, however slowly the peer drips bytes. */
+    static final int TOTAL_TIMEOUT_MS = 15_000;
+    private static final java.util.concurrent.ScheduledExecutorService WATCHDOG =
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "push-transport-watchdog");
+                t.setDaemon(true);
+                return t;
+            });
 
     /** Opens the connection to an address; the real one adds TLS. Tests swap it for a plain local socket. */
     @FunctionalInterface
@@ -39,14 +47,20 @@ final class PinnedHttpsTransport {
 
     private final SocketOpener opener;
     private final int readTimeoutMs;
+    private final int totalTimeoutMs;
 
     PinnedHttpsTransport() {
-        this(PinnedHttpsTransport::openTls, READ_TIMEOUT_MS);
+        this(PinnedHttpsTransport::openTls, READ_TIMEOUT_MS, TOTAL_TIMEOUT_MS);
     }
 
     PinnedHttpsTransport(SocketOpener opener, int readTimeoutMs) {
+        this(opener, readTimeoutMs, TOTAL_TIMEOUT_MS);
+    }
+
+    PinnedHttpsTransport(SocketOpener opener, int readTimeoutMs, int totalTimeoutMs) {
         this.opener = opener;
         this.readTimeoutMs = readTimeoutMs;
+        this.totalTimeoutMs = totalTimeoutMs;
     }
 
     private static Socket openTls(InetAddress address, String host, int port) throws IOException {
@@ -87,13 +101,28 @@ final class PinnedHttpsTransport {
         }
         head.append("\r\n");
 
+        // Per-read timeouts do not bound a peer that answers one byte at a time: close the socket at an absolute deadline
+        java.util.concurrent.atomic.AtomicReference<Socket> opened = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.ScheduledFuture<?> guard = WATCHDOG.schedule(() -> {
+            Socket s = opened.get();
+            if (s != null) {
+                try {
+                    s.close();
+                } catch (IOException ignored) {
+                    // nothing to do
+                }
+            }
+        }, totalTimeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS);
         try (Socket socket = opener.open(address, host, port)) {
+            opened.set(socket);
             socket.setSoTimeout(readTimeoutMs);
             OutputStream out = socket.getOutputStream();
             out.write(head.toString().getBytes(StandardCharsets.US_ASCII));
             out.write(body);
             out.flush();
             return readStatus(new BufferedInputStream(socket.getInputStream()));
+        } finally {
+            guard.cancel(false);
         }
     }
 

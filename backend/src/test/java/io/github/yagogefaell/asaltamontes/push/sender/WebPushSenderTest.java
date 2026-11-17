@@ -203,6 +203,20 @@ class WebPushSenderTest {
     }
 
     @Test
+    void aServiceThatDripsBytesIsCutAtTheAbsoluteDeadline() throws Exception {
+        service.respondDrip();
+        PinnedHttpsTransport slow = new PinnedHttpsTransport((address, host, port) -> new Socket(InetAddress.getLoopbackAddress(), service.port()), 5_000, 700);
+        WebPushSender sender = new WebPushSender(key(vapid.getPublic()), privateKey(vapid), "mailto:contacto@asaltamontes.test",
+                objectMapper, slow, host -> dns.get());
+
+        long start = System.nanoTime();
+        Result result = sender.send(target, message);
+
+        assertThat(result).isEqualTo(Result.FAILED);
+        assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(3));
+    }
+
+    @Test
     void aServiceThatSendsGarbageIsAFailure() throws Exception {
         service.respondRaw("NOT HTTP\r\n\r\n");
 
@@ -312,6 +326,10 @@ class WebPushSenderTest {
             answers.add(status < 0 ? "" : "HTTP/1.1 " + status + " X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
         }
 
+        void respondDrip() {
+            answers.add("DRIP");
+        }
+
         void respondRaw(String raw) {
             answers.add(raw);
         }
@@ -329,6 +347,14 @@ class WebPushSenderTest {
                         continue;
                     }
                     OutputStream out = socket.getOutputStream();
+                    if (answer.equals("DRIP")) {
+                        for (int i = 0; i < 40; i++) {
+                            out.write('H');
+                            out.flush();
+                            Thread.sleep(200);
+                        }
+                        continue;
+                    }
                     out.write(answer.getBytes(StandardCharsets.US_ASCII));
                     out.flush();
                 } catch (IOException | InterruptedException e) {
