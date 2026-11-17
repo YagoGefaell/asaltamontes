@@ -1134,6 +1134,21 @@
         }
       }
     },
+    "/api/push/web-config": {
+      "get": {
+        "summary": "Web Push configuration for the browser",
+        "description": "T42c. The public VAPID key the PWA subscribes with (public by design). enabled=false and publicKey=null when the server has no VAPID keys: the client does not offer notifications.",
+        "tags": ["Push"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Configuration",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebPushConfig" } } }
+          },
+          "401": { "description": "Not authenticated" }
+        }
+      }
+    },
     "/api/push/devices/{publicId}": {
       "delete": {
         "summary": "Remove one of the caller's push devices",
@@ -3182,6 +3197,14 @@
       "NotificationPreferences": {
         "type": "object",
         "properties": { "types": { "type": "object", "additionalProperties": { "type": "boolean" } } }
+      },
+      "WebPushConfig": {
+        "type": "object",
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "publicKey": { "type": ["string", "null"], "description": "VAPID public key, base64url of the uncompressed P-256 point; null when disabled" }
+        },
+        "required": ["enabled", "publicKey"]
       },
       "PushDevice": {
         "type": "object",

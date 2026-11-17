@@ -142,6 +142,11 @@ public class WebPushSender implements PushSender {
         return enabled;
     }
 
+    /** The public VAPID key (base64url, uncompressed point) the browser subscribes with, or {@code null} when off. */
+    public String publicKey() {
+        return publicKeyParam;
+    }
+
     @Override
     public Result send(PushTarget target, PushMessage message) {
         if (!enabled) {
