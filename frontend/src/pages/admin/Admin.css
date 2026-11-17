@@ -205,3 +205,11 @@
 .admin-filter {
   padding: var(--space-3) var(--space-4) 0;
 }
+
+/* Section actions of the administration account (T45b): its header lives in StaffLayout, so they go in a slim row */
+.admin-staff-actions {
+  justify-content: flex-end;
+  padding: 0 var(--space-4);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-soft);
+}

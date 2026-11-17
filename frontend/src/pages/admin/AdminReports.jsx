@@ -9,6 +9,7 @@ import PageHeader from '../../shared/ui/PageHeader.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import './Admin.css'
 import LoadMore from '../../shared/ui/LoadMore'
+import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import useBack from '../../shared/hooks/useBack'
 import Tabs from '../../shared/ui/Tabs.jsx'
 
@@ -78,11 +79,13 @@ function ReportQueue({ status, type }) {
 
 function AdminReports() {
   const goBack = useBack('/settings')
+  // The administration account (T45b) already has its header and section tabs (StaffLayout)
+  const { isStaffAccount } = useAuth()
   const [status, setStatus] = useState('OPEN')
   const [type, setType] = useState('')
   return (
     <div className="admin-page">
-      <PageHeader title="Denuncias" onBack={goBack} />
+      {!isStaffAccount && <PageHeader title="Denuncias" onBack={goBack} />}
 
       <Tabs tabs={STATUS_TABS} value={status} onChange={setStatus} label="Filtrar denuncias" idPrefix="reports-tab" />
       <div className="admin-filter">

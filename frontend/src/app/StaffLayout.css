@@ -1,0 +1,13 @@
+.staff-layout {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--background);
+}
+
+/* The panel is used mostly on a computer (D-037.5): header and tabs follow the 600 px column of its screens */
+.staff-layout > .page-header,
+.staff-layout > .tabs {
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+}

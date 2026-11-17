@@ -24,7 +24,9 @@ const safeUnsubscribe = (subscription) => {
  * the first page (T11).
  */
 export const NotificationsProvider = ({ children }) => {
-  const { websocketClient, websocketConnected, isAuthenticated } = useAuth();
+  const { websocketClient, websocketConnected, isAuthenticated: signedIn, appDataPaused } = useAuth();
+  // The STAFF account has no notifications (and the API would answer 403), T45b
+  const isAuthenticated = signedIn && !appDataPaused;
 
   const [unreadCount, setUnreadCount] = useState(0);
   const [items, setItems] = useState([]);

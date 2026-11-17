@@ -2,9 +2,11 @@ import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 
 function AuthGuard() {
-  const { isAuthenticated, checkingAuth } = useAuth();
+  const { isAuthenticated, checkingAuth, appDataPaused } = useAuth();
 
-  if (checkingAuth) {
+  // Until we know whether she is the administration account (T45b), no private screen is mounted: it would ask for
+  // things the API refuses her
+  if (checkingAuth || appDataPaused) {
     return null;
   }
 

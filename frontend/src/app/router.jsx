@@ -10,6 +10,8 @@ import AdminInvitesScreen from "../pages/admin/AdminInvitesScreen.jsx";
 import AdminReportDetail from "../pages/admin/AdminReportDetail.jsx";
 
 import MainLayout from "../shared/layouts/MainLayout.jsx";
+import StaffLayout from "./StaffLayout.jsx";
+import { useAuth } from "../features/auth/hooks/useAuth.js";
 
 import Home from "../pages/home/Home.jsx";
 import Login from "../pages/access/Login.jsx";
@@ -61,7 +63,30 @@ import SettingsPage from "../shared/layouts/SettingsPage.jsx";
 import CommunitySettingsSection from "../pages/communities/settings/CommunitySettingsSection.jsx";
 import CommunitySettingsPage from "../shared/layouts/CommunitySettingsPage.jsx";
 
+/**
+ * The administration account (STAFF, D-041, T45b) only has the panel: nothing else is mounted for her (no bottom bar,
+ * no feed, no chat) and any other address ends in /admin. The backend refuses the rest with 403 anyway.
+ */
+export function StaffRoutes() {
+  return (
+    <Routes>
+      <Route element={<StaffLayout />}>
+        <Route path="/admin" element={<Navigate to="/admin/reports" replace />} />
+        <Route path="/admin/reports" element={<AdminReports />} />
+        <Route path="/admin/feedback" element={<AdminFeedbackScreen />} />
+        <Route path="/admin/verifications" element={<AdminVerificationsScreen />} />
+        <Route path="/admin/invites" element={<AdminInvitesScreen />} />
+      </Route>
+      <Route path="/admin/reports/:id" element={<AdminReportDetail />} />
+      <Route path="*" element={<Navigate to="/admin" replace />} />
+    </Routes>
+  );
+}
+
 export function AppRouter() {
+  const { isStaffAccount } = useAuth();
+  if (isStaffAccount) return <StaffRoutes />;
+
   return (
     <>
     <EmailVerificationRedirect />
