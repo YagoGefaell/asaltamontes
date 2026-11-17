@@ -240,6 +240,73 @@ class PushDispatcherIT extends AbstractIntegrationTest {
         assertThat(pushes.sentTo(beaDevice)).allMatch(p -> p.kind().equals("notification"));
     }
 
+    // ---- push settings (T42d) ----
+
+    private void patchPreferences(UserAccount user, String body) throws Exception {
+        mockMvc.perform(patch("/api/notifications/preferences").with(auth.bearer(user)).contentType(MediaType.APPLICATION_JSON)
+                .content(body)).andExpect(status().isOk());
+    }
+
+    @Test
+    void withChatMessagesSwitchedOff_noMessagePushes_butTheMessageIsStillThereAndNotificationsStillPush() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount off = testData.createUser();
+        UserAccount control = testData.createUser();
+        patchPreferences(off, "{\"chatMessages\":false}");
+        String offDevice = device(off);
+        String controlDevice = device(control);
+
+        // The group creation notifies both (ADDED_TO_GROUP): the chat switch does not touch notifications
+        UUID chat = testData.createGroup(ana, off, control);
+        awaitPush(offDevice, 1);
+        assertThat(pushes.sentTo(offDevice)).allMatch(p -> p.kind().equals("notification"));
+        mockMvc.perform(get("/api/notifications").with(auth.bearer(off))).andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.items[0].type").value("ADDED_TO_GROUP"));
+
+        messageService.processIncomingMessage(chat, ana.getId(), "hola");
+
+        awaitMessages(controlDevice, 1);
+        assertThat(messagesOf(offDevice)).isEmpty();
+        // In the app it is still hers
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM messages m JOIN conversations c ON c.id = m.conversation_id "
+                + "WHERE c.public_id = ? AND m.content = 'hola'", Integer.class, chat)).isOne();
+    }
+
+    @Test
+    void withThePreviewHidden_thePushNeverCarriesTheText_andOthersKeepTheirs() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount hidden = testData.createUser();
+        UserAccount shown = testData.createUser();
+        patchPreferences(hidden, "{\"pushPreview\":false}");
+        UUID group = testData.createGroup(ana, hidden, shown);
+        String hiddenDevice = device(hidden);
+        String shownDevice = device(shown);
+
+        messageService.processIncomingMessage(group, ana.getId(), "secreto del sábado");
+
+        awaitMessages(shownDevice, 1);
+        awaitMessages(hiddenDevice, 1);
+        assertThat(messagesOf(shownDevice).get(0).body()).contains("secreto del sábado");
+        PushMessage push = messagesOf(hiddenDevice).get(0);
+        assertThat(push.body()).isEqualTo("Test User: Mensaje nuevo");
+        assertThat(push.title()).doesNotContain("secreto");
+        assertThat(push.url()).isEqualTo("/messages?conversation=" + group);
+    }
+
+    @Test
+    void withThePreviewHidden_aPrivateChatSaysOnlyThereIsANewMessage() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        patchPreferences(bea, "{\"pushPreview\":false}");
+        UUID chat = testData.createPrivateConversation(ana, bea);
+        String beaDevice = device(bea);
+
+        messageService.processIncomingMessage(chat, ana.getId(), "algo privado");
+
+        awaitMessages(beaDevice, 1);
+        assertThat(messagesOf(beaDevice).get(0).body()).isEqualTo("Mensaje nuevo");
+    }
+
     // ---- notifications of T18 ----
 
     @Test

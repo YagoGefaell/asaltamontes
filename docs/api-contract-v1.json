@@ -204,7 +204,7 @@
       "get": {
         "summary": "Download my data as JSON (T24d, GDPR portability)",
         "tags": ["Users"],
-        "description": "Attachment (application/json, Cache-Control: no-store) with only the caller's own data: account and profile, notification preferences, posts, comments, likes, messages she sent, events she organized, event attendance, communities, accounts she follows or blocked (public username only), feedback she sent (T25d), reports she filed. No internal ids (public ids / slugs / usernames), no password hash, tokens, sessions or other people's content. Each list is streamed in pages and capped at asaltamontes.export.max-rows-per-section (50000); lists that were cut are named in truncatedSections. Limited to asaltamontes.rate-limit.data-exports-per-day (2) per user.",
+        "description": "Attachment (application/json, Cache-Control: no-store) with only the caller's own data: account and profile, notification and push preferences, posts, comments, likes, messages she sent, events she organized, event attendance, communities, accounts she follows or blocked (public username only), feedback she sent (T25d), reports she filed. No internal ids (public ids / slugs / usernames), no password hash, tokens, sessions or other people's content. Each list is streamed in pages and capped at asaltamontes.export.max-rows-per-section (50000); lists that were cut are named in truncatedSections. Limited to asaltamontes.rate-limit.data-exports-per-day (2) per user.",
         "responses": {
           "200": { "description": "JSON document: { format, exportedAt, account, notificationPreferences, posts, comments, likes, messages, eventsOrganized, eventAttendance, communities, following, blockedUsers, feedback, reportsFiled, truncatedSections }" },
           "401": { "description": "Not authenticated" },
@@ -1067,28 +1067,28 @@
     },
     "/api/notifications/preferences": {
       "get": {
-        "summary": "Which notification types are enabled",
-        "description": "Every type, true unless switched off.",
+        "summary": "Which notification types are enabled, and the push settings",
+        "description": "Every type, true unless switched off. T42d: also chatMessages (push for new chat messages) and pushPreview (the push shows the start of the message; off, it only says Mensaje nuevo), both true until switched off. They only affect push: chat messages and notifications keep arriving inside the app.",
         "tags": ["Notifications"],
         "security": [{ "bearerAuth": [] }],
         "responses": {
           "200": {
-            "description": "types: { NEW_FOLLOWER: true, ... }",
+            "description": "types: { NEW_FOLLOWER: true, ... }, chatMessages, pushPreview",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NotificationPreferences" } } }
           },
           "401": { "description": "Not authenticated" }
         }
       },
       "patch": {
-        "summary": "Switch notification types on or off",
-        "description": "D-020: only the types present change. Values are required booleans (null is a 400, it does not 'clear'). An unknown type is a 400 and nothing changes. A disabled type is not created nor sent.",
+        "summary": "Switch notification types and push settings on or off",
+        "description": "D-020: only what is present changes. Values are required booleans (null is a 400, it does not 'clear'). An unknown type is a 400 and nothing changes. A disabled type is not created nor sent. T42d: chatMessages=false stops the push of chat messages (not the messages, nor any notification); pushPreview=false makes the push of a chat message carry no text.",
         "tags": ["Notifications"],
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
-              "schema": { "type": "object", "properties": { "types": { "type": "object", "additionalProperties": { "type": "boolean" } } }, "required": ["types"] }
+              "schema": { "type": "object", "description": "At least one of the three", "properties": { "types": { "type": "object", "additionalProperties": { "type": "boolean" } }, "chatMessages": { "type": "boolean" }, "pushPreview": { "type": "boolean" } } }
             }
           }
         },
@@ -1097,7 +1097,7 @@
             "description": "All the types after the change",
             "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NotificationPreferences" } } }
           },
-          "400": { "description": "Unknown type, null value or missing types" },
+          "400": { "description": "Unknown type, null value, or none of types, chatMessages and pushPreview" },
           "401": { "description": "Not authenticated" }
         }
       }
@@ -3196,7 +3196,12 @@
       },
       "NotificationPreferences": {
         "type": "object",
-        "properties": { "types": { "type": "object", "additionalProperties": { "type": "boolean" } } }
+        "properties": {
+          "types": { "type": "object", "additionalProperties": { "type": "boolean" } },
+          "chatMessages": { "type": "boolean", "description": "Push for new chat messages (T42d)" },
+          "pushPreview": { "type": "boolean", "description": "The push shows the start of the message (T42d)" }
+        },
+        "required": ["types", "chatMessages", "pushPreview"]
       },
       "WebPushConfig": {
         "type": "object",

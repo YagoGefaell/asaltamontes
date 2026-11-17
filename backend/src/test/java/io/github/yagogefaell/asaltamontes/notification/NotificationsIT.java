@@ -476,6 +476,31 @@ class NotificationsIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void preferences_pushSwitches_defaultOn_patchIsPartial_andTheyDoNotTouchTheTypes() throws Exception {
+        UserAccount bea = testData.createUser();
+        mockMvc.perform(get("/api/notifications/preferences").with(auth.bearer(bea)))
+                .andExpect(jsonPath("$.chatMessages").value(true))
+                .andExpect(jsonPath("$.pushPreview").value(true));
+
+        patchPreferences(bea, "{\"chatMessages\":false}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.chatMessages").value(false))
+                .andExpect(jsonPath("$.pushPreview").value(true))
+                .andExpect(jsonPath("$.types.NEW_FOLLOWER").value(true));
+        patchPreferences(bea, "{\"pushPreview\":false,\"types\":{\"NEW_FOLLOWER\":false}}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.chatMessages").value(false))
+                .andExpect(jsonPath("$.pushPreview").value(false))
+                .andExpect(jsonPath("$.types.NEW_FOLLOWER").value(false));
+        patchPreferences(bea, "{\"chatMessages\":true}").andExpect(jsonPath("$.chatMessages").value(true))
+                .andExpect(jsonPath("$.pushPreview").value(false));
+
+        patchPreferences(bea, "{\"chatMessages\":null}").andExpect(status().isBadRequest());
+        // Her switches are hers: another user's stay on
+        UserAccount other = testData.createUser();
+        mockMvc.perform(get("/api/notifications/preferences").with(auth.bearer(other)))
+                .andExpect(jsonPath("$.pushPreview").value(true));
+    }
+
+    @Test
     void aFailingNotification_neverBreaksTheAction() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();

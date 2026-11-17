@@ -30,6 +30,7 @@ import io.github.yagogefaell.asaltamontes.notification.domain.Notification;
 import io.github.yagogefaell.asaltamontes.notification.domain.NotificationPreference;
 import io.github.yagogefaell.asaltamontes.notification.domain.NotificationTargetType;
 import io.github.yagogefaell.asaltamontes.notification.domain.NotificationType;
+import io.github.yagogefaell.asaltamontes.notification.domain.PushPreference;
 import io.github.yagogefaell.asaltamontes.notification.dto.ActorDto;
 import io.github.yagogefaell.asaltamontes.notification.dto.MarkReadRequest;
 import io.github.yagogefaell.asaltamontes.notification.dto.NotificationDto;
@@ -42,6 +43,7 @@ import io.github.yagogefaell.asaltamontes.notification.repository.BlockPair;
 import io.github.yagogefaell.asaltamontes.notification.repository.NotificationPreferenceRepository;
 import io.github.yagogefaell.asaltamontes.notification.repository.NotificationRepository;
 import io.github.yagogefaell.asaltamontes.notification.repository.NotificationRow;
+import io.github.yagogefaell.asaltamontes.notification.repository.PushPreferenceRepository;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
 import lombok.RequiredArgsConstructor;
 
@@ -104,6 +106,7 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final NotificationPreferenceRepository preferenceRepository;
+    private final PushPreferenceRepository pushPreferenceRepository;
     private final BlockService blockService;
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
@@ -291,17 +294,20 @@ public class NotificationService {
         for (NotificationPreference preference : preferenceRepository.findByUserId(userId)) {
             types.put(preference.getType().name(), preference.isEnabled());
         }
-        return new NotificationPreferencesDto(types);
+        // No row: both push switches are on
+        PushPreference push = pushPreferenceRepository.findById(userId).orElse(null);
+        return new NotificationPreferencesDto(types, push == null || push.isChatMessages(), push == null || push.isShowPreview());
     }
 
     /** Only the types present change (D-020); a null value or an unknown type is a 400 and nothing changes. */
     @Transactional
     public NotificationPreferencesDto updatePreferences(Long userId, UpdatePreferencesRequest request) {
-        if (request.types() == null) {
-            throw new BadRequestException("Indica los tipos a cambiar");
+        if (request.types() == null && request.chatMessages() == null && request.pushPreview() == null) {
+            throw new BadRequestException("Indica qué quieres cambiar");
         }
         Map<NotificationType, Boolean> changes = new LinkedHashMap<>();
-        for (Map.Entry<String, Boolean> entry : request.types().entrySet()) {
+        Map<String, Boolean> requested = request.types() == null ? Map.of() : request.types();
+        for (Map.Entry<String, Boolean> entry : requested.entrySet()) {
             NotificationType type = parseType(entry.getKey());
             if (entry.getValue() == null) {
                 throw new BadRequestException("El valor de " + entry.getKey() + " tiene que ser verdadero o falso");
@@ -309,6 +315,9 @@ public class NotificationService {
             changes.put(type, entry.getValue());
         }
         changes.forEach((type, enabled) -> preferenceRepository.upsert(userId, type.name(), enabled));
+        if (request.chatMessages() != null || request.pushPreview() != null) {
+            pushPreferenceRepository.upsert(userId, request.chatMessages(), request.pushPreview());
+        }
         return preferences(userId);
     }
 
