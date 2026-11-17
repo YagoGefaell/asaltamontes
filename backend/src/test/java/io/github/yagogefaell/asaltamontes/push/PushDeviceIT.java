@@ -91,6 +91,16 @@ class PushDeviceIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void webConfig_needsAuthentication_andIsOffWithoutVapidKeys() throws Exception {
+        mockMvc.perform(get("/api/push/web-config")).andExpect(status().isUnauthorized());
+        // The test profile has no VAPID keys: the client is told push is off and gets no key
+        mockMvc.perform(get("/api/push/web-config").with(auth.bearer(testData.createUser())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(false))
+                .andExpect(jsonPath("$.publicKey").doesNotExist());
+    }
+
+    @Test
     void register_isIdempotent_perChannelAndToken_andNeverReturnsTokenOrKeys() throws Exception {
         UserAccount ana = testData.createUser();
         String endpoint = webEndpoint();

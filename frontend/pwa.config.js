@@ -19,6 +19,10 @@ export function pwaOptions(env = {}) {
     includeAssets: [],
     workbox: {
       globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+      // T42c: manejadores `push` y `notificationclick` (public/push-sw.js). Sin caché: solo avisos
+      importScripts: ['push-sw.js'],
+      // Se sirve siempre revalidado (nginx) y el navegador lo vigila al buscar un sw.js nuevo: fuera del precaché
+      globIgnores: ['push-sw.js'],
       navigateFallback: '/index.html',
       navigateFallbackDenylist: NEVER_CACHED,
       cleanupOutdatedCaches: true,

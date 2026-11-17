@@ -5,8 +5,8 @@
 // It must equal `asaltamontes.legal.terms-version` in backend/src/main/resources/application.properties.
 // Whenever ANY text below changes, raise TERMS_VERSION and UPDATED_AT here and in the backend, in the same PR.
 
-export const TERMS_VERSION = "2026-11-03";
-export const UPDATED_AT = "3 de noviembre de 2026";
+export const TERMS_VERSION = "2026-11-17";
+export const UPDATED_AT = "17 de noviembre de 2026";
 
 // Data controller: the association that runs the app (D-028). Yago develops and hosts it on its behalf (data processor).
 export const CONTACT_EMAIL = "asaltamontesfemaleclub@gmail.com";
@@ -95,6 +95,7 @@ export const LEGAL_DOCUMENTS = {
           "Contenido: publicaciones, comentarios, «me gusta», imágenes, a quién sigues, comunidades y bloqueos. Para el funcionamiento de la red social.",
           "Quedadas: el punto de encuentro (lugar y coordenadas) que escribe la organizadora y quién se apunta. Solo usamos tu ubicación del dispositivo si pulsas «Usar mi ubicación» y aceptas el permiso del navegador.",
           "Mensajes: chats privados, de grupo y de quedada.",
+          "Notificaciones: si las activas, guardamos la suscripción de cada dispositivo (una dirección técnica que da el navegador y el tipo de dispositivo) para mandarte notificaciones de mensajes y actividad. Se borra al cerrar sesión, al desactivarlas o al borrar la cuenta.",
           "Seguridad y moderación: denuncias, registro de acciones de moderación, fecha de último acceso, sesiones abiertas y registros técnicos del servidor (dirección IP, fecha y ruta pedida) que se rotan y se borran con el tiempo.",
           "Aceptación de estos textos: versión que aceptaste y fecha.",
         ],
@@ -104,6 +105,7 @@ export const LEGAL_DOCUMENTS = {
         items: [
           "Ejecución del servicio que pides al crear la cuenta (cuenta, perfil, publicaciones, mensajes).",
           "Tu consentimiento para lo opcional (foto, teléfono, fecha de nacimiento, ubicación del dispositivo). Puedes retirarlo cuando quieras.",
+          "Tu consentimiento para las notificaciones: es el permiso del navegador, que retiras desde Ajustes o desde el propio navegador.",
           "Interés legítimo en la seguridad y la moderación (denuncias, límites de uso, registros técnicos).",
         ],
       },
@@ -117,6 +119,7 @@ export const LEGAL_DOCUMENTS = {
           "Google (inicio de sesión con Google y el enlace «Cómo llegar» de Google Maps, que solo se abre si lo pulsas): reciben tu dirección IP y los datos propios de cada servicio.",
           "OpenStreetMap (mapas) y Photon de Komoot (buscador de lugares): reciben tu IP, la zona del mapa que ves y el texto del lugar que buscas.",
           "ui-avatars.com: si no tienes foto, dibuja tu avatar y recibe la inicial de tu nombre y tu IP.",
+          "El servicio de notificaciones de tu navegador (Google para Chrome y Android, Apple para Safari e iPhone, Mozilla para Firefox): recibe la notificación (remitente y, si no lo ocultas en Ajustes, el principio del mensaje) para entregarlo en tu dispositivo.",
           "Resend (envío de correos de verificación y avisos): recibe tu email y el contenido del correo, solo cuando el envío de correo está activado.",
           "Tailscale: si accedes a la demo a través de su red privada, ese servicio ve que tu dispositivo se conecta.",
           "Sentry (errores) y un servicio de disponibilidad: no están activados. Si se activan, se añadirán aquí antes.",

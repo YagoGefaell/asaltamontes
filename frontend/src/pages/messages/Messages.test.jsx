@@ -67,6 +67,65 @@ describe('Messages (BUG-052)', () => {
     expect(setActiveChatId).toHaveBeenCalledWith(null)
   })
 
+  describe('opened by a push notification (T42c)', () => {
+    const chat = { id: 'c1', type: 'GROUP', name: 'Trail Vigo', avatar: 'T', unreadCount: 0 }
+
+    function renderLink(search, chats) {
+      window.HTMLElement.prototype.scrollIntoView = vi.fn()
+      service.getGroupDetailsRequest.mockResolvedValue({ canModerateMessages: false })
+      const loadConversationMessages = vi.fn().mockResolvedValue(undefined)
+      const value = {
+        chats,
+        setChats: vi.fn(),
+        chatMessages: { c1: [{ id: 'm1', senderUsername: 'bea', content: 'hola desde el aviso', sentAt: '2026-10-22T10:00:00Z' }] },
+        setActiveChatId: vi.fn(),
+        upsertConversation: vi.fn(),
+        ensurePrivateConversation: vi.fn(),
+        createGroupConversation: vi.fn(),
+        loadConversationMessages,
+        loadOlderMessages: vi.fn(),
+        historyPaging: { c1: { hasMore: false } },
+        historyError: {},
+        loadingChats: false,
+        chatsPaging: { hasMore: false, loading: false },
+        loadMoreChats: vi.fn(),
+        errorChats: null,
+        chatError: null,
+        clearChatError: vi.fn(),
+      }
+      const tree = (list) => (
+        <MemoryRouter initialEntries={['/messages' + search]}>
+          <ConversationsContext.Provider value={{ ...value, chats: list }}><Messages /></ConversationsContext.Provider>
+        </MemoryRouter>
+      )
+      const view = render(tree(chats))
+      return { ...view, rerenderWith: (list) => view.rerender(tree(list)), loadConversationMessages }
+    }
+
+    it('opens the chat named by ?conversation= and loads its messages', async () => {
+      const { loadConversationMessages } = renderLink('?conversation=c1', [chat])
+
+      expect(await screen.findByText('hola desde el aviso')).toBeInTheDocument()
+      expect(loadConversationMessages).toHaveBeenCalledWith('c1')
+    })
+
+    it('waits for the chat list when the window was opened by the tap, then opens the chat', async () => {
+      const { rerenderWith } = renderLink('?conversation=c1', [])
+      expect(screen.queryByText('hola desde el aviso')).not.toBeInTheDocument()
+
+      rerenderWith([chat])
+
+      expect(await screen.findByText('hola desde el aviso')).toBeInTheDocument()
+    })
+
+    it('shows the chat list when that conversation is not hers', async () => {
+      const { loadConversationMessages } = renderLink('?conversation=otra', [chat])
+
+      expect(await screen.findByText('Trail Vigo')).toBeInTheDocument()
+      expect(loadConversationMessages).not.toHaveBeenCalled()
+    })
+  })
+
   describe('moderation delete (T20d)', () => {
     const chat = { id: 'c1', type: 'GROUP', name: 'Comunidad', avatar: 'C', unreadCount: 0 }
     const messages = [

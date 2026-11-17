@@ -22,6 +22,7 @@ const LOCKED_TEXT = {
 };
 const CHAT_DISABLED_TEXT = "El chat de esta comunidad está desactivado";
 const GROUP_LOCKED_TEXT = "Solo las administradoras pueden escribir en este chat";
+const PUSH_LINK_WAIT_MS = 6000;
 const OPEN_TO_ALL = { canWrite: true, lockedText: "" };
 const writeAccessOf = (details) => ({
   // An older server sends no canWrite: everybody writes, as before T37
@@ -248,6 +249,24 @@ const Messages = () => {
     location.pathname, 
     handleEnterChat,
   ]);
+
+  // T42c: a push notification opens `/messages?conversation=<id>`. The chat list may not be loaded yet (a window opened
+  // by the tap), so it waits for it; the param goes away once used, or after a few seconds if that chat is not in her list
+  const conversationParam = new URLSearchParams(location.search).get("conversation");
+  useEffect(() => {
+    if (!conversationParam) return undefined;
+    if (selectedChat && String(selectedChat.id) === conversationParam) {
+      navigate(location.pathname, { replace: true, state: {} });
+      return undefined;
+    }
+    const target = chats.find((chat) => String(chat.id) === conversationParam);
+    if (target) {
+      handleEnterChat(target);
+      return undefined;
+    }
+    const giveUp = setTimeout(() => navigate(location.pathname, { replace: true, state: {} }), PUSH_LINK_WAIT_MS);
+    return () => clearTimeout(giveUp);
+  }, [conversationParam, selectedChat, chats, navigate, location.pathname, handleEnterChat]);
 
   // T12: the group info changed the name or image, or I left: keep the open chat and the list in step
   const handleGroupChanged = useCallback((details) => {
