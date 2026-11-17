@@ -14,6 +14,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 
 import io.github.yagogefaell.asaltamontes.event.service.EventAttendeeJoined;
@@ -31,7 +32,7 @@ class NotificationListenerTest {
     private final EventNotificationSource source = mock(EventNotificationSource.class);
     private final UserAccountRepository users = mock(UserAccountRepository.class);
     private final SimpMessagingTemplate messaging = mock(SimpMessagingTemplate.class);
-    private final NotificationListener listener = new NotificationListener(service, source, users, messaging);
+    private final NotificationListener listener = new NotificationListener(service, source, users, messaging, mock(ApplicationEventPublisher.class));
 
     @Test
     void aFailureWhileCreatingIsSwallowed_neverPropagatedToTheAction() {

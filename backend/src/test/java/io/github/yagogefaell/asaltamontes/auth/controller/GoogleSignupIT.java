@@ -63,6 +63,7 @@ class GoogleSignupIT extends AbstractIntegrationTest {
     @Autowired private JwtUtil jwtUtil;
     @Autowired private JwtProperties jwtProperties;
     @Autowired private RefreshSessionRepository refreshSessions;
+    @Autowired private io.github.yagogefaell.asaltamontes.push.repository.PushDeviceRepository pushDevices;
     @Autowired private AccountDeletionService deletionService;
     @Autowired private InviteService inviteService;
     @Autowired private AuthService authServiceBean;
@@ -389,7 +390,7 @@ class GoogleSignupIT extends AbstractIntegrationTest {
         when(exchange.exchangeCodeForIdToken("oauth-code")).thenReturn("id-token");
         when(verifier.verify("id-token")).thenReturn(payload);
         return new AuthService(userService, authenticationManager, verifier, exchange, jwtUtil, jwtProperties,
-                refreshSessions, deletionService, inviteService, new TransactionTemplate(txManager)).googleLogin("oauth-code");
+                refreshSessions, pushDevices, deletionService, inviteService, new TransactionTemplate(txManager)).googleLogin("oauth-code");
     }
 
     private Map<String, Object> body(String token, String username, String fullName, String inviteCode, String terms) {

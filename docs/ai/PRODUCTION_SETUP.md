@@ -98,6 +98,11 @@ SPRING_PROFILES_ACTIVE=prod
 # Cuenta de administración oculta (T45a, D-041): tu acceso al panel, sin cuenta de persona
 STAFF_ADMIN_USERNAME=<un nombre que no use nadie, p. ej. el que prefieras>
 STAFF_ADMIN_PASSWORD=<al menos 16 caracteres: openssl rand -base64 24>
+# Avisos push (T42b, opcional): sin las claves VAPID el push queda apagado y la app funciona igual. Genera el par UNA vez
+# (no lo cambies después: las suscripciones de las usuarias dejarían de funcionar) con el comando del README ("Push notifications")
+WEB_PUSH_VAPID_PUBLIC_KEY=<salida del comando>
+WEB_PUSH_VAPID_PRIVATE_KEY=<salida del comando; secreto>
+WEB_PUSH_SUBJECT=mailto:<correo de contacto de la asociación>
 # MAIL_* del paso 8 y GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REAUTH_REDIRECT_URI del paso 7
 ```
 

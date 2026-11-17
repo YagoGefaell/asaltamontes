@@ -163,6 +163,7 @@ cd ~/asaltamontes && scripts/deploy/deploy-public.sh                         # d
 - Google login: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
 - Hidden administration account (T45a): `STAFF_ADMIN_USERNAME`, `STAFF_ADMIN_PASSWORD` (see "Hidden administration account" below).
 - Confirm an account deletion with Google (T24e, accounts without password): `GOOGLE_REAUTH_REDIRECT_URI=https://<domain>/settings/delete-account/google-return`, also added as an authorized redirect URI of the OAuth client. Empty: that account type cannot confirm (the endpoint answers 409).
+- Web Push (T42b): `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY`, `WEB_PUSH_SUBJECT` (see "Push notifications" below). Empty: no push.
 - Email: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`.
 - Runtime: `SPRING_PROFILES_ACTIVE` (`prod`), `DB_POOL_SIZE`, `BACKEND_JAVA_OPTS`, `TZ`, `BACKUP_TIME`.
 
@@ -263,6 +264,16 @@ Setting up [Resend](https://resend.com) (free plan, sends through SMTP):
 **Legal texts (T25c, DRAFT pending legal review):** the pages `/legal/terminos|privacidad|cookies|normas` live in `frontend/src/features/legal/legalDocuments.js`. Sign-up (form and Google) must send `acceptedTermsVersion` equal to `asaltamontes.legal.terms-version` (`application.properties`); the account stores `users.terms_version` and `terms_accepted_at`. When any text changes, raise `TERMS_VERSION` in the front **and** `asaltamontes.legal.terms-version` in the backend together. Before the first invitation: replace the pending contact email in that file and have the texts reviewed, then remove the draft mark in `LegalPage.jsx` (with Yago's OK).
 
 `VERIFICATION_REQUEST_COOLDOWN_DAYS` (default `30`): days an owner must wait to ask again for the community "Verificada" seal after a rejection (T33). The daily limit of requests per user (`asaltamontes.rate-limit.verification-requests-per-day`, 3) is a property, like the other per-user limits.
+
+### Push notifications (T42b)
+The backend sends Web Push (standard, VAPID, payload encrypted per RFC 8291) straight to the browser's push service, without third-party services in between. It is **off** unless both keys are set; without them the app starts and works as always (the log says "Web Push is off"). Generate the key pair once (needs only `openssl`, `tail` and `basenc`) and keep the private key out of the repository:
+```bash
+openssl ecparam -name prime256v1 -genkey -noout -out vapid.pem
+echo "WEB_PUSH_VAPID_PRIVATE_KEY=$(openssl ec -in vapid.pem -outform DER 2>/dev/null | tail -c +8 | head -c 32 | basenc --base64url -w0 | tr -d '=')"
+echo "WEB_PUSH_VAPID_PUBLIC_KEY=$(openssl ec -in vapid.pem -pubout -outform DER 2>/dev/null | tail -c 65 | basenc --base64url -w0 | tr -d '=')"
+shred -u vapid.pem   # the keys are now only in the two lines above
+```
+(`npx web-push generate-vapid-keys` gives an equivalent pair.) Put both lines in the server's variables file together with `WEB_PUSH_SUBJECT=mailto:<contact of the association>`. **Do not change the keys once users have subscribed**: their subscriptions are tied to the public key and stop working (they would have to subscribe again). If only one of the two keys is set, or they are not a pair, or the subject is not a `mailto:`/`https:` URL, the backend refuses to start and says why (never printing a key). Who is notified: the recipients of the notifications of T18 (respecting their preferences and blocks) and the members of a chat when a message is sent, except its author, anyone with a block either way, accounts waiting for deletion or suspended, and anyone with the app open (an active WebSocket session; this check is per instance, so it assumes a single backend, D-007). In community chats, at most one push per person and chat every 5 minutes. A subscription that the push service reports as gone (404/410) is deleted. Metrics: `asaltamontes.push.sent`, `asaltamontes.push.failed` and `asaltamontes.push.devices.removed` (tag `channel`); the logs never include endpoints, keys or message text.
 
 ### Demo data (seed)
 

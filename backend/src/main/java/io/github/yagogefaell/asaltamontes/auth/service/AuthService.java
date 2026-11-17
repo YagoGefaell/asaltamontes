@@ -20,6 +20,7 @@ import io.github.yagogefaell.asaltamontes.auth.dto.RegisterRequest;
 import io.github.yagogefaell.asaltamontes.auth.invite.InviteService;
 import io.github.yagogefaell.asaltamontes.auth.dto.TokenPairs;
 import io.github.yagogefaell.asaltamontes.auth.repository.RefreshSessionRepository;
+import io.github.yagogefaell.asaltamontes.push.repository.PushDeviceRepository;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidGoogleSignupException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidTokenException;
@@ -45,6 +46,7 @@ public class AuthService {
     private final JwtUtil jwtUtil;
     private final JwtProperties jwtProperties;
     private final RefreshSessionRepository refreshSessionRepository;
+    private final PushDeviceRepository pushDeviceRepository;
     private final AccountDeletionService accountDeletionService;
     private final InviteService inviteService;
     private final TransactionTemplate transactionTemplate;
@@ -261,9 +263,11 @@ public class AuthService {
         }
     }
 
+    /** Also drops her push devices (T42b): closing every session must stop the pushes to every phone she used. */
     @Transactional
     public void revokeAllSessions(Long userId) {
         refreshSessionRepository.revokeAllByUserId(userId, LocalDateTime.now());
+        pushDeviceRepository.deleteAllOf(userId);
     }
 
     public UserAccount loadUserById(Long id) {

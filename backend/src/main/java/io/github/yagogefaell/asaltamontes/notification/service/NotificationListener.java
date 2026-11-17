@@ -8,6 +8,7 @@ import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
@@ -55,13 +56,16 @@ public class NotificationListener {
     private final EventNotificationSource eventSource;
     private final UserAccountRepository userAccountRepository;
     private final SimpMessagingTemplate messagingTemplate;
+    private final ApplicationEventPublisher eventPublisher;
 
     public NotificationListener(NotificationService notificationService, EventNotificationSource eventSource,
-                                UserAccountRepository userAccountRepository, SimpMessagingTemplate messagingTemplate) {
+                                UserAccountRepository userAccountRepository, SimpMessagingTemplate messagingTemplate,
+                                ApplicationEventPublisher eventPublisher) {
         this.notificationService = notificationService;
         this.eventSource = eventSource;
         this.userAccountRepository = userAccountRepository;
         this.messagingTemplate = messagingTemplate;
+        this.eventPublisher = eventPublisher;
     }
 
     @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
@@ -216,9 +220,14 @@ public class NotificationListener {
     }
 
     private void deliver(NewNotification notification, Collection<Long> recipients) {
-        for (Delivery delivery : notificationService.create(notification, recipients)) {
+        List<Delivery> deliveries = notificationService.create(notification, recipients);
+        for (Delivery delivery : deliveries) {
             messagingTemplate.convertAndSendToUser(String.valueOf(delivery.recipientId()), "/queue/notifications",
                     delivery.notification());
+        }
+        if (!deliveries.isEmpty()) {
+            // T42b: the push dispatcher picks it up (its own thread pool); what it does never affects the notification
+            eventPublisher.publishEvent(new NotificationsDelivered(deliveries));
         }
     }
 
