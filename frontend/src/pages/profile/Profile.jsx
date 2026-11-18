@@ -1,6 +1,7 @@
 import "./Profile.css";
 import { useState, useEffect } from "react";
-import { FaCog, FaCheckCircle, FaMapMarkerAlt, FaLock } from "react-icons/fa";
+import { FaCheckCircle, FaMapMarkerAlt, FaLock } from "react-icons/fa";
+import { FiMenu } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useUserProfile } from "../../features/users/hooks/useUserProfile";
@@ -146,12 +147,12 @@ function Profile({
   return (
     <div className="profile-page">
       <PageHeader
-        title={`@${username}`}
+        title={username}
         onBack={isOwnProfile ? undefined : onBack}
         actions={
           isOwnProfile ? (
             <button type="button" onClick={() => navigate("/settings")} aria-label="Ir a ajustes">
-              <FaCog aria-hidden="true" />
+              <FiMenu aria-hidden="true" />
             </button>
           ) : (
             <OverflowMenu

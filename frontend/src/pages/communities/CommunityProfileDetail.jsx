@@ -2,7 +2,8 @@ import "../profile/Profile.css";
 import "./CommunityProfileDetail.css";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { FaCog, FaMapMarkerAlt } from "react-icons/fa";
+import { FaMapMarkerAlt } from "react-icons/fa";
+import { FiMenu } from "react-icons/fi";
 import CommunityJoinButton from "../../shared/components/CommunityJoinButton";
 import Loading from "../../shared/components/Loading";
 import FormError from "../../shared/forms/FormError";
@@ -98,7 +99,7 @@ function CommunityProfile() {
           <>
             {canManage && (
               <button type="button" onClick={() => navigate(communityPath(community, "/settings"))} aria-label="Ir a ajustes de comunidad" title="Ajustes de la comunidad">
-                <FaCog aria-hidden="true" />
+                <FiMenu aria-hidden="true" />
               </button>
             )}
             {community.role !== "OWNER" && (

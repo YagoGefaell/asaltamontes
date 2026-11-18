@@ -1,4 +1,4 @@
-import { FaChevronLeft } from "react-icons/fa";
+import { FiChevronLeft } from "react-icons/fi";
 import "./PageHeader.css";
 
 /**
@@ -13,7 +13,7 @@ export default function PageHeader({ title, children, onBack, backLabel = "Volve
     <header className={["page-header", className].filter(Boolean).join(" ")}>
       {onBack && (
         <button type="button" className="page-header__back" onClick={onBack} disabled={backDisabled} aria-label={backLabel}>
-          <FaChevronLeft aria-hidden="true" />
+          <FiChevronLeft aria-hidden="true" />
         </button>
       )}
       {leadingActions && <div className="page-header__actions page-header__actions--leading">{leadingActions}</div>}
