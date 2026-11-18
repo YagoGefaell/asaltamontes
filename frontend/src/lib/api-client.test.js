@@ -47,6 +47,41 @@ describe('ApiClient', () => {
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined()
   })
 
+  // BUG-031: the caller's headers used to replace the merged object and drop Authorization
+  it('keeps Authorization and the defaults when a call passes its own headers', async () => {
+    setAccessToken('token-123')
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, {}))
+
+    await client.get('/x', { headers: { 'X-A': '1' } })
+
+    const { headers } = fetchMock.mock.calls[0][1]
+    expect(headers.Authorization).toBe('Bearer token-123')
+    expect(headers['Content-Type']).toBe('application/json')
+    expect(headers['X-A']).toBe('1')
+  })
+
+  it('lets the caller replace Accept and still sends the token', async () => {
+    setAccessToken('token-123')
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, {}))
+
+    await client.get('/x', { headers: { Accept: 'text/calendar' } })
+
+    const { headers } = fetchMock.mock.calls[0][1]
+    expect(headers.Accept).toBe('text/calendar')
+    expect(headers.Authorization).toBe('Bearer token-123')
+  })
+
+  it('still sends no token to login even if the caller passes headers', async () => {
+    setAccessToken('token-123')
+    fetchMock.mockResolvedValueOnce(jsonResponse(200, {}))
+
+    await client.post('/auth/login', {}, { headers: { 'X-A': '1' } })
+
+    const { headers } = fetchMock.mock.calls[0][1]
+    expect(headers.Authorization).toBeUndefined()
+    expect(headers['X-A']).toBe('1')
+  })
+
   it('turns a ProblemDetail error into an Error with message, status and field errors', async () => {
     fetchMock.mockResolvedValueOnce(
       jsonResponse(409, {

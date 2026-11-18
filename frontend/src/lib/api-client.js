@@ -26,19 +26,21 @@ class ApiClient {
       : {}
 
     // `responseType: 'blob'` hands back the raw body (file downloads); it is not a fetch option
-    const { responseType, ...fetchOptions } = options
+    const { responseType, headers: extraHeaders, ...fetchOptions } = options
 
+    // BUG-031: `headers` is built AFTER spreading the rest of the options; spreading `options` last used to replace the
+    // merged object and drop Authorization. The caller's headers still win over the defaults (e.g. Accept).
     const config = {
       credentials: 'include',
       mode: 'cors',
+      signal: controller.signal,
+      ...fetchOptions,
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
         ...authHeader,
-        ...options.headers,
+        ...extraHeaders,
       },
-      signal: controller.signal,
-      ...fetchOptions,
     }
 
     try {
