@@ -69,7 +69,11 @@ services:
     networks:
       - asaltamontes-net
 
+  # backend and frontend (T47b): the servers (Pi, VPS) pull the image built by CI for APP_VERSION (vX.Y.Z) and never
+  # build. `build:` stays for local development (`docker compose build` tags the result with the same name; without
+  # APP_VERSION the tag is `local`, so a local build never overwrites a released version).
   backend:
+    image: ghcr.io/yagogefaell/asaltamontes-backend:${APP_VERSION:-local}
     build:
       context: ./backend
       dockerfile: Dockerfile
@@ -144,15 +148,17 @@ services:
       - asaltamontes-net
 
   frontend:
+    image: ghcr.io/yagogefaell/asaltamontes-frontend:${APP_VERSION:-local}
     build:
       context: ./frontend
       dockerfile: Dockerfile
-      args:
-        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
-        VITE_PWA_DISABLED: ${PWA_DISABLED:-}
-        VITE_PWA_KILL_SWITCH: ${PWA_KILL_SWITCH:-}
     container_name: frontend_app
     restart: unless-stopped
+    # Public configuration at runtime (T47a): the same image serves every environment. nginx writes /config.js at start
+    environment:
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      PWA_DISABLED: ${PWA_DISABLED:-}
+      PWA_KILL_SWITCH: ${PWA_KILL_SWITCH:-}
     ports:
       - "${FRONTEND_PORT:-80}:80"
     depends_on:

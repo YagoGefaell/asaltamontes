@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Manual deploy of the public server (VPS, T07c2, D-029). Run by hand from the clone of the repo:
-#   cd ~/asaltamontes && scripts/deploy/deploy-public.sh [--dry-run] [<tag-or-commit>]
-# Without an argument it deploys the newest `main`. With a tag/commit it checks that out (also used to go back to an
-# older version, see README "Public server (VPS)"; Flyway migrations are NOT undone, hence the backup taken first).
+# Manual deploy of the public server (VPS, T07c2, D-029, T47b). Run by hand from the clone of the repo:
+#   cd ~/asaltamontes && scripts/deploy/deploy-public.sh [--dry-run] [<vX.Y.Z>]
+# It deploys the IMAGES that CI published in GHCR for that release (nothing is built here); the clone is only needed
+# for the compose files and scripts, which are checked out at the same tag. Without an argument: the newest release.
+# Going back = running it with the previous version (see README "Public server (VPS)"; Flyway migrations are NOT
+# undone, hence the backup taken first). Needs `docker login ghcr.io` once (token with read:packages).
 #
 # Environment:
 #   ENV_FILE            variables of the app (default /etc/asaltamontes.env, permissions 600)
@@ -19,13 +21,21 @@ REF=
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     -*) echo "Unknown option: $arg" >&2; exit 2 ;;
     *) REF=$arg ;;
   esac
 done
+if [ -n "$REF" ] && ! [[ "$REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "ERROR: '$REF' is not a release version: pass vX.Y.Z (e.g. v1.2.3), or nothing for the newest release" >&2
+  exit 2
+fi
 
 cd "$(dirname "$0")/../.."
+
+# Everything below is one brace group, so bash parses it whole before running: `git checkout` replaces this very file
+# with the one of the deployed version, and bash must not carry on reading the new text at the old offset.
+{
 
 step() { echo; echo "==> $*"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
@@ -58,29 +68,27 @@ for var in JWT_SECRET DATABASE_PASSWORD MEDIA_SIGNING_SECRET; do
   [ "${#value}" -ge 32 ] || die "$var in $ENV_FILE has ${#value} characters, at least 32 are required"
 done
 [ -z "$(git status --porcelain)" ] || { git status --short; die "the working tree has uncommitted changes: commit, stash or discard them first"; }
-branch=$(git rev-parse --abbrev-ref HEAD)
-if [ -z "$REF" ] && [ "$branch" != main ]; then
-  die "you are on '$branch', not on main. Go back with 'git checkout main' or pass the tag/commit to deploy"
-fi
 
-# ---------- 2. Code ----------
-step "Fetching the code"
-git fetch --tags --prune origin
-before=$(git rev-parse HEAD)
+# ---------- 2. Version and code ----------
+step "Fetching the tags"
+git fetch --tags --prune --force origin
 if [ -z "$REF" ]; then
-  target=$(git rev-parse origin/main)
-  if [ "$before" = "$target" ]; then
-    echo "main is already at $(git rev-parse --short HEAD): nothing new to pull (the stack is rebuilt anyway)"
-  else
-    echo "Commits coming in:"
-    git log --oneline --no-decorate "$before..$target" || true
-  fi
-  if [ "$DRY_RUN" = 1 ]; then echo "[dry-run] git merge --ff-only origin/main"; else git merge --ff-only origin/main; fi
-else
-  git rev-parse --verify --quiet "$REF^{commit}" >/dev/null || die "'$REF' is not a known tag or commit"
-  echo "Deploying $REF ($(git rev-parse --short "$REF^{commit}")), currently at $(git rev-parse --short HEAD)"
-  run git checkout --quiet "$REF"
+  REF=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+  [ -n "$REF" ] || die "there is no release tag vX.Y.Z in the repository"
+  echo "No version given: the newest release is $REF"
 fi
+git rev-parse --verify --quiet "refs/tags/$REF^{commit}" >/dev/null || die "'$REF' is not a release tag of the repository"
+# What is running now, to say how to go back if the new one fails (the image tag is the version)
+PREVIOUS=$("${COMPOSE[@]}" ps backend --format '{{.Image}}' 2>/dev/null | head -n 1 | sed 's/^.*://' || true)
+[[ "$PREVIOUS" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || PREVIOUS=''
+echo "Deploying $REF ($(git rev-parse --short "$REF^{commit}")); running now: ${PREVIOUS:-nothing}"
+if [ "$DRY_RUN" = 1 ]; then
+  echo "[dry-run] git checkout $REF (compose files and scripts of that version)"
+  echo "[dry-run] docker compose pull: ghcr.io/yagogefaell/asaltamontes-{backend,frontend}:$REF"
+else
+  git checkout --quiet "$REF"
+fi
+export APP_VERSION=$REF
 
 # ---------- 3. Configuration ----------
 step "Validating the compose configuration"
@@ -109,18 +117,25 @@ else
   ' || die "the pre-deploy backup failed: nothing has been changed (fix it or deploy by hand knowingly)"
 fi
 
-# ---------- 5. Build and start ----------
-step "Building the images (the current version keeps serving)"
-run "${COMPOSE[@]}" build
+# ---------- 5. Pull and start ----------
+step "Pulling the images of $REF (the current version keeps serving)"
+# Only what is missing: a version already on this server (a rollback) needs no network. Tags are never overwritten.
+if [ "$DRY_RUN" = 1 ]; then
+  echo "[dry-run] ${COMPOSE[*]} pull --policy missing backend frontend"
+else
+  "${COMPOSE[@]}" pull --policy missing backend frontend \
+    || die "could not pull the $REF images: is the release published (GitHub Actions 'Container images' finished)? Is this server logged in ('docker login ghcr.io' with a read:packages token)? Nothing has been changed"
+fi
 step "Starting the new version"
-run "${COMPOSE[@]}" up -d --remove-orphans --wait --wait-timeout 300
+# --no-build: a missing image must fail, never be built here under a version name
+run "${COMPOSE[@]}" up -d --no-build --remove-orphans --wait --wait-timeout 300
 
 # ---------- 6. Smoke tests ----------
 smoke_failed() {
   echo "ERROR: $1" >&2
   "${COMPOSE[@]}" ps || true
   "${COMPOSE[@]}" logs --tail 150 backend frontend caddy || true
-  echo "To go back: scripts/deploy/deploy-public.sh <previous commit>; the database backup is in /backups/predeploy (README)." >&2
+  echo "To go back: scripts/deploy/deploy-public.sh ${PREVIOUS:-<previous version>}; the database backup is in /backups/predeploy (README)." >&2
   exit 1
 }
 if [ "$DRY_RUN" = 1 ]; then
@@ -149,12 +164,11 @@ else
 fi
 
 # ---------- 7. Cleanup (never volumes) ----------
-step "Cleaning old build cache and images"
+step "Removing old image versions (the 3 newest are kept to go back)"
 if [ "${SKIP_CLEANUP:-0}" = 1 ]; then
   echo "skipped (SKIP_CLEANUP=1, tests on a shared machine)"
 else
-  run docker builder prune -f --filter until=24h
-  run docker image prune -a -f --filter until=72h
+  if [ "$DRY_RUN" = 1 ]; then scripts/deploy/prune-images.sh --dry-run --keep 3; else scripts/deploy/prune-images.sh --keep 3; fi
   run docker system df
 fi
 used=$(df --output=pcent / | tail -1 | tr -dc '0-9')
@@ -162,4 +176,6 @@ echo "Disk usage: ${used}%"
 if [ "$used" -ge 80 ]; then echo "WARNING: the disk is at ${used}%"; fi
 
 echo
-if [ "$DRY_RUN" = 1 ]; then echo "Dry run finished: nothing was changed."; else echo "Deploy finished: $(git rev-parse --short HEAD)"; fi
+if [ "$DRY_RUN" = 1 ]; then echo "Dry run finished: nothing was changed."; else echo "Deploy finished: $REF"; fi
+  exit 0
+}

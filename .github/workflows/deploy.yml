@@ -21,14 +21,42 @@ jobs:
     steps:
       - name: Checkout of the repository
         uses: actions/checkout@v4
+        with:
+          fetch-tags: true
 
-      # The current version keeps serving while the new images build
-      - name: Build images
-        run: $COMPOSE build
+      # T47b: the server never builds. images.yml (called by release.yml) publishes the images of this commit, tagged
+      # with the short SHA and the release version. Wait for them (the release takes a few minutes after the merge).
+      # The Pi must be logged in to GHCR beforehand (`docker login ghcr.io` with a read:packages token, done by hand
+      # once: docs/ai/PRODUCTION_SETUP.md). No credentials live in this repo.
+      - name: Wait for the images of this commit
+        run: |
+          sha7="${GITHUB_SHA::7}"
+          repo="ghcr.io/yagogefaell/asaltamontes"
+          deadline=$((SECONDS + 1500))
+          until docker manifest inspect "$repo-backend:$sha7" >/dev/null 2>&1 \
+             && docker manifest inspect "$repo-frontend:$sha7" >/dev/null 2>&1; do
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::The images $sha7 were not published in 25 minutes (did images.yml fail? Is the Pi logged in to ghcr.io?)"
+              docker manifest inspect "$repo-backend:$sha7" || true
+              exit 1
+            fi
+            echo "Waiting for the images $sha7..."
+            sleep 20
+          done
+          git fetch --tags --force --quiet origin
+          version=$(git tag --points-at "$GITHUB_SHA" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+          [ -n "$version" ] || { echo "::error::No release tag vX.Y.Z on $GITHUB_SHA"; exit 1; }
+          echo "Deploying $version ($sha7)"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
 
-      # Recreates only what changed and waits for every healthcheck (fails the job if one never gets healthy)
+      # The current version keeps serving while the new images download
+      - name: Pull the images
+        run: $COMPOSE pull --policy missing backend frontend
+
+      # Recreates only what changed and waits for every healthcheck (fails the job if one never gets healthy).
+      # --no-build: a missing image must fail, never be silently built from the checkout.
       - name: Start the new version
-        run: $COMPOSE up -d --remove-orphans --wait --wait-timeout 300
+        run: $COMPOSE up -d --no-build --remove-orphans --wait --wait-timeout 300
 
       # Containers created while the memory cgroup was disabled have no limit, and compose does not recreate
       # them because their config did not change (BUG-044). Recreate only those, once.
@@ -59,12 +87,11 @@ jobs:
           $COMPOSE ps
           $COMPOSE logs --tail 150 backend frontend
 
-      # The build cache and old tagged images grow on every deploy and fill the microSD (BUG-044). Never volumes.
-      - name: Clean up build cache and old images
+      # Old versions pile up on every deploy and fill the microSD (BUG-044): keep the 3 newest to roll back. Never volumes.
+      - name: Remove old image versions
         if: success()
         run: |
-          docker builder prune -f --filter until=24h
-          docker image prune -a -f --filter until=72h
+          scripts/deploy/prune-images.sh --keep 3
           docker system df
 
       - name: Warn if the disk is almost full
