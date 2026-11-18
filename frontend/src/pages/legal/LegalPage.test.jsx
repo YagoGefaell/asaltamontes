@@ -37,7 +37,7 @@ describe('Legal pages (T25c)', () => {
   it('privacy names every external service the app uses', () => {
     open('/legal/privacidad')
     const text = document.body.textContent
-    for (const service of ['Google', 'OpenStreetMap', 'Photon', 'ui-avatars.com', 'Resend', 'Tailscale']) {
+    for (const service of ['Google', 'OpenStreetMap', 'Photon', 'ui-avatars.com', 'Resend', 'Hetzner']) {
       expect(text).toContain(service)
     }
   })
