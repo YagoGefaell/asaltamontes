@@ -291,7 +291,61 @@ class StaffAccountIT extends AbstractIntegrationTest {
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.errors.email").isNotEmpty());
     }
 
+    // ---- BUG-133: reserved username ----
+
+    @Test
+    void theStaffUsernameIsReservedAtRegistration_beforeAndAfterTheAccountExists_andLooksLikeATakenOne() throws Exception {
+        String reserved = testData.uniqueName("reserv");
+        UserAccount person = testData.createUser(testData.uniqueName("taken"));
+        String previous = properties.getAdminUsername();
+        properties.setAdminUsername(reserved);
+        try {
+            // First deployment: the account does not exist yet and the name is already unavailable (any case)
+            String takenBody = register(person.getUsername());
+            assertThat(users.findByUsernameIgnoreCase(reserved)).isEmpty();
+            assertThat(takenBody).contains("\"username\":\"Username ya registrado\"");
+            assertThat(withoutVolatileFields(register(reserved))).isEqualTo(withoutVolatileFields(takenBody));
+            assertThat(register(reserved.toUpperCase())).contains("\"username\":\"Username ya registrado\"");
+
+            // Once the account exists, nothing changes for the person who tries
+            service.ensure(reserved, PASSWORD);
+            assertThat(register(reserved)).contains("\"username\":\"Username ya registrado\"");
+            assertThat(users.findByUsernameIgnoreCase(reserved).orElseThrow().isStaff()).isTrue();
+        } finally {
+            properties.setAdminUsername(previous);
+        }
+    }
+
+    @Test
+    void aPersonCannotRenameToTheReservedStaffUsername() throws Exception {
+        String reserved = testData.uniqueName("reserv");
+        UserAccount me = testData.createUser();
+        String previous = properties.getAdminUsername();
+        properties.setAdminUsername(reserved);
+        try {
+            mockMvc.perform(patch("/api/users/me").with(auth.bearer(me)).contentType(MediaType.APPLICATION_JSON)
+                            .content(json(Map.of("username", reserved.toUpperCase()))))
+                    .andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.errors.username").value("Username ya registrado"));
+        } finally {
+            properties.setAdminUsername(previous);
+        }
+        assertThat(users.findById(me.getId()).orElseThrow().getUsername()).isEqualTo(me.getUsername());
+    }
+
     // ---- helpers ----
+
+    private static String withoutVolatileFields(String body) {
+        return body.replaceAll("\"(timestamp|requestId)\":\"[^\"]*\",?", "");
+    }
+
+    /** Registers with the given username and returns the body of the 409 (the test fails if it is anything else). */
+    private String register(String username) throws Exception {
+        RegisterRequest request = new RegisterRequest("Nueva Usuaria", username,
+                testData.uniqueName("mail") + "@test.local", "password123", "password123");
+        return mockMvc.perform(post("/auth/register").contentType(MediaType.APPLICATION_JSON).content(json(request)))
+                .andExpect(status().isConflict()).andReturn().getResponse().getContentAsString();
+    }
 
     private String staffToken() {
         String username = testData.uniqueName("staff");

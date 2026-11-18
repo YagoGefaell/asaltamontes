@@ -5,6 +5,7 @@ import java.util.Locale;
 
 import org.springframework.stereotype.Component;
 
+import io.github.yagogefaell.asaltamontes.admin.staff.ReservedUsernames;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
 import io.github.yagogefaell.asaltamontes.user.validation.UserFieldRules;
 import lombok.RequiredArgsConstructor;
@@ -20,11 +21,13 @@ public class UsernameGenerator {
     static final String FALLBACK = "runner";
 
     private final UserAccountRepository userAccountRepository;
+    private final ReservedUsernames reservedUsernames;
 
     public String generate(String name) {
         String base = normalize(name);
         String candidate = base;
-        for (int suffix = 1; userAccountRepository.existsByUsernameIgnoreCase(candidate); suffix++) {
+        for (int suffix = 1;
+                reservedUsernames.isReserved(candidate) || userAccountRepository.existsByUsernameIgnoreCase(candidate); suffix++) {
             String number = String.valueOf(suffix);
             candidate = truncate(base, UserFieldRules.USERNAME_MAX - number.length()) + number;
         }

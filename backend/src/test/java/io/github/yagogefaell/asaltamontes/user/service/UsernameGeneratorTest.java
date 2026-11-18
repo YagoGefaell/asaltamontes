@@ -9,6 +9,8 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 
+import io.github.yagogefaell.asaltamontes.admin.staff.ReservedUsernames;
+import io.github.yagogefaell.asaltamontes.admin.staff.StaffAdminProperties;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
 
 class UsernameGeneratorTest {
@@ -38,7 +40,20 @@ class UsernameGeneratorTest {
         UserAccountRepository repository = mock(UserAccountRepository.class);
         when(repository.existsByUsernameIgnoreCase(anyString())).thenAnswer(call -> taken.contains(call.getArgument(0)));
 
-        assertThat(new UsernameGenerator(repository).generate("María José")).isEqualTo("mariajose2");
+        assertThat(new UsernameGenerator(repository, noReserved()).generate("María José")).isEqualTo("mariajose2");
+    }
+
+    @Test
+    void generate_skipsTheReservedStaffUsernameEvenIfNobodyHasItYet() {
+        StaffAdminProperties staff = new StaffAdminProperties();
+        staff.setAdminUsername("MariaJose");
+        UserAccountRepository repository = mock(UserAccountRepository.class);
+
+        assertThat(new UsernameGenerator(repository, new ReservedUsernames(staff)).generate("María José")).isEqualTo("mariajose1");
+    }
+
+    private static ReservedUsernames noReserved() {
+        return new ReservedUsernames(new StaffAdminProperties());
     }
 
     @Test
@@ -47,7 +62,7 @@ class UsernameGeneratorTest {
         UserAccountRepository repository = mock(UserAccountRepository.class);
         when(repository.existsByUsernameIgnoreCase(anyString())).thenAnswer(call -> call.getArgument(0).equals(longBase));
 
-        String generated = new UsernameGenerator(repository).generate(longBase);
+        String generated = new UsernameGenerator(repository, noReserved()).generate(longBase);
 
         assertThat(generated).hasSize(30).endsWith("1");
     }
