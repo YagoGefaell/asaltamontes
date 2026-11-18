@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { FaEllipsisH } from "react-icons/fa";
+import { FiMoreHorizontal } from "react-icons/fi";
 import { computeMenuPosition } from "./popoverPosition";
 import "./PopoverMenu.css";
 
@@ -162,7 +162,7 @@ export function OverflowMenu({ label = "Más opciones", menuLabel, buttonClassNa
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        <FaEllipsisH aria-hidden="true" />
+        <FiMoreHorizontal aria-hidden="true" />
       </button>
       <PopoverMenu open={open} onClose={() => setOpen(false)} anchorRef={buttonRef} label={menuLabel || label} closeOnSelect={closeOnSelect}>
         {children}

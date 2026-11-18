@@ -1,7 +1,8 @@
 import "./Communities.css";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaChevronRight, FaComment, FaPlus } from "react-icons/fa";
+import { FaChevronRight } from "react-icons/fa";
+import { FiMessageCircle, FiPlus } from "react-icons/fi";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import {
   getCommunitiesRequest,
@@ -110,7 +111,7 @@ function MyCommunityRow({ community, onOpenChat }) {
           onClick={() => onOpenChat(community)}
           aria-label={unread > 0 ? `Abrir el chat de ${community.name}, ${unread} sin leer` : `Abrir el chat de ${community.name}`}
         >
-          <FaComment aria-hidden="true" />
+          <FiMessageCircle aria-hidden="true" />
           {unread > 0 && <span className="my-community__badge" aria-hidden="true">{unread > 9 ? "9+" : unread}</span>}
         </button>
       )}
@@ -193,7 +194,7 @@ const Communities = () => {
         title="Comunidades"
         actions={
           <Link to="/communities/new" aria-label="Crear comunidad" title="Crear comunidad">
-            <FaPlus aria-hidden="true" />
+            <FiPlus aria-hidden="true" />
           </Link>
         }
       />

@@ -1,4 +1,4 @@
-import { FaPlus } from "react-icons/fa";
+import { FiPlus } from "react-icons/fi";
 import Skeleton from "../../../shared/ui/Skeleton";
 import PageHeader from "../../../shared/ui/PageHeader";
 import EmptyState from "../../../shared/ui/EmptyState";
@@ -27,7 +27,7 @@ const ConversationsPane = ({
         onBack={onBack}
         actions={
           <button type="button" onClick={onCreateGroup} disabled={creatingGroup} aria-label="Crear grupo" title="Crear grupo">
-            <FaPlus aria-hidden="true" />
+            <FiPlus aria-hidden="true" />
           </button>
         }
       />

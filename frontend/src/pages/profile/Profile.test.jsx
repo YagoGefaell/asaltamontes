@@ -37,7 +37,8 @@ beforeEach(() => navigate.mockClear())
 describe('Profile (own)', () => {
   it('shows the Instagram-style header, no filler text and the content tabs', () => {
     renderProfile({ userData: data, isOwnProfile: true })
-    expect(screen.getByText('@ana')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('ana')
+    expect(screen.queryByText('@ana')).toBeNull()
     expect(screen.getByText('Ana Pérez')).toBeTruthy()
     expect(screen.getByText('Corro por el Moncayo')).toBeTruthy()
     expect(screen.getByText('Intermedia')).toBeTruthy()

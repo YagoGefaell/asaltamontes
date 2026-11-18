@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FaList, FaMapMarkedAlt, FaPlus, FaSlidersH } from 'react-icons/fa'
+import { FiList, FiMap, FiPlus, FiSliders } from 'react-icons/fi'
 import { useEvents } from '../../features/events/hooks/useEvents.js'
 import EventCard from '../../features/events/components/EventCard.jsx'
 import EventsMapSection from '../../features/events/components/EventsMapSection.jsx'
@@ -45,7 +45,7 @@ export default function Events() {
               aria-haspopup="dialog"
               onClick={() => setFiltersOpen(true)}
             >
-              <FaSlidersH aria-hidden="true" />
+              <FiSliders aria-hidden="true" />
               {activeCount > 0 && <span className="events-page__filter-badge" aria-hidden="true">{activeCount}</span>}
             </button>
             <button
@@ -53,9 +53,9 @@ export default function Events() {
               aria-label={mapView ? 'Ver lista' : 'Ver mapa'}
               onClick={() => setView(mapView ? 'list' : 'map')}
             >
-              {mapView ? <FaList aria-hidden="true" /> : <FaMapMarkedAlt aria-hidden="true" />}
+              {mapView ? <FiList aria-hidden="true" /> : <FiMap aria-hidden="true" />}
             </button>
-            <Link to="/events/new" aria-label="Crear quedada" title="Crear quedada"><FaPlus aria-hidden="true" /></Link>
+            <Link to="/events/new" aria-label="Crear quedada" title="Crear quedada"><FiPlus aria-hidden="true" /></Link>
           </>
         }
       />

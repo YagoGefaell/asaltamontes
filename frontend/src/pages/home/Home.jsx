@@ -1,7 +1,8 @@
 import "./Home.css";
 import { Fragment, useCallback, useContext } from "react";
 import { Link } from "react-router-dom";
-import { FaBell, FaComment, FaPen, FaPlus } from "react-icons/fa";
+import { FaPen } from "react-icons/fa";
+import { FiBell, FiMessageCircle, FiPlus } from "react-icons/fi";
 import PageHeader from "../../shared/ui/PageHeader";
 import EmptyState from "../../shared/ui/EmptyState";
 import Button from "../../shared/forms/Button";
@@ -124,16 +125,16 @@ const Home = () => {
         title={<span className="home-header__title">Inicio</span>}
         leadingActions={
           <HeaderLink to="/posts/new" label="Nueva publicación" count={0}>
-            <FaPlus aria-hidden="true" />
+            <FiPlus aria-hidden="true" />
           </HeaderLink>
         }
         actions={
           <>
             <HeaderLink to="/notifications" label="Notificaciones" count={unreadNotifications}>
-              <FaBell aria-hidden="true" />
+              <FiBell aria-hidden="true" />
             </HeaderLink>
             <HeaderLink to="/messages" label="Mensajes" count={totalUnreadCount}>
-              <FaComment aria-hidden="true" />
+              <FiMessageCircle aria-hidden="true" />
             </HeaderLink>
           </>
         }
