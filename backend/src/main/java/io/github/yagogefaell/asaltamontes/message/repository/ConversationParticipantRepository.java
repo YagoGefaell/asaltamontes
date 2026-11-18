@@ -106,6 +106,10 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
     @Query("SELECT COUNT(p) FROM ConversationParticipant p WHERE p.user.username = :username AND p.unreadCount > 0")
     long countUnreadChats(@Param("username") String username);
 
+    // Same count by id, for the badge of the app icon (T49b)
+    @Query("SELECT COUNT(p) FROM ConversationParticipant p WHERE p.user.id = :userId AND p.unreadCount > 0")
+    long countUnreadChatsByUserId(@Param("userId") Long userId);
+
     // --- Chats managed by a community (T20) ---
 
     @Query("SELECT p.user.id FROM ConversationParticipant p WHERE p.conversation.id = :conversationId")

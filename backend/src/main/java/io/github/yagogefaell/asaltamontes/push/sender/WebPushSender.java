@@ -219,7 +219,7 @@ public class WebPushSender implements PushSender {
         return addresses[0];
     }
 
-    private byte[] payload(PushMessage message) {
+    byte[] payload(PushMessage message) {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("title", message.title());
         json.put("body", message.body());
@@ -227,6 +227,7 @@ public class WebPushSender implements PushSender {
         json.put("tag", message.tag());
         json.put("kind", message.kind());
         json.put("type", message.type());
+        json.put("badge", message.badge());
         try {
             return objectMapper.writeValueAsBytes(json);
         } catch (JsonProcessingException e) {

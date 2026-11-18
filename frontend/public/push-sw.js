@@ -1,7 +1,7 @@
 // T42c (D-040): Web Push en el service worker. Lo carga sw.js con importScripts (ver pwa.config.js); no se precachea
 // y nginx lo sirve siempre revalidado. Mantiene los principios de T26b: aquí no hay caché ni manejo de peticiones.
 //
-// Payload (cifrado por el servidor, T42b): { title, body, url, tag, kind, type }. `url` es una ruta de la app.
+// Payload (cifrado por el servidor, T42b): { title, body, url, tag, kind, type, badge }. `url` es una ruta de la app.
 (function () {
   var FALLBACK_PATH = '/home'
   var NAVIGATE_MESSAGE = 'asaltamontes:navigate'
@@ -50,8 +50,27 @@
       options.tag = tag
       options.renotify = true
     }
-    event.waitUntil(self.registration.showNotification(text(data.title, 100) || 'Asaltamontes', options))
+    var work = [self.registration.showNotification(text(data.title, 100) || 'Asaltamontes', options)]
+    var badge = updateBadge(data.badge)
+    if (badge) work.push(badge)
+    event.waitUntil(Promise.all(work))
   })
+
+  // T49b (D-046): `badge` is her total of pending items. Without the Badging API, or without a number, nothing happens
+  function updateBadge(value) {
+    try {
+      var nav = self.navigator
+      if (!nav || typeof value !== 'number' || !isFinite(value) || value < 0) return null
+      var count = Math.floor(value)
+      var result = count > 0
+        ? (nav.setAppBadge && nav.setAppBadge(count))
+        : (nav.clearAppBadge ? nav.clearAppBadge() : nav.setAppBadge && nav.setAppBadge(0))
+      // The badge never stops the notification from showing
+      return result && result.catch ? result.catch(function () {}) : null
+    } catch {
+      return null
+    }
+  }
 
   async function openApp(path) {
     var windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })

@@ -105,6 +105,18 @@ class WebPushSenderTest {
     }
 
     @Test
+    void thePayloadCarriesTheBadgeWithThePendingTotal_andNullWhenThereIsNone() throws Exception {
+        WebPushSender sender = sender(3000);
+
+        var withBadge = objectMapper.readTree(sender.payload(message.withBadge(3)));
+        var without = objectMapper.readTree(sender.payload(message));
+
+        assertThat(withBadge.get("badge").asInt()).isEqualTo(3);
+        assertThat(withBadge.get("title").asText()).isEqualTo("Ana");
+        assertThat(without.get("badge").isNull()).isTrue();
+    }
+
+    @Test
     void reusesTheVapidTokenOfAnOrigin() throws Exception {
         service.respond(201);
         service.respond(201);

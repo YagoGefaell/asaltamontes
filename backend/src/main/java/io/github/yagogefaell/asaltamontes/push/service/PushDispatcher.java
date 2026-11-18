@@ -64,10 +64,11 @@ public class PushDispatcher {
     private final AppPresence presence;
     private final JdbcTemplate jdbc;
     private final MeterRegistry meters;
+    private final PendingCounter pending;
 
     public PushDispatcher(PushDeviceRepository devices, List<PushSender> pushSenders, PushContentFactory content,
                           PushThrottle throttle, BlockService blockService, AppPresence presence,
-                          JdbcTemplate jdbc, MeterRegistry meters) {
+                          JdbcTemplate jdbc, MeterRegistry meters, PendingCounter pending) {
         this.devices = devices;
         this.content = content;
         this.throttle = throttle;
@@ -75,6 +76,7 @@ public class PushDispatcher {
         this.presence = presence;
         this.jdbc = jdbc;
         this.meters = meters;
+        this.pending = pending;
         pushSenders.stream().filter(PushSender::isEnabled).forEach(s -> senders.put(s.channel(), s));
     }
 
@@ -184,6 +186,7 @@ public class PushDispatcher {
     private void send(List<Outgoing> outgoing) {
         long deadline = System.nanoTime() + SEND_BUDGET.toNanos();
         int skipped = 0;
+        Map<Long, Integer> badges = new HashMap<>();
         for (Outgoing item : outgoing) {
             PushDevice device = item.device();
             PushSender sender = senders.get(device.getChannel());
@@ -197,7 +200,7 @@ public class PushDispatcher {
             PushSender.Result result;
             try {
                 result = sender.send(new PushTarget(device.getChannel(), device.getToken(), device.getP256dh(), device.getAuth()),
-                        item.message());
+                        item.message().withBadge(badges.computeIfAbsent(device.getUserId(), pending::forUser)));
             } catch (RuntimeException e) {
                 log.warn("Push sender failed ({})", e.getClass().getSimpleName());
                 result = PushSender.Result.FAILED;

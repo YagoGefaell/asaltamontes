@@ -23,6 +23,7 @@ import io.github.yagogefaell.asaltamontes.push.service.PushDispatcher;
 import io.github.yagogefaell.asaltamontes.push.service.PushSender;
 import io.github.yagogefaell.asaltamontes.push.service.PushThrottle;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
+import io.github.yagogefaell.asaltamontes.push.service.PendingCounter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 /** T42b: without credentials the dispatcher does nothing, not even a query. */
@@ -36,7 +37,7 @@ class PushDispatcherTest {
         PushDeviceRepository devices = mock(PushDeviceRepository.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         PushDispatcher dispatcher = new PushDispatcher(devices, List.of(off), new PushContentFactory(), new PushThrottle(),
-                mock(BlockService.class), mock(AppPresence.class), jdbc, new SimpleMeterRegistry());
+                mock(BlockService.class), mock(AppPresence.class), jdbc, new SimpleMeterRegistry(), mock(PendingCounter.class));
 
         dispatcher.dispatchChatMessage(new MessageDto(UUID.randomUUID(), UUID.randomUUID(), "ana", "hola", LocalDateTime.now(),
                 null, "Ana"));
@@ -54,7 +55,7 @@ class PushDispatcherTest {
         PushDeviceRepository devices = mock(PushDeviceRepository.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         PushDispatcher dispatcher = new PushDispatcher(devices, List.of(on), new PushContentFactory(), new PushThrottle(),
-                mock(BlockService.class), mock(AppPresence.class), jdbc, new SimpleMeterRegistry());
+                mock(BlockService.class), mock(AppPresence.class), jdbc, new SimpleMeterRegistry(), mock(PendingCounter.class));
 
         dispatcher.dispatchChatMessage(new MessageDto(UUID.randomUUID(), UUID.randomUUID(), null, "x", LocalDateTime.now(),
                 MessageType.SYSTEM, java.util.Map.of()));

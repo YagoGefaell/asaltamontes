@@ -12,6 +12,7 @@ let listeners
 let shown
 let windows
 let opened
+let nav
 
 function load() {
   listeners = {}
@@ -19,6 +20,7 @@ function load() {
   opened = []
   const self = {
     location: { origin: ORIGIN },
+    navigator: nav,
     addEventListener: (type, fn) => { listeners[type] = fn },
     registration: { showNotification: vi.fn(async (title, options) => { shown.push({ title, options }) }) },
     clients: {
@@ -54,6 +56,7 @@ function window_(url, { focused = false } = {}) {
 
 beforeEach(() => {
   windows = []
+  nav = {}
   load()
 })
 
@@ -152,5 +155,48 @@ describe('notificationclick', () => {
     await click(undefined, { noData: true })
 
     expect(opened).toEqual(['/home'])
+  })
+
+  // T49b: the badge of the app icon travels in the payload
+  it('sets the badge of the icon to the total of the payload, along with the notice', async () => {
+    nav.setAppBadge = vi.fn().mockResolvedValue(undefined)
+    nav.clearAppBadge = vi.fn().mockResolvedValue(undefined)
+
+    await push({ title: 'Ana', body: 'Hola', badge: 3 })
+
+    expect(nav.setAppBadge).toHaveBeenCalledWith(3)
+    expect(nav.clearAppBadge).not.toHaveBeenCalled()
+    expect(shown).toHaveLength(1)
+  })
+
+  it('clears the badge when the total is 0', async () => {
+    nav.setAppBadge = vi.fn().mockResolvedValue(undefined)
+    nav.clearAppBadge = vi.fn().mockResolvedValue(undefined)
+
+    await push({ title: 'Ana', badge: 0 })
+
+    expect(nav.clearAppBadge).toHaveBeenCalled()
+    expect(nav.setAppBadge).not.toHaveBeenCalled()
+  })
+
+  it('leaves the badge alone without a number, and with garbage', async () => {
+    nav.setAppBadge = vi.fn()
+    nav.clearAppBadge = vi.fn()
+
+    for (const badge of [undefined, null, '3', -1, Number.NaN, { n: 1 }]) await push({ title: 'x', badge })
+
+    expect(nav.setAppBadge).not.toHaveBeenCalled()
+    expect(nav.clearAppBadge).not.toHaveBeenCalled()
+    expect(shown).toHaveLength(6)
+  })
+
+  it('shows the notice without errors where there is no Badging API, or it fails', async () => {
+    await push({ title: 'Ana', badge: 3 })
+    nav.setAppBadge = vi.fn().mockRejectedValue(new Error('denied'))
+    await push({ title: 'Bea', badge: 2 })
+    nav.setAppBadge = vi.fn(() => { throw new Error('boom') })
+    await push({ title: 'Cris', badge: 1 })
+
+    expect(shown.map((s) => s.title)).toEqual(['Ana', 'Bea', 'Cris'])
   })
 })

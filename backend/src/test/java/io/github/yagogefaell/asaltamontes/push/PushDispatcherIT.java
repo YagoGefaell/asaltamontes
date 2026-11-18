@@ -90,7 +90,23 @@ class PushDispatcherIT extends AbstractIntegrationTest {
         assertThat(push.url()).isEqualTo("/messages?conversation=" + chat);
         assertThat(push.tag()).isEqualTo("chat:" + chat);
         assertThat(push.kind()).isEqualTo("message");
+        assertThat(push.badge()).isEqualTo(1);
         assertThat(messagesOf(anaDevice)).isEmpty();
+    }
+
+    @Test
+    void theBadgeIsTheTotalOfPendingItems_unreadChatsPlusUnseenNotifications() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UUID chat = testData.createPrivateConversation(ana, bea);
+        String beaDevice = device(bea);
+
+        messageService.processIncomingMessage(chat, ana.getId(), "Hola");
+        awaitPush(beaDevice, 1);
+        mockMvc.perform(post("/api/users/follow/{u}", bea.getUsername()).with(auth.bearer(ana))).andExpect(status().isOk());
+        awaitPush(beaDevice, 2);
+
+        assertThat(pushes.sentTo(beaDevice)).extracting(PushMessage::badge).containsExactly(1, 2);
     }
 
     @Test
@@ -301,6 +317,7 @@ class PushDispatcherIT extends AbstractIntegrationTest {
         assertThat(push.url()).isEqualTo("/users/" + ana.getUsername());
         assertThat(push.kind()).isEqualTo("notification");
         assertThat(push.type()).isEqualTo("NEW_FOLLOWER");
+        assertThat(push.badge()).isEqualTo(1);
         assertThat(pushes.sentTo(anaDevice)).isEmpty();
     }
 
