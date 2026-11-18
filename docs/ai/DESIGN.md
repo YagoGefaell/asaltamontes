@@ -29,7 +29,10 @@ Principios, por orden:
 | `--error`, `--success`, `--warning`, `--info` | semánticos | Solo para estados, nunca decorativos |
 
   - Jerarquía de la marca (Yago, 2026-10-28): **turquesa → naranja → amarillo**, que coincide con los nombres de los tokens (`--primary`, `--secondary`, `--accent`).
-  - Iconos de interfaz (cabecera y barra inferior) en gris medio (`--text-muted`), todos iguales, nunca en turquesa ni en negro; los títulos de la cabecera, en `--text-color`. El turquesa en un icono indica estado activo (barra inferior) o que es un botón principal.
+  - Iconos de interfaz (cabecera y barra inferior) en gris medio (`--text-muted`), todos iguales, nunca en turquesa ni en negro; los títulos de la cabecera, en `--text-color`. El turquesa en un icono indica estado activo (barra inferior) o que es un botón principal. **Pendiente de T29at (2026-11-18):** con la cabecera negra, los iconos de cabecera pasan probablemente a `--text-color`; la PR lo decide con capturas y actualiza esta regla.
+  - **Cabeceras sin línea y con el fondo de la página** (Yago, 2026-11-18, T29at): `PageHeader` y las cabeceras propias van sobre `--background` (negro en oscuro), sin `border-bottom`. La barra inferior, igual o con una línea muy discreta: decide Yago con las capturas de T29at.
+  - **Contadores de la cabecera** (Yago, 2026-11-18, T29aw): pequeños para el tamaño del icono. Recomendado: punto en Notificaciones y número pequeño en Mensajes («9+» como máximo).
+  - **Publicaciones sin caja** (T29av): las de comunidad y las de perfil van sobre el fondo de la página, nunca sobre `--surface`.
   - Proporción orientativa: 85 % neutros, 10 % turquesa, ~4 % naranja, ~1 % amarillo. Si una pantalla parece "toda turquesa", sobra color (p. ej. avatares de iniciales grandes y botones rellenos repetidos).
   - Texto sobre `--primary` → `--on-primary`. Modo oscuro por `prefers-color-scheme`: todo con tokens y se revisa en la captura oscura.
   - **Modo oscuro negro** (Yago, 2026-11-06, T29ap): fondo `#000`, superficies elevadas (hojas, menús, tarjetas, campos) apenas por encima (`#0d0d0d`–`#121212`) y bordes discretos (`#1f1f1f`–`#262626`). **Listas de contenido sin divisorias** (feed, personas, comunidades): separadas solo por espacio; las listas de ajustes y filas con fondo propio sí van agrupadas en cajas.
@@ -58,6 +61,7 @@ Principios, por orden:
 - Las pantallas de Comunidades y Quedadas **no tienen buscadores propios ni lupa**: se busca desde la pestaña Buscar (Yago, 2026-10-29).
 
 ### Filtros
+- **Quedadas** (Yago, 2026-11-18, T51, **sustituye a la regla de abajo cuando se haga T51a**): sin hoja de filtros; selector compacto «Todas | Mías» y vistas lista · calendario · mapa. La búsqueda por texto, tipo o ciudad se hace en Buscar.
 - **Quedadas** (Yago, 2026-11-04): **sin fila de chips**. Un **icono de filtro en la cabecera**, junto a mapa/lista y `+`, abre la hoja inferior con el formulario completo (fechas —Próximas, Hoy, Este finde…— tipo, nivel, ciudad…). El icono muestra cuántos filtros hay activos (punto o número).
 - En otras pantallas con filtros: **como mucho una fila de chips deslizable** (altura ~40 px) con los de uso diario, y el resto en una **hoja inferior** que se abre con un chip "Filtros" con el número de activos ("Filtros · 2").
 - La hoja de filtros tiene "Aplicar" y "Quitar filtros".
@@ -74,7 +78,7 @@ Principios, por orden:
 - Vacío: `EmptyState` con una frase y **una acción** ("Crear la primera quedada"). Error: mensaje + "Reintentar".
 
 ### Perfil (propio y ajeno)
-- Como Instagram: cabecera compacta (avatar 80–96 px a la izquierda, contadores a la derecha: Quedadas · Seguidoras · Siguiendo), nombre, bio, nivel como etiqueta discreta, botón(es) de acción ("Editar perfil" / "Seguir" + "Mensaje").
+- Como Instagram: cabecera compacta (avatar 80–96 px a la izquierda, contadores a la derecha: Quedadas · Seguidoras · Siguiendo), nombre, bio (sin nivel, D-045), botón(es) de acción ("Editar perfil" / "Seguir" + "Mensaje").
 - Debajo, **pestañas de contenido** (p. ej. Quedadas · Comunidades; más adelante Publicaciones). Nunca textos de relleno ("Aquí podrías agregar logros…").
 
 ### Perfil de comunidad
