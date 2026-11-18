@@ -1,0 +1,1 @@
+org.springframework.boot.env.EnvironmentPostProcessor=io.github.yagogefaell.asaltamontes.infrastructure.sentry.SentryDisabledWithoutDsn

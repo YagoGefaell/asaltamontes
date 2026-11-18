@@ -101,6 +101,11 @@ services:
       DATABASE_PASSWORD: ${DATABASE_PASSWORD}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      # Error reporting (T27b, D-043): empty SENTRY_DSN = off. environment (production on the VPS, staging on the Pi)
+      # and release (the image version) are runtime values, the same image runs on both servers.
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+      APP_VERSION: ${APP_VERSION:-local}
       # Management port (T27a) fixed here too, so it does not depend on the profile including `prod`. Never publish it.
       MANAGEMENT_SERVER_PORT: 8081
       COOKIE_SECURE: ${COOKIE_SECURE:-false}

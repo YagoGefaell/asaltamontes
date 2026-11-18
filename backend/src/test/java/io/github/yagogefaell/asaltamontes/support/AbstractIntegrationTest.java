@@ -20,7 +20,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({TestDataFactory.class, AuthTestHelper.class, RecordingMailSender.class, RecordingPushSender.class, StatementCounter.class})
+@Import({TestDataFactory.class, AuthTestHelper.class, RecordingMailSender.class, RecordingPushSender.class, StatementCounter.class,
+        RecordingSentryTransport.class, SentryTestController.class})
 public abstract class AbstractIntegrationTest {
 
     @ServiceConnection
