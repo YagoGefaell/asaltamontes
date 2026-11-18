@@ -307,3 +307,16 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   6. **Aplazados:** BUG-118 (se acepta por ahora), BUG-86 (preguntas pendientes). **Botón de Google para STAFF:** no hace falta, el backend ya lo rechaza.
 - **Consecuencias:** fichas actualizadas; implementación por PRs separadas en este orden: BUG-134, BUG-031, BUG-133, BUG-083, T24g, panel (T46c), vista previa (T42d).
 
+## D-045 · Fuera el «nivel» de usuaria y de quedada (2026-11-18)
+- **Contexto (Yago, 2026-11-18, probando en iPhone):** el nivel (principiante, intermedio, avanzado) no aporta nada y parece relleno. En el perfil ni siquiera se puede editar.
+- **Decisión (Yago):** se quita de toda la interfaz (perfil, formulario, tarjeta y detalle de quedada, filtros) y de las recomendaciones. Las columnas se quedan en la BD sin usarse; borrarlas, más adelante y con su migración. Se hace un repaso de otros datos de relleno, pero **sin quitar nada más hasta que Yago decida con la tabla**.
+- **Consecuencias:** [T52](tasks/T52-remove-running-level.md). Las recomendaciones de comunidades pierden la mitad «nivel» de la afinidad de T32g. El API ignora `level` si llega, por los clientes con caché.
+
+## D-046 · Cuándo no se manda un aviso push: solo si lo está viendo (2026-11-18)
+- **Contexto (Yago, 2026-11-18):** en iPhone no llega ningún aviso. El backend no manda push si la usuaria tiene **cualquier** sesión WebSocket abierta. Sin latidos STOMP, una PWA congelada por iOS sigue contando como abierta hasta una hora, y una web abierta en el portátil anula los avisos del móvil ([BUG-143](bugs/BUG-143-push-suppressed-by-stale-websocket.md)).
+- **Decisión:**
+  1. «App abierta» quiere decir **visible**: el cliente informa de su visibilidad, y una sesión oculta cuenta como cerrada. Latidos STOMP de 10 s en el servidor.
+  2. **Notificaciones** (seguir, me gusta, quedadas…): no hay push si hay una sesión visible, porque ya las ve en la campana.
+  3. **Mensajes de chat:** no hay push solo si una sesión visible tiene **ese** chat abierto. Con la app abierta en otra pantalla, el aviso sí llega.
+  4. El icono de la PWA muestra el globo con el total de pendientes (Badging API), si el sistema lo soporta.
+- **Consecuencias:** [T49](tasks/T49-push-delivery-and-badge.md). La presencia es por instancia (D-007), y T48 tendrá que compartirla entre réplicas. Sustituye a la regla «nadie con la app abierta» de T42b.
