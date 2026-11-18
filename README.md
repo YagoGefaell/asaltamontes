@@ -255,6 +255,16 @@ The repository is private, so the packages are private too: the Pi and the VPS r
 - **Metrics:** the backend exposes Prometheus metrics on a separate **management port 8081** (`prod` profile), which docker-compose does **not** publish and nginx never proxies (`/actuator/prometheus` through nginx is a 404). Read them from the server: `docker exec backend_app curl -s localhost:8081/actuator/prometheus | head`. Included: HTTP server latency histogram (`http_server_requests_seconds_bucket`), Hikari pool, JVM, `asaltamontes_websocket_sessions_active` (open WebSockets) and `asaltamontes_messages_sent_total`; every series has the tags `application` and `env`. The liveness/readiness probes live on that port too (`/actuator/health` is still reachable from outside through nginx). Never add `8081` to `ports:`.
 - **Logs:** do not enable `MAIL_LOG_BODY` during the demo: the logs are stored (rotated, 3 x 10 MB) and would keep the links with tokens. In `prod` every line is a JSON object (with `requestId`); with `dev` or no profile they stay readable text. Docker rotates each service's logs (3 files x 10 MB).
 
+### Error reporting with Sentry (T27b, D-043)
+
+The backend reports **unexpected errors (HTTP 5xx)** to Sentry cloud (EU region, free plan). It is off by default: with `SENTRY_DSN` empty or unset there is no Sentry client, no thread and no filter. Set in the server environment (`/etc/asaltamontes.env` on the VPS, the `.env` of the Pi):
+
+- `SENTRY_DSN`: DSN of the backend project (never in the repo).
+- `SENTRY_ENVIRONMENT`: `production` on the VPS, `staging` on the Pi (a runtime variable, not the Spring profile: both run `prod`).
+- The `release` is `APP_VERSION` (the `vX.Y.Z` of the image; `local` for a local build). Nothing to set.
+
+What goes out: the exception type, the stack, release and environment. Never: headers, cookies, request body, query or URL, user, IP, extras, breadcrumbs, or the message of any exception (it may quote a username or a token; only the exception type and the stack go out; see `SentryEventScrubber`). No tracing. 4xx (not found, validation, forbidden, domain errors) are never reported. Create an alert rule "new issue" by email in the Sentry web.
+
 ### Deleting an account (T24c)
 
 `POST /api/users/me/deletion` (password, or a fresh Google code for Google-only accounts) deactivates and hides the account at once and revokes its sessions. **14 days later** the hourly job `AccountPurgeJob` anonymises it for good (the grace period is `asaltamontes.account-deletion.grace-period`, default `14d`; `purge-batch-size`, default 20 accounts per run). Logging in before that date cancels the deletion. The purge keeps an anonymous row in `users` so that the messages, events and communities of other people stay consistent; see `docs/ai/tasks/T24-account-lifecycle.md`.

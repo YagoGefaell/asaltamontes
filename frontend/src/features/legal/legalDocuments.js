@@ -123,7 +123,8 @@ export const LEGAL_DOCUMENTS = {
           "El servicio de notificaciones de tu navegador (Google para Chrome y Android, Apple para Safari e iPhone, Mozilla para Firefox): recibe la notificación (remitente y, si no lo ocultas en Ajustes, el principio del mensaje) para entregarlo en tu dispositivo.",
           "Resend (envío de correos de verificación y avisos): recibe tu email y el contenido del correo, solo cuando el envío de correo está activado.",
           "Hetzner Online GmbH (Alemania), el proveedor del servidor donde se aloja la app y de su espacio de copias de seguridad (Storage Box). Actúa como encargado del tratamiento, dentro de la Unión Europea. Las copias externas se guardan cifradas: Hetzner no puede leer su contenido.",
-          "Sentry (errores) y un servicio de disponibilidad: no están activados. Si se activan, se añadirán aquí antes.",
+          "Sentry (aviso de errores del servidor, servicio en la región de la Unión Europea): recibe solo datos técnicos de los errores (tipo de error, pila de ejecución, versión y entorno), sin datos personales ni contenido. Antes de enviarlos se eliminan los mensajes, los emails, las cabeceras, las cookies y las direcciones; no se envía ningún dato que te identifique.",
+          "Un servicio de disponibilidad: no está activado. Si se activa, se añadirá aquí antes.",
         ],
       },
       {
