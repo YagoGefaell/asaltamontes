@@ -21,5 +21,7 @@ public enum AdminAction {
     COMMUNITY_UNVERIFIED_AUTO,
     /** T25a: an admin created an invitation code (target = the code's public id; the code itself is never logged). */
     INVITE_CREATED,
-    INVITE_REVOKED
+    INVITE_REVOKED,
+    /** T46b: an admin opened the detail of a user (email included). Target = that user; nothing else is stored. */
+    ADMIN_VIEW_USER
 }

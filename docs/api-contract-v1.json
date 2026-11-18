@@ -2598,6 +2598,269 @@
         }
       }
     },
+    "/api/admin/users": {
+      "get": {
+        "summary": "User list for the administration panel (T46b). ADMIN only (the hidden STAFF account included), not MODERATOR",
+        "description": "20 per page, newest first, opaque `cursor` (`nextBefore` of the previous page; null on the last). `q` is a case-insensitive prefix of the username or the display name (max 50). `status`: ACTIVE, SUSPENDED or PENDING_DELETION (anything else is 400). The STAFF account and purged accounts never appear. Rows never carry the email (only the detail does). Never returned: hashes, tokens, IPs, birth date, location, messages or content. `Cache-Control: no-store`.",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 50
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "SUSPENDED",
+                "PENDING_DELETION"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "username": {
+                            "type": "string"
+                          },
+                          "fullName": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "avatarUrl": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "USER",
+                              "MODERATOR",
+                              "ADMIN"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ACTIVE",
+                              "SUSPENDED",
+                              "PENDING_DELETION"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "lastActiveOn": {
+                            "type": "string",
+                            "format": "date",
+                            "nullable": true
+                          },
+                          "communities": {
+                            "type": "integer"
+                          },
+                          "eventsOrganized": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "nextBefore": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor, status or query"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "Not an ADMIN (USER, MODERATOR)"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{username}": {
+      "get": {
+        "summary": "User detail for the administration panel (T46b). ADMIN only, not MODERATOR. Audited",
+        "description": "The list row plus the email and whether it is verified, sign-in method (PASSWORD, or GOOGLE when the account has no password; no provider ids), followers/following, reports received (total and open; the queue is the reports tab) and the suspension history (most recent 20 from the audit log). Every successful read is written to admin_audit_log as ADMIN_VIEW_USER (actor, target; nothing else). 404 for the STAFF account, purged accounts and unknown usernames (not audited). `Cache-Control: no-store`. Suspending and reactivating reuse the existing report resolution and `POST /api/admin/users/{username}/unsuspend`.",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "username": {
+                      "type": "string"
+                    },
+                    "fullName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "avatarUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "USER",
+                        "MODERATOR",
+                        "ADMIN"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ACTIVE",
+                        "SUSPENDED",
+                        "PENDING_DELETION"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "lastActiveOn": {
+                      "type": "string",
+                      "format": "date",
+                      "nullable": true
+                    },
+                    "communities": {
+                      "type": "integer"
+                    },
+                    "eventsOrganized": {
+                      "type": "integer"
+                    },
+                    "email": {
+                      "type": "string",
+                      "description": "Only here, never in the list"
+                    },
+                    "emailVerified": {
+                      "type": "boolean"
+                    },
+                    "signInMethod": {
+                      "type": "string",
+                      "enum": [
+                        "PASSWORD",
+                        "GOOGLE"
+                      ]
+                    },
+                    "followers": {
+                      "type": "integer"
+                    },
+                    "following": {
+                      "type": "integer"
+                    },
+                    "reports": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer"
+                        },
+                        "open": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "suspensions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "USER_SUSPENDED",
+                              "USER_UNSUSPENDED"
+                            ]
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "note": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "Not an ADMIN (USER, MODERATOR)"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
     "/api/admin/invites": {
       "post": {
         "summary": "Create an invitation code (T25a). ADMIN only (not MODERATOR)",
