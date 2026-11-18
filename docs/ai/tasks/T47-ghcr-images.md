@@ -1,6 +1,6 @@
 # T47 — Imágenes construidas en CI y publicadas en GHCR; despliegue por versión
 
-- **Estado:** en revisión (T47a: PR #338; T47b: esta rama)
+- **Estado:** hecho (T47a #338 y T47b #340 mergeadas; el VPS despliega por imagen con `deploy-public.sh`. Pendiente de Yago: `docker login ghcr.io` en la Pi, hasta entonces su deploy automático falla; seguimiento en #341)
 - **Fase:** Siguiente bloque (2026-11-16): despliegue y escalado (D-042)
 - **Depende de:** —
 - **Rama sugerida:** `ci/T47a-build-push-images`, `ci/T47b-deploy-by-image`
