@@ -30,6 +30,16 @@ try {
 
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(appVersion), __APP_COMMIT__: JSON.stringify(commit) },
+  build: {
+    // T27c: source maps only when the image build has the Sentry token (they are uploaded and never shipped)
+    sourcemap: process.env.SENTRY_SOURCEMAPS === 'true' ? 'hidden' : false,
+    rollupOptions: {
+      output: {
+        // The SDK is only imported dynamically (with a DSN): its own chunk, which pwa.config.js keeps out of the precache
+        manualChunks: (id) => (id.includes('node_modules/@sentry/') || id.includes('/lib/sentry/sentryClient') ? 'sentry' : undefined),
+      },
+    },
+  },
   plugins: [react(), VitePWA(pwaOptions(process.env))],
   server: {
     proxy: {

@@ -16,6 +16,7 @@
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
     "@react-oauth/google": "^0.13.5",
+    "@sentry/browser": "^11.14.0",
     "@stomp/stompjs": "^7.3.0",
     "@tanstack/react-query": "5.104.5",
     "leaflet": "1.9.4",

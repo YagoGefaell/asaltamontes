@@ -6,6 +6,8 @@ import App from './app/App';
 import { Providers } from './app/providers';
 import { initInstallPrompt } from './features/pwa/installPrompt.js';
 import { storage } from './utils/helpers.js';
+import ErrorBoundary from './shared/components/ErrorBoundary.jsx';
+import { initErrorReporting } from './lib/sentry/errorReporting.js';
 
 // Inter autoalojada (T26b): no se piden fuentes a Google
 import '@fontsource/inter/latin-400.css';
@@ -17,13 +19,18 @@ import './styles/global.css';
 // Clean any potentially stale localStorage data on app start (the user's own data, like recent searches, stays)
 storage.clearAppData({ keepUserData: true });
 
+// Error reporting (T27c): only loads the SDK when the runtime config has a DSN
+initErrorReporting();
+
 // Hay que escuchar `beforeinstallprompt` desde el arranque: se dispara una sola vez y antes de abrir Ajustes
 initInstallPrompt();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <Providers>
-      <App />
-    </Providers>
+    <ErrorBoundary>
+      <Providers>
+        <App />
+      </Providers>
+    </ErrorBoundary>
   </React.StrictMode>
 );

@@ -55,9 +55,36 @@ new_dirs; run GOOGLE_CLIENT_ID=a; run GOOGLE_CLIENT_ID=b
 [ -z "$(find "$TMP/html" -name '.config.js.*')" ] || fail "temporary files left behind"
 ok "idempotent"
 
-# 6. The generated file does not depend on anything but the three variables (no secret leaks in)
+# 6. The generated file does not depend on anything but its own variables (no secret leaks in)
 new_dirs; run GOOGLE_CLIENT_SECRET=very-secret JWT_SECRET=also-secret
 grep -qE 'very-secret|also-secret' "$TMP/html/config.js" && fail "unrelated variables leaked"
 ok "no other variable is written"
+
+# 7. Sentry (T27c): valid values are written, the DSN is optional
+new_dirs; run SENTRY_FRONTEND_DSN=https://abc123@o1.ingest.de.sentry.io/456 SENTRY_ENVIRONMENT=staging SENTRY_RELEASE=v1.2.3
+[ "$(value sentryDsn)" = "https://abc123@o1.ingest.de.sentry.io/456" ] || fail "sentry DSN not written"
+[ "$(value sentryEnvironment)" = "staging" ] && [ "$(value sentryRelease)" = "v1.2.3" ] || fail "environment/release not written"
+grep -q "sentry=on" "$TMP/out" || fail "the log must say sentry=on (and never print the DSN)"
+grep -q abc123 "$TMP/out" && fail "the DSN must not be logged"
+new_dirs; run
+[ "$(value sentryDsn)" = "" ] && [ "$(value sentryEnvironment)" = "" ] && [ "$(value sentryRelease)" = "" ] || fail "sentry must default to empty"
+grep -q "sentry=off" "$TMP/out" || fail "the log must say sentry=off"
+new_dirs; run SENTRY_RELEASE=local
+[ "$(value sentryRelease)" = "local" ] || fail "release local"
+ok "sentry values"
+
+# 8. Sentry: anything that is not a plain https DSN / plain name is refused, and the file stays valid JavaScript
+for bad in 'http://abc@o1.ingest.de.sentry.io/456' 'https://o1.ingest.de.sentry.io/456' 'https://a@h/x' 'https://a@h/1"};alert(1);//' \
+           'https://a@h/1 2' 'javascript:alert(1)' 'https://a@h/1</script>' 'https://a@h/1?x=1'; do
+  new_dirs; run "SENTRY_FRONTEND_DSN=$bad"
+  [ "$(value sentryDsn)" = "" ] || fail "DSN must be refused: $bad"
+  grep -q alert "$TMP/html/config.js" && fail "the payload reached config.js: $bad"
+done
+new_dirs; run 'SENTRY_ENVIRONMENT=a b' 'SENTRY_RELEASE=v1";alert(1);"'
+[ "$(value sentryEnvironment)" = "" ] && [ "$(value sentryRelease)" = "" ] || fail "invalid environment/release must be refused"
+grep -q alert "$TMP/html/config.js" && fail "the payload reached config.js"
+new_dirs; run SENTRY_ENVIRONMENT=$(printf 'a%.0s' $(seq 1 65))
+[ "$(value sentryEnvironment)" = "" ] || fail "a name over 64 characters must be refused"
+ok "invalid sentry values are refused"
 
 echo "All runtime-config tests passed"

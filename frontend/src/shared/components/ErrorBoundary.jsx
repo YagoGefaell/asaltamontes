@@ -1,106 +1,44 @@
 import { Component } from 'react'
+import { FaExclamationTriangle } from 'react-icons/fa'
+import Button from '../forms/Button.jsx'
+import EmptyState from '../ui/EmptyState.jsx'
+import { reportError } from '../../lib/sentry/errorReporting.js'
 import './ErrorBoundary.css'
 
 /**
- * Error Boundary component to catch and handle React component errors
+ * Root error boundary (T27c): a render error shows a friendly screen instead of a blank page, and is reported to
+ * Sentry when it is enabled (the report carries only the error type and stack, see lib/sentry/scrubber.js).
+ * It sits outside the providers, so the screen uses no router, no session and no query cache.
  */
 class ErrorBoundary extends Component {
-  constructor(props) {
-    super(props)
-    this.state = { hasError: false, error: null, errorInfo: null }
-  }
+  state = { hasError: false }
 
   static getDerivedStateFromError() {
     return { hasError: true }
   }
 
-  componentDidCatch(error, errorInfo) {
-    // Log error for debugging
-    console.error('ErrorBoundary caught an error:', error, errorInfo)
-    
-    this.setState({
-      error,
-      errorInfo,
-    })
-
-    // You can also log the error to an error reporting service here
-    if (this.props.onError) {
-      this.props.onError(error, errorInfo)
-    }
+  componentDidCatch(error) {
+    reportError(error)
   }
 
-  handleRetry = () => {
-    this.setState({ hasError: false, error: null, errorInfo: null })
+  handleReload = () => {
+    window.location.reload()
   }
 
   render() {
-    if (this.state.hasError) {
-      // Custom fallback UI
-      if (this.props.fallback) {
-        return this.props.fallback
-      }
+    if (!this.state.hasError) return this.props.children
+    if (this.props.fallback) return this.props.fallback
 
-      // Default fallback UI
-      return (
-        <div className="error-boundary">
-          <div className="error-boundary__content">
-            <div className="error-boundary__icon">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                width="48"
-                height="48"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M12 8v4m0 4h.01M12 2a10 10 0 100 20 10 10 0 000-20z"
-                />
-              </svg>
-            </div>
-            
-            <h2 className="error-boundary__title">
-              Algo salió mal
-            </h2>
-            
-            <p className="error-boundary__message">
-              Lo sentimos, ha ocurrido un error inesperado. Por favor intenta nuevamente.
-            </p>
-            
-            <div className="error-boundary__actions">
-              <button 
-                className="error-boundary__retry-btn"
-                onClick={this.handleRetry}
-              >
-                Intentar nuevamente
-              </button>
-              
-              <button 
-                className="error-boundary__home-btn"
-                onClick={() => window.location.href = '/home'}
-              >
-                Ir al inicio
-              </button>
-            </div>
-
-            {this.props.showErrorDetails && this.state.error && (
-              <details className="error-boundary__details">
-                <summary>Detalles del error</summary>
-                <pre className="error-boundary__stack">
-                  {this.state.error.toString()}
-                  {this.state.errorInfo.componentStack}
-                </pre>
-              </details>
-            )}
-          </div>
-        </div>
-      )
-    }
-
-    return this.props.children
+    return (
+      <div className="error-boundary" role="alert">
+        <EmptyState
+          icon={<FaExclamationTriangle size={40} />}
+          title="Algo ha fallado"
+          description="Ha ocurrido un error inesperado. Recarga la página y, si vuelve a pasar, inténtalo de nuevo en un rato."
+          action={<Button onClick={this.handleReload}>Recargar</Button>}
+        />
+      </div>
+    )
   }
 }
 
