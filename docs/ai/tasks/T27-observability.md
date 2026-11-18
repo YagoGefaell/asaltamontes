@@ -1,12 +1,12 @@
 # T27 — Observabilidad: Sentry, métricas y uptime
 
-- **Estado:** pendiente (T27a hecha; T27d en PR; T27b, T27c y T27e pendientes)
+- **Estado:** pendiente (T27a hecha; T27d: Yago monta el monitor externo y el latido de la copia en el VPS, PRODUCTION_SETUP §12; T27b y T27c refinadas el 2026-11-18 con D-043 y T47; T27e opcional)
 - **Fase:** 4 — Demo privada
 - **Depende de:** T03 (hecha: perfiles, Actuator `health`/`info`, `X-Request-Id` en MDC). T07c (VPS público con HTTPS, D-029) solo afecta a **cómo se vigila desde fuera** (T27d) y a la CSP; el resto no depende de ello
 - **Rama sugerida:** `chore/T27a-metrics-logs` (y `T27b`…`T27e`)
 - **Cierra bugs:** —
 - **Tamaño:** M → se divide en 5 sub-PRs (ver abajo)
-- **Spec:** refinada (2026-11-02)
+- **Spec:** refinada (2026-11-02; T27b y T27c, 2026-11-18)
 
 ## Objetivo
 Durante la demo (50–100 usuarias, Raspberry Pi 5 de 4 GB) hay que enterarse de los errores y de las caídas antes de que las testers lo cuenten, **sin quitarle memoria a la app**. Principio rector: lo mínimo que da señal útil; todo lo pesado, fuera de la Pi o apagado por defecto.
@@ -55,34 +55,40 @@ Durante la demo (50–100 usuarias, Raspberry Pi 5 de 4 GB) hay que enterarse de
 - [ ] El consumo extra de RAM del backend es < 30 MB (medido con y sin la PR, mismo escenario) y el arranque no se ralentiza > 3 s.
 **Tests**: IT (`@SpringBootTest` con puerto de gestión aleatorio) que comprueba que `/actuator/prometheus` responde en el puerto de gestión y **no** en el principal, y que `/actuator/env`/`/actuator/heapdump` siguen sin existir; test unitario del gauge de WS; test de que el JSON de log contiene `requestId` y no el cuerpo de una petición de login.
 
-### T27b — Sentry en el backend (backend) · independiente de T07c · requiere decisión 1
-**Alcance**
-- `sentry-spring-boot-starter-jakarta` (versión compatible con Spring Boot 3.5). `SENTRY_DSN` vacío = desactivado. `release` = versión/commit inyectado en el build (`SENTRY_RELEASE` desde el tag o `git rev-parse --short HEAD` como build arg), `environment` = perfil.
-- `send-default-pii=false`, sin `breadcrumbs` de SQL con parámetros ni de cuerpos HTTP, `traces-sample-rate=0` (sin tracing: ahorra cuota y CPU), `max-request-body-size=never`. `BeforeSendCallback` que borra `request.headers`, `request.cookies`, `request.data`, `user.email`, `user.ip_address` y deja solo `user.id = public_id`.
-- No enviar errores esperados (4xx, `AccessDenied`, validación, excepciones de dominio de `common/exceptions` que mapean a 4xx): solo 5xx/inesperados. Comprobar que el manejador global de T04 sigue dando `ProblemDetail` igual.
-- Alertas: regla en Sentry "nuevo error" → email a Yago (se configura en la web de Sentry; se documenta en el README, no es código).
+### T27b — Sentry en el backend (backend) · D-043 · `security-reviewer` (datos personales)
+**Alcance** (con T47: una sola imagen para la Pi y el VPS)
+- `sentry-spring-boot-starter-jakarta` (versión compatible con Spring Boot 3.5). `SENTRY_DSN` vacío = desactivado (sin cliente ni hilo). `environment` = `SENTRY_ENVIRONMENT` (p. ej. `production` en el VPS, `staging` en la Pi), **por variable de entorno de runtime**, no el perfil de Spring (el perfil es `prod` en los dos). `release` = `APP_VERSION` (la versión `vX.Y.Z` de la imagen, que el compose ya pasa al contenedor); si vale `local`, se envía como `local`.
+- Variables nuevas (`.env.example`, `docker-compose.yml` para `backend`, README): `SENTRY_DSN`, `SENTRY_ENVIRONMENT`.
+- `send-default-pii=false`, sin breadcrumbs de SQL con parámetros ni de cuerpos HTTP, `traces-sample-rate=0`, `max-request-body-size=never`. `BeforeSendCallback` que borra `request.headers`, `request.cookies`, `request.data`, `request.query_string`, `user.email`, `user.ip_address`, `user.username` y deja solo `user.id = public_id`; revisar también `extra`, `contexts` y el texto de la excepción por si lleva un email o un token.
+- Solo errores inesperados: ni 4xx, ni `AccessDenied`, ni validación, ni excepciones de dominio que mapean a 4xx. El manejador global de T04 sigue dando el mismo `ProblemDetail`.
+- Alertas: regla «nuevo error» → **correo de Yago** (en la web de Sentry; se documenta, no es código).
+- **Política de privacidad (T25c):** Sentry como encargado (UE, solo datos técnicos de los errores, sin datos personales ni contenido; hoy el texto dice que no está activado). Subir `TERMS_VERSION` y `UPDATED_AT` en el front y en el backend, como exige `legalDocuments.js`. **Marcarlo en «Riesgos» de la PR: el texto lo aprueba Yago en la revisión.**
+- **Parte de Yago (va en la PR):** crear la cuenta de Sentry en **región UE** y **dos proyectos** (backend y frontend); regla de alerta por correo; poner `SENTRY_DSN` y `SENTRY_ENVIRONMENT` en `/etc/asaltamontes.env` del VPS y en el env de la Pi; si quiere source maps, el secreto `SENTRY_AUTH_TOKEN` en GitHub (T27c).
 **Criterios de aceptación**
-- [ ] Sin `SENTRY_DSN`, no hay hilo ni cliente de Sentry (verificable en test de contexto).
-- [ ] Un 500 provocado en el entorno de pruebas aparece en Sentry con `release` y `environment`, sin cabeceras, cookies, cuerpo ni email.
+- [ ] Sin `SENTRY_DSN`, no hay hilo ni cliente de Sentry (test de contexto).
+- [ ] Un 500 provocado aparece en Sentry con `release` y `environment`, sin cabeceras, cookies, cuerpo, query ni email.
 - [ ] Un 404/403/422 no genera evento.
 - [ ] Heap extra medido < 30 MB.
-**Tests**: test unitario del `BeforeSendCallback` con un evento cargado de PII (comprobar que sale limpio); IT con un `Transport` falso que captura eventos (500 → 1 evento sin PII; 4xx → 0); test de contexto con DSN vacío.
+**Tests**: unitario del `BeforeSendCallback` con un evento cargado de PII (sale limpio); IT con un `Transport` falso que captura eventos (500 → 1 evento sin PII; 4xx → 0); test de contexto con DSN vacío. Un solo `./mvnw verify` a la vez; sin contextos de Spring nuevos (BUG-134).
 
-### T27c — Sentry en el frontend (frontend + nginx + CI) · independiente de T07c · requiere decisión 1
-**Alcance**
-- `@sentry/react` cargado solo si hay `VITE_SENTRY_DSN` (sin DSN no entra en el bundle activo; valorar `import()` dinámico para no engordar el bundle principal ~25 KB gz). `ErrorBoundary` en la raíz con pantalla amable en español (con `DESIGN.md`). `sendDefaultPii: false`, sin `replaysSessionSampleRate` ni Replay (graba pantalla: privacidad y peso), `tracesSampleRate: 0`, sin integración de breadcrumbs de `console`/`fetch` con URL completas (las URLs pueden llevar `username`/`slug`; se sanean a plantilla) ni de DOM con texto (los clics pueden incluir contenido de mensajes). `beforeSend` borra `user`, cookies, cabeceras y query strings (URLs firmadas de fotos con `?e=&s=`, T23d1).
+### T27c — Sentry en el frontend (frontend + CSP + CI) · D-043 · depende de T27b (política de privacidad) · `security-reviewer`
+**Alcance** (con T47: una sola imagen para la Pi y el VPS, nada de `VITE_*` en el build)
+- `@sentry/react` cargado con `import()` dinámico **solo si hay DSN** en la configuración de runtime. `frontend/docker/40-runtime-config.sh` y `runtimeConfig.js` (T47a) ganan `sentryDsn`, `sentryEnvironment` y `sentryRelease` en `/config.js`, con el mismo criterio de validación estricta (caracteres admitidos del DSN, sin interpolar a ciegas). Variables en el compose para `frontend`: `SENTRY_FRONTEND_DSN`, `SENTRY_ENVIRONMENT`; el `release` sale de `APP_VERSION` (la versión `vX.Y.Z` de la imagen, que el compose ya pasa). Orden de lectura como el resto: runtime manda, `VITE_*` solo en desarrollo.
+- `ErrorBoundary` en la raíz con pantalla amable en español (`DESIGN.md`, `/ui-review`). `sendDefaultPii: false`, sin Replay, `tracesSampleRate: 0`, sin breadcrumbs de `console`, DOM con texto ni `fetch` con URL completa (las URLs se reducen a plantilla: pueden llevar `username`/`slug`). `beforeSend` borra `user`, cookies, cabeceras y query strings (URLs firmadas de fotos con `?e=&s=`).
 - Identidad: `Sentry.setUser({id: publicId})` al iniciar sesión, `setUser(null)` al cerrar.
-- `release`/`environment` por `VITE_*` desde el build (build arg en `frontend/Dockerfile` + compose + `.env.example`).
-- Opcional dentro de la PR: túnel a través de nginx (`/monitoring` → ingest de Sentry) para evitar bloqueadores de anuncios y fijar `connect-src` de CSP a un único origen; si Yago no lo quiere, `connect-src` incluye el host de ingest de Sentry.
-- Source maps: `build.sourcemap: 'hidden'` y subida con `sentry-cli` en el paso de despliegue **solo si** se define `SENTRY_AUTH_TOKEN` como secreto de GitHub; si no, los stacks quedan minificados (aceptable para la demo). No se sirven los `.map` públicamente (nginx los excluye o se borran tras la subida).
+- **CSP:** sin túnel por nginx. `connect-src` añade solo el host de ingest de la UE (`https://*.ingest.de.sentry.io`); revisar dónde se fija la CSP (Caddy del VPS y/o nginx) y que la Pi (HTTP) siga funcionando.
+- **Source maps, solo si existe `SENTRY_AUTH_TOKEN`** como secreto de GitHub: `build.sourcemap: 'hidden'` y subida con `sentry-cli` **en `images.yml`** (durante el build de la imagen `frontend`, con el secreto como *BuildKit secret*, nunca como build arg ni en una capa), con `release` = la versión `vX.Y.Z` de ese publish. Los `.map` **no entran en la imagen final** (etapa final del Dockerfile sin ellos) y nginx devuelve 404 a `*.map`. Sin el secreto, el build no sube nada y los stacks quedan minificados. En los pull requests nunca se usa el secreto.
+- **Parte de Yago (va en la PR):** el proyecto de frontend en Sentry (UE) y su DSN, `SENTRY_FRONTEND_DSN` y `SENTRY_ENVIRONMENT` en el VPS y la Pi, y opcionalmente `SENTRY_AUTH_TOKEN` (token de organización con permiso de releases/source maps) en los secretos de GitHub.
 **Criterios de aceptación**
-- [ ] Sin DSN la app funciona igual y no hace peticiones a Sentry.
+- [ ] Sin DSN la app funciona igual y no hace peticiones a Sentry ni descarga el chunk.
 - [ ] Un error de render provocado muestra el `ErrorBoundary` y llega a Sentry sin URL con query, sin email ni texto de mensajes.
-- [ ] El tamaño del bundle inicial crece < 30 KB gz (informe de `vite build` en la PR).
-- [ ] Los `.map` no son descargables desde nginx.
-**Tests**: Vitest del `beforeSend` (evento con PII, URL firmada y breadcrumb de clic → limpio), del `ErrorBoundary` (render de fallback) y de que sin DSN no se llama a `Sentry.init`; `/ui-review` de la pantalla de error.
+- [ ] El bundle inicial crece < 5 KB gz (el SDK va en un chunk aparte; informe de `vite build` en la PR).
+- [ ] Los `.map` no son descargables y no están en la imagen final.
+- [ ] La misma imagen sirve a la Pi y al VPS con distinto DSN/environment.
+**Tests**: Vitest del `beforeSend` (evento con PII, URL firmada y breadcrumb de clic → limpio), del `ErrorBoundary`, de que sin DSN no se llama a `Sentry.init` ni se importa el SDK, y de `readRuntimeConfig` con y sin los valores nuevos; `scripts/frontend/test/test-runtime-config.sh` ampliado; `/ui-review` de la pantalla de error.
 
 ### T27d — Uptime y alertas (compose + scripts + docs) · el latido saliente no depende de T07c; una comprobación desde fuera sí
+> **Estado (2026-11-18):** el código (`offsite-sync.sh` con latido, PRODUCTION_SETUP §12) está hecho; Yago está montando el monitor externo y el latido en el VPS.
 > **D-029 (2026-11-03):** con la demo en un VPS público, un monitor externo (UptimeRobot, Better Stack o healthchecks.io) sí puede comprobar `https://<dominio>/actuator/health`: es la opción recomendada. El latido saliente sigue valiendo para la Pi.
 >
 > **Implementación (2026-11-11):** el alcance de abajo era para la Pi. En el VPS queda así: **UptimeRobot** (monitor de palabra clave `UP` sobre `https://<dominio>/actuator/health`, cada 5 min) sustituye al servicio `heartbeat`, que no se añade. El latido de la noche **no** se envía desde `backup-loop.sh`, porque la imagen `postgres:17` no trae `curl`: lo envía `offsite-sync.sh` (T07c3) a healthchecks.io con `/start`, éxito y `/fail`. Como la copia rechaza un dump de más de 26 h, ese único latido cubre el dump, la copia externa y el servidor apagado de noche. La Pi no se vigila. Configuración: `PRODUCTION_SETUP.md` §12.
@@ -129,7 +135,7 @@ T27a primero (base de métricas y logs). T27b y T27c son independientes entre s�
 - **Logs JSON**: más bytes por línea; la rotación 10m×3 por servicio acota el disco (microSD).
 
 ## Preguntas abiertas para Yago
-1. **¿Errores a Sentry cloud (UE) o prefieres que no salgan datos de la Pi?** *Recomendación*: Sentry cloud con región UE y PII filtrada: autoalojar Sentry es inviable en 4 GB; si no, GlitchTip (~300–500 MB) cambiando solo el DSN. Necesito que crees la cuenta/proyectos (backend y frontend) y me pases los DSN como variables (nunca en el repo).
+1. ✅ **Resuelta (D-043, 2026-11-18): Sentry cloud, región UE, plan gratuito.** (Pregunta original: ¿errores a Sentry cloud (UE) o prefieres que no salgan datos de la Pi?) *Recomendación*: Sentry cloud con región UE y PII filtrada: autoalojar Sentry es inviable en 4 GB; si no, GlitchTip (~300–500 MB) cambiando solo el DSN. Necesito que crees la cuenta/proyectos (backend y frontend) y me pases los DSN como variables (nunca en el repo).
 2. **¿Vigilancia de uptime con latido saliente (healthchecks.io) en vez de ping externo?** *Recomendación*: sí, porque la app no es pública (D-013); Uptime Kuma solo si quieres panel de latencia y aceptas ~100–150 MB. Necesito cuenta y la URL de ping; ¿email o Telegram?
 3. **¿Hace falta Prometheus en la Pi para la demo?** *Recomendación*: no; basta T27a (métricas disponibles con `curl`) y activar T27e solo durante las pruebas de T28. Grafana en tu portátil, no en la Pi.
 4. **Source maps en Sentry**: ¿añadimos `SENTRY_AUTH_TOKEN` como secreto de GitHub para subirlos en el deploy? *Recomendación*: sí si Sentry cloud; si no, stacks minificados aceptables en la demo.

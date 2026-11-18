@@ -286,3 +286,13 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   3. **Sin XMPP:** obligaría a rehacer el chat (bloqueos, moderación, D-033, D-034, chats de quedada y comunidad) y su integración con la autenticación; el relay STOMP escala el chat actual con poco código.
   4. **Sin k3s/Kubernetes por ahora:** con un solo VPS no da alta disponibilidad y añade consumo y operación. Se replantea con más de un nodo; T47 y T48 dejan la app lista para ello.
 - **Consecuencias:** sustituye la línea «Perfeccionar el pipeline» y concreta la de «Redis» de «Después de la demo» del ROADMAP. Las tareas nuevas que guarden estado en memoria deben anotar cómo se comportarían con dos réplicas.
+
+## D-043 · Errores a Sentry cloud (región UE, plan gratuito), sin PII (2026-11-18)
+- **Contexto (Yago, 2026-11-18):** el VPS ya despliega por imagen (T47) y la demo va a tener usuarias reales; hace falta enterarse de los errores antes que ellas. Pregunta 1 de [T27](tasks/T27-observability.md).
+- **Decisión (Yago):**
+  1. **Sentry cloud, región UE, plan gratuito.** Sin autoalojar (inviable en 4 GB) y sin GlitchTip por ahora.
+  2. **Sin túnel por nginx:** el `connect-src` de la CSP se abre solo al host de ingest de Sentry (UE).
+  3. **Avisos al correo de Yago**; **sin Prometheus en producción** (T27e sigue opcional y apagada).
+  4. **Source maps solo si existe el secreto `SENTRY_AUTH_TOKEN`** de GitHub; si no, stacks minificados.
+  5. **Una sola imagen para la Pi y el VPS (T47):** el DSN del frontend, el `environment` y el `release` llegan por la configuración de runtime (`/config.js`, T47a), nunca como build args. El `release` es la versión `vX.Y.Z` de la imagen.
+- **Consecuencias:** Sentry pasa a ser **encargado del tratamiento** en la política de privacidad (UE, solo datos técnicos, sin datos personales; el texto lo aprueba Yago en la revisión de T27b). Mantiene los principios de T27: `sendDefaultPii=false`, sin Replay, sin tracing, `public_id` como única identidad, filtros con test. Implementación en T27b (backend) y T27c (frontend), con `security-reviewer`.

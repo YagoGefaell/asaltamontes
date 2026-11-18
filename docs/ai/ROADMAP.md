@@ -86,7 +86,7 @@
 | T25 | [Invitaciones para la demo y páginas legales](tasks/T25-invites-legal.md) — spec refinada en 5 sub-PRs: **T25a** invitaciones (backend), **T25b** front + admin, **T25c** páginas legales y aceptación, **T25d** feedback, **T25e** copia externa de backups (sustituida por T07c3, D-029) | T24 (T23c3 para T25d; T07b/T17c para T25e) | T26 | — |
 | T07c | [Demo pública en un VPS con dominio y HTTPS](tasks/T07c-public-vps.md) (T07c1–c4; parte de Yago en [`PRODUCTION_SETUP.md`](PRODUCTION_SETUP.md), D-029). **Va primero en esta fase** | T07a, T07b | T25d, T23d2 | BUG-041 |
 | T26 | [PWA instalable](tasks/T26-pwa.md) (T26a–d; T26d y las pruebas reales necesitan T07c) | T07c (solo verificación) | T25, T27 | — |
-| T27 | [Observabilidad (Sentry, métricas, uptime)](tasks/T27-observability.md) (T27a–e; ninguna bloqueada por T07c) | T03 | T26 | — |
+| T27 | [Observabilidad (Sentry, métricas, uptime)](tasks/T27-observability.md) (T27a–e; Sentry cloud UE, D-043: T27b → T27c con `security-reviewer`) | T03 | T26 | — |
 | T28 | 🔍 [Pruebas de carga con k6 y tuning](tasks/T28-load-testing.md) | T10, T15, T07 | — | — |
 
 La demo sale en dos hitos (Yago, 2026-11-11). El VPS ya funciona y se despliega a mano (D-029, T07c1–c2); Resend, Google con la cuenta de la asociación y los textos legales (T25) están listos.
