@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/hooks/useAuth'
 import { isSafeAppPath, renewPushDevice } from './webPush.js'
+import { useAppBadge } from './useAppBadge.js'
 
 // Message that public/push-sw.js sends to an open window when a notification is tapped
 const NAVIGATE_MESSAGE = 'asaltamontes:navigate'
@@ -13,6 +14,7 @@ const NAVIGATE_MESSAGE = 'asaltamontes:navigate'
 export default function PushBridge() {
   const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
+  useAppBadge(isAuthenticated)
 
   useEffect(() => {
     if (!isAuthenticated) return

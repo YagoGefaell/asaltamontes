@@ -1,6 +1,6 @@
 # T49 — Que los avisos push lleguen de verdad y globo en el icono de la app
 
-- **Estado:** T49a hecho (PR de `fix/T49a-push-presence`); T49b pendiente (spec 2026-11-18, revisión de Yago en iPhone)
+- **Estado:** T49a hecho; T49b hecho (globo en el icono)
 - **Fase:** Octava ronda (2026-11-18). **Va primero**: sin ella, T42 no sirve en el móvil
 - **Depende de:** T42a–d (hechas)
 - **Rama sugerida:** `fix/T49a-push-presence` (cierra BUG-143), `feat/T49b-app-badge`
@@ -42,6 +42,12 @@ Todo el diagnóstico y el arreglo están en [BUG-143](../bugs/BUG-143-push-suppr
   - Vitest del hook del globo con `setAppBadge` simulado (con y sin soporte).
   - Test del payload con `badge`.
   - Test de `push-sw.js` (patrón de `pwa-sw.test.js`) en el que `push` con `badge: 3` llama a `setAppBadge(3)`.
+
+### Límites conocidos de T49b (revisión de seguridad)
+- El globo del icono **solo se actualiza cuando sale un push** o cuando la app está abierta. Si un mensaje no genera push (la usuaria tiene `chat_messages=false`, o el límite de uno cada 5 minutos de los chats de comunidad), el número queda desfasado hasta que abra la app.
+- Dos pushes concurrentes pueden llegar desordenados al móvil, y el último en llegar fija el número (puede quedar uno menos o uno más hasta abrir la app).
+- El número se calcula una vez por destinataria y envío, antes de enviar y fuera del presupuesto de tiempo de `SEND_BUDGET`; si no se puede contar, el push sale sin `badge` y el icono conserva su número.
+- Pregunta abierta para Yago: con `show_preview=false` (T42d), ¿se oculta también el número del globo? Hoy no se oculta.
 
 ## Fuera de alcance
 - Avisos agrupados por conversación en el centro de notificaciones del sistema (ya se usa `tag`).

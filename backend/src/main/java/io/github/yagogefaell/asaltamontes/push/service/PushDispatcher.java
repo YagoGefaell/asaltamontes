@@ -64,10 +64,11 @@ public class PushDispatcher {
     private final AppPresence presence;
     private final JdbcTemplate jdbc;
     private final MeterRegistry meters;
+    private final PendingCounter pending;
 
     public PushDispatcher(PushDeviceRepository devices, List<PushSender> pushSenders, PushContentFactory content,
                           PushThrottle throttle, BlockService blockService, AppPresence presence,
-                          JdbcTemplate jdbc, MeterRegistry meters) {
+                          JdbcTemplate jdbc, MeterRegistry meters, PendingCounter pending) {
         this.devices = devices;
         this.content = content;
         this.throttle = throttle;
@@ -75,6 +76,7 @@ public class PushDispatcher {
         this.presence = presence;
         this.jdbc = jdbc;
         this.meters = meters;
+        this.pending = pending;
         pushSenders.stream().filter(PushSender::isEnabled).forEach(s -> senders.put(s.channel(), s));
     }
 
@@ -182,6 +184,15 @@ public class PushDispatcher {
     }
 
     private void send(List<Outgoing> outgoing) {
+        // T49b: the badges first, one count per recipient (a null, "could not count", is kept too), and outside the
+        // time budget of the sending: a slow database must not eat the seconds meant for the push services
+        Map<Long, Integer> badges = new HashMap<>();
+        for (Outgoing item : outgoing) {
+            Long userId = item.device().getUserId();
+            if (senders.containsKey(item.device().getChannel()) && !badges.containsKey(userId)) {
+                badges.put(userId, pending.forUser(userId));
+            }
+        }
         long deadline = System.nanoTime() + SEND_BUDGET.toNanos();
         int skipped = 0;
         for (Outgoing item : outgoing) {
@@ -197,7 +208,7 @@ public class PushDispatcher {
             PushSender.Result result;
             try {
                 result = sender.send(new PushTarget(device.getChannel(), device.getToken(), device.getP256dh(), device.getAuth()),
-                        item.message());
+                        item.message().withBadge(badges.get(device.getUserId())));
             } catch (RuntimeException e) {
                 log.warn("Push sender failed ({})", e.getClass().getSimpleName());
                 result = PushSender.Result.FAILED;
