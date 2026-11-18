@@ -46,6 +46,11 @@ jobs:
           git fetch --tags --force --quiet origin
           version=$(git tag --points-at "$GITHUB_SHA" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
           [ -n "$version" ] || { echo "::error::No release tag vX.Y.Z on $GITHUB_SHA"; exit 1; }
+          # The version tag must be the very image checked above (a re-run or an overwritten tag would differ)
+          for svc in backend frontend; do
+            [ "$(docker manifest inspect "$repo-$svc:$version")" = "$(docker manifest inspect "$repo-$svc:$sha7")" ] \
+              || { echo "::error::$repo-$svc:$version is not the image of $sha7"; exit 1; }
+          done
           echo "Deploying $version ($sha7)"
           echo "APP_VERSION=$version" >> "$GITHUB_ENV"
 

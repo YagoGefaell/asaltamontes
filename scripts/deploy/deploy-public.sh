@@ -119,7 +119,7 @@ fi
 
 # ---------- 5. Pull and start ----------
 step "Pulling the images of $REF (the current version keeps serving)"
-# Only what is missing: a version already on this server (a rollback) needs no network. Tags are never overwritten.
+# Only what is missing: a version already on this server (a rollback) needs no network. Release tags are not meant to be overwritten (do not re-run a published release).
 if [ "$DRY_RUN" = 1 ]; then
   echo "[dry-run] ${COMPOSE[*]} pull --policy missing backend frontend"
 else
