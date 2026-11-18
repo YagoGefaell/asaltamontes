@@ -7,8 +7,8 @@
   height: calc(56px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) max(var(--space-4), env(safe-area-inset-right)) 0 max(var(--space-4), env(safe-area-inset-left));
   box-sizing: border-box;
-  border-bottom: 1px solid var(--border-soft);
-  background: var(--surface);
+  /* Same background as the page and no line (T29at): the header looks deeper. Opaque because it is sticky */
+  background: var(--background);
   color: var(--text-color);
   position: sticky;
   top: 0;
@@ -43,7 +43,7 @@
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text-color);
   font-size: var(--text-xl);
   cursor: pointer;
 }
@@ -74,7 +74,7 @@
   min-height: var(--touch-min);
   border: 0;
   background: transparent;
-  color: var(--text-muted);
+  color: var(--text-color);
   font-size: var(--text-xl);
   cursor: pointer;
 }

@@ -127,7 +127,7 @@
   height: 18px;
   padding: 0 var(--space-1);
   box-sizing: border-box;
-  border: 2px solid var(--surface);
+  border: 2px solid var(--background);
   border-radius: var(--radius-pill);
   background: var(--secondary);
   color: var(--on-secondary);

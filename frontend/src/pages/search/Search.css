@@ -10,8 +10,8 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border-color);
+  /* Like PageHeader (T29at): page background, no line; opaque because it is sticky */
+  background: var(--background);
 }
 
 .search-bar {

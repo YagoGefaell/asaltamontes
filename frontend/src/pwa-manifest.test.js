@@ -62,4 +62,14 @@ describe('index.html', () => {
     expect(html).toContain('name="apple-mobile-web-app-capable"')
     expect(html).toContain('name="mobile-web-app-capable"')
   })
+
+  // T29at: header and bottom bar sit on --background, so the status bar must match it
+  it('theme-color matches --background in light and dark', () => {
+    const css = fs.readFileSync(path.join(root, 'src/styles/global.css'), 'utf8')
+    const light = css.match(/:root\s*{[^}]*--background:\s*(#[0-9a-f]+)/i)[1]
+    const dark = css.match(/prefers-color-scheme: dark\)[^{]*{\s*:root[^{]*{[^}]*--background:\s*(#[0-9a-f]+)/i)[1]
+    const hex = (c) => (c.length === 4 ? '#' + [...c.slice(1)].map((d) => d + d).join('') : c).toLowerCase()
+    expect(html).toContain(`content="${hex(light)}" media="(prefers-color-scheme: light)"`)
+    expect(html).toContain(`content="${hex(dark)}" media="(prefers-color-scheme: dark)"`)
+  })
 })
