@@ -2343,6 +2343,19 @@
           "applicationDestinationPrefix": "/app",
           "userDestinationPrefix": "/user",
           "brokerPrefixes": ["/queue", "/topic"],
+          "heartbeat": { "incomingMs": 10000, "outgoingMs": 10000, "description": "The server asks for STOMP heartbeats of 10 s both ways (T49a, BUG-143). A connection that misses three is closed by the broker (30-40 s)." },
+          "publishPresence": {
+            "destination": "/app/presence",
+            "description": "T49a, D-046. The client says whether the app is visible and which chat it has open, so the server does not send a push of something she is looking at. Per session; nothing is answered or shared with anybody else. A session that never reports counts as hidden. conversationId only counts when visible is true.",
+            "payload": {
+              "type": "object",
+              "required": ["visible"],
+              "properties": {
+                "visible": { "type": "boolean" },
+                "conversationId": { "type": "string", "format": "uuid", "nullable": true }
+              }
+            }
+          },
           "publish": {
             "destination": "/app/chat.send",
             "payload": {

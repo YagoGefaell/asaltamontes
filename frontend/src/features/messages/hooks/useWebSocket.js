@@ -4,6 +4,12 @@ import { getAccessToken, isTokenExpiringSoon } from "../../auth/services/auth-to
 import { apiClient } from "../../../lib/api-client.js";
 import { API_CONFIG } from "../../../config/constants.js";
 import { reconnectDelay } from "../utils/reconnectDelay.js";
+import { presencePayload, subscribePresenceChat } from "../utils/presence.js";
+
+/** Heartbeat interval of STOMP, both ways: the server drops a connection that misses three (BUG-143). */
+export const HEARTBEAT_MS = 10000;
+/** A hidden app closes its socket after this long and reopens it when it comes back (battery, ghost sessions). */
+export const HIDDEN_CLOSE_MS = 30000;
 
 /** ws(s):// URL of the STOMP endpoint: on the API origin if one is configured, otherwise on this page's origin. */
 export function buildBrokerUrl(apiBaseUrl, location = window.location) {
@@ -36,11 +42,25 @@ export function useWebSocket(isAuthenticated) {
     let forceRefresh = false;
     // Consecutive CONNECTs rejected by the server
     let authFailures = 0;
+    // The app went to the background and its socket was closed on purpose: nothing reconnects until it is visible again
+    let suspended = false;
+    let hiddenTimer = null;
+
+    const isVisible = () => document.visibilityState !== "hidden";
+    // Tells the server whether she is looking at the app and at which chat (D-046): it decides if a push is redundant
+    const sendPresence = (visible = isVisible()) => {
+      if (!stompClient.connected) return;
+      try {
+        stompClient.publish({ destination: "/app/presence", body: JSON.stringify(presencePayload(visible)) });
+      } catch {
+        // The socket is closing: the next connection reports again
+      }
+    };
 
     const stompClient = new Client({
       brokerURL: buildBrokerUrl(API_CONFIG.BASE_URL),
-      heartbeatIncoming: 4000,
-      heartbeatOutgoing: 4000,
+      heartbeatIncoming: HEARTBEAT_MS,
+      heartbeatOutgoing: HEARTBEAT_MS,
       connectionTimeout: 10000,
       // No automatic reconnection from stompjs: see scheduleReconnect
       reconnectDelay: 0,
@@ -87,6 +107,7 @@ export function useWebSocket(isAuthenticated) {
         connecting = false;
         attempt = 0;
         authFailures = 0;
+        sendPresence();
         setClient(stompClient);
         setIsConnected(true);
         setStatus("connected");
@@ -114,14 +135,14 @@ export function useWebSocket(isAuthenticated) {
         setClient(null);
         setIsConnected(false);
         console.warn("[WebSocket Closed]", event.code, event.reason || "sin motivo");
-        if (!stopped) scheduleReconnect();
+        if (!stopped && !suspended) scheduleReconnect();
       },
     });
 
     const reconnectNow = async () => {
       clearTimeout(retryTimer);
       retryTimer = null;
-      if (stopped || connecting || stompClient.connected) return;
+      if (stopped || suspended || connecting || stompClient.connected) return;
       // Resets the stompjs state (it stays "active" after a close when it does not reconnect by itself)
       await stompClient.deactivate();
       if (!stopped) stompClient.activate();
@@ -140,13 +161,36 @@ export function useWebSocket(isAuthenticated) {
     };
 
     const reconnectSoon = () => {
-      if (stopped || stompClient.connected) return;
+      if (stopped || suspended || stompClient.connected) return;
       attempt = 0;
       reconnectNow();
     };
-    const onVisibilityChange = () => {
-      if (document.visibilityState === "visible") reconnectSoon();
+    const suspend = () => {
+      hiddenTimer = null;
+      suspended = true;
+      clearTimeout(retryTimer);
+      stompClient.deactivate();
     };
+    const onVisibilityChange = () => {
+      if (!isVisible()) {
+        sendPresence(false);
+        if (!hiddenTimer && !suspended) hiddenTimer = setTimeout(suspend, HIDDEN_CLOSE_MS);
+        return;
+      }
+      clearTimeout(hiddenTimer);
+      hiddenTimer = null;
+      if (suspended) {
+        suspended = false;
+        reconnectSoon();
+      } else if (stompClient.connected) {
+        sendPresence(true);
+      } else {
+        reconnectSoon();
+      }
+    };
+    // iOS may freeze the page right after this: the last thing the server hears is that she left
+    const onPageHide = () => sendPresence(false);
+    const unsubscribePresence = subscribePresenceChat(() => sendPresence());
     const onOffline = () => {
       if (!stompClient.connected) setStatus("offline");
     };
@@ -154,6 +198,7 @@ export function useWebSocket(isAuthenticated) {
     window.addEventListener("online", reconnectSoon);
     window.addEventListener("offline", onOffline);
     document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", onPageHide);
 
     clientRef.current = stompClient;
     stompClient.activate();
@@ -161,6 +206,9 @@ export function useWebSocket(isAuthenticated) {
     return () => {
       stopped = true;
       clearTimeout(retryTimer);
+      clearTimeout(hiddenTimer);
+      unsubscribePresence();
+      window.removeEventListener("pagehide", onPageHide);
       window.removeEventListener("online", reconnectSoon);
       window.removeEventListener("offline", onOffline);
       document.removeEventListener("visibilitychange", onVisibilityChange);

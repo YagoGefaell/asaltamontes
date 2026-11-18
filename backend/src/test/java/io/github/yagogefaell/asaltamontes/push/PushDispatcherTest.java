@@ -11,12 +11,13 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.messaging.simp.user.SimpUserRegistry;
 
 import io.github.yagogefaell.asaltamontes.message.domain.MessageType;
 import io.github.yagogefaell.asaltamontes.message.dto.MessageDto;
 import io.github.yagogefaell.asaltamontes.push.domain.PushChannel;
 import io.github.yagogefaell.asaltamontes.push.repository.PushDeviceRepository;
+import io.github.yagogefaell.asaltamontes.push.service.AppPresence;
+import io.github.yagogefaell.asaltamontes.push.service.AppPresence;
 import io.github.yagogefaell.asaltamontes.push.service.PushContentFactory;
 import io.github.yagogefaell.asaltamontes.push.service.PushDispatcher;
 import io.github.yagogefaell.asaltamontes.push.service.PushSender;
@@ -35,7 +36,7 @@ class PushDispatcherTest {
         PushDeviceRepository devices = mock(PushDeviceRepository.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         PushDispatcher dispatcher = new PushDispatcher(devices, List.of(off), new PushContentFactory(), new PushThrottle(),
-                mock(BlockService.class), mock(SimpUserRegistry.class), jdbc, new SimpleMeterRegistry());
+                mock(BlockService.class), mock(AppPresence.class), jdbc, new SimpleMeterRegistry());
 
         dispatcher.dispatchChatMessage(new MessageDto(UUID.randomUUID(), UUID.randomUUID(), "ana", "hola", LocalDateTime.now(),
                 null, "Ana"));
@@ -53,7 +54,7 @@ class PushDispatcherTest {
         PushDeviceRepository devices = mock(PushDeviceRepository.class);
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         PushDispatcher dispatcher = new PushDispatcher(devices, List.of(on), new PushContentFactory(), new PushThrottle(),
-                mock(BlockService.class), mock(SimpUserRegistry.class), jdbc, new SimpleMeterRegistry());
+                mock(BlockService.class), mock(AppPresence.class), jdbc, new SimpleMeterRegistry());
 
         dispatcher.dispatchChatMessage(new MessageDto(UUID.randomUUID(), UUID.randomUUID(), null, "x", LocalDateTime.now(),
                 MessageType.SYSTEM, java.util.Map.of()));

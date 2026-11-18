@@ -1,6 +1,6 @@
 # T49 — Que los avisos push lleguen de verdad y globo en el icono de la app
 
-- **Estado:** pendiente (spec 2026-11-18, revisión de Yago en iPhone)
+- **Estado:** T49a hecho (PR de `fix/T49a-push-presence`); T49b pendiente (spec 2026-11-18, revisión de Yago en iPhone)
 - **Fase:** Octava ronda (2026-11-18). **Va primero**: sin ella, T42 no sirve en el móvil
 - **Depende de:** T42a–d (hechas)
 - **Rama sugerida:** `fix/T49a-push-presence` (cierra BUG-143), `feat/T49b-app-badge`

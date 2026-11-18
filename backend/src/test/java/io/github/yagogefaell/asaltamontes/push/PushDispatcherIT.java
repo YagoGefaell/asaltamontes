@@ -130,30 +130,6 @@ class PushDispatcherIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void whoHasTheAppOpen_anActiveStompSession_isNotPushed() throws Exception {
-        UserAccount ana = testData.createUser();
-        UserAccount open = testData.createUser();
-        UserAccount closed = testData.createUser();
-        UUID chat = testData.createGroup(ana, open, closed);
-        String openDevice = device(open);
-        String closedDevice = device(closed);
-
-        Connection connection = new StompTestClient(port, objectMapper).connect("Bearer " + auth.loginAs(open));
-        try {
-            messageService.processIncomingMessage(chat, ana.getId(), "hola");
-            awaitMessages(closedDevice, 1);
-            assertThat(messagesOf(openDevice)).isEmpty();
-        } finally {
-            connection.disconnect();
-        }
-        // Once the session is closed she is pushed again
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
-            messageService.processIncomingMessage(chat, ana.getId(), "otra vez");
-            assertThat(messagesOf(openDevice)).isNotEmpty();
-        });
-    }
-
-    @Test
     void accountsThatAskedToBeDeletedOrAreSuspended_areNotPushed() {
         UserAccount ana = testData.createUser();
         UserAccount leaving = testData.createUser();
