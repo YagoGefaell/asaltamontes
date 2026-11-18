@@ -5,8 +5,8 @@
 // It must equal `asaltamontes.legal.terms-version` in backend/src/main/resources/application.properties.
 // Whenever ANY text below changes, raise TERMS_VERSION and UPDATED_AT here and in the backend, in the same PR.
 
-export const TERMS_VERSION = "2026-11-17";
-export const UPDATED_AT = "17 de noviembre de 2026";
+export const TERMS_VERSION = "2026-11-18";
+export const UPDATED_AT = "18 de noviembre de 2026";
 
 // Data controller: the association that runs the app (D-028). Yago develops and hosts it on its behalf (data processor).
 export const CONTACT_EMAIL = "asaltamontesfemaleclub@gmail.com";
@@ -84,7 +84,7 @@ export const LEGAL_DOCUMENTS = {
         title: "Quién es responsable",
         paragraphs: [
           CONTROLLER,
-          "La app la desarrolla y la aloja Yago Gefaell por encargo de la asociación, en un servidor situado en España. Solo trata tus datos para prestar este servicio y siguiendo las instrucciones de la asociación.",
+          "La app la desarrolla y la aloja Yago Gefaell por encargo de la asociación, en un servidor de Hetzner situado en la Unión Europea. Solo trata tus datos para prestar este servicio y siguiendo las instrucciones de la asociación.",
         ],
       },
       {
@@ -122,7 +122,7 @@ export const LEGAL_DOCUMENTS = {
           "ui-avatars.com: si no tienes foto, dibuja tu avatar y recibe la inicial de tu nombre y tu IP.",
           "El servicio de notificaciones de tu navegador (Google para Chrome y Android, Apple para Safari e iPhone, Mozilla para Firefox): recibe la notificación (remitente y, si no lo ocultas en Ajustes, el principio del mensaje) para entregarlo en tu dispositivo.",
           "Resend (envío de correos de verificación y avisos): recibe tu email y el contenido del correo, solo cuando el envío de correo está activado.",
-          "Tailscale: si accedes a la demo a través de su red privada, ese servicio ve que tu dispositivo se conecta.",
+          "Hetzner Online GmbH (Alemania), el proveedor del servidor donde se aloja la app y de su espacio de copias de seguridad (Storage Box). Actúa como encargado del tratamiento, dentro de la Unión Europea. Las copias externas se guardan cifradas: Hetzner no puede leer su contenido.",
           "Sentry (errores) y un servicio de disponibilidad: no están activados. Si se activan, se añadirán aquí antes.",
         ],
       },
@@ -133,7 +133,7 @@ export const LEGAL_DOCUMENTS = {
           "Al pedir borrarla, hay 14 días de gracia con la cuenta oculta y desactivada; si entras de nuevo, se recupera. Pasado ese plazo se borra tu contenido y tus datos personales. Algunos mensajes o comentarios en conversaciones de otras personas pueden quedar sin tu nombre.",
           "Denuncias ya resueltas: se borran pasado un tiempo (30 días por defecto).",
           "Notificaciones: 90 días las leídas y 180 las no leídas.",
-          "Copias de seguridad: se guardan hasta 4 semanas, así que tus datos pueden permanecer en ellas ese tiempo tras borrar la cuenta.",
+          "Copias de seguridad: las del propio servidor, hasta 4 semanas; las copias externas cifradas (en la Storage Box de Hetzner) se conservan hasta 6 meses, así que tus datos pueden permanecer en ellas ese tiempo tras borrar la cuenta.",
         ],
       },
       {
