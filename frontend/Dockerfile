@@ -20,7 +20,25 @@ RUN npm ci
 
 COPY . .
 
-RUN npm run build
+# Source maps (T27c): only when images.yml says so (a release publish with the SENTRY_AUTH_TOKEN secret). As a build
+# arg so that the layer cache never hands back a build made without them. Hidden: the bundles do not mention them.
+ARG SENTRY_SOURCEMAPS=false
+RUN SENTRY_SOURCEMAPS=${SENTRY_SOURCEMAPS} npm run build
+
+# Upload the maps to Sentry and delete them, always: the final stage must not contain a single .map.
+# The token is a BuildKit secret (mounted only during this RUN, never a build arg, never in a layer, absent on pull
+# requests). Without it nothing is uploaded and the stacks stay minified. A failed upload does not block the release.
+ARG SENTRY_RELEASE=""
+ARG SENTRY_ORG=""
+ARG SENTRY_PROJECT=""
+RUN --mount=type=secret,id=sentry_auth_token,required=false \
+    if [ "${SENTRY_SOURCEMAPS}" = "true" ] && [ -s /run/secrets/sentry_auth_token ] \
+       && [ -n "${SENTRY_RELEASE}" ] && [ -n "${SENTRY_PROJECT}" ]; then \
+      SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)" SENTRY_ORG="${SENTRY_ORG}" SENTRY_PROJECT="${SENTRY_PROJECT}" \
+        npx --yes @sentry/cli@3.8.2 sourcemaps upload --release "${SENTRY_RELEASE}" dist \
+        || echo "WARNING: the source maps were not uploaded to Sentry"; \
+    fi; \
+    find dist -name '*.map' -delete
 
 FROM nginx:stable-alpine
 

@@ -18,6 +18,10 @@ on:
         description: 'Release tag (vX.Y.Z) computed by release.yml'
         required: true
         type: string
+    secrets:
+      SENTRY_AUTH_TOKEN:
+        description: 'Optional (T27c): uploads the frontend source maps to Sentry. Without it the build is the usual one'
+        required: false
 
 env:
   PLATFORM: linux/arm64
@@ -101,5 +105,13 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=${{ inputs.version }}
+          # Source maps (T27c, frontend only): uploaded to Sentry while building, and only if the secret exists. The token is a
+          # BuildKit secret (never a build arg). Pull requests never reach this job, so they never see it.
+          build-args: |
+            ${{ matrix.image == 'frontend' && format('SENTRY_SOURCEMAPS={0}', secrets.SENTRY_AUTH_TOKEN != '') || '' }}
+            ${{ matrix.image == 'frontend' && format('SENTRY_RELEASE={0}', inputs.version) || '' }}
+            ${{ matrix.image == 'frontend' && format('SENTRY_ORG={0}', vars.SENTRY_ORG) || '' }}
+            ${{ matrix.image == 'frontend' && format('SENTRY_PROJECT={0}', vars.SENTRY_PROJECT_FRONTEND) || '' }}
+          secrets: ${{ matrix.image == 'frontend' && secrets.SENTRY_AUTH_TOKEN != '' && format('sentry_auth_token={0}', secrets.SENTRY_AUTH_TOKEN) || '' }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,scope=${{ matrix.image }},mode=max

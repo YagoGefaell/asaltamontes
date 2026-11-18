@@ -41,3 +41,6 @@ jobs:
     uses: ./.github/workflows/images.yml
     with:
       version: ${{ needs.versioning.outputs.new_tag }}
+    # Only this secret, not `secrets: inherit` (T27c): the frontend build uploads source maps if it exists
+    secrets:
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
