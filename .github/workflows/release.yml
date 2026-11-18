@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      new_tag: ${{ steps.tag_version.outputs.new_tag }}
     steps:
       - name: Checkout of the repository
         uses: actions/checkout@v4
@@ -28,3 +30,14 @@ jobs:
           tag: ${{ steps.tag_version.outputs.new_tag }}
           name: Asaltamontes ${{ steps.tag_version.outputs.new_tag }}
           body: ${{ steps.tag_version.outputs.changelog }}
+
+  # T47a: publishes the arm64 images to GHCR as <version> and <short sha>, only once the version exists (push to main).
+  # Pull requests never reach this file: they only validate the build (images.yml, push: false).
+  publish-images:
+    needs: versioning
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/images.yml
+    with:
+      version: ${{ needs.versioning.outputs.new_tag }}

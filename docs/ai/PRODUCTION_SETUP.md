@@ -210,6 +210,8 @@ Dos servicios gratuitos, cada uno con su cuenta (créalas con el correo de la as
 
 **Qué hacer si salta un aviso**: README, «Monitoring (VPS, T27d)».
 
+> **Imágenes en GHCR (T47a):** desde T47a cada merge a `main` publica `asaltamontes-backend` y `asaltamontes-frontend` (arm64, etiquetas `vX.Y.Z` y SHA corto). El repo es privado, así que los paquetes lo son: antes de que T47b despliegue por imagen, en GitHub (perfil, Packages, cada paquete, Package settings, Change visibility) hazlos públicos, o prepara en el VPS un `docker login ghcr.io` con un token `read:packages`. Hasta T47b el despliegue de abajo sigue compilando en el servidor. `GOOGLE_CLIENT_ID`, `PWA_DISABLED` y `PWA_KILL_SWITCH` ya se pueden leer en tiempo de ejecución por la imagen del frontend (README, «Container images in GHCR»).
+
 ## 13. La Pi como staging
 La Pi sigue desplegando cada merge a `main`, como hasta ahora. Es el sitio donde ves los cambios antes de subirlos al VPS. Sus datos son de prueba y no se mezclan con los del VPS.
 

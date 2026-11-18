@@ -30,6 +30,13 @@ COPY realip.inc /etc/nginx/conf.d/realip.inc
 
 COPY --from=build /app/dist /usr/share/nginx/html
 
+# Runtime configuration (T47a): the official nginx entrypoint runs this at every start and writes /config.js
+# from GOOGLE_CLIENT_ID, PWA_DISABLED and PWA_KILL_SWITCH. The kill-switch worker and the original sw.js live in
+# /opt/runtime. The build args above stay as the fallback while the compose file still passes them.
+RUN mkdir -p /opt/runtime
+COPY docker/sw-kill.js /opt/runtime/sw-kill.js
+COPY --chmod=755 docker/40-runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh
+
 EXPOSE 80
 
 CMD ["nginx", "-g", "daemon off;"]

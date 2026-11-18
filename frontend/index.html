@@ -17,6 +17,8 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- T47a: configuración de runtime que nginx genera al arrancar. Mismo origen: compatible con una CSP script-src 'self' -->
+    <script src="/config.js"></script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
