@@ -24,7 +24,8 @@ import io.sentry.transport.RateLimiter;
 @TestComponent
 public class RecordingSentryTransport implements ITransportFactory {
 
-    private final List<String> events = new CopyOnWriteArrayList<>();
+    // static: Sentry is a JVM-wide singleton and the last Spring context to start owns it, so every instance must share the list
+    private static final List<String> events = new CopyOnWriteArrayList<>();
 
     @Override
     public ITransport create(SentryOptions options, RequestDetails requestDetails) {

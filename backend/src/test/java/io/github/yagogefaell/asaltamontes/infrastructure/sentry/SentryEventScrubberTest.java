@@ -52,7 +52,7 @@ class SentryEventScrubberTest {
 
         SentryException exception = new SentryException();
         exception.setType("java.lang.IllegalStateException");
-        exception.setValue("user ana@example.com failed");
+        exception.setValue("user ana@example.com failed: Key (username)=(ana_p) already exists");
         event.setExceptions(List.of(exception));
         return event;
     }
@@ -71,24 +71,7 @@ class SentryEventScrubberTest {
                         "Montana-2026", "host-ana", "ana-phone", "\"user\"", "breadcrumbs", "headers", "cookies",
                         "query_string", "\"extra\"", "\"tags\"");
         assertThat(clean.getContexts().isEmpty()).isTrue();
-        assertThat(clean.getExceptions().get(0).getValue()).isEqualTo(SentryEventScrubber.REDACTED);
+        assertThat(clean.getExceptions().get(0).getValue()).isNull();
         assertThat(clean.getThrowable()).isNull();
-    }
-
-    @Test
-    void keepsAnExceptionMessageThatCarriesNothingSensitive() {
-        assertThat(SentryEventScrubber.scrubText("Connection refused")).isEqualTo("Connection refused");
-        assertThat(SentryEventScrubber.scrubText(null)).isNull();
-    }
-
-    @Test
-    void redactsMessagesWithEmailsOrTokens() {
-        assertThat(SentryEventScrubber.scrubText("no user ana@example.com")).isEqualTo(SentryEventScrubber.REDACTED);
-        assertThat(SentryEventScrubber.scrubText("bad jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc"))
-                .isEqualTo(SentryEventScrubber.REDACTED);
-        assertThat(SentryEventScrubber.scrubText("Authorization: Bearer abc")).isEqualTo(SentryEventScrubber.REDACTED);
-        assertThat(SentryEventScrubber.scrubText("token=abc123")).isEqualTo(SentryEventScrubber.REDACTED);
-        assertThat(SentryEventScrubber.scrubText("sig 0123456789abcdef0123456789abcdef0123"))
-                .isEqualTo(SentryEventScrubber.REDACTED);
     }
 }

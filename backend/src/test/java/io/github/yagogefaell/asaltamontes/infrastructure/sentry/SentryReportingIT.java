@@ -60,8 +60,7 @@ class SentryReportingIT extends AbstractIntegrationTest {
         assertThat(event.path("request").has("query_string")).isFalse();
         assertThat(event.path("request").has("url")).isFalse();
         assertThat(event.has("breadcrumbs")).isFalse();
-        assertThat(event.path("exception").path("values").get(0).path("value").asText())
-                .isEqualTo(SentryEventScrubber.REDACTED);
+        assertThat(event.path("exception").path("values").get(0).has("value")).isFalse();
     }
 
     @Test

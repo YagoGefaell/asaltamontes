@@ -1,7 +1,6 @@
 package io.github.yagogefaell.asaltamontes.infrastructure.sentry;
 
 import java.util.List;
-import java.util.regex.Pattern;
 
 import io.sentry.Hint;
 import io.sentry.SentryEvent;
@@ -12,25 +11,13 @@ import io.sentry.protocol.SentryException;
 /**
  * Last filter before an error leaves the server (T27b, D-043). Sentry is a third party: only technical data of the
  * error (type, stack, release, environment) may go out. Everything that can identify a person or carry her content is
- * removed: request (headers, cookies, body, query, URL), user, extras, contexts, tags, breadcrumbs, and the text of
- * an exception that contains an email or something that looks like a token.
+ * removed: request (headers, cookies, body, query, URL), user, extras, contexts, tags, breadcrumbs, and the message
+ * of every exception (it may quote a username, an email or a token; the type and the stack are enough to triage).
  *
  * <p>The user is dropped entirely: users have no {@code public_id} yet (D-021 addresses them by username, which
  * identifies her), so there is no identifier that is safe to send.
  */
 public class SentryEventScrubber implements SentryOptions.BeforeSendCallback {
-
-    static final String REDACTED = "[redacted]";
-
-    private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}");
-    /** JWT (three base64url parts) or an "Authorization" style value. */
-    private static final Pattern JWT = Pattern.compile("eyJ[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]{5,}\\.[A-Za-z0-9_-]*");
-    private static final Pattern AUTH_VALUE = Pattern.compile("(?i)\\b(bearer|basic)\\s+\\S+");
-    /** key=value / key: value where the key names a secret. */
-    private static final Pattern SECRET_PAIR = Pattern.compile(
-            "(?i)(token|secret|password|passwd|authorization|cookie|api[_-]?key)\\s*[=:]\\s*\\S+");
-    /** Long opaque runs: signed URL signatures, refresh tokens, hex or base64 secrets. */
-    private static final Pattern OPAQUE = Pattern.compile("[A-Za-z0-9_\\-+/=]{32,}");
 
     @Override
     public SentryEvent execute(SentryEvent event, Hint hint) {
@@ -55,23 +42,12 @@ public class SentryEventScrubber implements SentryOptions.BeforeSendCallback {
         List<SentryException> exceptions = event.getExceptions();
         if (exceptions != null) {
             for (SentryException exception : exceptions) {
-                exception.setValue(scrubText(exception.getValue()));
+                // Never the text: it can quote a username (PostgreSQL "Key (username)=(x)"), an email or a token. Type + stack suffice
+                exception.setValue(null);
             }
         }
         // The throwable still holds the original message; the serialized event is built from `exceptions`
         event.setThrowable(null);
         return event;
-    }
-
-    /** The text unchanged, or {@link #REDACTED} if it contains an email or something that looks like a secret. */
-    static String scrubText(String text) {
-        if (text == null || text.isEmpty()) {
-            return text;
-        }
-        if (EMAIL.matcher(text).find() || JWT.matcher(text).find() || AUTH_VALUE.matcher(text).find()
-                || SECRET_PAIR.matcher(text).find() || OPAQUE.matcher(text).find()) {
-            return REDACTED;
-        }
-        return text;
     }
 }

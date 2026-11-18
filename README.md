@@ -263,7 +263,7 @@ The backend reports **unexpected errors (HTTP 5xx)** to Sentry cloud (EU region,
 - `SENTRY_ENVIRONMENT`: `production` on the VPS, `staging` on the Pi (a runtime variable, not the Spring profile: both run `prod`).
 - The `release` is `APP_VERSION` (the `vX.Y.Z` of the image; `local` for a local build). Nothing to set.
 
-What goes out: the exception type, the stack, release and environment. Never: headers, cookies, request body, query or URL, user, IP, extras, breadcrumbs, or the text of an exception that contains an email or something that looks like a token (replaced by `[redacted]`; see `SentryEventScrubber`). No tracing. 4xx (not found, validation, forbidden, domain errors) are never reported. Create an alert rule "new issue" by email in the Sentry web.
+What goes out: the exception type, the stack, release and environment. Never: headers, cookies, request body, query or URL, user, IP, extras, breadcrumbs, or the message of any exception (it may quote a username or a token; only the exception type and the stack go out; see `SentryEventScrubber`). No tracing. 4xx (not found, validation, forbidden, domain errors) are never reported. Create an alert rule "new issue" by email in the Sentry web.
 
 ### Deleting an account (T24c)
 
