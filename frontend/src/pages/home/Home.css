@@ -119,26 +119,6 @@
   position: relative;
 }
 
-.home-header__badge {
-  position: absolute;
-  top: 6px;
-  right: 4px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 var(--space-1);
-  box-sizing: border-box;
-  border: 2px solid var(--background);
-  border-radius: var(--radius-pill);
-  background: var(--secondary);
-  color: var(--on-secondary);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .home-skeletons {
   display: flex;
   flex-direction: column;

@@ -49,7 +49,7 @@ describe('Home header', () => {
     renderHome()
     expect(screen.getByRole('link', { name: 'Notificaciones' })).toHaveAttribute('href', '/notifications')
     expect(screen.getByRole('link', { name: 'Mensajes' })).toHaveAttribute('href', '/messages')
-    expect(document.querySelector('.home-header__badge')).toBeNull()
+    expect(document.querySelector('.count-badge')).toBeNull()
   })
 
   it('shows each counter with an accessible label', () => {
@@ -58,10 +58,14 @@ describe('Home header', () => {
     expect(screen.getByRole('link', { name: 'Mensajes, 2 sin leer' })).toBeTruthy()
   })
 
-  it('caps counters at 9+', () => {
+  it('uses a dot for notifications and a small number (9+ at most) for messages (T29aw)', () => {
     renderHome({ notifications: 10, messages: 25 })
-    const badges = [...document.querySelectorAll('.home-header__badge')].map((b) => b.textContent)
-    expect(badges).toEqual(['9+', '9+'])
+    const notifications = screen.getByRole('link', { name: 'Notificaciones, 10 sin leer' })
+    const messages = screen.getByRole('link', { name: 'Mensajes, 25 sin leer' })
+    const dot = notifications.querySelector('.count-badge--dot')
+    expect(dot).toBeTruthy()
+    expect(dot.textContent).toBe('')
+    expect(messages.querySelector('.count-badge--number').textContent).toBe('9+')
   })
 })
 

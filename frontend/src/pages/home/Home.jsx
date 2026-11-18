@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { FaPen } from "react-icons/fa";
 import { FiBell, FiMessageCircle, FiPlus } from "react-icons/fi";
 import PageHeader from "../../shared/ui/PageHeader";
+import CountBadge from "../../shared/ui/CountBadge";
 import EmptyState from "../../shared/ui/EmptyState";
 import Button from "../../shared/forms/Button";
 import Skeleton from "../../shared/ui/Skeleton";
@@ -23,17 +24,14 @@ import LoadMore from "../../shared/ui/LoadMore";
 import PushPermissionCard from "../../features/push/PushPermissionCard";
 import { suggestionRowAfter } from "./suggestionRows";
 
-const formatCount = (n) => (n > 9 ? "9+" : n);
 const SUGGESTED_COMMUNITIES = 10;
 const SUGGESTED_USERS = 10;
 
-function HeaderLink({ to, label, count, children }) {
+function HeaderLink({ to, label, count, badge, children }) {
   return (
     <Link to={to} className="home-header__link" aria-label={count > 0 ? `${label}, ${count} sin leer` : label}>
       {children}
-      {count > 0 && (
-        <span className="home-header__badge" aria-hidden="true">{formatCount(count)}</span>
-      )}
+      <CountBadge count={count} variant={badge} />
     </Link>
   );
 }
@@ -126,10 +124,10 @@ const Home = () => {
         }
         actions={
           <>
-            <HeaderLink to="/notifications" label="Notificaciones" count={unreadNotifications}>
+            <HeaderLink to="/notifications" label="Notificaciones" count={unreadNotifications} badge="dot">
               <FiBell aria-hidden="true" />
             </HeaderLink>
-            <HeaderLink to="/messages" label="Mensajes" count={totalUnreadCount}>
+            <HeaderLink to="/messages" label="Mensajes" count={totalUnreadCount} badge="number">
               <FiMessageCircle aria-hidden="true" />
             </HeaderLink>
           </>
