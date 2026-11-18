@@ -5,6 +5,8 @@ import PageHeader from "../shared/ui/PageHeader.jsx";
 import Tabs from "../shared/ui/Tabs.jsx";
 
 const SECTIONS = [
+  { id: "status", label: "Estado" },
+  { id: "users", label: "Usuarias" },
   { id: "reports", label: "Denuncias" },
   { id: "feedback", label: "Feedback" },
   { id: "verifications", label: "Verificaciones" },
@@ -18,7 +20,7 @@ const SECTIONS = [
 export default function StaffLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const section = pathname.split("/")[2] ?? "reports";
+  const section = pathname.split("/")[2] ?? "status";
 
   return (
     <div className="staff-layout">

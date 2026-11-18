@@ -51,6 +51,8 @@ vi.mock('../features/messages/services/messages.service.js', () => ({
 vi.mock('../features/admin/services/admin.service.js', () => ({
   getAdminReportsRequest: vi.fn(() => Promise.resolve({ items: [], hasMore: false, nextBefore: null })),
   getAdminReportRequest: vi.fn(),
+  getAdminStatsRequest: vi.fn(() => Promise.resolve({ generatedAt: new Date().toISOString(), now: { connectedUsers: 2 } })),
+  getAdminUsersRequest: vi.fn(() => Promise.resolve({ items: [], nextBefore: null })),
   getAdminInvitesRequest: vi.fn(() => Promise.resolve({ items: [], hasMore: false, nextBefore: null })),
 }))
 // The other screens are not what is under test: they only have to be mounted or not
@@ -96,9 +98,10 @@ describe('the administration account (STAFF) only has the panel (T45b)', () => {
       usersService.getMeRequest.mockResolvedValue(me({ username: 'admin-team', role: 'ADMIN', accountType: 'STAFF' }))
       renderApp(path)
 
-      await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/admin/reports'))
+      await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/admin/status'))
       expect(screen.getByRole('heading', { name: 'Administración' })).toBeInTheDocument()
-      expect(screen.getByRole('tab', { name: 'Denuncias' })).toBeInTheDocument()
+      expect(screen.getAllByRole('tab').map((tab) => tab.textContent).slice(0, 3)).toEqual(['Estado', 'Usuarias', 'Denuncias'])
+      expect(screen.getByRole('tab', { name: 'Estado' })).toHaveAttribute('aria-selected', 'true')
       expect(screen.queryByLabelText('Barra inferior')).not.toBeInTheDocument()
       expect(screen.queryByText('Pantalla de inicio')).not.toBeInTheDocument()
       expect(screen.queryByText('Pantalla de mensajes')).not.toBeInTheDocument()
@@ -109,9 +112,9 @@ describe('the administration account (STAFF) only has the panel (T45b)', () => {
     usersService.getMeRequest.mockResolvedValue(me({ role: 'ADMIN', accountType: 'STAFF' }))
     renderApp('/home')
 
-    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/admin/reports'))
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/admin/status'))
     // The panel did load its own data, so the providers had every chance to ask for theirs
-    await waitFor(() => expect(adminService.getAdminReportsRequest).toHaveBeenCalled())
+    await waitFor(() => expect(adminService.getAdminStatsRequest).toHaveBeenCalled())
     expect(stompEnabledCalls().every((enabled) => enabled === false)).toBe(true)
     expect(notificationsService.getUnreadCountRequest).not.toHaveBeenCalled()
     expect(notificationsService.getNotificationsRequest).not.toHaveBeenCalled()
@@ -134,14 +137,14 @@ describe('the administration account (STAFF) only has the panel (T45b)', () => {
   it('does not open STOMP before it knows who she is', async () => {
     let resolveMe
     usersService.getMeRequest.mockReturnValue(new Promise((resolve) => { resolveMe = resolve }))
-    renderApp('/admin/reports')
+    renderApp('/admin/status')
 
     await waitFor(() => expect(usersService.getMeRequest).toHaveBeenCalled())
     expect(stompEnabledCalls().every((enabled) => enabled === false)).toBe(true)
-    expect(adminService.getAdminReportsRequest).not.toHaveBeenCalled()
+    expect(adminService.getAdminStatsRequest).not.toHaveBeenCalled()
 
     resolveMe(me({ role: 'ADMIN', accountType: 'STAFF' }))
-    await waitFor(() => expect(adminService.getAdminReportsRequest).toHaveBeenCalled())
+    await waitFor(() => expect(adminService.getAdminStatsRequest).toHaveBeenCalled())
     expect(stompEnabledCalls().every((enabled) => enabled === false)).toBe(true)
   })
 })
@@ -168,6 +171,18 @@ describe('a regular account is not affected by the STAFF gate (T45b)', () => {
 
     expect(await screen.findByText('Pantalla de mensajes')).toBeInTheDocument()
     await waitFor(() => expect(stompEnabledCalls()).toContain(true))
+  })
+
+  it('starts an ADMIN person at Estado, and a moderator at the reports (she has no Estado nor Usuarias)', async () => {
+    usersService.getMeRequest.mockResolvedValue(me({ role: 'ADMIN', accountType: 'PERSON' }))
+    const first = renderApp('/admin')
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/admin/status'))
+    first.unmount()
+
+    adminService.getAdminInvitesRequest.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 403 }))
+    usersService.getMeRequest.mockResolvedValue(me({ role: 'MODERATOR', accountType: 'PERSON' }))
+    renderApp('/admin/status')
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/admin/reports'))
   })
 
   it('keeps her own panel with its back arrow and without the STAFF chrome', async () => {

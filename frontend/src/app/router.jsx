@@ -8,6 +8,10 @@ import AdminFeedbackScreen from "../pages/admin/AdminFeedbackScreen.jsx";
 import AdminVerificationsScreen from "../pages/admin/AdminVerificationsScreen.jsx";
 import AdminInvitesScreen from "../pages/admin/AdminInvitesScreen.jsx";
 import AdminReportDetail from "../pages/admin/AdminReportDetail.jsx";
+import AdminStatus from "../pages/admin/AdminStatus.jsx";
+import AdminUsers from "../pages/admin/AdminUsers.jsx";
+import AdminUserDetail from "../pages/admin/AdminUserDetail.jsx";
+import { AdminHomeRedirect } from "./guards/AdminHomeRedirect.jsx";
 
 import MainLayout from "../shared/layouts/MainLayout.jsx";
 import StaffLayout from "./StaffLayout.jsx";
@@ -71,12 +75,15 @@ export function StaffRoutes() {
   return (
     <Routes>
       <Route element={<StaffLayout />}>
-        <Route path="/admin" element={<Navigate to="/admin/reports" replace />} />
+        <Route path="/admin" element={<Navigate to="/admin/status" replace />} />
+        <Route path="/admin/status" element={<AdminStatus />} />
+        <Route path="/admin/users" element={<AdminUsers />} />
         <Route path="/admin/reports" element={<AdminReports />} />
         <Route path="/admin/feedback" element={<AdminFeedbackScreen />} />
         <Route path="/admin/verifications" element={<AdminVerificationsScreen />} />
         <Route path="/admin/invites" element={<AdminInvitesScreen />} />
       </Route>
+      <Route path="/admin/users/:username" element={<AdminUserDetail />} />
       <Route path="/admin/reports/:id" element={<AdminReportDetail />} />
       <Route path="*" element={<Navigate to="/admin" replace />} />
     </Routes>
@@ -143,11 +150,14 @@ export function AppRouter() {
 
         {/* ---- Panel de moderación (ADMIN y MODERATOR; el backend manda) ---- */}
         <Route element={<AdminGuard />}>
-          <Route path="/admin" element={<Navigate to="/admin/reports" replace />} />
+          <Route path="/admin" element={<AdminHomeRedirect />} />
           <Route path="/admin/reports" element={<AdminReports />} />
           <Route path="/admin/reports/:id" element={<AdminReportDetail />} />
           <Route path="/admin/feedback" element={<AdminFeedbackScreen />} />
           <Route element={<AdminOnlyGuard />}>
+            <Route path="/admin/status" element={<AdminStatus />} />
+            <Route path="/admin/users" element={<AdminUsers />} />
+            <Route path="/admin/users/:username" element={<AdminUserDetail />} />
             <Route path="/admin/verifications" element={<AdminVerificationsScreen />} />
             <Route path="/admin/invites" element={<AdminInvitesScreen />} />
           </Route>
