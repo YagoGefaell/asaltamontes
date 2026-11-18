@@ -97,6 +97,7 @@ describe('Home content', () => {
     getRecommendedCommunitiesRequest.mockResolvedValue({ items: [
       { id: 'c2', name: 'Valkirias', slug: 'valkirias', city: 'Madrid', role: null },
     ], nextBefore: null })
+    getFeedRequest.mockResolvedValue({ items: posts(0, 11), nextBefore: null })
     renderHome()
     expect(await screen.findByRole('link', { name: /Cris Gil/ })).toHaveAttribute('href', '/users/cris')
     expect(await screen.findByRole('link', { name: /Valkirias/ })).toHaveAttribute('href', '/communities/valkirias')
@@ -111,7 +112,7 @@ const posts = (from, to) => Array.from({ length: to - from }, (_, i) => ({ id: `
 describe('Home feed (T22c)', () => {
   it('hides the communities row, without breaking the feed, when recommendations fail', async () => {
     getRecommendedCommunitiesRequest.mockRejectedValue(new Error('429'))
-    getFeedRequest.mockResolvedValue({ items: [{ id: 'p1', body: 'Hola' }], nextBefore: null })
+    getFeedRequest.mockResolvedValue({ items: posts(0, 6).map((p, i) => (i === 0 ? { ...p, body: 'Hola' } : p)), nextBefore: null })
     renderHome()
     expect(await screen.findByText('Hola')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Comunidades recomendadas' })).toBeNull()
@@ -119,7 +120,7 @@ describe('Home feed (T22c)', () => {
 
   it('hides the users row, without breaking the feed, when recommendations fail', async () => {
     getRecommendedUsersRequest.mockRejectedValue(new Error('429'))
-    getFeedRequest.mockResolvedValue({ items: [{ id: 'p1', body: 'Hola' }], nextBefore: null })
+    getFeedRequest.mockResolvedValue({ items: posts(0, 6).map((p, i) => (i === 0 ? { ...p, body: 'Hola' } : p)), nextBefore: null })
     renderHome()
     expect(await screen.findByText('Hola')).toBeTruthy()
     expect(await screen.findByRole('heading', { name: 'Comunidades recomendadas' })).toBeTruthy()
@@ -128,7 +129,7 @@ describe('Home feed (T22c)', () => {
 
   it('shows no users row when there are no recommendations', async () => {
     getRecommendedUsersRequest.mockResolvedValue({ items: [], nextBefore: null })
-    getFeedRequest.mockResolvedValue({ items: [{ id: 'p1', body: 'Hola' }], nextBefore: null })
+    getFeedRequest.mockResolvedValue({ items: posts(0, 6).map((p, i) => (i === 0 ? { ...p, body: 'Hola' } : p)), nextBefore: null })
     renderHome()
     expect(await screen.findByRole('heading', { name: 'Comunidades recomendadas' })).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Usuarias para seguir' })).toBeNull()
@@ -141,24 +142,40 @@ describe('Home feed (T22c)', () => {
     getRecommendedCommunitiesRequest.mockResolvedValue({ items: [{ id: 'c2', name: 'Valkirias', slug: 'valkirias', role: null }], nextBefore: null })
   })
 
-  it('shows the posts and puts a suggestions row after every 5, users first and then communities', async () => {
-    getFeedRequest.mockResolvedValue({ items: posts(0, 11), nextBefore: null })
-    renderHome()
-    expect(await screen.findAllByTestId('post')).toHaveLength(11)
-    await screen.findByRole('link', { name: /Valkirias/ })
+  const layoutOf = () => {
     const children = [...document.querySelector('.home-container').children].map((el) => el.dataset.testid ?? el.className)
-    const layout = children.filter((c) => c === 'post' || c.includes('home-section')).join(' ')
-    expect(layout).toBe(['post', 'post', 'post', 'post', 'post', 'home-section', 'post', 'post', 'post', 'post', 'post', 'home-section', 'post'].join(' '))
-    expect(rows()).toEqual(['Usuarias para seguir', 'Comunidades recomendadas'])
-    expect(screen.queryByText('Aún no hay publicaciones')).toBeNull()
+    return children.filter((c) => c === 'post' || c.includes('home-section')).map((c) => (c === 'post' ? 'p' : 'S')).join('')
+  }
+
+  it('interleaves rows from 6 posts on: after the 3rd, then every 7, users then communities', async () => {
+    getFeedRequest.mockResolvedValue({ items: posts(0, 20), nextBefore: null })
+    renderHome()
+    expect(await screen.findAllByTestId('post')).toHaveLength(20)
+    await screen.findByRole('link', { name: /Valkirias/ })
+    expect(layoutOf()).toBe('pppSpppppppSpppppppSppp')
+    expect(rows()).toEqual(['Usuarias para seguir', 'Comunidades recomendadas', 'Usuarias para seguir'])
   })
 
-  it('with fewer posts than one row, the rows close the page', async () => {
-    getFeedRequest.mockResolvedValue({ items: posts(0, 2), nextBefore: null })
+  it('with fewer than 6 posts there are no rows, not even closing the page', async () => {
+    getFeedRequest.mockResolvedValue({ items: posts(0, 5), nextBefore: null })
     renderHome()
-    expect(await screen.findAllByTestId('post')).toHaveLength(2)
+    expect(await screen.findAllByTestId('post')).toHaveLength(5)
+    await waitFor(() => expect(getRecommendedCommunitiesRequest).toHaveBeenCalled())
+    expect(document.querySelector('.home-section')).toBeNull()
+  })
+
+  it('with an empty feed, the empty state offers one row of users to follow', async () => {
+    renderHome()
+    expect(await screen.findByText('Aún no hay publicaciones')).toBeTruthy()
     expect(await screen.findByRole('heading', { name: 'Usuarias para seguir' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Comunidades recomendadas' })).toBeTruthy()
+    expect(rows()).toEqual(['Usuarias para seguir'])
+  })
+
+  it('with an empty feed and no people to suggest, offers communities', async () => {
+    getRecommendedUsersRequest.mockResolvedValue({ items: [], nextBefore: null })
+    renderHome()
+    expect(await screen.findByRole('heading', { name: 'Comunidades recomendadas' })).toBeTruthy()
+    expect(rows()).toEqual(['Comunidades recomendadas'])
   })
 
   it('asks for the next page with the cursor on "Cargar más"', async () => {
