@@ -265,6 +265,18 @@ The backend reports **unexpected errors (HTTP 5xx)** to Sentry cloud (EU region,
 
 What goes out: the exception type, the stack, release and environment. Never: headers, cookies, request body, query or URL, user, IP, extras, breadcrumbs, or the message of any exception (it may quote a username or a token; only the exception type and the stack go out; see `SentryEventScrubber`). No tracing. 4xx (not found, validation, forbidden, domain errors) are never reported. Create an alert rule "new issue" by email in the Sentry web.
 
+#### Frontend (T27c)
+
+The browser reports **errors that break the app** (a render error caught by the root `ErrorBoundary`, unhandled errors and rejections). Off by default, and the same image serves the Pi and the VPS: nginx writes `/config.js` at start from the environment of the `frontend` container.
+
+- `SENTRY_FRONTEND_DSN`: DSN of the **frontend** project (a second Sentry project, EU region). Empty or invalid = off: the app makes no request to Sentry and does not even download the SDK chunk.
+- `SENTRY_ENVIRONMENT`: the same variable as the backend (`production` on the VPS, `staging` on the Pi). The release is `APP_VERSION`.
+- What goes out: the error type, its stack, release and environment. Never the message, the URL (with or without query), user, cookies, headers, breadcrumbs (clicks, requests, navigation), extras or contexts. No identity at all: users have no `public_id` yet, so nothing identifies her. No Replay, no tracing.
+- In both Sentry projects enable **Prevent Storing of IP Addresses** and Data Scrubbing (the request to Sentry carries her IP and User-Agent even if the SDK sends no user).
+- Errors whose stack has no frame of our own bundles (browser extensions, injected scripts) are dropped, and file names that are not ours are redacted.
+- CSP: the app does not set a Content-Security-Policy on its pages today (only `default-src 'none'; sandbox` on `/media/`). If one is added, `connect-src` needs `https://*.ingest.de.sentry.io` (no tunnel through nginx, D-043).
+- **Source maps (optional):** with the GitHub secret `SENTRY_AUTH_TOKEN` (org token with release and source map permission) and the repository variables `SENTRY_ORG` and `SENTRY_PROJECT_FRONTEND`, `images.yml` uploads them to Sentry while it builds the `frontend` image of a release (BuildKit secret; never on pull requests). They are deleted before the final stage, so they are not in the image, and nginx answers 404 to any `*.map`. Without the secret the build is the same as before and stacks stay minified.
+
 ### Deleting an account (T24c)
 
 `POST /api/users/me/deletion` (password, or a fresh Google code for Google-only accounts) deactivates and hides the account at once and revokes its sessions. **14 days later** the hourly job `AccountPurgeJob` anonymises it for good (the grace period is `asaltamontes.account-deletion.grace-period`, default `14d`; `purge-batch-size`, default 20 accounts per run). Logging in before that date cancels the deletion. The purge keeps an anonymous row in `users` so that the messages, events and communities of other people stay consistent; see `docs/ai/tasks/T24-account-lifecycle.md`.

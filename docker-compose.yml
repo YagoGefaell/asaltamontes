@@ -164,6 +164,10 @@ services:
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       PWA_DISABLED: ${PWA_DISABLED:-}
       PWA_KILL_SWITCH: ${PWA_KILL_SWITCH:-}
+      # Error reporting (T27c): DSN of the FRONTEND Sentry project; empty = off. The release is the image version.
+      SENTRY_FRONTEND_DSN: ${SENTRY_FRONTEND_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+      SENTRY_RELEASE: ${APP_VERSION:-local}
     ports:
       - "${FRONTEND_PORT:-80}:80"
     depends_on:

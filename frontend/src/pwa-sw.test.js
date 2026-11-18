@@ -24,7 +24,7 @@ describe('pwaOptions', () => {
 
   it('imports the Web Push handlers (T42c) and keeps them out of the precache', () => {
     expect(options.workbox.importScripts).toEqual(['push-sw.js'])
-    expect(options.workbox.globIgnores).toEqual(['push-sw.js', 'config.js'])
+    expect(options.workbox.globIgnores).toEqual(['push-sw.js', 'config.js', 'assets/sentry-*.js'])
   })
 
   it('only precaches static shell files', () => {

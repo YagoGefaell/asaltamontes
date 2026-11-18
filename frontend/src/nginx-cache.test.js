@@ -24,3 +24,12 @@ describe('nginx cache of the service worker scripts', () => {
     expect(conf.slice(start, start + 600)).toContain('try_files $uri =404;')
   })
 })
+
+describe('nginx and source maps (T27c)', () => {
+  it('answers 404 to any .map file, before the /assets/ and /media/ locations', () => {
+    const start = conf.indexOf('location ~ \\.map$')
+    expect(start).toBeGreaterThan(-1)
+    expect(conf.slice(start, start + 80)).toContain('return 404;')
+    expect(start).toBeLessThan(conf.indexOf('location /assets/'))
+  })
+})

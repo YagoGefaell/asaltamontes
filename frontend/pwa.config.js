@@ -23,7 +23,8 @@ export function pwaOptions(env = {}) {
       importScripts: ['push-sw.js'],
       // push-sw.js: se sirve siempre revalidado (nginx) y el navegador lo vigila al buscar un sw.js nuevo.
       // config.js (T47a): lo genera nginx al arrancar y cambia sin recompilar: el worker nunca debe cachearlo.
-      globIgnores: ['push-sw.js', 'config.js'],
+      // sentry-*.js (T27c): the SDK is downloaded only when there is a DSN; precaching it would make every device fetch it.
+      globIgnores: ['push-sw.js', 'config.js', 'assets/sentry-*.js'],
       navigateFallback: '/index.html',
       navigateFallbackDenylist: NEVER_CACHED,
       cleanupOutdatedCaches: true,
