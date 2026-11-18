@@ -118,6 +118,17 @@ public class PushDispatcher {
         // T13: a block works both ways
         recipients.removeAll(blockService.blockedEitherWayAmong(senderId, recipients));
         recipients.removeIf(this::hasOpenApp);
+        // T42d: her own switches. Only push: the chat message already reached her inside the app
+        Map<Long, Boolean> showPreview = new HashMap<>();
+        for (Map<String, Object> row : jdbc.queryForList(
+                "SELECT user_id, chat_messages, show_preview FROM push_preferences WHERE user_id = ANY(?)",
+                (Object) recipients.toArray(Long[]::new))) {
+            Long userId = ((Number) row.get("user_id")).longValue();
+            if (Boolean.FALSE.equals(row.get("chat_messages"))) {
+                recipients.remove(userId);
+            }
+            showPreview.put(userId, !Boolean.FALSE.equals(row.get("show_preview")));
+        }
         if (community) {
             Instant now = Instant.now();
             recipients.removeIf(userId -> !throttle.tryAcquire(userId, message.conversationId(), now));
@@ -128,12 +139,13 @@ public class PushDispatcher {
 
         String name = blank(message.senderFullName()) ? message.senderUsername() : message.senderFullName();
         String groupName = group ? (String) chat.get(0).get("group_name") : null;
-        PushMessage push = content.forChatMessage(message.conversationId(), group && groupName == null ? "" : groupName,
-                name, message.content());
+        String chatName = group && groupName == null ? "" : groupName;
+        PushMessage withPreview = content.forChatMessage(message.conversationId(), chatName, name, message.content(), true);
+        PushMessage withoutPreview = content.forChatMessage(message.conversationId(), chatName, name, message.content(), false);
         List<Outgoing> outgoing = new ArrayList<>();
         for (PushDevice device : candidates) {
             if (recipients.contains(device.getUserId())) {
-                outgoing.add(new Outgoing(device, push));
+                outgoing.add(new Outgoing(device, showPreview.getOrDefault(device.getUserId(), true) ? withPreview : withoutPreview));
             }
         }
         send(outgoing);

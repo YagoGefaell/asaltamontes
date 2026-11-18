@@ -1,11 +1,18 @@
 // T42c (D-040): Web Push en la PWA. Soporte del navegador, suscripción con la clave VAPID del servidor y alta o baja del
 // dispositivo. Cada función recibe `win` para poder probarla sin navegador.
 import { detectPlatform, isStandalone } from '../pwa/platform.js'
+import { storage } from '../../utils/helpers.js'
 import {
   getWebPushConfigRequest,
   registerPushDeviceRequest,
+  removePushDeviceRequest,
   unregisterPushDeviceRequest,
 } from './push.service.js'
+
+// The id the server gave this browser's device: Ajustes (T42d) marks it in the list and, when she removes it, also
+// drops the browser subscription. The server never says which of her devices is the one asking.
+export const PUSH_DEVICE_ID_KEY = 'asaltamontes.pushDeviceId'
+export const thisPushDeviceId = () => storage.get(PUSH_DEVICE_ID_KEY, null)
 
 const READY_TIMEOUT_MS = 5000
 const UNREGISTER_TIMEOUT_MS = 3000
@@ -101,7 +108,8 @@ async function subscribeAndRegister(publicKey, nav) {
     subscription = null
   }
   subscription ??= await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
-  await registerPushDeviceRequest(toDevice(subscription, nav))
+  const device = await registerPushDeviceRequest(toDevice(subscription, nav))
+  if (device?.publicId) storage.set(PUSH_DEVICE_ID_KEY, device.publicId)
   return subscription
 }
 
@@ -143,10 +151,27 @@ async function closeShownNotifications(nav) {
 
 /** Leaves this browser without a subscription (the push service then refuses it, whatever the server still keeps). */
 export async function dropLocalSubscription(nav = navigator) {
+  storage.remove(PUSH_DEVICE_ID_KEY)
   const subscription = await currentSubscription(nav)
   await subscription?.unsubscribe().catch(() => {})
   await closeShownNotifications(nav)
   return subscription
+}
+
+/**
+ * Ajustes → «Desactivar en este dispositivo» (T42d): the server first (if it fails, nothing changes and she can try
+ * again), then the browser. The permission stays granted, so she can turn them on again with a tap.
+ */
+export async function disablePush(nav = navigator) {
+  const subscription = await currentSubscription(nav)
+  if (subscription) await unregisterPushDeviceRequest(subscription.endpoint)
+  await dropLocalSubscription(nav)
+}
+
+/** Ajustes → «Quitar» on a device of the list. If it is this browser's, its subscription goes too. */
+export async function removePushDevice(publicId, nav = navigator) {
+  await removePushDeviceRequest(publicId)
+  if (publicId === thisPushDeviceId()) await dropLocalSubscription(nav)
 }
 
 /**
@@ -164,6 +189,7 @@ export async function unregisterThisDevice(nav = navigator) {
         new Promise((resolve) => setTimeout(resolve, UNREGISTER_TIMEOUT_MS)),
       ])
     } finally {
+      storage.remove(PUSH_DEVICE_ID_KEY)
       await subscription.unsubscribe().catch(() => {})
       await closeShownNotifications(nav)
     }

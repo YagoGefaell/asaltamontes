@@ -140,6 +140,7 @@ public class AccountPurgeService {
                 """, id, id, id, id, id);
         jdbc.update("DELETE FROM notifications WHERE recipient_id = ? OR actor_id = ?", id, id);
         jdbc.update("DELETE FROM notification_preferences WHERE user_id = ?", id);
+        jdbc.update("DELETE FROM push_preferences WHERE user_id = ?", id);
         // T42a: the users row stays as a tombstone, so the FK cascade would not run; a token left behind keeps pushing
         jdbc.update("DELETE FROM push_devices WHERE user_id = ?", id);
         jdbc.update("DELETE FROM community_join_requests WHERE user_id = ?", id);

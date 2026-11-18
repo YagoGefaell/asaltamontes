@@ -1,6 +1,6 @@
 # T42 — Notificaciones push: dispositivos, envío genérico y Web Push en la PWA
 
-- **Estado:** pendiente (T42a, T42b y T42c hechos; T42d pendiente)
+- **Estado:** hecho (T42a, T42b, T42c y T42d)
 - **Fase:** Siguiente bloque (2026-11-16): avisos en la PWA (D-040)
 - **Depende de:** T18 (notificaciones). Solo para T42c: T07c (HTTPS, hecho) y T26 (service worker)
 - **Rama sugerida:** `feat/T42a-push-devices`, `feat/T42b-push-dispatcher`, `feat/T42c-web-push-pwa`, `feat/T42d-push-settings`
@@ -65,9 +65,14 @@ Excepción expresa a «la PWA solo recibe arreglos» (D-037.3). Alcance:
   - `Messages.jsx` abre el chat de `?conversation=<uuid>` (espera a la lista y suelta el parámetro a los 6 s si el chat no está en ella).
   - La política de privacidad promete poder ocultar la vista previa «en Ajustes» y desactivar los avisos: hasta T42d solo se puede desde el navegador.
 
-### T42d — Ajustes de avisos
+### T42d — Ajustes de notificaciones — hecho
 - **Backend:** «Mensajes de chat» como preferencia más (junto a los tipos de T18) y la preferencia de mostrar u ocultar la vista previa del mensaje.
 - **Cliente:** en Ajustes, estado real del permiso en este dispositivo, los tipos de aviso, la vista previa y la lista de dispositivos con opción de quitarlos. Se hace **en la PWA** (D-040, con `/ui-review`) y más adelante se repite en la app (T43, fase de notificaciones).
+
+- **Resultado de T42d:**
+  - Migración `V42__push_preferences.sql` (tabla `push_preferences`: `chat_messages` y `show_preview`, sin fila = activados). Se separó de `notification_preferences` porque el chat no es un `NotificationType`: así la preferencia no puede tocar las notificaciones dentro de la app. Misma API: `GET/PATCH /api/notifications/preferences` añade `chatMessages` y `pushPreview` (el PATCH acepta cualquiera de los tres; sin ninguno, 400). Se incluyen en la descarga de datos y se borran al purgar la cuenta.
+  - `PushDispatcher` quita a quien tiene `chatMessages=false` antes de la limitación de comunidad (no gasta su cupo) y construye el mensaje sin texto («Mensaje nuevo», con el nombre del grupo/persona en el título) para quien tiene `pushPreview=false`: el texto no llega al servicio push.
+  - Ajustes → Notificaciones: estado real del permiso, activar/desactivar en este dispositivo, «Alguien me escribe en un chat», «Mostrar el principio del mensaje» y lista de dispositivos con «Quitar». El cliente guarda el `publicId` que devuelve el alta (`asaltamontes.pushDeviceId`, se borra al cerrar sesión) para marcar «Este dispositivo» y borrar también la suscripción del navegador al quitarlo.
 
 ## Fuera de alcance
 - La app de React Native y su registro del dispositivo → T43 (usa la API de T42a).

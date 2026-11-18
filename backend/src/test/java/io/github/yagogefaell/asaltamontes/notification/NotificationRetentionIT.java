@@ -68,6 +68,7 @@ class NotificationRetentionIT extends AbstractIntegrationTest {
         UUID caused = insert(bea, ana, Instant.now(), null);
         UUID unrelated = insert(bea, cris, Instant.now(), null);
         jdbc.update("INSERT INTO notification_preferences (user_id, type, enabled) VALUES (?, 'NEW_FOLLOWER', false)", ana.getId());
+        jdbc.update("INSERT INTO push_preferences (user_id, chat_messages, show_preview) VALUES (?, false, false)", ana.getId());
 
         jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", ana.getId());
         // Async notification listeners can hold a share lock on her row for a moment; purge skips locked rows (BUG-107)
@@ -77,6 +78,7 @@ class NotificationRetentionIT extends AbstractIntegrationTest {
         assertThat(exists(caused)).isFalse();
         assertThat(exists(unrelated)).isTrue();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM notification_preferences WHERE user_id = ?", Integer.class, ana.getId())).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM push_preferences WHERE user_id = ?", Integer.class, ana.getId())).isZero();
     }
 
     private UUID insert(UserAccount recipient, UserAccount actor, Instant createdAt, Instant readAt) {

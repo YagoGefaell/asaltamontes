@@ -31,6 +31,19 @@ class PushContentFactoryTest {
     }
 
     @Test
+    void withTheStartOfTheMessageHidden_theTextIsNotInThePayloadAtAll() {
+        UUID chat = UUID.randomUUID();
+
+        PushMessage direct = factory.forChatMessage(chat, null, "Ana García", "secreto", false);
+        PushMessage group = factory.forChatMessage(chat, "Trail", "Ana García", "secreto", false);
+
+        assertThat(direct.body()).isEqualTo("Mensaje nuevo");
+        assertThat(group.body()).isEqualTo("Ana García: Mensaje nuevo");
+        assertThat(direct.toString() + group).doesNotContain("secreto");
+        assertThat(direct.url()).isEqualTo("/messages?conversation=" + chat);
+    }
+
+    @Test
     void aPrivateChatTitlesWithThePerson_andAGroupWithItsName() {
         UUID chat = UUID.randomUUID();
 

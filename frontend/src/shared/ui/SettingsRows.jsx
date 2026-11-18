@@ -41,6 +41,35 @@ export function SettingsToggle({ label, description, checked, onChange }) {
   );
 }
 
+/**
+ * Row that only informs (no navigation): text on the left, the current value or a small text button on the right
+ * («Quitar»). It is neither a link nor a switch, so it has no chevron and no hover.
+ */
+export function SettingsItem({ label, description, detail, actionLabel, actionLabelFor, onAction, actionDisabled = false }) {
+  return (
+    <li>
+      <div className="settings-row settings-row--static">
+        <span className="settings-row__text">
+          {label}
+          {description && <span className="settings-row__description">{description}</span>}
+        </span>
+        {detail && <span className="settings-row__detail">{detail}</span>}
+        {actionLabel && (
+          <button
+            type="button"
+            className="settings-row__button"
+            aria-label={actionLabelFor ? `${actionLabel} ${actionLabelFor}` : undefined}
+            disabled={actionDisabled}
+            onClick={onAction}
+          >
+            {actionLabel}
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
 /** Pick-one row of an options screen: the chosen one carries a check, no chevron. */
 export function SettingsOption({ label, selected, onSelect, disabled = false }) {
   return (

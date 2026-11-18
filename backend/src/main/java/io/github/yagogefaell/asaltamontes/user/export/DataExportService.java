@@ -44,8 +44,13 @@ public class DataExportService {
             FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
             WHERE u.id = ?""";
 
-    private static final String PREFERENCES_SQL =
-            "SELECT type, enabled FROM notification_preferences WHERE user_id = ? ORDER BY type";
+    // T42d: the push switches go with the notification ones (same shape: a name and whether it is on)
+    private static final String PREFERENCES_SQL = """
+            SELECT type, enabled FROM (
+                SELECT type, enabled FROM notification_preferences WHERE user_id = ?
+                UNION ALL SELECT 'PUSH_CHAT_MESSAGES', chat_messages FROM push_preferences WHERE user_id = ?
+                UNION ALL SELECT 'PUSH_PREVIEW', show_preview FROM push_preferences WHERE user_id = ?
+            ) p ORDER BY type""";
 
     private static final List<Section> SECTIONS = List.of(
             new Section("posts", """
@@ -125,7 +130,7 @@ public class DataExportService {
             List<Map<String, Object>> account = jdbc.queryForList(ACCOUNT_SQL, userId);
             gen.writeObject(account.isEmpty() ? Map.of() : account.get(0));
             gen.writeFieldName("notificationPreferences");
-            gen.writeObject(jdbc.queryForList(PREFERENCES_SQL, userId));
+            gen.writeObject(jdbc.queryForList(PREFERENCES_SQL, userId, userId, userId));
             for (Section section : SECTIONS) {
                 if (writeSection(gen, section, userId)) {
                     truncated.add(section.name());

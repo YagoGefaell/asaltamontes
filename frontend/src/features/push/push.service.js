@@ -22,3 +22,13 @@ export function registerPushDeviceRequest({ endpoint, p256dh, auth, label }) {
 export function unregisterPushDeviceRequest(endpoint) {
   return apiClient.post('/api/push/devices/unregister', { channel: 'WEB_PUSH', token: endpoint })
 }
+
+/** The caller's devices, most recently used first. Never carries tokens (T42a). */
+export async function getPushDevicesRequest() {
+  const devices = await apiClient.get('/api/push/devices')
+  return Array.isArray(devices) ? devices : []
+}
+
+export function removePushDeviceRequest(publicId) {
+  return apiClient.delete(`/api/push/devices/${encodeURIComponent(publicId)}`)
+}

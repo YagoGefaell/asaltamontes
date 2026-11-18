@@ -22,12 +22,22 @@ public class PushContentFactory {
     static final int MAX_TITLE = 80;
     static final int MAX_BODY = 120;
     private static final String APP_NAME = "Asaltamontes";
+    static final String HIDDEN_PREVIEW = "Mensaje nuevo";
     private static final Duration DEFAULT_TTL = Duration.ofHours(4);
     private static final Duration REMINDER_TTL = Duration.ofHours(2);
 
     /** {@code groupName} is null in a private chat, where the title is the person. */
     public PushMessage forChatMessage(UUID conversationId, String groupName, String senderName, String content) {
-        String preview = shorten(content, MAX_BODY);
+        return forChatMessage(conversationId, groupName, senderName, content, true);
+    }
+
+    /**
+     * {@code showPreview} false (her setting, T42d): the text never reaches the push service; the notification only
+     * says there is a new message (in a group, from whom, since the title is the group).
+     */
+    public PushMessage forChatMessage(UUID conversationId, String groupName, String senderName, String content,
+                                      boolean showPreview) {
+        String preview = showPreview ? shorten(content, MAX_BODY) : HIDDEN_PREVIEW;
         boolean group = groupName != null;
         String title = shorten(group ? (groupName.isBlank() ? "Grupo" : groupName) : senderName, MAX_TITLE);
         String body = group ? shorten(senderName + ": " + preview, MAX_BODY) : preview;
