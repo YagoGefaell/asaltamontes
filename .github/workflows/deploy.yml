@@ -33,8 +33,17 @@ jobs:
           sha7="${GITHUB_SHA::7}"
           repo="ghcr.io/yagogefaell/asaltamontes"
           deadline=$((SECONDS + 1500))
-          until docker manifest inspect "$repo-backend:$sha7" >/dev/null 2>&1 \
-             && docker manifest inspect "$repo-frontend:$sha7" >/dev/null 2>&1; do
+          # "Not found" means the release is still publishing: wait. "Unauthorized" means the Pi is not logged in: fail now
+          inspect() {
+            local out
+            if out=$(docker manifest inspect "$1" 2>&1); then return 0; fi
+            if grep -qiE 'unauthorized|denied|authentication required' <<<"$out"; then
+              echo "::error::GHCR refused $1: log in on this machine (docker login ghcr.io, read:packages token). $out"
+              exit 1
+            fi
+            return 1
+          }
+          until inspect "$repo-backend:$sha7" && inspect "$repo-frontend:$sha7"; do
             if [ "$SECONDS" -ge "$deadline" ]; then
               echo "::error::The images $sha7 were not published in 25 minutes (did images.yml fail? Is the Pi logged in to ghcr.io?)"
               docker manifest inspect "$repo-backend:$sha7" || true
