@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { dropBreadcrumb, scrubEvent } from './scrubber.js'
 
 // An event as the browser SDK would build it, loaded with everything that must not leave
+const ORIGIN = 'https://asaltamontes.example'
 const loadedEvent = () => ({
   event_id: 'abc',
   release: 'v1.2.3',
@@ -47,7 +48,7 @@ const loadedEvent = () => ({
 
 describe('scrubEvent', () => {
   it('keeps only the technical data of the error', () => {
-    const clean = scrubEvent(loadedEvent())
+    const clean = scrubEvent(loadedEvent(), null, ORIGIN)
     expect(clean.release).toBe('v1.2.3')
     expect(clean.environment).toBe('production')
     expect(clean.exception.values[0].type).toBe('TypeError')
@@ -56,7 +57,7 @@ describe('scrubEvent', () => {
   })
 
   it('removes user, request, extras, tags, contexts, breadcrumbs, message and transaction', () => {
-    const clean = scrubEvent(loadedEvent())
+    const clean = scrubEvent(loadedEvent(), null, ORIGIN)
     for (const key of ['user', 'request', 'extra', 'tags', 'breadcrumbs', 'message', 'logentry', 'transaction', 'server_name']) {
       expect(clean[key], key).toBeUndefined()
     }
@@ -64,7 +65,7 @@ describe('scrubEvent', () => {
   })
 
   it('drops the text of the exception and the query and hash of the stack URLs', () => {
-    const clean = scrubEvent(loadedEvent())
+    const clean = scrubEvent(loadedEvent(), null, ORIGIN)
     const frame = clean.exception.values[0].stacktrace.frames[0]
     expect(clean.exception.values[0].value).toBeUndefined()
     expect(frame.filename).toBe('https://asaltamontes.example/assets/index-abc.js')
@@ -73,10 +74,22 @@ describe('scrubEvent', () => {
   })
 
   it('leaves no trace of the personal data anywhere in the serialized event', () => {
-    const json = JSON.stringify(scrubEvent(loadedEvent()))
+    const json = JSON.stringify(scrubEvent(loadedEvent(), null, ORIGIN))
     for (const secret of ['lucia', 'hunter2', 'Bearer', 'refresh=', 'sig', '1.2.3.4', 'mi-slug']) {
       expect(json, secret).not.toContain(secret)
     }
+  })
+
+  it('redacts file names that are not our bundles and drops errors with no frame of ours', () => {
+    const ext = { exception: { values: [{ type: 'Error', stacktrace: { frames: [
+      { filename: 'chrome-extension://abcdef/content.js' }, { filename: `${ORIGIN}/users/lucia_trail`, abs_path: `${ORIGIN}/users/lucia_trail` },
+    ] } }] } }
+    expect(scrubEvent(ext, null, ORIGIN)).toBeNull()
+    const mixed = loadedEvent()
+    mixed.exception.values[0].stacktrace.frames.push({ filename: `${ORIGIN}/communities/mi-slug` })
+    const frames = scrubEvent(mixed, null, ORIGIN).exception.values[0].stacktrace.frames
+    expect(frames[1].filename).toBe('<redacted>')
+    expect(JSON.stringify(frames)).not.toMatch(/communities|lucia/)
   })
 
   it('tolerates events without exception or stack', () => {

@@ -32,11 +32,15 @@ ARG SENTRY_RELEASE=""
 ARG SENTRY_ORG=""
 ARG SENTRY_PROJECT=""
 RUN --mount=type=secret,id=sentry_auth_token,required=false \
-    if [ "${SENTRY_SOURCEMAPS}" = "true" ] && [ -s /run/secrets/sentry_auth_token ] \
-       && [ -n "${SENTRY_RELEASE}" ] && [ -n "${SENTRY_PROJECT}" ]; then \
-      SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)" SENTRY_ORG="${SENTRY_ORG}" SENTRY_PROJECT="${SENTRY_PROJECT}" \
-        npx --yes @sentry/cli@3.8.2 sourcemaps upload --release "${SENTRY_RELEASE}" dist \
+    if [ "${SENTRY_SOURCEMAPS}" = "true" ] && [ -s /run/secrets/sentry_auth_token ]; then \
+      if [ -z "${SENTRY_RELEASE}" ] || [ -z "${SENTRY_PROJECT}" ]; then echo "WARNING: SENTRY_RELEASE/SENTRY_PROJECT empty, source maps not uploaded"; else \
+        # The CLI is installed first WITHOUT the token (its transitive install scripts never see it); then it gets it
+        npx --yes @sentry/cli@3.8.2 --version >/dev/null \
+        && npx --yes @sentry/cli@3.8.2 sourcemaps inject dist \
+        && SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)" SENTRY_ORG="${SENTRY_ORG}" SENTRY_PROJECT="${SENTRY_PROJECT}" \
+          npx --yes @sentry/cli@3.8.2 sourcemaps upload --release "${SENTRY_RELEASE}" dist \
         || echo "WARNING: the source maps were not uploaded to Sentry"; \
+      fi; \
     fi; \
     find dist -name '*.map' -delete
 

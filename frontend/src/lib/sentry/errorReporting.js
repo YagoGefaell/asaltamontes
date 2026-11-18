@@ -12,7 +12,6 @@ let sdkPromise = null
 export function initErrorReporting({
   config = readRuntimeConfig(),
   importSdk = () => import('./sentryClient.js'),
-  origin = globalThis.window?.location?.origin,
 } = {}) {
   if (!config.sentryDsn || sdkPromise) return Promise.resolve(false)
   sdkPromise = importSdk()
@@ -28,9 +27,7 @@ export function initErrorReporting({
         // Only unhandled errors and rejections, and de-duplication so a render loop does not burn the free quota.
         defaultIntegrations: false,
         integrations: [Sentry.globalHandlersIntegration(), Sentry.dedupeIntegration()],
-        // Browser extensions throw errors that are not ours
-        allowUrls: origin ? [origin] : undefined,
-        beforeSend: scrubEvent,
+        beforeSend: (event, hint) => scrubEvent(event, hint),
         beforeBreadcrumb: dropBreadcrumb,
       })
       return Sentry

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { initErrorReporting, reportError, resetErrorReportingForTests } from './errorReporting.js'
-import { dropBreadcrumb, scrubEvent } from './scrubber.js'
+import { dropBreadcrumb } from './scrubber.js'
 
 const DSN = 'https://abc123@o1.ingest.de.sentry.io/456'
 
@@ -25,7 +25,7 @@ describe('initErrorReporting', () => {
     const sdk = fakeSdk()
     const importSdk = vi.fn(() => Promise.resolve(sdk))
     const config = { sentryDsn: DSN, sentryEnvironment: 'staging', sentryRelease: 'v1.2.3' }
-    expect(await initErrorReporting({ config, importSdk, origin: 'https://app.example' })).toBe(true)
+    expect(await initErrorReporting({ config, importSdk })).toBe(true)
     expect(await initErrorReporting({ config, importSdk })).toBe(false)
     expect(importSdk).toHaveBeenCalledTimes(1)
     expect(sdk.init).toHaveBeenCalledTimes(1)
@@ -38,10 +38,9 @@ describe('initErrorReporting', () => {
       tracesSampleRate: 0,
       maxBreadcrumbs: 0,
       defaultIntegrations: false,
-      allowUrls: ['https://app.example'],
     })
     expect(options.integrations.map((i) => i.name)).toEqual(['GlobalHandlers', 'Dedupe'])
-    expect(options.beforeSend).toBe(scrubEvent)
+    expect(options.beforeSend({ message: 'x' })).toEqual({ contexts: {} })
     expect(options.beforeBreadcrumb).toBe(dropBreadcrumb)
   })
 
