@@ -1,6 +1,6 @@
 # T47 — Imágenes construidas en CI y publicadas en GHCR; despliegue por versión
 
-- **Estado:** pendiente (T47a hecho; falta T47b)
+- **Estado:** en revisión (T47a: PR #338; T47b: esta rama)
 - **Fase:** Siguiente bloque (2026-11-16): despliegue y escalado (D-042)
 - **Depende de:** —
 - **Rama sugerida:** `ci/T47a-build-push-images`, `ci/T47b-deploy-by-image`

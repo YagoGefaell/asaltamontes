@@ -135,14 +135,21 @@ git clone https://github.com/YagoGefaell/asaltamontes.git ~/asaltamontes
 ```
 La Pi sigue desplegando sola cada merge a `main` (staging): **no toques su runner**.
 
+**Login a GHCR (una vez, en el VPS y en la Pi)**: el repo es privado, así que las imágenes (paquetes de GitHub) también. Necesitas un token con permiso `read:packages` (el que ya tienes sirve; si creas uno nuevo: GitHub, Settings, Developer settings, Personal access tokens (classic), solo `read:packages`). En cada máquina:
+```bash
+echo '<el token>' | docker login ghcr.io -u <tu usuario de GitHub> --password-stdin
+```
+En la Pi, hazlo con el **mismo usuario que ejecuta el runner** (`deploy.yml` usa su `~/.docker/config.json`). Docker guarda el token ahí (permisos 600); no lo pongas en el repo, en `/etc/asaltamontes.env` ni en los secretos de GitHub. Si caduca o lo revocas, el despliegue falla con «could not pull the images» (VPS) o tras esperar 25 minutos (Pi): repite el login.
+
 ## 10. Desplegar (la primera vez y cada vez que quieras subir cambios)
 1. Prueba antes en la Pi (staging) lo que vas a subir. Después, en el VPS:
 ```bash
 ssh asaltamontes-vps
 cd ~/asaltamontes
-scripts/deploy/deploy-public.sh --dry-run   # qué commits entran y qué haría
-scripts/deploy/deploy-public.sh             # backup, pull, build, up, pruebas de humo
+scripts/deploy/deploy-public.sh --dry-run v1.2.3   # qué versión se desplegaría y qué haría
+scripts/deploy/deploy-public.sh v1.2.3             # backup, pull de las imágenes, up, pruebas de humo
 ```
+   Se despliega una **versión** (`vX.Y.Z`, la que ves en la pestaña Releases de GitHub), no código: las imágenes ya las ha construido la CI (T47). Sin argumento usa la versión más reciente. **Volver atrás** = ejecutarlo con la versión anterior (el propio script, si falla, te dice cuál). Antes de la primera vez necesitas el login a GHCR (sección 9).
    La primera vez, Caddy obtiene el certificado al arrancar (unos segundos). El script llega con T07c2; hasta entonces no despliegues.
 2. Entra en `https://<dominio>` con `STAFF_ADMIN_USERNAME` y `STAFF_ADMIN_PASSWORD` (cuenta de administración oculta, T45a): el despliegue la crea al arrancar y solo sirve para el panel. Ya no hace falta registrar una cuenta de persona y subirla a `ADMIN` a mano.
    - **Cambiar la contraseña**: edita `STAFF_ADMIN_PASSWORD` en `/etc/asaltamontes.env` y vuelve a desplegar; se actualiza la contraseña y se cierran sus sesiones. Si el backend no arranca, mira el log: dice si la contraseña tiene menos de 16 caracteres, si el usuario no es válido o si ya es una cuenta de persona (nunca imprime la contraseña).
@@ -210,7 +217,7 @@ Dos servicios gratuitos, cada uno con su cuenta (créalas con el correo de la as
 
 **Qué hacer si salta un aviso**: README, «Monitoring (VPS, T27d)».
 
-> **Imágenes en GHCR (T47a):** desde T47a cada merge a `main` publica `asaltamontes-backend` y `asaltamontes-frontend` (arm64, etiquetas `vX.Y.Z` y SHA corto). El repo es privado, así que los paquetes lo son: antes de que T47b despliegue por imagen, en GitHub (perfil, Packages, cada paquete, Package settings, Change visibility) hazlos públicos, o prepara en el VPS un `docker login ghcr.io` con un token `read:packages`. Hasta T47b el despliegue de abajo sigue compilando en el servidor. `GOOGLE_CLIENT_ID`, `PWA_DISABLED` y `PWA_KILL_SWITCH` ya se pueden leer en tiempo de ejecución por la imagen del frontend (README, «Container images in GHCR»).
+> **Imágenes en GHCR (T47a/T47b):** cada merge a `main` publica `asaltamontes-backend` y `asaltamontes-frontend` (arm64, etiquetas `vX.Y.Z` y SHA corto) y la Pi y el VPS las despliegan **sin compilar** (login a GHCR: sección 9). `GOOGLE_CLIENT_ID`, `PWA_DISABLED` y `PWA_KILL_SWITCH` ya se pueden leer en tiempo de ejecución por la imagen del frontend (README, «Container images in GHCR»).
 
 ## 13. La Pi como staging
 La Pi sigue desplegando cada merge a `main`, como hasta ahora. Es el sitio donde ves los cambios antes de subirlos al VPS. Sus datos son de prueba y no se mezclan con los del VPS.
