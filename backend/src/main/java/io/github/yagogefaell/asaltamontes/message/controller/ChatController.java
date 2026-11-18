@@ -7,8 +7,10 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.TooManyRequestsException;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatErrorDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatReadEventDto;
+import io.github.yagogefaell.asaltamontes.message.dto.PresenceCommandDto;
 import io.github.yagogefaell.asaltamontes.message.dto.SendMessageCommandDto;
 import io.github.yagogefaell.asaltamontes.message.service.MessageService;
+import io.github.yagogefaell.asaltamontes.push.service.AppPresence;
 
 import java.security.Principal;
 
@@ -17,6 +19,7 @@ import org.springframework.messaging.handler.annotation.MessageExceptionHandler;
 import org.springframework.messaging.handler.invocation.MethodArgumentResolutionException;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.annotation.SendToUser;
 import org.springframework.stereotype.Controller;
 
@@ -27,9 +30,11 @@ import lombok.extern.slf4j.Slf4j;
 public class ChatController {
 
     private final MessageService messageService;
+    private final AppPresence presence;
 
-    public ChatController(MessageService messageService) {
+    public ChatController(MessageService messageService, AppPresence presence) {
         this.messageService = messageService;
+        this.presence = presence;
     }
 
     @MessageMapping("/chat.send")
@@ -44,6 +49,16 @@ public class ChatController {
     @MessageMapping("/chat.read")
     public void processReadReceipt(@Payload ChatReadEventDto message, Principal principal) {
         messageService.markConversationAsRead(message.conversationId(), userId(principal));
+    }
+
+    /**
+     * The client says whether the app is visible and which chat it has open (T49a, D-046). It only feeds the push
+     * decision about her own devices: it is not stored, answered or shared with anyone, and the chat id is not checked
+     * (claiming a chat only silences her own pushes of it).
+     */
+    @MessageMapping("/presence")
+    public void processPresence(@Payload PresenceCommandDto command, Principal principal, SimpMessageHeaderAccessor headers) {
+        presence.report(userId(principal), headers.getSessionId(), command.visible(), command.conversationId());
     }
 
     /** The WebSocket principal's name is the user id (see WebSocketJwtInterceptor). */

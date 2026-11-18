@@ -12,6 +12,7 @@ import {
   createGroupConversationRequest,
 } from "../services/messages.service.js";
 import { mergeMessages } from "../utils/mergeMessages.js";
+import { setPresenceChat } from "../utils/presence.js";
 import { countUnreadChats, mergeChatPages, unreadChatsElsewhere } from "../utils/mergeChats.js";
 
 const INITIAL_CHATS_PAGING = { hasMore: false, nextBefore: null, loading: false, pages: 0 };
@@ -35,6 +36,9 @@ export const ConversationsProvider = ({ children }) => {
   const [errorChats, setErrorChats] = useState(null);
 
   const [activeChatId, setActiveChatId] = useState(null);
+  // The open chat is told to the server (T49a): with it open and visible, its push is not sent
+  useEffect(() => { setPresenceChat(activeChatId); }, [activeChatId]);
+  useEffect(() => () => setPresenceChat(null), []);
 
   // Chat list by pages (T10b): cursor of the next page, and unread chats that are not loaded yet
   const [chatsPaging, setChatsPaging] = useState(INITIAL_CHATS_PAGING);

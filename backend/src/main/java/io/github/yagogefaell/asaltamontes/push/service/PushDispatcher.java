@@ -16,7 +16,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.messaging.simp.user.SimpUserRegistry;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -41,9 +40,10 @@ import io.micrometer.core.instrument.MeterRegistry;
  * a failure is logged and never reaches the action that caused it.
  *
  * <p>Who does not get a push: the author of a message; whoever has a block with her in either direction; accounts that
- * asked to be deleted or are suspended; whoever has the app open (an active STOMP session: she already sees it; the
- * registry is that of this instance, so this assumes a single one, D-007); and, in community chats, whoever was already
- * pushed about that chat in the last 5 minutes. Notifications arrive here already filtered by the preferences of T18 and
+ * asked to be deleted or are suspended; whoever is looking at it (D-046: for a notification, a visible session of hers on
+ * any screen, she sees it in the bell; for a chat message, a visible session with that chat open; a hidden or dead
+ * session does not count, see {@link AppPresence}); and, in community chats, whoever was already pushed about that chat
+ * in the last 5 minutes. Notifications arrive here already filtered by the preferences of T18 and
  * by blocks. Without any enabled sender (no VAPID keys) nothing is done, not even a query.
  */
 @Component
@@ -61,18 +61,18 @@ public class PushDispatcher {
     private final PushContentFactory content;
     private final PushThrottle throttle;
     private final BlockService blockService;
-    private final SimpUserRegistry userRegistry;
+    private final AppPresence presence;
     private final JdbcTemplate jdbc;
     private final MeterRegistry meters;
 
     public PushDispatcher(PushDeviceRepository devices, List<PushSender> pushSenders, PushContentFactory content,
-                          PushThrottle throttle, BlockService blockService, SimpUserRegistry userRegistry,
+                          PushThrottle throttle, BlockService blockService, AppPresence presence,
                           JdbcTemplate jdbc, MeterRegistry meters) {
         this.devices = devices;
         this.content = content;
         this.throttle = throttle;
         this.blockService = blockService;
-        this.userRegistry = userRegistry;
+        this.presence = presence;
         this.jdbc = jdbc;
         this.meters = meters;
         pushSenders.stream().filter(PushSender::isEnabled).forEach(s -> senders.put(s.channel(), s));
@@ -117,7 +117,8 @@ public class PushDispatcher {
         Set<Long> recipients = candidates.stream().map(PushDevice::getUserId).collect(Collectors.toCollection(HashSet::new));
         // T13: a block works both ways
         recipients.removeAll(blockService.blockedEitherWayAmong(senderId, recipients));
-        recipients.removeIf(this::hasOpenApp);
+        // D-046: not when she is looking at this very chat; with the app on another screen the push is still useful
+        recipients.removeIf(userId -> presence.isViewingChat(userId, message.conversationId()));
         // T42d: her own switches. Only push: the chat message already reached her inside the app
         Map<Long, Boolean> showPreview = new HashMap<>();
         for (Map<String, Object> row : jdbc.queryForList(
@@ -163,9 +164,9 @@ public class PushDispatcher {
         List<PushDevice> candidates = devices.findEligibleByUserIds(byUser.keySet(), MAX_DEVICES_PER_DISPATCH);
         warnIfCapped(candidates);
         List<Outgoing> outgoing = new ArrayList<>();
-        Map<Long, Boolean> online = new HashMap<>();
+        Map<Long, Boolean> visible = new HashMap<>();
         for (PushDevice device : candidates) {
-            if (online.computeIfAbsent(device.getUserId(), this::hasOpenApp)) {
+            if (visible.computeIfAbsent(device.getUserId(), presence::isVisible)) {
                 continue;
             }
             for (NotificationDto notification : byUser.get(device.getUserId())) {
@@ -215,11 +216,6 @@ public class PushDispatcher {
             log.warn("Push: time budget exhausted, {} deliveries dropped", skipped);
             meters.counter("asaltamontes.push.failed", "channel", "BUDGET").increment(skipped);
         }
-    }
-
-    private boolean hasOpenApp(Long userId) {
-        // WebSocket sessions are identified by user id (WebSocketJwtInterceptor)
-        return userRegistry.getUser(String.valueOf(userId)) != null;
     }
 
     private static boolean blank(String value) {

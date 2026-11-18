@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Fake stompjs Client: keeps the config so the test can play the server
 const clients = []
+const published = []
 vi.mock('@stomp/stompjs', () => ({
   Client: class {
     constructor(config) {
@@ -22,6 +23,9 @@ vi.mock('@stomp/stompjs', () => ({
     async deactivate() {
       this.active = false
       this.connected = false
+    }
+    publish(frame) {
+      published.push(frame)
     }
     // Test helpers
     serverAccepts() {
@@ -63,6 +67,7 @@ describe('useWebSocket reconnection (T11)', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.spyOn(console, 'error').mockImplementation(() => {})
     clients.length = 0
+    published.length = 0
     refreshSession.mockReset()
     expireSession.mockReset()
     setAccessToken(jwt(600))
