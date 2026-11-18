@@ -1,6 +1,6 @@
 # BUG-134 — La suite de IT agota las conexiones de la BD compartida («too many clients already»)
 
-- **Estado:** abierto
+- **Estado:** OK de Yago (2026-11-18): pool pequeño **solo en el perfil de test** (`maximum-pool-size=3`, `minimum-idle=0`); no se toca la configuración de producción. Se hace primero porque estabiliza el CI de lo demás.
 - **Severidad:** media (hace fallar el CI de forma intermitente según el número de contextos; la app no está afectada)
 - **Confianza:** confirmado
 - **Área:** backend (tests)

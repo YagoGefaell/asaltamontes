@@ -1,6 +1,6 @@
 # BUG-133 — El registro revela el nombre de la cuenta STAFF y una persona puede ocuparlo antes del primer despliegue
 
-- **Estado:** abierto
+- **Estado:** OK de Yago (2026-11-18): reservar el nombre de la cuenta STAFF en el registro con **el mismo mensaje** que un nombre no disponible; ni el registro ni la búsqueda deben dejar saber que existe.
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** backend/auth

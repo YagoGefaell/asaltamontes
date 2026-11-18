@@ -1,6 +1,6 @@
 # BUG-118 — Al recuperar una cuenta, los access tokens anteriores al borrado vuelven a valer
 
-- **Estado:** spec propuesta, pendiente de OK de Yago
+- **Estado:** aplazado (Yago, 2026-11-18): **se acepta por ahora**, no se implementa.
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** backend/account

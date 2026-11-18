@@ -1,6 +1,6 @@
 # BUG-083 — Pre-registro con el email de otra persona y enlace con Google
 
-- **Estado:** spec propuesta, pendiente de OK de Yago
+- **Estado:** OK de Yago (2026-11-18), **opción A**: entrar con Google en una cuenta con contraseña y sin verificar la marca verificada, borra su contraseña y revoca sus sesiones. Gancho aditivo en `AuthService.googleLogin` (D-012), con `security-reviewer`. Una cuenta a la que se le borra la contraseña puede crear otra con T24g.
 - **Severidad:** media
 - **Confianza:** probable (lectura de código, sin test)
 - **Área:** backend/auth
