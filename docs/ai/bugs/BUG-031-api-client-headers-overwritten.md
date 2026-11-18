@@ -1,6 +1,6 @@
 # BUG-031 — `api-client` pierde `Authorization` si una llamada pasa `headers`
 
-- **Estado:** OK de Yago (2026-11-18): el arreglo de la spec en `api-client.js`, con sus tests.
+- **Estado:** resuelto (PR `fix/BUG-031-api-client-headers`; OK de Yago 2026-11-18). Afectaba también a «Añadir al calendario» (`.ics` sin token).
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** frontend/lib
