@@ -100,3 +100,6 @@ Excepción expresa a «la PWA solo recibe arreglos» (D-037.3). Alcance:
   - «Con quién se comparte»: *«El servicio de notificaciones de tu navegador (Google para Chrome y Android, Apple para Safari e iPhone, Mozilla para Firefox): recibe la notificación (remitente y, si no lo ocultas en Ajustes, el principio del mensaje) para entregarlo en tu dispositivo.»*
   - Subir `TERMS_VERSION`/`UPDATED_AT` y `asaltamontes.legal.terms-version` en la misma PR. Yago aprueba los textos en la revisión. Si T46a se mergea antes, partir de su versión.
 - Expo Push Service es un tercero más por el que pasa el contenido del aviso. Si eso pesa (privacidad o dependencia), se elige FCM directo en T42b.
+
+## Seguimiento (Yago, 2026-11-18, D-044)
+- La preferencia de **ocultar la vista previa** es global: también oculta el texto en las notificaciones de T18 (las de dentro de la app y las push de esos tipos), no solo en las del chat.

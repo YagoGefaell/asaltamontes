@@ -87,3 +87,6 @@ Estado actual de `frontend/src/features/legal/legalDocuments.js` (versión `2026
 ## Notas y riesgos
 - Con miles de usuarias, `COUNT(*)` sobre `users` sigue siendo barato con la caché de 5 min; los recuentos de mensajes son los que hay que vigilar (índice por `created_at`).
 - «Conectadas» cuenta usuarias con la app **abierta** (sesión STOMP), no instaladas. Explicarlo con un texto de ayuda en la tarjeta.
+
+## Seguimiento (Yago, 2026-11-18, D-044)
+- «Suspender» **directo** desde el detalle de usuaria, con un endpoint nuevo `POST /api/admin/users/{username}/suspend` que reutiliza la suspensión de T23c2 y queda en el log de moderación (`security-reviewer`); «Reactivar» con confirmación. La búsqueda `q` sale de los logs (no va en la query string de un `GET` registrado; p. ej. `POST` de búsqueda o redacción en los logs del proxy).

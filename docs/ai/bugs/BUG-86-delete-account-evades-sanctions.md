@@ -1,6 +1,6 @@
 # BUG-86 — Borrar la cuenta permite evadir sanciones
 
-- **Estado:** spec propuesta, pendiente de OK de Yago
+- **Estado:** spec propuesta; Yago (2026-11-18) la deja **aplazada**: siguen pendientes sus preguntas, no implementar.
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** backend/account

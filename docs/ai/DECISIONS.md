@@ -296,3 +296,14 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   4. **Source maps solo si existe el secreto `SENTRY_AUTH_TOKEN`** de GitHub; si no, stacks minificados.
   5. **Una sola imagen para la Pi y el VPS (T47):** el DSN del frontend, el `environment` y el `release` llegan por la configuración de runtime (`/config.js`, T47a), nunca como build args. El `release` es la versión `vX.Y.Z` de la imagen.
 - **Consecuencias:** Sentry pasa a ser **encargado del tratamiento** en la política de privacidad (UE, solo datos técnicos, sin datos personales; el texto lo aprueba Yago en la revisión de T27b). Mantiene los principios de T27: `sendDefaultPii=false`, sin Replay, sin tracing, `public_id` como única identidad, filtros con test. Implementación en T27b (backend) y T27c (frontend), con `security-reviewer`.
+
+## D-044 · Respuestas de Yago del 2026-11-18: cuentas, panel y vista previa (2026-11-18)
+- **Decisión (Yago):**
+  1. **BUG-083, opción A:** entrar con Google en una cuenta con contraseña y sin verificar la marca verificada, **borra su contraseña** y revoca sus sesiones (gancho aditivo en `googleLogin`, D-012).
+  2. **T24g (tarea nueva):** las cuentas que solo usan Google pueden **crear una contraseña** desde Ajustes → Seguridad para entrar también con email o usuario y contraseña. Exige una reautenticación reciente con Google (el flujo de T24e), valida como el registro, avisa por correo y revoca las demás sesiones. Aditivo, sin sustituir nada (D-012).
+  3. **Panel (T46c):** «Suspender» directo desde el detalle de usuaria (endpoint nuevo que reutiliza la suspensión de T23c2 y queda en el log de moderación); «Reactivar» con confirmación; el buscador `q` no va en la query string de `GET` donde acabe en los logs.
+  4. **Vista previa global (T42d):** si la usuaria desactiva la vista previa, se oculta el texto **también en las notificaciones de T18**, no solo en las del chat.
+  5. **BUG-133:** el nombre de la cuenta STAFF se reserva en el registro con el mismo mensaje que un nombre no disponible. **BUG-134:** pool pequeño solo en el perfil de test. **BUG-031:** el arreglo de la spec.
+  6. **Aplazados:** BUG-118 (se acepta por ahora), BUG-86 (preguntas pendientes). **Botón de Google para STAFF:** no hace falta, el backend ya lo rechaza.
+- **Consecuencias:** fichas actualizadas; implementación por PRs separadas en este orden: BUG-134, BUG-031, BUG-133, BUG-083, T24g, panel (T46c), vista previa (T42d).
+

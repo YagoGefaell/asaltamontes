@@ -112,3 +112,6 @@ No se hace hasta que Yago lo pida. Si se hace: TOTP (RFC 6238) solo para cuentas
 - Si la lista blanca se queda corta, el panel falla con 403 (visible en las pruebas manuales): mejor eso que dejar abierto algo.
 - Las variables viven en el `.env` del servidor, como `POSTGRES_PASSWORD`: mismo nivel de protección (permisos 600, fuera del repo).
 - Prueba manual: stack de desarrollo `docker compose -p asaltamontes-dev` con las variables puestas (WORKFLOW §10); nunca el compose de producción.
+
+## Nota (Yago, 2026-11-18)
+- Botón de Google para la cuenta STAFF: **no hace falta**, el backend ya lo rechaza.
