@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
+import io.github.yagogefaell.asaltamontes.admin.staff.ReservedUsernames;
 import io.github.yagogefaell.asaltamontes.admin.staff.StaffAccountService;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.MultipleFieldConflictException;
@@ -21,6 +22,7 @@ public class UserValidator {
 
     private final UserAccountRepository userAccountRepository;
     private final UserFollowRepository userFollowRepository;
+    private final ReservedUsernames reservedUsernames;
 
     // -----------------------------
     // VALIDACIÓN DE REGISTRO
@@ -126,9 +128,10 @@ public class UserValidator {
         } else if (!username.matches(UserFieldRules.USERNAME_PATTERN)) {
             errors.put("username", UserFieldRules.USERNAME_PATTERN_MESSAGE);
         } else {
-            boolean exists = (excludeId == null)
+            // The reserved STAFF name answers exactly like a taken one (BUG-133)
+            boolean exists = reservedUsernames.isReserved(username) || ((excludeId == null)
                     ? userAccountRepository.existsByUsernameIgnoreCase(username)
-                    : userAccountRepository.existsByUsernameExceptId(username, excludeId);
+                    : userAccountRepository.existsByUsernameExceptId(username, excludeId));
 
             if (exists) {
                 errors.put("username", "Username ya registrado");
