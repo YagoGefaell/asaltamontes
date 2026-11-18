@@ -1,11 +1,16 @@
 package io.github.yagogefaell.asaltamontes.push.service;
 
+import java.time.Clock;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.messaging.simp.user.SimpUser;
 import org.springframework.messaging.simp.user.SimpUserRegistry;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
@@ -24,24 +29,47 @@ import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 @Component
 public class AppPresence {
 
-    private record Report(boolean visible, UUID conversationId) {
+    private record Report(boolean visible, UUID conversationId, long at) {
     }
+
+    /** An identical report of the same session closer than this to the previous one is ignored (a misbehaving client). */
+    static final long IDENTICAL_REPORT_WINDOW_MS = 1_000;
 
     private final SimpUserRegistry userRegistry;
+    private final Clock clock;
     /** user id → session id → last report. */
     private final ConcurrentHashMap<Long, ConcurrentHashMap<String, Report>> reports = new ConcurrentHashMap<>();
+    /** session id → user id, so a disconnect does not have to look through every user. */
+    private final ConcurrentHashMap<String, Long> userOfSession = new ConcurrentHashMap<>();
 
+    @Autowired
     public AppPresence(SimpUserRegistry userRegistry) {
-        this.userRegistry = userRegistry;
+        this(userRegistry, Clock.systemUTC());
     }
 
-    /** Records what a session is showing. {@code conversationId} only counts if the app is visible. */
+    public AppPresence(SimpUserRegistry userRegistry, Clock clock) {
+        this.userRegistry = userRegistry;
+        this.clock = clock;
+    }
+
+    /**
+     * Records what a session is showing. {@code conversationId} only counts if the app is visible. A session the broker
+     * does not have (already closed, or never connected) is not recorded, so a late report cannot outlive its session.
+     */
     public void report(Long userId, String sessionId, boolean visible, UUID conversationId) {
-        if (userId == null || sessionId == null) {
+        if (userId == null || sessionId == null || !isLive(userId, sessionId)) {
             return;
         }
-        reports.computeIfAbsent(userId, id -> new ConcurrentHashMap<>())
-                .put(sessionId, new Report(visible, visible ? conversationId : null));
+        UUID chat = visible ? conversationId : null;
+        long now = clock.millis();
+        ConcurrentHashMap<String, Report> sessions = reports.computeIfAbsent(userId, id -> new ConcurrentHashMap<>());
+        Report previous = sessions.get(sessionId);
+        if (previous != null && previous.visible() == visible && Objects.equals(previous.conversationId(), chat)
+                && now - previous.at() < IDENTICAL_REPORT_WINDOW_MS) {
+            return;
+        }
+        sessions.put(sessionId, new Report(visible, chat, now));
+        userOfSession.put(sessionId, userId);
     }
 
     @EventListener
@@ -49,13 +77,35 @@ public class AppPresence {
         forget(event.getSessionId());
     }
 
-    void forget(String sessionId) {
-        reports.forEach((userId, sessions) -> {
+    public void forget(String sessionId) {
+        Long userId = userOfSession.remove(sessionId);
+        if (userId == null) {
+            return;
+        }
+        reports.computeIfPresent(userId, (k, sessions) -> {
             sessions.remove(sessionId);
-            if (sessions.isEmpty()) {
-                reports.computeIfPresent(userId, (k, v) -> v.isEmpty() ? null : v);
+            return sessions.isEmpty() ? null : sessions;
+        });
+    }
+
+    /** Drops what is left of sessions the broker no longer has (a disconnect event that was missed). */
+    @Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
+    public void purgeDeadSessions() {
+        userOfSession.forEach((sessionId, userId) -> {
+            if (!isLive(userId, sessionId)) {
+                forget(sessionId);
             }
         });
+    }
+
+    /** Sessions with a report (for tests and diagnostics). */
+    public int trackedSessions() {
+        return userOfSession.size();
+    }
+
+    private boolean isLive(Long userId, String sessionId) {
+        SimpUser user = userRegistry.getUser(String.valueOf(userId));
+        return user != null && user.getSession(sessionId) != null;
     }
 
     /** Some live session of her has the app visible, on any screen. */
@@ -68,7 +118,7 @@ public class AppPresence {
         return conversationId != null && anyLive(userId, report -> report.visible() && conversationId.equals(report.conversationId()));
     }
 
-    private boolean anyLive(Long userId, java.util.function.Predicate<Report> test) {
+    private boolean anyLive(Long userId, Predicate<Report> test) {
         ConcurrentHashMap<String, Report> sessions = reports.get(userId);
         if (sessions == null) {
             return false;
