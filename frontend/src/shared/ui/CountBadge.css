@@ -1,0 +1,33 @@
+/* Counter on header icons (T29aw). The parent must be position: relative. */
+.count-badge {
+  position: absolute;
+  box-sizing: border-box;
+  /* Ring in the header colour so it separates from the icon. The header is on --surface today;
+     when T29at moves it to --background this is the single line to change */
+  border: 2px solid var(--background);
+  border-radius: var(--radius-pill);
+  background: var(--secondary);
+  color: var(--on-secondary);
+  pointer-events: none;
+}
+
+.count-badge--dot {
+  top: 8px;
+  right: 8px;
+  width: 12px;
+  height: 12px;
+}
+
+.count-badge--number {
+  top: 6px;
+  right: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 2px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
