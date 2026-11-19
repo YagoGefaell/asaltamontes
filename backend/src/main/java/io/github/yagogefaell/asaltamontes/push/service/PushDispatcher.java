@@ -183,14 +183,19 @@ public class PushDispatcher {
         warnIfCapped(candidates);
         Set<Long> withDevices = candidates.stream().map(PushDevice::getUserId).collect(Collectors.toSet());
         telemetry.skipped(Skip.NO_DEVICES, (int) byUser.keySet().stream().filter(id -> !withDevices.contains(id)).count());
+        // D-044: hiding the preview is global, not only for chats
+        Set<Long> hidePreview = withDevices.isEmpty() ? Set.of() : new HashSet<>(jdbc.queryForList(
+                "SELECT user_id FROM push_preferences WHERE show_preview = false AND user_id = ANY(?)", Long.class,
+                (Object) withDevices.toArray(Long[]::new)));
         List<Outgoing> outgoing = new ArrayList<>();
         Map<Long, Boolean> visible = new HashMap<>();
         for (PushDevice device : candidates) {
             if (visible.computeIfAbsent(device.getUserId(), presence::isVisible)) {
                 continue;
             }
+            boolean showPreview = !hidePreview.contains(device.getUserId());
             for (NotificationDto notification : byUser.get(device.getUserId())) {
-                outgoing.add(new Outgoing(device, content.forNotification(notification)));
+                outgoing.add(new Outgoing(device, content.forNotification(notification, showPreview)));
             }
         }
         telemetry.skipped(Skip.PRESENCE, (int) visible.values().stream().filter(Boolean::booleanValue).count());

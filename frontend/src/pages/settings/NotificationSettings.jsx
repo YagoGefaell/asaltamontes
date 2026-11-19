@@ -209,7 +209,7 @@ export default function NotificationSettings() {
       <SettingsGroup title="Pantalla de bloqueo">
         <SettingsToggle
           label="Mostrar el principio del mensaje"
-          description="Si lo desactivas, solo verás «Mensaje nuevo» y quién lo envía."
+          description="Si lo desactivas, verás quién es, pero no el texto del mensaje ni el nombre de quedadas, grupos o comunidades."
           checked={preferences.pushPreview}
           onChange={() => handleToggleSwitch("pushPreview")}
         />

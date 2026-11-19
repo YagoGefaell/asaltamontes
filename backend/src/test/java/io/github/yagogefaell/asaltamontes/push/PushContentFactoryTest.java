@@ -93,6 +93,27 @@ class PushContentFactoryTest {
     }
 
     @Test
+    void withThePreviewHidden_noNotificationCarriesTextWrittenByUsers_butStillSaysWho() {
+        UUID ref = UUID.randomUUID();
+        for (NotificationType type : NotificationType.values()) {
+            TargetDto target = new TargetDto(NotificationTargetType.EVENT, ref.toString());
+            Map<String, Object> payload = Map.of("title", "Ruta secreta", "communityName", "Club privado", "groupName", "Las del sábado",
+                    "hoursBefore", 24, "waitlisted", true);
+            PushMessage shown = factory.forNotification(notification(type, ANA, 1, target, payload), true);
+            PushMessage hidden = factory.forNotification(notification(type, ANA, 1, target, payload), false);
+
+            assertThat(hidden.title() + " " + hidden.body()).as(type.name())
+                    .doesNotContain("Ruta secreta", "Club privado", "Las del sábado");
+            assertThat(hidden.body()).as(type.name()).isNotBlank();
+            assertThat(hidden.url()).isEqualTo(shown.url());
+            assertThat(hidden.tag()).isEqualTo(shown.tag());
+        }
+        PushMessage follower = factory.forNotification(notification(NotificationType.NEW_FOLLOWER, ANA, 1,
+                new TargetDto(NotificationTargetType.USER, "ana"), Map.of()), false);
+        assertThat(follower.title()).isEqualTo(ANA.fullName());
+    }
+
+    @Test
     void routesFollowTheApp() {
         UUID ref = UUID.randomUUID();
         assertThat(factory.forNotification(notification(NotificationType.NEW_FOLLOWER, ANA, 1, new TargetDto(NotificationTargetType.USER, "me"), Map.of())).url())
