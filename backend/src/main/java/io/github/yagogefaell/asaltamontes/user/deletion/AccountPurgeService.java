@@ -155,6 +155,7 @@ public class AccountPurgeService {
         // Her likes and comments on other people's posts, with the counters of those posts
         jdbc.update("UPDATE posts SET like_count = GREATEST(like_count - 1, 0) WHERE id IN (SELECT post_id FROM post_likes WHERE user_id = ?)", id);
         jdbc.update("DELETE FROM post_likes WHERE user_id = ?", id);
+        jdbc.update("DELETE FROM post_comment_likes WHERE user_id = ?", id);
         jdbc.update("""
                 UPDATE posts p SET comment_count = GREATEST(p.comment_count - c.n, 0)
                 FROM (SELECT post_id, count(*) AS n FROM post_comments WHERE author_id = ? AND deleted_at IS NULL GROUP BY post_id) c
