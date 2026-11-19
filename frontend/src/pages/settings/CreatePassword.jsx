@@ -87,20 +87,29 @@ export default function CreatePassword() {
   if (!googleCode) {
     return (
       <div className="settings-menu">
-        <p className="delete-account__hint">
-          Entras con Google. Si creas una contraseña, también podrás entrar con tu nombre de usuaria y esa contraseña.
-          Primero confirma con Google que eres tú.
-        </p>
-        <FormError message={error} />
-        <Button onClick={handleConfirm} loading={working}>Confirmar con Google</Button>
+        <form
+          className="form"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleConfirm();
+          }}
+        >
+          <p className="delete-account__hint">
+            Entras con Google. Si creas una contraseña, también podrás entrar con tu nombre de usuaria y esa contraseña.
+            Primero confirma con Google que eres tú.
+          </p>
+          <FormError message={error} />
+          <Button type="submit" loading={working}>Confirmar con Google</Button>
+        </form>
       </div>
     );
   }
 
   return (
     <div className="settings-menu">
-      <p className="delete-account__hint">Ya has confirmado que eres tú. Elige tu contraseña.</p>
       <form className="form" onSubmit={handleSubmit} noValidate>
+        <p className="delete-account__hint">Ya has confirmado que eres tú. Elige tu contraseña.</p>
         <Input
           label="Contraseña"
           id="create-password"
