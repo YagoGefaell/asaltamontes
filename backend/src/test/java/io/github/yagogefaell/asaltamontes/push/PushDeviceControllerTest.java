@@ -20,6 +20,7 @@ import io.github.yagogefaell.asaltamontes.push.domain.PushPlatform;
 import io.github.yagogefaell.asaltamontes.push.dto.PushDeviceDto;
 import io.github.yagogefaell.asaltamontes.push.dto.RegisterPushDeviceRequest;
 import io.github.yagogefaell.asaltamontes.push.service.PushDeviceService;
+import io.github.yagogefaell.asaltamontes.push.service.PushTestService;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 
 /**
@@ -28,6 +29,26 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
  */
 class PushDeviceControllerTest {
 
+    /** T49c: every test notice is a real call to the push service, so it has its own strict per-user limit. */
+    @Test
+    void theTestNoticeIsLimitedToThreePerMinute_perUser() {
+        RateLimitProperties properties = new RateLimitProperties();
+        PushTestService testService = mock(PushTestService.class);
+        UUID device = UUID.randomUUID();
+        when(testService.send(any(), any())).thenReturn(new io.github.yagogefaell.asaltamontes.push.dto.PushTestResultDto("DELIVERED", 201, null, "ok"));
+        PushDeviceController controller = new PushDeviceController(mock(PushDeviceService.class), testService, new RateLimiter(), properties);
+        UserAccount me = new UserAccount();
+        me.setId(1L);
+        UserAccount other = new UserAccount();
+        other.setId(2L);
+
+        for (int i = 0; i < 3; i++) {
+            assertThat(controller.test(me, device).result()).isEqualTo("DELIVERED");
+        }
+        assertThatThrownBy(() -> controller.test(me, device)).isInstanceOf(TooManyRequestsException.class);
+        assertThat(controller.test(other, device).result()).isEqualTo("DELIVERED");
+    }
+
     @Test
     void overTheLimit_is429_perUser() {
         RateLimitProperties properties = new RateLimitProperties();
@@ -35,7 +56,7 @@ class PushDeviceControllerTest {
         PushDeviceService service = mock(PushDeviceService.class);
         PushDeviceDto dto = new PushDeviceDto(UUID.randomUUID(), PushChannel.EXPO, PushPlatform.IOS, null, Instant.now(), Instant.now());
         when(service.register(any(), any())).thenReturn(new PushDeviceService.Registration(dto, true));
-        PushDeviceController controller = new PushDeviceController(service, new RateLimiter(), properties);
+        PushDeviceController controller = new PushDeviceController(service, mock(PushTestService.class), new RateLimiter(), properties);
         RegisterPushDeviceRequest request = new RegisterPushDeviceRequest(PushChannel.EXPO, "ExponentPushToken[abcdefghij]", null, null, PushPlatform.IOS, null);
 
         UserAccount me = new UserAccount();

@@ -18,6 +18,9 @@ public interface PushDeviceRepository extends JpaRepository<PushDevice, Long> {
     /** At most the per-user limit of rows, so no paging is needed. */
     List<PushDevice> findByUserIdOrderByLastUsedAtDescIdDesc(Long userId);
 
+    /** A device of this user by its public id; empty when it does not exist or is someone else's. */
+    java.util.Optional<PushDevice> findByPublicIdAndUserId(UUID publicId, Long userId);
+
     @Modifying
     @Query("DELETE FROM PushDevice d WHERE d.publicId = :publicId AND d.userId = :userId")
     int deleteOwned(@Param("publicId") UUID publicId, @Param("userId") Long userId);

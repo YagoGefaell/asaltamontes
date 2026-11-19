@@ -31,6 +31,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.yagogefaell.asaltamontes.push.domain.PushChannel;
 import io.github.yagogefaell.asaltamontes.push.service.PushMessage;
 import io.github.yagogefaell.asaltamontes.push.service.PushMessage.Urgency;
+import io.github.yagogefaell.asaltamontes.push.service.PushSender;
 import io.github.yagogefaell.asaltamontes.push.service.PushSender.Result;
 import io.github.yagogefaell.asaltamontes.push.service.PushTarget;
 import io.jsonwebtoken.Claims;
@@ -262,6 +263,58 @@ class WebPushSenderTest {
     @Test
     void theTargetDoesNotPrintItsToken() {
         assertThat(target.toString()).doesNotContain("fcm").doesNotContain(target.p256dh());
+    }
+
+    /** T49c: the status, the push service and the reason of the response reach the caller (they were lost before). */
+    @Test
+    void deliverReportsTheStatusTheServiceAndTheReasonOfTheBody() throws Exception {
+        service.respondRaw("HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\nContent-Length: 25\r\nConnection: close\r\n\r\n"
+                + "{\"reason\":\"BadJwtToken\"}");
+        service.respond(201);
+        service.respondRaw("HTTP/1.1 410 Gone\r\nContent-Length: 14\r\n\r\n{\"reason\":\"Gone\"}");
+        service.respond(503);
+        WebPushSender sender = sender(3000);
+
+        PushSender.Outcome rejected = sender.deliver(target, message);
+        PushSender.Outcome ok = sender.deliver(target, message);
+        PushSender.Outcome gone = sender.deliver(target, message);
+        PushSender.Outcome down = sender.deliver(target, message);
+
+        assertThat(rejected).isEqualTo(new PushSender.Outcome(Result.FAILED, 403, "fcm.googleapis.com", "BadJwtToken"));
+        assertThat(ok).isEqualTo(new PushSender.Outcome(Result.DELIVERED, 201, "fcm.googleapis.com", null));
+        assertThat(gone.result()).isEqualTo(Result.GONE);
+        assertThat(gone.status()).isEqualTo(410);
+        assertThat(gone.reason()).isEqualTo("Gone");
+        assertThat(down.status()).isEqualTo(503);
+        assertThat(down.reason()).isNull();
+        // Never the full endpoint
+        assertThat(rejected.toString()).doesNotContain("abc123").doesNotContain("/fcm/send");
+    }
+
+    @Test
+    void theReasonIsBoundedAndPrintableAndAHostileSubdomainDoesNotBecomeATag() {
+        assertThat(WebPushSender.reasonOf("x".repeat(500))).hasSize(200);
+        assertThat(WebPushSender.reasonOf("<html>\r\n\u0007 oops\n</html>")).isEqualTo("<html> oops </html>");
+        assertThat(WebPushSender.reasonOf("  ")).isNull();
+        assertThat(io.github.yagogefaell.asaltamontes.push.service.PushDeviceService.pushServiceOf("https://web.push.apple.com/Qx"))
+                .isEqualTo("push.apple.com");
+        assertThat(io.github.yagogefaell.asaltamontes.push.service.PushDeviceService.pushServiceOf("https://attacker123.fcm.googleapis.com/x"))
+                .isEqualTo("fcm.googleapis.com");
+        assertThat(io.github.yagogefaell.asaltamontes.push.service.PushDeviceService.pushServiceOf("https://evil.example.com/x"))
+                .isEqualTo("other");
+    }
+
+    @Test
+    void theVapidSubjectMustBeAWellFormedMailtoOrHttpsUrl() {
+        for (String bad : new String[] {"mailto:", "mailto:nobody", "mailto:a@b", "mailto:a b@x.org", "mailto:@x.org",
+                "https://", "https:///x", "https://user@host.example.org/x", "https://localhost", "http://x.org", ""}) {
+            assertThatThrownBy(() -> WebPushSender.requireValidSubject(bad)).as(bad).isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("WEB_PUSH_SUBJECT");
+        }
+        WebPushSender.requireValidSubject("mailto:contacto@asaltamontes.org");
+        WebPushSender.requireValidSubject("https://asaltamontes.org/contacto");
+        // A placeholder domain starts (with a warning in the log) instead of refusing
+        WebPushSender.requireValidSubject("mailto:admin@example.com");
     }
 
     // ---- helpers ----

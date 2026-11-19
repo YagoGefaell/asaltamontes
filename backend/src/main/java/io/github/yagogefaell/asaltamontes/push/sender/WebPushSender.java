@@ -98,9 +98,7 @@ public class WebPushSender implements PushSender {
         if (noPublic || noPrivate) {
             throw new IllegalStateException("Web Push needs both WEB_PUSH_VAPID_PUBLIC_KEY and WEB_PUSH_VAPID_PRIVATE_KEY");
         }
-        if (subject == null || !(subject.startsWith("mailto:") || subject.startsWith("https://"))) {
-            throw new IllegalStateException("WEB_PUSH_SUBJECT must be a mailto: or https: URL (VAPID contact)");
-        }
+        requireValidSubject(subject);
         try {
             byte[] publicBytes = Base64.getUrlDecoder().decode(publicKey.trim());
             byte[] privateBytes = Base64.getUrlDecoder().decode(privateKey.trim());
@@ -115,6 +113,43 @@ public class WebPushSender implements PushSender {
         this.subject = subject;
         this.enabled = true;
         log.info("Web Push is on");
+    }
+
+    private static final java.util.regex.Pattern MAILTO = java.util.regex.Pattern.compile(
+            "^mailto:[A-Za-z0-9._%+-]{1,64}@([A-Za-z0-9-]+\\.)+[A-Za-z]{2,}$");
+    private static final java.util.List<String> FILLER_DOMAINS = java.util.List.of(
+            "example.com", "example.org", "example.net", "localhost", "local", "test", "invalid", "internal", "lan", "home");
+
+    /**
+     * VAPID contact (RFC 8292): a {@code mailto:} with a well-formed address, or an {@code https:} URL with a host. A bad
+     * one refuses to start with the reason; a well-formed one with a placeholder domain starts but warns, because some
+     * push services (Apple's, to be verified) may answer 403 to contacts that cannot be real.
+     */
+    static void requireValidSubject(String subject) {
+        if (subject != null && subject.startsWith("mailto:")) {
+            if (!MAILTO.matcher(subject).matches()) {
+                throw new IllegalStateException("WEB_PUSH_SUBJECT is not a valid mailto: address (expected mailto:name@domain.tld)");
+            }
+        } else if (subject != null && subject.startsWith("https://")) {
+            try {
+                URI uri = new URI(subject);
+                if (uri.getHost() == null || !uri.getHost().contains(".") || uri.getUserInfo() != null) {
+                    throw new IllegalStateException("WEB_PUSH_SUBJECT is not a valid https: URL (it needs a public host name)");
+                }
+            } catch (java.net.URISyntaxException e) {
+                throw new IllegalStateException("WEB_PUSH_SUBJECT is not a valid https: URL");
+            }
+        } else {
+            throw new IllegalStateException("WEB_PUSH_SUBJECT must be a mailto: or https: URL (VAPID contact)");
+        }
+        String host = subject.startsWith("mailto:") ? subject.substring(subject.indexOf('@') + 1) : URI.create(subject).getHost();
+        String h = host.toLowerCase(java.util.Locale.ROOT);
+        for (String filler : FILLER_DOMAINS) {
+            if (h.equals(filler) || h.endsWith("." + filler)) {
+                log.warn("WEB_PUSH_SUBJECT uses a placeholder domain ({}): some push services (Apple's) may reject it with 403; use a real contact", filler);
+                return;
+            }
+        }
     }
 
     /** Signs and verifies something: the only way the JDK offers to know that the two halves belong together. */
@@ -149,21 +184,28 @@ public class WebPushSender implements PushSender {
 
     @Override
     public Result send(PushTarget target, PushMessage message) {
+        return deliver(target, message).result();
+    }
+
+    @Override
+    public Outcome deliver(PushTarget target, PushMessage message) {
         if (!enabled) {
-            return Result.FAILED;
+            return Outcome.of(Result.FAILED);
         }
         // The same allow-list as the registration: a row from before it, or a hand-edited one, is dropped
         if (!PushDeviceService.isPublicHttpsEndpoint(target.token())) {
-            return Result.GONE;
+            return Outcome.of(Result.GONE);
         }
         URI endpoint = URI.create(target.token());
+        // Only the known push service (a domain of the allow-list), never the full host or the path: it ends in logs and tags
+        String service = PushDeviceService.pushServiceOf(target.token());
 
         byte[] body;
         try {
             body = WebPushEncryption.encrypt(payload(message), decode(target.p256dh()), decode(target.auth()));
         } catch (GeneralSecurityException | IllegalArgumentException e) {
             // Keys that cannot encrypt will never work for this subscription
-            return Result.GONE;
+            return new Outcome(Result.GONE, 0, service, "invalid subscription keys");
         }
 
         InetAddress address;
@@ -171,7 +213,7 @@ public class WebPushSender implements PushSender {
             address = publicAddressOf(endpoint.getHost());
         } catch (IOException e) {
             log.warn("Web Push: the push service host could not be resolved or is not public");
-            return Result.FAILED;
+            return new Outcome(Result.FAILED, 0, service, "host not resolved");
         }
 
         Map<String, String> headers = new LinkedHashMap<>();
@@ -185,24 +227,43 @@ public class WebPushSender implements PushSender {
         }
 
         try {
-            int status = transport.post(address, endpoint, headers, body);
+            PinnedHttpsTransport.Response response = transport.postForResponse(address, endpoint, headers, body);
+            int status = response.status();
             if (status >= 200 && status < 300) {
-                return Result.DELIVERED;
+                return new Outcome(Result.DELIVERED, status, service, null);
             }
+            String reason = reasonOf(response.body());
             if (status == 404 || status == 410) {
-                return Result.GONE;
+                return new Outcome(Result.GONE, status, service, reason);
             }
             // 401/403 with a valid subscription means the push service rejects our VAPID identity: worth an error
             if (status == 401 || status == 403) {
-                log.error("Web Push: the push service rejected the VAPID credentials (HTTP {})", status);
-            } else {
-                log.warn("Web Push: not delivered (HTTP {})", status);
+                log.error("Web Push: the push service rejected the VAPID credentials (HTTP {}); check WEB_PUSH_SUBJECT and the keys", status);
             }
-            return Result.FAILED;
+            return new Outcome(Result.FAILED, status, service, reason);
         } catch (IOException e) {
-            log.warn("Web Push: not delivered ({})", e.getClass().getSimpleName());
-            return Result.FAILED;
+            return new Outcome(Result.FAILED, 0, service, e.getClass().getSimpleName());
         }
+    }
+
+    private static final java.util.regex.Pattern REASON = java.util.regex.Pattern.compile("\"reason\"\\s*:\\s*\"([^\"]{1,100})\"");
+
+    /**
+     * The reason of an error response of a push service: the {@code reason} of Apple's JSON ({@code BadJwtToken},
+     * {@code BadWebPushTopic}...) or else the start of the body, printable ASCII only and at most 200 characters, so
+     * nothing odd reaches the logs. Null when there is nothing.
+     */
+    static String reasonOf(String body) {
+        if (body == null || body.isBlank()) {
+            return null;
+        }
+        java.util.regex.Matcher m = REASON.matcher(body);
+        String raw = m.find() ? m.group(1) : body;
+        String clean = raw.replaceAll("[^\\x20-\\x7E]", " ").replaceAll("\\s+", " ").trim();
+        if (clean.length() > PinnedHttpsTransport.MAX_BODY) {
+            clean = clean.substring(0, PinnedHttpsTransport.MAX_BODY);
+        }
+        return clean.isEmpty() ? null : clean;
     }
 
     /** Every address the name resolves to must be public (one internal record is enough to refuse), and one is used. */

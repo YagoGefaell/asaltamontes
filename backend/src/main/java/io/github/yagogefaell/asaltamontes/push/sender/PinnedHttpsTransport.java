@@ -30,6 +30,9 @@ final class PinnedHttpsTransport {
     static final int CONNECT_TIMEOUT_MS = 4_000;
     static final int READ_TIMEOUT_MS = 8_000;
     private static final int MAX_STATUS_LINE = 256;
+    private static final int MAX_HEADER_LINES = 64;
+    /** The most of the response body that is read: only its reason is of interest (T49c). */
+    static final int MAX_BODY = 200;
     /** The whole exchange (connect, handshake, request, status line) must end by then, however slowly the peer drips bytes. */
     static final int TOTAL_TIMEOUT_MS = 15_000;
     private static final java.util.concurrent.ScheduledExecutorService WATCHDOG =
@@ -82,8 +85,16 @@ final class PinnedHttpsTransport {
         }
     }
 
-    /** The HTTP status of the response. The body is not read. */
+    /** What the push service answered: the status and the start of the body (at most {@link #MAX_BODY} bytes). */
+    record Response(int status, String body) {
+    }
+
+    /** The HTTP status of the response (the body is not read). */
     int post(InetAddress address, URI endpoint, Map<String, String> headers, byte[] body) throws IOException {
+        return postForResponse(address, endpoint, headers, body).status();
+    }
+
+    Response postForResponse(InetAddress address, URI endpoint, Map<String, String> headers, byte[] body) throws IOException {
         String host = endpoint.getHost();
         int port = endpoint.getPort() == -1 ? 443 : endpoint.getPort();
         String path = endpoint.getRawPath() == null || endpoint.getRawPath().isEmpty() ? "/" : endpoint.getRawPath();
@@ -120,7 +131,7 @@ final class PinnedHttpsTransport {
             out.write(head.toString().getBytes(StandardCharsets.US_ASCII));
             out.write(body);
             out.flush();
-            return readStatus(new BufferedInputStream(socket.getInputStream()));
+            return readResponse(new BufferedInputStream(socket.getInputStream()));
         } finally {
             guard.cancel(false);
         }
@@ -133,7 +144,40 @@ final class PinnedHttpsTransport {
         return value;
     }
 
-    /** "HTTP/1.1 201 Created" -> 201. */
+    /**
+     * The status line ("HTTP/1.1 201 Created" -> 201) and, for what is not a 2xx, the start of the body. Best effort:
+     * the headers and the body are read under the same total deadline, a failure there never hides the status.
+     */
+    private static Response readResponse(InputStream in) throws IOException {
+        int status = readStatus(in);
+        if (status >= 200 && status < 300) {
+            return new Response(status, "");
+        }
+        try {
+            // Skip the headers up to the empty line; each line is bounded
+            int lines = 0;
+            while (lines++ < MAX_HEADER_LINES) {
+                ByteArrayOutputStream line = new ByteArrayOutputStream();
+                int b;
+                while ((b = in.read()) != -1 && b != '\n') {
+                    if (line.size() < MAX_STATUS_LINE) {
+                        line.write(b);
+                    }
+                }
+                if (b == -1) {
+                    return new Response(status, "");
+                }
+                if (line.toString(StandardCharsets.US_ASCII).trim().isEmpty()) {
+                    break;
+                }
+            }
+            byte[] buffer = in.readNBytes(MAX_BODY);
+            return new Response(status, new String(buffer, StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            return new Response(status, "");
+        }
+    }
+
     private static int readStatus(InputStream in) throws IOException {
         ByteArrayOutputStream line = new ByteArrayOutputStream();
         int b;
