@@ -292,6 +292,24 @@ class WebPushSenderTest {
     }
 
     @Test
+    void failuresWithoutAnswerCarryOnlyAGenericCode_neverAnExceptionName_andOddStatusesAreRefused() throws Exception {
+        service.respond(-1); // silent: times out
+        service.respondRaw("HTTP/1.1 999 X\r\n\r\n");
+        service.respondRaw("HTTP/1.1 99 X\r\n\r\n");
+
+        PushSender.Outcome timeout = sender(300).deliver(target, message);
+        PushSender.Outcome oddHigh = sender(3000).deliver(target, message);
+        PushSender.Outcome oddLow = sender(3000).deliver(target, message);
+
+        assertThat(timeout.reason()).isEqualTo("TIMEOUT");
+        assertThat(oddHigh).isEqualTo(new PushSender.Outcome(Result.FAILED, 0, "fcm.googleapis.com", "NETWORK"));
+        assertThat(oddLow.status()).isZero();
+        assertThat(timeout.reason() + oddHigh.reason()).doesNotContain("Exception");
+        dns.set(new InetAddress[] {ip(10, 0, 0, 1)});
+        assertThat(sender(3000).deliver(target, message).reason()).isEqualTo("DNS");
+    }
+
+    @Test
     void theReasonIsBoundedAndPrintableAndAHostileSubdomainDoesNotBecomeATag() {
         assertThat(WebPushSender.reasonOf("x".repeat(500))).hasSize(200);
         assertThat(WebPushSender.reasonOf("<html>\r\n\u0007 oops\n</html>")).isEqualTo("<html> oops </html>");

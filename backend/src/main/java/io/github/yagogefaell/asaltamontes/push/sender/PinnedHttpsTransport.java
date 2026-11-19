@@ -192,7 +192,12 @@ final class PinnedHttpsTransport {
             throw new IOException("Not an HTTP response");
         }
         try {
-            return Integer.parseInt(parts[1]);
+            int status = Integer.parseInt(parts[1]);
+            if (status < 100 || status > 599) {
+                // Bounds the `status` tag of the metrics: a hostile service cannot invent series
+                throw new IOException("Not an HTTP response");
+            }
+            return status;
         } catch (NumberFormatException e) {
             throw new IOException("Not an HTTP response", e);
         }

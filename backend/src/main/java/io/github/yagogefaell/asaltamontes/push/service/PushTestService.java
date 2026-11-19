@@ -36,6 +36,9 @@ public class PushTestService {
     private final PushDeviceRepository devices;
     private final Map<PushChannel, PushSender> senders = new EnumMap<>(PushChannel.class);
     private final PushTelemetry telemetry;
+    /** At most this many test notices in flight in the whole app: each holds a thread for up to the transport timeout. */
+    static final int MAX_CONCURRENT = 4;
+    private final java.util.concurrent.Semaphore slots = new java.util.concurrent.Semaphore(MAX_CONCURRENT);
 
     public PushTestService(PushDeviceRepository devices, List<PushSender> pushSenders, MeterRegistry meters) {
         this.devices = devices;
@@ -48,9 +51,13 @@ public class PushTestService {
                 .orElseThrow(() -> new NotFoundException("Dispositivo no encontrado"));
         PushSender sender = senders.get(device.getChannel());
         if (sender == null) {
-            return new PushTestResultDto("FAILED", 0, "sender off", device.getChannel() == PushChannel.WEB_PUSH
+            return new PushTestResultDto("FAILED", 0, "SENDER_OFF", device.getChannel() == PushChannel.WEB_PUSH
                     ? "El servidor no tiene los avisos configurados. Avisa a quien administra la app."
                     : "Este tipo de dispositivo todavía no recibe avisos.");
+        }
+        if (!slots.tryAcquire()) {
+            throw new io.github.yagogefaell.asaltamontes.common.exceptions.TooManyRequestsException(
+                    "Hay muchas pruebas en curso. Vuelve a probar en unos segundos", 5);
         }
         PushSender.Outcome outcome;
         try {
@@ -59,6 +66,8 @@ public class PushTestService {
         } catch (RuntimeException e) {
             log.warn("Push test failed ({})", e.getClass().getSimpleName());
             outcome = PushSender.Outcome.of(PushSender.Result.FAILED);
+        } finally {
+            slots.release();
         }
         telemetry.delivery(device.getChannel(), outcome, "test");
         if (outcome.result() == PushSender.Result.GONE) {
@@ -78,6 +87,8 @@ public class PushTestService {
                     ? "El servicio de avisos ha rechazado la identidad del servidor (HTTP " + status + "). Avisa a quien administra la app."
                     : status > 0
                             ? "El servicio de avisos ha rechazado el aviso (HTTP " + status + "). Inténtalo más tarde."
+                            : "TIMEOUT".equals(outcome.reason()) ? "El servicio de avisos ha tardado demasiado en responder. Inténtalo más tarde."
+                            : "TLS".equals(outcome.reason()) ? "No se ha podido establecer una conexión segura con el servicio de avisos."
                             : "No se ha podido contactar con el servicio de avisos. Inténtalo más tarde.";
         };
     }

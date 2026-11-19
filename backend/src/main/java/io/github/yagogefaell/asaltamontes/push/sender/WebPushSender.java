@@ -205,15 +205,15 @@ public class WebPushSender implements PushSender {
             body = WebPushEncryption.encrypt(payload(message), decode(target.p256dh()), decode(target.auth()));
         } catch (GeneralSecurityException | IllegalArgumentException e) {
             // Keys that cannot encrypt will never work for this subscription
-            return new Outcome(Result.GONE, 0, service, "invalid subscription keys");
+            return new Outcome(Result.GONE, 0, service, "INVALID_KEYS");
         }
 
         InetAddress address;
         try {
             address = publicAddressOf(endpoint.getHost());
         } catch (IOException e) {
-            log.warn("Web Push: the push service host could not be resolved or is not public");
-            return new Outcome(Result.FAILED, 0, service, "host not resolved");
+            log.warn("Web Push: the push service host could not be resolved or is not public ({})", e.getClass().getSimpleName());
+            return new Outcome(Result.FAILED, 0, service, "DNS");
         }
 
         Map<String, String> headers = new LinkedHashMap<>();
@@ -242,7 +242,11 @@ public class WebPushSender implements PushSender {
             }
             return new Outcome(Result.FAILED, status, service, reason);
         } catch (IOException e) {
-            return new Outcome(Result.FAILED, 0, service, e.getClass().getSimpleName());
+            // The exception name stays in the server log; the outcome (and so the client) only gets a generic code
+            log.warn("Web Push: not delivered ({})", e.getClass().getSimpleName());
+            String code = e instanceof java.net.SocketTimeoutException ? "TIMEOUT"
+                    : e instanceof javax.net.ssl.SSLException ? "TLS" : "NETWORK";
+            return new Outcome(Result.FAILED, 0, service, code);
         }
     }
 
