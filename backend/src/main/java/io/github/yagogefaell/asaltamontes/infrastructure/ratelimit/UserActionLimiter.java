@@ -94,6 +94,11 @@ public class UserActionLimiter {
         check("google-reauth-start", userId, properties.getGoogleReauthStartsPerHour(), HOUR);
     }
 
+    /** «Crear contraseña» (T24g): it checks a Google re-authentication; every attempt counts. */
+    public void passwordCreation(Long userId) {
+        check("password-creation", userId, properties.getPasswordCreationsPerHour(), HOUR);
+    }
+
     /** Requests for the "Verificada" seal of a community (T33); every attempt counts. */
     public void verificationRequest(Long userId) {
         check("verification-request", userId, properties.getVerificationRequestsPerDay(), DAY);

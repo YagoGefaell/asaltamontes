@@ -161,6 +161,17 @@ export async function startGoogleReauthRequest() {
   return apiClient.post('/api/users/me/deletion/google-reauth')
 }
 
+// ---------------- CREATE PASSWORD (T24g) ----------------
+// Google-only accounts: first { url, state } of the Google re-authentication (T24e flow); 409 if she has a password.
+export async function startPasswordGoogleReauthRequest() {
+  return apiClient.post('/api/users/me/password/google-reauth')
+}
+
+// 204; 403 = could not confirm it is her (start again), 409 = mismatch or she already has one, 429 = error.retryAfter.
+export async function createPasswordRequest({ password, confirmPassword, googleCode }) {
+  await apiClient.post('/api/users/me/password', { password, confirmPassword, googleCode })
+}
+
 // ---------------- LOGOUT EVERYWHERE ----------------
 // Revokes every session of the user (all devices). The caller then runs the normal logout.
 export async function logoutEverywhereRequest() {

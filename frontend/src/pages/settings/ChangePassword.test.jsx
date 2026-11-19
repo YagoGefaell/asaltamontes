@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ChangePassword from './ChangePassword.jsx'
 import { forgotPasswordRequest } from '../../features/auth/services/auth.service'
@@ -38,11 +39,17 @@ describe('ChangePassword', () => {
     expect(await screen.findByText('No se ha podido enviar el enlace. Inténtalo de nuevo.')).toBeInTheDocument()
   })
 
-  it('explains that a Google-only account has no password and offers no link', () => {
+  it('sends a Google-only account to create a password instead (T24g)', () => {
     currentUser = { email: 'ana@gmail.com', hasPassword: false }
-    render(<ChangePassword />)
-    expect(screen.getByText(/Entras con Google/)).toBeInTheDocument()
-    expect(screen.queryByText('Enviar enlace')).toBeNull()
+    render(
+      <MemoryRouter initialEntries={['/settings/password']}>
+        <Routes>
+          <Route path="/settings/password" element={<ChangePassword />} />
+          <Route path="/settings/password/create" element={<span>crear</span>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('crear')).toBeInTheDocument()
     expect(forgotPasswordRequest).not.toHaveBeenCalled()
   })
 })

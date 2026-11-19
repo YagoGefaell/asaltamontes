@@ -29,6 +29,15 @@ public interface RefreshSessionRepository extends JpaRepository<RefreshSession, 
     """)
     int revokeAllByUserId(@Param("userId") Long userId, @Param("now") LocalDateTime now);
 
+    /** T24g: every session of the user but {@code keepJti} (the one making the change); a null {@code keepJti} keeps none. */
+    @Modifying
+    @Query("""
+        UPDATE RefreshSession s
+        SET s.revokedAt = :now
+        WHERE s.user.id = :userId AND s.revokedAt IS NULL AND (:keepJti IS NULL OR s.jti <> :keepJti)
+    """)
+    int revokeAllByUserIdExcept(@Param("userId") Long userId, @Param("keepJti") String keepJti, @Param("now") LocalDateTime now);
+
     @Modifying
     @Query("DELETE FROM RefreshSession s WHERE s.expiresAt < :cutoff")
     int deleteExpiredBefore(@Param("cutoff") LocalDateTime cutoff);

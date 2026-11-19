@@ -8,7 +8,7 @@ import { logoutEverywhereRequest } from "../../features/auth/services/auth.servi
 
 export default function SecuritySettings() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { logout, currentUser } = useAuth();
   const [error, setError] = useState("");
 
   // Reversible (she can log in again), so it runs at once without asking.
@@ -28,7 +28,11 @@ export default function SecuritySettings() {
     <div className="settings-menu">
       <SettingsGroup title="Acceso">
         <SettingsLink to="/settings/email" label="Cambiar email" />
-        <SettingsLink to="/settings/password" label="Cambiar contraseña" />
+        {currentUser?.hasPassword === false ? (
+          <SettingsLink to="/settings/password/create" label="Crear contraseña" />
+        ) : (
+          <SettingsLink to="/settings/password" label="Cambiar contraseña" />
+        )}
       </SettingsGroup>
       <SettingsAction
         label="Cerrar sesión en todos los dispositivos"

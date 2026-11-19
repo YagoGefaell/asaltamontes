@@ -1,5 +1,6 @@
 import "./SettingsMenu.css";
 import { useState } from "react";
+import { Navigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { forgotPasswordRequest } from "../../features/auth/services/auth.service.js";
 import Button from "../../shared/forms/Button";
@@ -25,16 +26,9 @@ export default function ChangePassword() {
   const [sent, setSent] = useState(false);
   const email = currentUser?.email;
 
-  // Google-only accounts have no password: the backend would only send a notice without a link
+  // Google-only accounts have no password to change: they create one (T24g)
   if (currentUser?.hasPassword === false) {
-    return (
-      <div className="settings-menu">
-        <p>
-          Entras con Google, así que tu cuenta no tiene contraseña en Asaltamontes. Para cambiar cómo accedes,
-          hazlo desde tu cuenta de Google.
-        </p>
-      </div>
-    );
+    return <Navigate to="/settings/password/create" replace />;
   }
 
   const handleSend = async () => {
