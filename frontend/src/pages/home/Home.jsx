@@ -21,12 +21,11 @@ import { ConversationsContext } from "../../features/messages/hooks/conversation
 import { useNotifications } from "../../features/notifications/hooks/useNotifications";
 import LoadMore from "../../shared/ui/LoadMore";
 import PushPermissionCard from "../../features/push/PushPermissionCard";
+import { suggestionRowAfter } from "./suggestionRows";
 
 const formatCount = (n) => (n > 9 ? "9+" : n);
 const SUGGESTED_COMMUNITIES = 10;
 const SUGGESTED_USERS = 10;
-// A suggestions row (users, then communities, alternating) after every this many posts
-const POSTS_PER_ROW = 5;
 
 function HeaderLink({ to, label, count, children }) {
   return (
@@ -91,8 +90,8 @@ function SuggestedUsers({ items }) {
   );
 }
 
-// Home is the feed of posts (T22c) with a suggestions row every POSTS_PER_ROW posts. With fewer
-// posts than one row, the rows close the page. Events live in their own tab.
+// Home is the feed of posts (T22c) with suggestions rows interleaved (T29ax, see suggestionRows.js).
+// With an empty feed, the empty state offers one row to start following. Events live in their own tab.
 const Home = () => {
   const { totalUnreadCount } = useContext(ConversationsContext);
   const { unreadCount: unreadNotifications } = useNotifications();
@@ -108,16 +107,13 @@ const Home = () => {
   const hasPeople = !people.loading && people.items.length > 0;
   const hasCommunities = !suggested.loading && suggested.items.length > 0;
 
-  // Rows go users, communities, users... ; if one kind is missing the other fills its turn
-  const rowAfter = (index) => {
-    if ((index + 1) % POSTS_PER_ROW !== 0) return null;
-    const usersTurn = (index + 1) / POSTS_PER_ROW % 2 === 1;
-    const showUsers = hasPeople && (usersTurn || !hasCommunities);
-    if (showUsers) return <SuggestedUsers items={people.items} />;
-    return hasCommunities ? <RecommendedCommunities items={suggested.items} /> : null;
+  const available = { users: hasPeople, communities: hasCommunities };
+  const renderRow = (kind) => {
+    if (kind === 'users') return <SuggestedUsers items={people.items} />;
+    return kind === 'communities' ? <RecommendedCommunities items={suggested.items} /> : null;
   };
-  const rowsInFeed = Math.floor(posts.length / POSTS_PER_ROW);
-  const closingRows = !loading && !error && !hasMore && rowsInFeed === 0;
+  // Empty feed: the only way for a new user to fill it is to follow someone or join a community
+  const emptyFeedRow = hasPeople ? 'users' : hasCommunities ? 'communities' : null;
 
   return (
     <div className="home-container">
@@ -161,16 +157,14 @@ const Home = () => {
           description="Aquí verás lo que comparten tus comunidades y las corredoras que sigues."
         />
       )}
+      {!loading && !error && posts.length === 0 && renderRow(emptyFeedRow)}
       {!loading && !error && posts.map((post, index) => (
         <Fragment key={post.id}>
           <PostCard post={post} onDeleted={(deleted) => removeItem((item) => item.id === deleted.id)} />
-          {rowAfter(index)}
+          {renderRow(suggestionRowAfter(index, posts.length, available))}
         </Fragment>
       ))}
       {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="home-more" />}
-
-      {closingRows && hasPeople && <SuggestedUsers items={people.items} />}
-      {closingRows && hasCommunities && <RecommendedCommunities items={suggested.items} />}
     </div>
   );
 };
