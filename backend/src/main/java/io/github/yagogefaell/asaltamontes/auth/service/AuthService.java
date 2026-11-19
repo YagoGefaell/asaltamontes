@@ -49,6 +49,7 @@ public class AuthService {
     private final PushDeviceRepository pushDeviceRepository;
     private final AccountDeletionService accountDeletionService;
     private final InviteService inviteService;
+    private final EmailVerificationService emailVerificationService;
     private final TransactionTemplate transactionTemplate;
 
     public TokenPairs login(String username, String password) {
@@ -93,6 +94,8 @@ public class AuthService {
             if (user.isSuspended() || !accountDeletionService.recoverIfPending(user)) {
                 throw new InvalidTokenException("No se ha podido iniciar sesión");
             }
+            // BUG-083: an unverified account with a password may be someone else's pre-registration of her address
+            emailVerificationService.claimWithGoogle(user);
             return GoogleLoginResult.loggedIn(generateTokens(user));
         });
     }

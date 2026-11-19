@@ -2,6 +2,7 @@
 // dispositivo. Cada función recibe `win` para poder probarla sin navegador.
 import { detectPlatform, isStandalone } from '../pwa/platform.js'
 import { storage } from '../../utils/helpers.js'
+import { holdReload } from '../pwa/reloadGate.js'
 import {
   getWebPushConfigRequest,
   registerPushDeviceRequest,
@@ -15,6 +16,13 @@ export const PUSH_DEVICE_ID_KEY = 'asaltamontes.pushDeviceId'
 export const thisPushDeviceId = () => storage.get(PUSH_DEVICE_ID_KEY, null)
 
 const READY_TIMEOUT_MS = 5000
+// T49c2: how long a worker has to answer the ping, and to install or activate
+const PING_TIMEOUT_MS = 2000
+const ACTIVATE_TIMEOUT_MS = 10000
+const PING_MESSAGE = 'asaltamontes:push-sw-ping'
+// What public/push-sw.js sends when the browser replaced the subscription (T49c2)
+export const SUBSCRIPTION_CHANGED_MESSAGE = 'asaltamontes:subscription-changed'
+const RENEW_RETRY_DELAYS_MS = [2000, 8000]
 const UNREGISTER_TIMEOUT_MS = 3000
 // Rutas del servidor: no son pantallas de la app (igual que en public/push-sw.js)
 const NOT_APP_PATH = /^\/(api|auth|actuator|media|ws-asaltamontes)(\/|\?|#|$)/
@@ -81,6 +89,93 @@ async function activeRegistration(nav) {
   return Promise.race([nav.serviceWorker.ready, new Promise((resolve) => setTimeout(() => resolve(null), READY_TIMEOUT_MS))])
 }
 
+/**
+ * T49c2: asks a service worker whether it can show a push. Resolves to the version of its push-sw.js, or `null` when
+ * it does not answer: a worker built before T42c has no push handler, so a push that reaches it shows nothing (and
+ * Safari then drops the subscription).
+ */
+export function pingWorker(worker, timeout = PING_TIMEOUT_MS) {
+  if (!worker?.postMessage || typeof MessageChannel === 'undefined') return Promise.resolve(null)
+  return new Promise((resolve) => {
+    const channel = new MessageChannel()
+    const finish = (value) => {
+      clearTimeout(timer)
+      channel.port1.onmessage = null
+      channel.port1.close()
+      resolve(value)
+    }
+    const timer = setTimeout(() => finish(null), timeout)
+    channel.port1.onmessage = (event) => {
+      const { type, version } = event.data ?? {}
+      finish(type === PING_MESSAGE && Number.isInteger(version) ? version : null)
+    }
+    try {
+      worker.postMessage({ type: PING_MESSAGE }, [channel.port2])
+    } catch {
+      finish(null)
+    }
+  })
+}
+
+/** Waits until the worker reaches one of `states`; `false` if it does not in time. */
+function untilState(worker, states, timeout = ACTIVATE_TIMEOUT_MS) {
+  return new Promise((resolve) => {
+    if (states.includes(worker.state)) return resolve(true)
+    const onChange = () => {
+      if (!states.includes(worker.state)) return
+      clearTimeout(timer)
+      worker.removeEventListener('statechange', onChange)
+      resolve(true)
+    }
+    const timer = setTimeout(() => {
+      worker.removeEventListener('statechange', onChange)
+      resolve(false)
+    }, timeout)
+    worker.addEventListener('statechange', onChange)
+  })
+}
+
+/** The active service worker cannot show a push and there is no newer one to take over. */
+export class PushWorkerError extends Error {
+  constructor() {
+    super('La app tiene que actualizarse para poder mostrar avisos. Ciérrala del todo, vuelve a abrirla y prueba otra vez.')
+    this.name = 'PushWorkerError'
+  }
+}
+
+/**
+ * Who receives the pushes in this browser: `ok` (the active worker has the push handler), `waiting` (it has not, and a
+ * newer one waits to take over), `outdated` (it has not and there is nothing newer) or `none` (no service worker).
+ */
+export async function pushWorkerState(nav = navigator) {
+  let registration = null
+  try {
+    registration = await existingRegistration(nav)
+  } catch {
+    return 'none'
+  }
+  if (!registration?.active) return 'none'
+  if ((await pingWorker(registration.active)) !== null) return 'ok'
+  return registration.waiting ? 'waiting' : 'outdated'
+}
+
+/**
+ * T49c2 (hypothesis A2): with `registerType: 'prompt'` a new sw.js waits until she taps «Actualizar», and the push goes
+ * to the active worker. If that one cannot show it, the newer one takes over before subscribing. The reload that
+ * follows a new worker (PwaUpdateProvider) waits until the subscription is done.
+ */
+async function ensurePushWorker(registration) {
+  if ((await pingWorker(registration.active)) !== null) return
+  await Promise.resolve(registration.update?.()).catch(() => {})
+  if (registration.installing) await untilState(registration.installing, ['installed', 'activated', 'redundant'])
+  const next = registration.waiting
+  if (!next) throw new PushWorkerError()
+  // The message the workbox worker listens to (vite-plugin-pwa, prompt mode)
+  next.postMessage({ type: 'SKIP_WAITING' })
+  await untilState(next, ['activated', 'redundant'])
+  if ((await pingWorker(registration.active)) === null) throw new PushWorkerError()
+}
+
 /** The subscription this browser already has, or `null`. */
 export async function currentSubscription(nav = navigator) {
   try {
@@ -96,12 +191,20 @@ function toDevice(subscription, nav) {
   return { endpoint, p256dh: keys?.p256dh, auth: keys?.auth, label: deviceLabel(nav.userAgent) }
 }
 
-/** Subscribes with the server key (or reuses a subscription made with it) and registers the device. */
-async function subscribeAndRegister(publicKey, nav) {
+/**
+ * Subscribes with the server key (or reuses a subscription made with it) and registers the device. With
+ * `ensureWorker`, first makes sure the worker that will receive the pushes can show them. Without `allowSubscribe`
+ * (renewing) it never creates a subscription that is not there: a logout may have just removed it, and making one would
+ * send her notices to a device she left. The one exception is a subscription it drops itself because of a rotated key.
+ * Resolves to the subscription, or `null` when there was none to renew.
+ */
+async function subscribeAndRegister(publicKey, nav, { ensureWorker = false, allowSubscribe = false } = {}) {
   const registration = await activeRegistration(nav)
   if (!registration) throw new Error('El service worker no está listo')
+  if (ensureWorker) await ensurePushWorker(registration)
   const key = urlBase64ToBytes(publicKey)
   let subscription = await registration.pushManager.getSubscription()
+  if (!subscription && !allowSubscribe) return null
   // Made with another key (the server rotated its VAPID pair): the push service would refuse every send
   if (subscription && !sameBytes(subscription.options?.applicationServerKey, key)) {
     await subscription.unsubscribe()
@@ -121,7 +224,7 @@ export async function enablePush(publicKey, win = window) {
   const permission = await win.Notification.requestPermission()
   if (permission === 'denied') return 'denied'
   if (permission !== 'granted') return 'dismissed'
-  await subscribeAndRegister(publicKey, win.navigator)
+  await holdReload(() => subscribeAndRegister(publicKey, win.navigator, { ensureWorker: true, allowSubscribe: true }))
   return 'on'
 }
 
@@ -134,8 +237,24 @@ export async function renewPushDevice(win = window) {
   if (getPushSupport(win) !== 'granted' || !(await currentSubscription(win.navigator))) return false
   const config = await getWebPushConfigRequest()
   if (!config.enabled) return false
-  await subscribeAndRegister(config.publicKey, win.navigator)
-  return true
+  return Boolean(await subscribeAndRegister(config.publicKey, win.navigator))
+}
+
+/**
+ * T49c2: the service worker says the browser replaced the subscription. Registers the new one, trying again a couple of
+ * times (the network may be coming back, e.g. right after the phone wakes up), while `stillSignedIn()` says so.
+ */
+export async function renewPushDeviceWithRetry(win = window, delays = RENEW_RETRY_DELAYS_MS, { stillSignedIn = () => true } = {}) {
+  for (let attempt = 0; ; attempt += 1) {
+    // She may have logged out while waiting: never renew for a session that is gone
+    if (!stillSignedIn()) return false
+    try {
+      return await renewPushDevice(win)
+    } catch (error) {
+      if (attempt >= delays.length) throw error
+      await new Promise((resolve) => setTimeout(resolve, delays[attempt]))
+    }
+  }
 }
 
 /** Closes the notices still in the tray: after a logout they would show the previous user's messages. */

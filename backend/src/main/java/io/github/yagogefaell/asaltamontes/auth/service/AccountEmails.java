@@ -69,6 +69,17 @@ final class AccountEmails {
         return new OutgoingEmail(to, "Tu cuenta de Asaltamontes Female ya tiene contraseña", text, html);
     }
 
+    /** BUG-083: a Google login claimed an unverified account that had a password. */
+    static OutgoingEmail accountClaimedWithGoogle(String to) {
+        String text = "Hola,\n\nAcabas de entrar con Google en tu cuenta de Asaltamontes Female. Como el email aún no estaba verificado, "
+                + "hemos quitado la contraseña que tenía y cerrado las demás sesiones: así nadie más puede usarla.\n"
+                + "Desde ahora entras con Google. Si quieres volver a tener contraseña, créala en Ajustes → Seguridad.\n";
+        String html = WRAP + "<h2>Tu cuenta entra con Google</h2><p>Como el email aún no estaba verificado, hemos quitado la contraseña "
+                + "que tenía y cerrado las demás sesiones: así nadie más puede usarla.</p>"
+                + "<p style=\"font-size:13px;color:#666\">Si quieres volver a tener contraseña, créala en Ajustes → Seguridad.</p></div>";
+        return new OutgoingEmail(to, "Tu cuenta de Asaltamontes Female entra ahora con Google", text, html);
+    }
+
     /** To the NEW address: the link that proves it is hers. */
     static OutgoingEmail confirmNewEmail(String to, String link, long hoursValid) {
         String text = "Hola,\n\nHas pedido usar este email en tu cuenta de Asaltamontes Female. Confírmalo abriendo este enlace:\n\n"

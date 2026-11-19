@@ -16,3 +16,8 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+
+/* T49c2: a test notice that failed, inside a device row */
+.notification-settings-error {
+  color: var(--error);
+}

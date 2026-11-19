@@ -30,6 +30,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.fasterxml.jackson.databind.JsonNode;
+
+import jakarta.servlet.http.Cookie;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 
 import io.github.yagogefaell.asaltamontes.auth.dto.GoogleLoginResult;
@@ -45,6 +47,7 @@ import io.github.yagogefaell.asaltamontes.infrastructure.security.JwtProperties;
 import io.github.yagogefaell.asaltamontes.infrastructure.security.JwtUtil;
 import io.github.yagogefaell.asaltamontes.legal.LegalProperties;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
+import io.github.yagogefaell.asaltamontes.support.TestDataFactory;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.service.UserService;
 
@@ -68,6 +71,7 @@ class GoogleSignupIT extends AbstractIntegrationTest {
     @Autowired private InviteService inviteService;
     @Autowired private AuthService authServiceBean;
     @Autowired private PlatformTransactionManager txManager;
+    @Autowired private io.github.yagogefaell.asaltamontes.auth.service.EmailVerificationService emailVerification;
 
     private UserAccount admin;
 
@@ -136,6 +140,71 @@ class GoogleSignupIT extends AbstractIntegrationTest {
         assertThat(result.tokens().accessToken()).isNotBlank();
         assertThat(jdbc.queryForObject("SELECT terms_version FROM users WHERE id = ?", String.class, ana.getId())).isNull();
         assertThat(usedCount(invite)).isZero();
+    }
+
+    // ---------------------------------------------------------------- BUG-083: someone else's pre-registration
+
+    @Test
+    void unverifiedAccountWithPassword_isClaimedByGoogle_andTheOtherPersonLosesEverything() throws Exception {
+        UserAccount squatter = existingAccount();
+        Cookie theirSession = loginCookie(squatter);
+        jdbc.update("INSERT INTO push_devices (public_id, user_id, channel, platform, token, p256dh, auth, label, created_at, last_used_at) "
+                + "VALUES (gen_random_uuid(), ?, 'WEB_PUSH', 'WEB', ?, 'k', 'a', 'Their phone', now(), now())",
+                squatter.getId(), "https://fcm.googleapis.com/fcm/send/" + squatter.getId());
+        mockMvc.perform(post("/api/users/me/email-change").with(auth.bearer(squatter)).contentType(MediaType.APPLICATION_JSON)
+                .content(json(Map.of("newEmail", newEmail(), "currentPassword", TestDataFactory.DEFAULT_PASSWORD))))
+                .andExpect(status().is2xxSuccessful());
+
+        GoogleLoginResult result = googleLogin(squatter.getEmail());
+
+        assertThat(result.tokens().accessToken()).isNotBlank();
+        assertThat(jdbc.queryForObject("SELECT is_verified FROM users WHERE id = ?", Boolean.class, squatter.getId())).isTrue();
+        assertThat(jdbc.queryForObject("SELECT password_hash FROM users WHERE id = ?", String.class, squatter.getId())).isNull();
+        login(squatter.getUsername(), TestDataFactory.DEFAULT_PASSWORD).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/auth/refresh").cookie(theirSession)).andExpect(status().isUnauthorized());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM push_devices WHERE user_id = ?", Integer.class, squatter.getId())).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM account_tokens WHERE user_id = ?", Integer.class,
+                squatter.getId())).isZero();
+        // Her own new session works
+        mockMvc.perform(post("/auth/refresh").cookie(new Cookie("refreshToken", result.tokens().refreshToken()))).andExpect(status().isOk());
+    }
+
+    @Test
+    void unverifiedAccountPendingDeletion_isRecoveredAndClaimed() throws Exception {
+        UserAccount squatter = existingAccount();
+        jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '1 day' WHERE id = ?", squatter.getId());
+
+        googleLogin(squatter.getEmail());
+
+        assertThat(jdbc.queryForObject("SELECT password_hash FROM users WHERE id = ?", String.class, squatter.getId())).isNull();
+        assertThat(jdbc.queryForObject("SELECT is_verified FROM users WHERE id = ?", Boolean.class, squatter.getId())).isTrue();
+        assertThat(jdbc.queryForObject("SELECT deletion_requested_at FROM users WHERE id = ?", java.sql.Timestamp.class, squatter.getId())).isNull();
+        login(squatter.getUsername(), TestDataFactory.DEFAULT_PASSWORD).andExpect(status().isUnauthorized());
+        assertThat(mail.sentTo(squatter.getEmail())).anySatisfy(sent -> assertThat(sent.subject()).contains("entra ahora con Google"));
+    }
+
+    @Test
+    void verifiedAccountWithPassword_keepsItsPasswordAndSessions() throws Exception {
+        UserAccount ana = existingAccount();
+        jdbc.update("UPDATE users SET is_verified = true WHERE id = ?", ana.getId());
+        Cookie session = loginCookie(ana);
+
+        googleLogin(ana.getEmail());
+
+        login(ana.getUsername(), TestDataFactory.DEFAULT_PASSWORD).andExpect(status().isOk());
+        mockMvc.perform(post("/auth/refresh").cookie(session)).andExpect(status().isOk());
+    }
+
+    @Test
+    void suspendedUnverifiedAccount_isNotClaimed() throws Exception {
+        UserAccount ana = existingAccount();
+        jdbc.update("UPDATE users SET suspended_permanently = true WHERE id = ?", ana.getId());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> googleLogin(ana.getEmail()))
+                .isInstanceOf(io.github.yagogefaell.asaltamontes.common.exceptions.InvalidTokenException.class);
+
+        assertThat(jdbc.queryForObject("SELECT password_hash FROM users WHERE id = ?", String.class, ana.getId())).isNotNull();
+        assertThat(jdbc.queryForObject("SELECT is_verified FROM users WHERE id = ?", Boolean.class, ana.getId())).isFalse();
     }
 
     // ---------------------------------------------------------------- completing
@@ -373,6 +442,17 @@ class GoogleSignupIT extends AbstractIntegrationTest {
         }
     }
 
+    private ResultActions login(String username, String password) throws Exception {
+        return mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(json(Map.of("username", username, "password", password))));
+    }
+
+    private Cookie loginCookie(UserAccount user) throws Exception {
+        String setCookie = login(user.getUsername(), TestDataFactory.DEFAULT_PASSWORD).andExpect(status().isOk())
+                .andReturn().getResponse().getHeader(HttpHeaders.SET_COOKIE);
+        return new Cookie("refreshToken", setCookie.substring(setCookie.indexOf('=') + 1, setCookie.indexOf(';')));
+    }
+
     private String newEmail() {
         return testData.uniqueName("g") + "@gmail.test";
     }
@@ -390,7 +470,8 @@ class GoogleSignupIT extends AbstractIntegrationTest {
         when(exchange.exchangeCodeForIdToken("oauth-code")).thenReturn("id-token");
         when(verifier.verify("id-token")).thenReturn(payload);
         return new AuthService(userService, authenticationManager, verifier, exchange, jwtUtil, jwtProperties,
-                refreshSessions, pushDevices, deletionService, inviteService, new TransactionTemplate(txManager)).googleLogin("oauth-code");
+                refreshSessions, pushDevices, deletionService, inviteService, emailVerification, new TransactionTemplate(txManager))
+                .googleLogin("oauth-code");
     }
 
     private Map<String, Object> body(String token, String username, String fullName, String inviteCode, String terms) {

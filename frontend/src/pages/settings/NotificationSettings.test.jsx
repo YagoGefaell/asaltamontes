@@ -8,7 +8,7 @@ import {
 } from '../../features/notifications/services/notifications.service'
 import { getPushDevicesRequest } from '../../features/push/push.service'
 import { usePushPermission } from '../../features/push/usePushPermission'
-import { removePushDevice, thisPushDeviceId } from '../../features/push/webPush'
+import { removePushDevice, renewPushDevice, thisPushDeviceId } from '../../features/push/webPush'
 
 vi.mock('../../features/notifications/services/notifications.service', () => ({
   getNotificationPreferencesRequest: vi.fn(),
@@ -16,7 +16,7 @@ vi.mock('../../features/notifications/services/notifications.service', () => ({
 }))
 vi.mock('../../features/push/push.service', () => ({ getPushDevicesRequest: vi.fn() }))
 vi.mock('../../features/push/usePushPermission', () => ({ usePushPermission: vi.fn() }))
-vi.mock('../../features/push/webPush', () => ({ removePushDevice: vi.fn(), thisPushDeviceId: vi.fn() }))
+vi.mock('../../features/push/webPush', () => ({ removePushDevice: vi.fn(), renewPushDevice: vi.fn(), thisPushDeviceId: vi.fn() }))
 
 const renderPage = () => render(<MemoryRouter><NotificationSettings /></MemoryRouter>)
 
@@ -212,5 +212,30 @@ describe('NotificationSettings', () => {
       expect(await screen.findByText('Sin conexión')).toBeTruthy()
       expect(screen.getByText('Safari en iPhone')).toBeTruthy()
     })
+  })
+
+  it('links to the push check (T49c2)', async () => {
+    renderPage()
+
+    expect(await screen.findByRole('link', { name: /Comprobar los avisos/ })).toHaveAttribute('href', '/settings/notifications/check')
+  })
+
+  it('warns when the server no longer has this device, and registers it again', async () => {
+    getPushDevicesRequest.mockResolvedValueOnce([DEVICES[1]]).mockResolvedValue(DEVICES)
+    renewPushDevice.mockResolvedValue(true)
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Volver a registrar este dispositivo' }))
+
+    await waitFor(() => expect(renewPushDevice).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Volver a registrar este dispositivo' })).not.toBeInTheDocument())
+  })
+
+  it('does not warn when the device list could not be loaded', async () => {
+    getPushDevicesRequest.mockRejectedValue(new Error('offline'))
+    renderPage()
+
+    await screen.findByLabelText('Alguien empieza a seguirme')
+    expect(screen.queryByRole('button', { name: 'Volver a registrar este dispositivo' })).not.toBeInTheDocument()
   })
 })
