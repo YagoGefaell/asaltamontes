@@ -1,0 +1,94 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('../services/events.service.js', () => ({ getEventsRequest: vi.fn() }))
+
+import EventsCalendar from './EventsCalendar.jsx'
+import { getEventsRequest } from '../services/events.service.js'
+import { bucketByDay, buildMonthGrid, madridDayKey } from '../utils/calendar.js'
+
+const ev = (id, startsAt, title = `Quedada ${id}`) => ({ id, title, type: 'MEETUP', startsAt, timezone: 'Europe/Madrid', attendeeCount: 0 })
+const NOW = new Date('2026-11-19T10:00:00Z')
+
+function renderCalendar(props = {}) {
+  return render(<MemoryRouter><EventsCalendar now={NOW} {...props} /></MemoryRouter>)
+}
+
+describe('calendar helpers', () => {
+  it('builds Monday-first weeks', () => {
+    const weeks = buildMonthGrid({ year: 2026, month: 10 }) // november 2026 starts on a Sunday
+    expect(weeks[0][6]).toMatchObject({ key: '2026-11-01', inMonth: true })
+    expect(weeks[0][0].inMonth).toBe(false)
+    expect(weeks.every((w) => w.length === 7)).toBe(true)
+  })
+
+  it('decides the day in Madrid', () => {
+    expect(madridDayKey('2026-11-19T23:30:00Z')).toBe('2026-11-20')
+    expect(Object.keys(bucketByDay([ev('a', '2026-11-19T23:30:00Z')]))).toEqual(['2026-11-20'])
+  })
+})
+
+describe('EventsCalendar', () => {
+  beforeEach(() => {
+    getEventsRequest.mockReset()
+  })
+
+  it('puts dots on the right days, marks today and opens on the next day with events', async () => {
+    getEventsRequest.mockResolvedValue({
+      items: [ev('a', '2026-11-21T08:00:00Z'), ev('b', '2026-11-21T10:00:00Z'), ev('c', '2026-11-25T08:00:00Z')],
+      hasMore: false,
+      page: 0,
+    })
+    renderCalendar()
+    await waitFor(() => expect(screen.getByTestId('dots-2026-11-21')).toHaveAttribute('data-count', '2'))
+    expect(screen.getByTestId('dots-2026-11-25')).toHaveAttribute('data-count', '1')
+    expect(screen.getByTestId('dots-2026-11-22')).toHaveAttribute('data-count', '0')
+    expect(screen.getByRole('button', { name: /19 de noviembre/ })).toHaveAttribute('aria-current', 'date')
+    // today is empty: the next day with events (21) is selected
+    expect(screen.getByText('sábado, 21 de noviembre')).toHaveClass('events-calendar__day-title')
+    expect(screen.getByText('Quedada a')).toBeInTheDocument()
+    expect(screen.getByText('Quedada b')).toBeInTheDocument()
+    expect(screen.queryByText('Quedada c')).not.toBeInTheDocument()
+  })
+
+  it('shows the events of the tapped day', async () => {
+    getEventsRequest.mockResolvedValue({ items: [ev('a', '2026-11-21T08:00:00Z'), ev('c', '2026-11-25T08:00:00Z')], hasMore: false, page: 0 })
+    renderCalendar()
+    await screen.findByText('Quedada a')
+    fireEvent.click(screen.getByRole('button', { name: /25 de noviembre/ }))
+    expect(screen.getByText('Quedada c')).toBeInTheDocument()
+    expect(screen.queryByText('Quedada a')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /23 de noviembre/ }))
+    expect(screen.getByText('No hay quedadas este día.')).toBeInTheDocument()
+  })
+
+  it('changes month with the arrows, asks for that month and respects «Mías»', async () => {
+    getEventsRequest.mockImplementation(async ({ from }) => ({
+      items: from.startsWith('2026-11-30') ? [ev('d', '2026-12-03T08:00:00Z')] : [],
+      hasMore: false,
+      page: 0,
+    }))
+    renderCalendar({ mine: true })
+    await waitFor(() => expect(getEventsRequest).toHaveBeenCalledWith(expect.objectContaining({ mine: true })))
+    fireEvent.click(screen.getByRole('button', { name: 'Mes siguiente' }))
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Diciembre de 2026')
+    await waitFor(() => expect(screen.getByTestId('dots-2026-12-03')).toHaveAttribute('data-count', '1'))
+    expect(screen.getByText('Quedada d')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Mes anterior' }))
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Noviembre de 2026')
+  })
+
+  it('swipes between months and follows pagination until the month is complete', async () => {
+    getEventsRequest
+      .mockResolvedValueOnce({ items: [ev('a', '2026-11-21T08:00:00Z')], hasMore: true, page: 0 })
+      .mockResolvedValue({ items: [ev('b', '2026-11-22T08:00:00Z')], hasMore: false, page: 1 })
+    renderCalendar()
+    await waitFor(() => expect(screen.getByTestId('dots-2026-11-22')).toHaveAttribute('data-count', '1'))
+    expect(getEventsRequest.mock.calls[1][0]).toMatchObject({ page: 1 })
+    const grid = screen.getByRole('grid')
+    fireEvent.touchStart(grid, { touches: [{ clientX: 200 }] })
+    fireEvent.touchEnd(grid, { changedTouches: [{ clientX: 80 }] })
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Diciembre de 2026')
+  })
+})

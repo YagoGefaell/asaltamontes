@@ -7,6 +7,10 @@ vi.mock('../../features/events/components/EventsMapSection.jsx', () => ({
   default: ({ filters }) => <div data-testid="map-section">{filters.mine ? 'mine' : 'all'}</div>,
 }))
 
+vi.mock('../../features/events/components/EventsCalendar.jsx', () => ({
+  default: ({ mine }) => <div data-testid="calendar-section">{mine ? 'mine' : 'all'}</div>,
+}))
+
 import Events from './Events.jsx'
 import { useEvents } from '../../features/events/hooks/useEvents.js'
 
@@ -95,6 +99,17 @@ describe('Events page views', () => {
     expect(screen.getByRole('link', { name: 'Crear quedada' })).toHaveAttribute('href', '/events/new')
     expect(screen.queryByRole('button', { name: 'Crear quedada' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Buscar/ })).not.toBeInTheDocument()
+  })
+
+  it('shows the calendar as a third view, with the same scope, and stops the list query', () => {
+    renderPage()
+    fireEvent.click(screen.getByRole('tab', { name: 'Mías' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ver calendario' }))
+    expect(screen.getByTestId('calendar-section')).toHaveTextContent('mine')
+    expect(lastListCall()[1]).toBe(false)
+    expect(screen.getByRole('button', { name: 'Ver calendario' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Ver lista' }))
+    expect(screen.queryByTestId('calendar-section')).not.toBeInTheDocument()
   })
 
   it('goes back to the list', () => {
