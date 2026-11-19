@@ -5,12 +5,13 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { deleteAccountRequest } from "../../features/auth/services/auth.service.js";
 import Button from "../../shared/forms/Button";
-import { consumeReauthState } from "../../features/auth/utils/googleReauth.js";
+import { consumeReauthPurpose, REAUTH_CREATE_PASSWORD, REAUTH_DELETE_ACCOUNT } from "../../features/auth/utils/googleReauth.js";
 
 const NOT_YOU = "No hemos podido confirmar que seas tú. Inténtalo de nuevo.";
 
 /**
- * Where Google sends her back after confirming the deletion with a fresh login (T24e). It checks the `state` this tab
+ * Where Google sends her back after confirming with a fresh login: the deletion (T24e) or, since T24g, creating a
+ * password (Google only knows this one address). Only what this tab started runs. It checks the `state` this tab
  * started, takes the `code` out of the address bar and sends it; the backend checks the nonce, the login time and the account.
  */
 export default function DeleteAccountGoogleReturn() {
@@ -27,9 +28,15 @@ export default function DeleteAccountGoogleReturn() {
     const state = params.get("state");
     // The code is single-use and sensitive: out of the address bar and the history right away
     window.history.replaceState(null, "", window.location.pathname);
-    const acceptable = !params.get("error") && Boolean(code) && consumeReauthState(state);
+    const purpose = consumeReauthPurpose(state);
+    const acceptable = !params.get("error") && Boolean(code) && purpose !== null;
+    if (acceptable && purpose === REAUTH_CREATE_PASSWORD) {
+      // The code only travels in memory (router state), never in the address bar
+      navigate("/settings/password/create", { replace: true, state: { googleCode: code } });
+      return;
+    }
     (async () => {
-      if (!acceptable) {
+      if (!acceptable || purpose !== REAUTH_DELETE_ACCOUNT) {
         setError(NOT_YOU);
         return;
       }

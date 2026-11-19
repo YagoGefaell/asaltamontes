@@ -7,7 +7,8 @@ import { logoutEverywhereRequest } from '../../features/auth/services/auth.servi
 const logout = vi.fn()
 const navigate = vi.fn()
 
-vi.mock('../../features/auth/hooks/useAuth', () => ({ useAuth: () => ({ logout }) }))
+let currentUser = { hasPassword: true }
+vi.mock('../../features/auth/hooks/useAuth', () => ({ useAuth: () => ({ logout, currentUser }) }))
 vi.mock('../../features/auth/services/auth.service', () => ({ logoutEverywhereRequest: vi.fn() }))
 vi.mock('react-router-dom', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -62,5 +63,17 @@ describe('SecuritySettings', () => {
     const everywhere = screen.getByRole('button', { name: /Cerrar sesión en todos los dispositivos/ })
     expect(everywhere.textContent).not.toContain('›')
     expect(screen.getByText(/Cierra tu sesión en el móvil/)).toBeInTheDocument()
+  })
+
+  it('offers «Cambiar contraseña» with a password and «Crear contraseña» without one (T24g)', () => {
+    currentUser = { hasPassword: true }
+    const { unmount } = render(<MemoryRouter><SecuritySettings /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: /Cambiar contraseña/ })).toHaveAttribute('href', '/settings/password')
+    unmount()
+
+    currentUser = { hasPassword: false }
+    render(<MemoryRouter><SecuritySettings /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: /Crear contraseña/ })).toHaveAttribute('href', '/settings/password/create')
+    expect(screen.queryByRole('link', { name: /Cambiar contraseña/ })).toBeNull()
   })
 })

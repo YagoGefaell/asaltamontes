@@ -1,13 +1,18 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import DeleteAccountGoogleReturn from './DeleteAccountGoogleReturn.jsx'
 import { deleteAccountRequest } from '../../features/auth/services/auth.service'
-import { rememberReauthState } from '../../features/auth/utils/googleReauth.js'
+import { REAUTH_CREATE_PASSWORD, rememberReauthState } from '../../features/auth/utils/googleReauth.js'
 
 const logout = vi.fn()
 vi.mock('../../features/auth/hooks/useAuth.js', () => ({ useAuth: () => ({ logout }) }))
 vi.mock('../../features/auth/services/auth.service', () => ({ deleteAccountRequest: vi.fn() }))
+
+function CodeShown() {
+  const { state } = useLocation()
+  return <span>crear con {state?.googleCode}</span>
+}
 
 const fail = (status) => Object.assign(new Error('x'), { status })
 
@@ -18,6 +23,7 @@ function renderReturn(query) {
         <Route path="/settings/delete-account/google-return" element={<DeleteAccountGoogleReturn />} />
         <Route path="/account-deleted" element={<span>Hasta pronto</span>} />
         <Route path="/settings/delete-account" element={<span>formulario</span>} />
+        <Route path="/settings/password/create" element={<CodeShown />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -61,5 +67,20 @@ describe('DeleteAccountGoogleReturn (T24e)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
     expect(await screen.findByText('formulario')).toBeInTheDocument()
     expect(logout).not.toHaveBeenCalled()
+  })
+
+  it('a return started to create a password goes there with the code, and never deletes (T24g)', async () => {
+    rememberReauthState('st-2', REAUTH_CREATE_PASSWORD)
+    renderReturn('?code=xyz&state=st-2')
+    expect(await screen.findByText('crear con xyz')).toBeInTheDocument()
+    expect(deleteAccountRequest).not.toHaveBeenCalled()
+    expect(logout).not.toHaveBeenCalled()
+  })
+
+  it('an unknown purpose is refused', async () => {
+    sessionStorage.setItem('google-reauth-state', JSON.stringify({ state: 'st-3', purpose: 'something-else', at: Date.now() }))
+    renderReturn('?code=abc&state=st-3')
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(deleteAccountRequest).not.toHaveBeenCalled()
   })
 })

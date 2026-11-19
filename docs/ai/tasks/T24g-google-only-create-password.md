@@ -1,6 +1,6 @@
 # T24g — Crear contraseña en una cuenta que solo usa Google
 
-- **Estado:** pendiente (OK de Yago, 2026-11-18, D-044)
+- **Estado:** hecho. Backend: `POST /api/users/me/password/google-reauth` y `POST /api/users/me/password`. Frontend: Ajustes → Seguridad → Crear contraseña. Se entra con **nombre de usuaria** y contraseña: el login no acepta email (ver la pregunta en la PR)
 - **Fase:** 4 — Seguridad y cuentas
 - **Depende de:** T24e (reautenticación propia con Google), T24f (pantalla «Cambiar contraseña»), T24b (avisos por correo y revocación de sesiones)
 - **Rama sugerida:** `feat/T24g-google-only-create-password`
