@@ -1,0 +1,25 @@
+/* T53c: posts on the page background (no box, T29av), one under another, like Home */
+.explore-viewer {
+  min-height: 100dvh;
+  background: var(--background);
+}
+
+.explore-viewer__list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 calc(var(--space-6) + env(safe-area-inset-bottom));
+}
+
+.explore-viewer__loading,
+.explore-viewer__error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.explore-viewer__error {
+  align-items: center;
+  text-align: center;
+  color: var(--error-text);
+}

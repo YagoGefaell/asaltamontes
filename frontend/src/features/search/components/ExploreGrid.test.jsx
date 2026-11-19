@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createQueryClient } from '../../../lib/query/queryClient.js'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../posts/services/posts.service', () => ({
@@ -18,14 +20,14 @@ import ExploreGrid from './ExploreGrid.jsx'
 
 describe('ExploreGrid', () => {
   it('names a community post after its community, which arrives without author (T38)', async () => {
-    render(<MemoryRouter><ExploreGrid /></MemoryRouter>)
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><ExploreGrid /></MemoryRouter></QueryClientProvider>)
 
-    expect(await screen.findByRole('link', { name: 'Publicación de Cabras' })).toHaveAttribute('href', '/posts/p1')
-    expect(screen.getByRole('link', { name: 'Publicación de Ana Ruiz' })).toHaveAttribute('href', '/posts/p2')
+    expect(await screen.findByRole('link', { name: 'Publicación de Cabras' })).toHaveAttribute('href', '/search/explore/p1')
+    expect(screen.getByRole('link', { name: 'Publicación de Ana Ruiz' })).toHaveAttribute('href', '/search/explore/p2')
   })
 
   it('gives each tile the shape of its photo, and the big ones a bigger image (T53b)', async () => {
-    render(<MemoryRouter><ExploreGrid /></MemoryRouter>)
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><ExploreGrid /></MemoryRouter></QueryClientProvider>)
 
     const square = (await screen.findByRole('link', { name: 'Publicación de Cabras' })).closest('li')
     const tall = screen.getByRole('link', { name: 'Publicación de Ana Ruiz' }).closest('li')

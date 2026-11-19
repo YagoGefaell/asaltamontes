@@ -42,6 +42,7 @@ En Buscar, sin texto, sale la cuadrícula de publicaciones para explorar. Hoy es
 - `/ui-review` a 390 y 360 px.
 
 ## T53c — Visor de Explorar con scroll (frontend)
+**Hecho así:** ruta `/search/explore/:postId` sin barra inferior. Explorar pasa a `useInfiniteQuery` (`useExplorePosts`, clave `explorePosts`, `staleTime` 5 min) compartido por el mosaico y el visor. Empieza en la tocada y debajo van las siguientes, sin las anteriores (la opción simple que permitía la ficha). Si la publicación no está en Explorar, se abre `/posts/:id`. El fondo es el de la página (negro en oscuro), no negro también en claro. **Pendiente:** volver al mosaico en la misma posición de scroll (hoy vuelve arriba).
 - Al tocar una pieza se abre una **subpantalla** (ruta propia, p. ej. `/search/explore/:postId`, para que «atrás» vuelva al mosaico en la misma posición):
   - **Fondo negro**, sin barra inferior (DESIGN: como el chat abierto).
   - Solo una flecha atrás discreta arriba, sin título ni el texto de la publicación en la cabecera.
