@@ -1,0 +1,37 @@
+import { useCallback, useEffect, useState } from 'react'
+import { getEventsRequest } from '../services/events.service.js'
+import { monthRange } from '../utils/calendar.js'
+
+const PAGE_SIZE = 100
+const MAX_PAGES = 5 // 500 events in a month is far beyond real life; the cap only stops a runaway loop
+
+/** Every event of a month (paginated until complete) for the dots of the calendar. `mine` = «Mías». */
+export function useMonthEvents(month, mine) {
+  const [state, setState] = useState({ events: [], loading: true, error: null })
+  const { year, month: monthIndex } = month
+
+  useEffect(() => {
+    let cancelled = false
+    setState((s) => ({ ...s, loading: true, error: null })) // eslint-disable-line react-hooks/set-state-in-effect
+    ;(async () => {
+      try {
+        const { from, to } = monthRange({ year, month: monthIndex })
+        const events = []
+        const seen = new Set()
+        for (let page = 0; page < MAX_PAGES; page++) {
+          const res = await getEventsRequest({ mine, from, to, page, size: PAGE_SIZE })
+          if (cancelled) return
+          for (const e of res.items) if (!seen.has(e.id)) { seen.add(e.id); events.push(e) }
+          if (!res.hasMore) break
+        }
+        setState({ events, loading: false, error: null })
+      } catch (err) {
+        if (!cancelled) setState({ events: [], loading: false, error: err.message })
+      }
+    })()
+    return () => { cancelled = true }
+  }, [year, monthIndex, mine])
+
+  const setEvents = useCallback((fn) => setState((s) => ({ ...s, events: fn(s.events) })), [])
+  return { ...state, setEvents }
+}

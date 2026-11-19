@@ -61,12 +61,12 @@ Principios, por orden:
 - Las pantallas de Comunidades y Quedadas **no tienen buscadores propios ni lupa**: se busca desde la pestaña Buscar (Yago, 2026-10-29).
 
 ### Filtros
-- **Quedadas** (Yago, 2026-11-18, T51a): **sin hoja de filtros ni icono de filtro**. Debajo de la cabecera, un selector compacto «Todas | Mías» (`ui/Tabs`, 44 px, nada más antes de la primera quedada), recordado en la sesión (`sessionStorage`). «Mías» = organizadas, apuntadas y en lista de espera, y al final un botón «Ver anteriores» con las de los últimos 30 días. Vistas: lista y mapa (el calendario llega con T51b). La búsqueda por texto, tipo o ciudad se hace en Buscar.
+- **Quedadas** (Yago, 2026-11-18, T51a): **sin hoja de filtros ni icono de filtro**. Debajo de la cabecera, un selector compacto «Todas | Mías» (`ui/Tabs`, 44 px, nada más antes de la primera quedada), recordado en la sesión (`sessionStorage`). «Mías» = organizadas, apuntadas y en lista de espera, y al final un botón «Ver anteriores» con las de los últimos 30 días. Vistas (T51b): **lista · calendario · mapa**, tres iconos pequeños en la cabecera junto al `+` (el activo en turquesa; a 360 px caben sin recortar). El calendario es mensual, de lunes a domingo, con hoy marcado, un punto naranja por quedada (hasta 3) y la lista del día elegido debajo; se pasa de mes con flechas o deslizando. La búsqueda por texto, tipo o ciudad se hace en Buscar.
 - En otras pantallas con filtros: **como mucho una fila de chips deslizable** (altura ~40 px) con los de uso diario, y el resto en una **hoja inferior** que se abre con un chip "Filtros" con el número de activos ("Filtros · 2").
 - La hoja de filtros tiene "Aplicar" y "Quitar filtros".
 - **Color del contador de filtros activos** (Yago, 2026-11-04): se queda en **turquesa** (`--primary`, texto `--on-primary`). Un filtro activo es un **estado seleccionado**, como un chip marcado. El **naranja** (`--secondary`) queda para contadores de avisos (no leídos) y para la fecha de las quedadas.
 - Prohibido: `<select>` o campos de texto sueltos como filtros visibles en la pantalla, varias filas de controles, campos de ciudad/provincia separados. Si un filtro casi nadie lo usa, se quita.
-- "Lista | Mapa" no es un control segmentado a todo el ancho: es un icono en la cabecera (mapa ↔ lista), junto al `+`.
+- «Lista · Calendario · Mapa» no es un control segmentado a todo el ancho: son tres iconos pequeños en la cabecera, junto al `+`.
 
 ### Listas
 - **Personas** y **resultados**: filas (`UserCard`: avatar 44–48 px, nombre, @usuario, una acción a la derecha). No tarjetas en cuadrícula.

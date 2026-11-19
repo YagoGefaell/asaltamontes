@@ -46,3 +46,8 @@
 .events-list__day::first-letter {
   text-transform: uppercase;
 }
+
+/* Lista · calendario · mapa: tres iconos pequeños junto al + (T51b); el activo en turquesa */
+.page-header__actions > .events-page__view--active {
+  color: var(--primary);
+}
