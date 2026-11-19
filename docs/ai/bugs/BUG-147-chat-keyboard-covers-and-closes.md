@@ -1,6 +1,6 @@
 # BUG-147 — En el chat, el teclado tapa los últimos mensajes y se cierra al enviar
 
-- **Estado:** abierto
+- **Estado:** resuelto (`fix/BUG-147-chat-keyboard`)
 - **Severidad:** alta
 - **Confianza:** confirmado (Yago, móvil, 2026-11-19)
 - **Área:** frontend/messages

@@ -158,6 +158,21 @@ const ChatPane = ({
     nearBottomRef.current = true;
   }, []);
 
+  // BUG-147: the keyboard shrinks the list from below (the page follows the visual viewport, T29ae) but its scrollTop
+  // stays, so the newest messages end up under the keyboard. If she was at the end, she stays at the end.
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === "undefined") return undefined;
+    let lastHeight = container.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const height = container.clientHeight;
+      if (height !== lastHeight && nearBottomRef.current) container.scrollTop = container.scrollHeight;
+      lastHeight = height;
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, []);
+
   const jumpToBottom = () => {
     scrollToBottom();
     setUnseenBelow(null);
@@ -436,6 +451,9 @@ const ChatPane = ({
           <button
             type="button"
             className="message-send-btn"
+            // BUG-147: tapping send must not take the focus from the field, or the keyboard closes after each message
+            onPointerDown={(event) => event.preventDefault()}
+            onMouseDown={(event) => event.preventDefault()}
             onClick={onSendMessage}
             disabled={!draftMessage.trim() || !websocketConnected}
             aria-label="Enviar mensaje"
