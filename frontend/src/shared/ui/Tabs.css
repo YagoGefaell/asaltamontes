@@ -3,7 +3,7 @@
   overflow-x: auto;
   scrollbar-width: none;
   border-bottom: 1px solid var(--border-color);
-  background: var(--surface);
+  background: var(--background);
 }
 
 .tabs::-webkit-scrollbar {

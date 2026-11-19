@@ -11,8 +11,8 @@
   box-sizing: border-box;
   padding: 0 0 env(safe-area-inset-bottom);
 
-  background: var(--surface);
-  border-top: 1px solid var(--border-soft);
+  /* Black like the page and no line (T29at, Yago chose it over a version with a discreet line) */
+  background: var(--background);
 
   display: flex;
   align-items: center;
