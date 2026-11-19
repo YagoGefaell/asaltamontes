@@ -81,9 +81,10 @@ describe('PostComments', () => {
     const onCountChange = vi.fn()
     renderComments(onCountChange)
     await screen.findByText('texto c1')
-    // One ⋯ per comment of somebody else; «Eliminar» only inside the menu of the one with canDelete
-    expect(screen.getAllByRole('button', { name: 'Más opciones del comentario' })).toHaveLength(2)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Más opciones del comentario' })[0])
+    // No ⋯ button any more (Yago, 2026-11-19): the menu opens by long press, right click or Enter on the comment
+    expect(screen.queryByRole('button', { name: 'Más opciones del comentario' })).toBeNull()
+    expect(screen.getAllByLabelText(/Mantén pulsado para ver las opciones/)).toHaveLength(2)
+    fireEvent.contextMenu(screen.getAllByLabelText(/Mantén pulsado para ver las opciones/)[0], { clientX: 10, clientY: 10 })
     fireEvent.click(screen.getByRole('menuitem', { name: 'Eliminar comentario' }))
     expect(deleteCommentRequest).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
@@ -92,15 +93,15 @@ describe('PostComments', () => {
     expect(onCountChange).toHaveBeenCalledWith(-1)
   })
 
-  it('has a ⋯ only on other people\'s comments, and «Denunciar comentario» opens the report screen', async () => {
+  it('opens a menu only on other people\'s comments, and «Denunciar comentario» opens the report screen', async () => {
     getCommentsRequest.mockResolvedValue({
       items: [comment('c1'), comment('c2', { author: author('yo') })],
       nextBefore: null,
     })
     renderComments()
     await screen.findByText('texto c1')
-    expect(screen.getAllByRole('button', { name: 'Más opciones del comentario' })).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Más opciones del comentario' }))
+    expect(screen.getAllByLabelText(/Mantén pulsado para ver las opciones/)).toHaveLength(1)
+    fireEvent.keyDown(screen.getByLabelText(/Mantén pulsado para ver las opciones/), { key: 'Enter' })
     expect(screen.queryByRole('menuitem', { name: 'Eliminar comentario' })).toBeNull()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Denunciar comentario' }))
     expect(navigate).toHaveBeenCalledWith('/report?type=COMMENT&target=c1')
@@ -113,18 +114,18 @@ describe('PostComments', () => {
       likeCommentRequest.mockReturnValue(new Promise((resolve) => { answer = resolve }))
       renderComments()
 
-      expect(await screen.findByText(/2 me gusta/)).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: 'Me gusta el comentario de BEA' })).toHaveTextContent('2')
       fireEvent.click(screen.getByRole('button', { name: 'Me gusta el comentario de BEA' }))
       // Optimistic: before the server answers
       expect(screen.getByRole('button', { name: 'Quitar me gusta al comentario de BEA' })).toHaveAttribute('aria-pressed', 'true')
-      expect(screen.getByText(/3 me gusta/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Quitar me gusta al comentario de BEA' })).toHaveTextContent('3')
       answer({ likedByMe: true, likeCount: 5 })
-      expect(await screen.findByText(/5 me gusta/)).toBeInTheDocument()
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Quitar me gusta al comentario de BEA' })).toHaveTextContent('5'))
       expect(likeCommentRequest).toHaveBeenCalledWith('p1', 'c1')
 
       unlikeCommentRequest.mockResolvedValue({ likedByMe: false, likeCount: 4 })
       fireEvent.click(screen.getByRole('button', { name: 'Quitar me gusta al comentario de BEA' }))
-      expect(await screen.findByText(/4 me gusta/)).toBeInTheDocument()
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Me gusta el comentario de BEA' })).toHaveTextContent('4'))
       expect(unlikeCommentRequest).toHaveBeenCalledWith('p1', 'c1')
     })
 
@@ -137,14 +138,14 @@ describe('PostComments', () => {
 
       expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido dar me gusta')
       expect(screen.getByRole('button', { name: 'Me gusta el comentario de BEA' })).toHaveAttribute('aria-pressed', 'false')
-      expect(screen.queryByText(/\d+ me gusta/)).toBeNull()
+      expect(screen.getByRole('button', { name: 'Me gusta el comentario de BEA' })).toHaveTextContent('')
     })
 
     it('shows no count when nobody likes it', async () => {
       getCommentsRequest.mockResolvedValue({ items: [comment('c1')], nextBefore: null })
       renderComments()
       expect(await screen.findByText('texto c1')).toBeInTheDocument()
-      expect(screen.queryByText(/me gusta/)).toBeNull()
+      expect(screen.getByRole('button', { name: 'Me gusta el comentario de BEA' })).toHaveTextContent('')
     })
   })
 })

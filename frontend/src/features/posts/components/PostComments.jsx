@@ -3,7 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { FaHeart, FaPaperPlane, FaRegHeart } from "react-icons/fa";
 import Button from "../../../shared/forms/Button";
 import Avatar from "../../../shared/ui/Avatar";
-import { OverflowMenu, PopoverMenuItem } from "../../../shared/ui/PopoverMenu";
+import PopoverMenu, { PopoverMenuItem } from "../../../shared/ui/PopoverMenu";
+import { useLongPress } from "../../../shared/hooks/useLongPress";
 import { reportPath } from "../../reports/utils/reportPath";
 import { useAuth } from "../../auth/hooks/useAuth";
 import ConfirmSheet from "../../../shared/ui/ConfirmSheet";
@@ -20,6 +21,43 @@ import {
 import { formatAge } from "../../notifications/utils/notificationText";
 import "./PostComments.css";
 import LoadMore from "../../../shared/ui/LoadMore";
+
+/**
+ * Text of one comment. Like a chat message (T29ac), a long press, right click or Enter opens its menu (Yago, 2026-11-19):
+ * no «…» button, so the text keeps the width.
+ */
+function CommentBody({ comment, name, hasMenu, active, onOpenMenu }) {
+  const open = useCallback((point) => onOpenMenu(comment, point), [comment, onOpenMenu]);
+  const pressHandlers = useLongPress(open);
+  const onKeyDown = (event) => {
+    if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    open({ x: rect.left, y: rect.bottom });
+  };
+  const content = (
+    <>
+      <p className="post-comment__text">
+        <Link to={`/users/${encodeURIComponent(comment.author.username)}`} className="post-comment__name">{name}</Link>{" "}
+        {comment.body}
+      </p>
+      <span className="post-comment__age">{formatAge(comment.createdAt)}</span>
+    </>
+  );
+  if (!hasMenu) return <div className="post-comment__content">{content}</div>;
+  return (
+    <div
+      className={`post-comment__content post-comment__content--pressable${active ? " post-comment__content--active" : ""}`}
+      tabIndex={0}
+      aria-haspopup="menu"
+      aria-label={`Comentario de ${name}. Mantén pulsado para ver las opciones`}
+      onKeyDown={onKeyDown}
+      {...pressHandlers}
+    >
+      {content}
+    </div>
+  );
+}
 
 function sendError(error) {
   if (error.status === 429) return "Estás comentando muy rápido. Inténtalo de nuevo en un rato.";
@@ -45,6 +83,10 @@ export default function PostComments({ postId, onCountChange }) {
   const [deleteError, setDeleteError] = useState("");
   const [liking, setLiking] = useState(() => new Set());
   const [likeError, setLikeError] = useState(null); // { id, message }
+  const [menu, setMenu] = useState(null); // { comment, point }
+  const openMenu = useCallback((comment, point) => setMenu({ comment, point }), []);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  const isOthers = (comment) => Boolean(currentUser) && comment.author.username !== currentUser.username;
 
   const patchComment = useCallback(
     (id, changes) => setItems((prev) => prev.map((c) => (c.id === id ? { ...c, ...changes } : c))),
@@ -132,18 +174,16 @@ export default function PostComments({ postId, onCountChange }) {
                 <Link to={`/users/${encodeURIComponent(comment.author.username)}`} aria-label={`Perfil de ${name}`}>
                   <Avatar src={comment.author.profilePictureUrl} name={name} size="sm" />
                 </Link>
-                <div className="post-comment__content">
-                  <p className="post-comment__text">
-                    <Link to={`/users/${encodeURIComponent(comment.author.username)}`} className="post-comment__name">{name}</Link>{" "}
-                    {comment.body}
-                  </p>
-                  <span className="post-comment__age">
-                    {formatAge(comment.createdAt)}
-                    {comment.likeCount > 0 && <> · {comment.likeCount} me gusta</>}
-                  </span>
+                <div className="post-comment__main">
+                  <CommentBody
+                    comment={comment}
+                    name={name}
+                    hasMenu={comment.canDelete || isOthers(comment)}
+                    active={menu?.comment.id === comment.id}
+                    onOpenMenu={openMenu}
+                  />
                   {likeError?.id === comment.id && <p className="post-comment__error" role="alert">{likeError.message}</p>}
                 </div>
-                <div className="post-comment__actions">
                 <button
                   type="button"
                   className={`post-comment__like${comment.likedByMe ? " post-comment__like--on" : ""}`}
@@ -152,18 +192,8 @@ export default function PostComments({ postId, onCountChange }) {
                   onClick={() => toggleLike(comment)}
                 >
                   {comment.likedByMe ? <FaHeart aria-hidden="true" /> : <FaRegHeart aria-hidden="true" />}
+                  {comment.likeCount > 0 && <span className="post-comment__like-count">{comment.likeCount}</span>}
                 </button>
-                {(comment.canDelete || (Boolean(currentUser) && comment.author.username !== currentUser.username)) && (
-                  <OverflowMenu label="Más opciones del comentario" menuLabel="Comentario" buttonClassName="post-comment__more">
-                    {Boolean(currentUser) && comment.author.username !== currentUser.username && (
-                      <PopoverMenuItem onClick={() => navigate(reportPath("COMMENT", comment.id))}>Denunciar comentario</PopoverMenuItem>
-                    )}
-                    {comment.canDelete && (
-                      <PopoverMenuItem danger onClick={() => { setDeleteError(""); setToDelete(comment); }}>Eliminar comentario</PopoverMenuItem>
-                    )}
-                  </OverflowMenu>
-                )}
-                </div>
               </li>
             );
           })}
@@ -189,6 +219,15 @@ export default function PostComments({ postId, onCountChange }) {
         </button>
       </form>
       {formError && <p className="post-comments__form-error" role="alert">{formError}</p>}
+
+      <PopoverMenu open={Boolean(menu)} onClose={closeMenu} position={menu?.point} label="Opciones del comentario">
+        {menu && isOthers(menu.comment) && (
+          <PopoverMenuItem onClick={() => navigate(reportPath("COMMENT", menu.comment.id))}>Denunciar comentario</PopoverMenuItem>
+        )}
+        {menu?.comment.canDelete && (
+          <PopoverMenuItem danger onClick={() => { setDeleteError(""); setToDelete(menu.comment); }}>Eliminar comentario</PopoverMenuItem>
+        )}
+      </PopoverMenu>
 
       <ConfirmSheet
         open={Boolean(toDelete)}

@@ -56,9 +56,31 @@
   text-decoration: none;
 }
 
-.post-comment__content {
+.post-comment__main {
   flex: 1;
   min-width: 0;
+}
+
+/* Yago, 2026-11-19: long press on the comment opens its menu, as in the chat (T29ac) */
+.post-comment__content--pressable {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  border-radius: var(--radius-sm);
+}
+
+.post-comment__content--pressable a {
+  -webkit-touch-callout: none;
+}
+
+.post-comment__content--pressable:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.post-comment__content--active {
+  background: var(--hover-color);
+  box-shadow: 0 0 0 var(--space-1) var(--hover-color);
 }
 
 .post-comment__text {
@@ -78,29 +100,6 @@
 .post-comment__age {
   font-size: var(--text-xs);
   color: var(--text-muted);
-}
-
-/* T50b review: heart and «…» together on the right, narrow (28 px wide, 44 px tall) so the text keeps the room */
-.post-comment__actions {
-  display: flex;
-  flex-shrink: 0;
-  align-items: flex-start;
-  margin-top: calc(var(--space-3) * -1);
-}
-
-.post-comment__more {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  min-width: 1.75rem;
-  min-height: var(--touch-min);
-  /* no negative right margin: it overflowed the scroll box by 12 px (T29ai) */
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
 }
 
 .post-comments__form {
@@ -151,21 +150,29 @@
 
 
 
-/* T50b: small heart on the right of each comment */
+/* T50b: small heart on the right of each comment, its count underneath (Yago, 2026-11-19) */
 .post-comment__like {
   display: inline-flex;
+  flex-direction: column;
   flex-shrink: 0;
   align-items: center;
-  justify-content: flex-end;
-  min-width: 1.75rem;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: var(--touch-min);
   min-height: var(--touch-min);
-  margin: 0;
-  padding: 0;
+  margin: calc(var(--space-1) * -1) 0 0;
+  padding: var(--space-1) 0 0;
   border: 0;
   background: transparent;
   color: var(--text-muted);
   font-size: var(--text-sm);
   cursor: pointer;
+}
+
+.post-comment__like-count {
+  font-size: var(--text-xs);
+  line-height: 1;
+  color: var(--text-muted);
 }
 
 .post-comment__like--on {

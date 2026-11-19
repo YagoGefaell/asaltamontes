@@ -12,7 +12,8 @@ describe('PostComments.css', () => {
     expect(rule('.post-comments__scroll')).toMatch(/overflow-x:\s*hidden/)
   })
 
-  it('«···» does not overhang the right edge with a negative margin', () => {
-    expect(rule('.post-comment__more')).not.toMatch(/margin:[^;]*calc\(var\(--space-3\) \* -1\) calc\(var\(--space-3\) \* -1\)/)
+  it('the heart does not overhang the right edge with a negative margin', () => {
+    expect(rule('.post-comment__like')).toMatch(/margin:/)
+    expect(rule('.post-comment__like')).not.toMatch(/margin:\s*\S+\s+calc\([^)]*\* -1\)/)
   })
 })
