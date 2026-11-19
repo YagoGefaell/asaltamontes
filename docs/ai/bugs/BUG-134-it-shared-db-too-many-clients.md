@@ -1,6 +1,6 @@
 # BUG-134 — La suite de IT agota las conexiones de la BD compartida («too many clients already»)
 
-- **Estado:** resuelto (PR `test/BUG-134-small-test-pool`): `maximum-pool-size=3` y `minimum-idle=0` solo en `application-test.properties`; producción sin cambios.
+- **Estado:** resuelto (#348): `maximum-pool-size=3` y `minimum-idle=0` solo en `application-test.properties`; producción sin cambios.
 - **Severidad:** media (hace fallar el CI de forma intermitente según el número de contextos; la app no está afectada)
 - **Confianza:** confirmado
 - **Área:** backend (tests)

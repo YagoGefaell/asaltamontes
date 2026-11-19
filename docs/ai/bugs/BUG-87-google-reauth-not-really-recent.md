@@ -1,6 +1,6 @@
 # BUG-87 — La reautenticación de Google al borrar la cuenta no exige que sea reciente
 
-- **Estado:** arreglado en la PR `feat/T24e-google-reauth`; falta probarlo en el VPS con una cuenta Google real y cerrarlo al mergear
+- **Estado:** resuelto con T24e (#325); falta la prueba de Yago en el VPS con una cuenta Google real
 - **Severidad:** media
 - **Confianza:** probable
 - **Área:** backend/account

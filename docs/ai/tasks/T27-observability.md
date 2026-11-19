@@ -1,6 +1,6 @@
 # T27 — Observabilidad: Sentry, métricas y uptime
 
-- **Estado:** pendiente (T27a hecha; T27d: Yago monta el monitor externo y el latido de la copia en el VPS, PRODUCTION_SETUP §12; T27b y T27c refinadas el 2026-11-18 con D-043 y T47; T27e opcional)
+- **Estado:** en curso (T27a hecha; T27b (#344) y T27c (#345) hechas, falta que Yago ponga `SENTRY_DSN` en el VPS y la Pi; T27d: Yago monta el monitor externo y el latido de la copia en el VPS, PRODUCTION_SETUP §12; T27e opcional)
 - **Fase:** 4 — Demo privada
 - **Depende de:** T03 (hecha: perfiles, Actuator `health`/`info`, `X-Request-Id` en MDC). T07c (VPS público con HTTPS, D-029) solo afecta a **cómo se vigila desde fuera** (T27d) y a la CSP; el resto no depende de ello
 - **Rama sugerida:** `chore/T27a-metrics-logs` (y `T27b`…`T27e`)

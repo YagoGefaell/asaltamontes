@@ -1,6 +1,6 @@
 # BUG-142 — El despliegue falla: Flyway rechaza una migración mergeada con número menor que otras ya aplicadas
 
-- **Estado:** en revisión (PR de esta rama)
+- **Estado:** resuelto (#339)
 - **Severidad:** crítica (el despliegue de `main` no arranca el backend)
 - **Confianza:** confirmado (log del run de Deploy)
 - **Área:** backend (infra / Flyway)

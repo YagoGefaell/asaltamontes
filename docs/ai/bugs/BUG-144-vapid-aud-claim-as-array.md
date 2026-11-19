@@ -1,6 +1,6 @@
 # BUG-144 — Ningún aviso push llega: el JWT de VAPID manda `aud` como lista
 
-- **Estado:** resuelto (PR `fix/BUG-144-vapid-aud-array`; falta la prueba de Yago en el iPhone tras desplegar)
+- **Estado:** resuelto (#362); falta la prueba de Yago en el iPhone tras desplegar
 - **Severidad:** crítica (el push no funciona en ningún dispositivo ni navegador)
 - **Confianza:** confirmado (reproducido en local con Chrome y FCM reales)
 - **Área:** backend/push

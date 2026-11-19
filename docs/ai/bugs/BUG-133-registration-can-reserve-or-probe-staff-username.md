@@ -1,6 +1,6 @@
 # BUG-133 — El registro revela el nombre de la cuenta STAFF y una persona puede ocuparlo antes del primer despliegue
 
-- **Estado:** resuelto
+- **Estado:** resuelto (#349)
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** backend/auth
