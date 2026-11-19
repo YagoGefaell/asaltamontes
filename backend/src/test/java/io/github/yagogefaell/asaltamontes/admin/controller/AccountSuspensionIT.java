@@ -225,6 +225,36 @@ class AccountSuspensionIT extends AbstractIntegrationTest {
                 Integer.class, target.getId())).isZero();
     }
 
+    @Test
+    void twoSuspensionsAtOnce_onlyOneWins_andTheOtherIsAConflict() throws Exception {
+        UserAccount target = testData.createUser();
+        UserAccount adminA = staff("ADMIN");
+        UserAccount adminB = staff("ADMIN");
+        String url = "/api/admin/users/" + target.getUsername() + "/suspend";
+        java.util.concurrent.CountDownLatch start = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            java.util.List<java.util.concurrent.Future<Integer>> results = new java.util.ArrayList<>();
+            for (var pair : java.util.List.of(java.util.Map.entry(adminA, "{\"permanent\":true}"), java.util.Map.entry(adminB, "{\"days\":1}"))) {
+                results.add(pool.submit(() -> {
+                    start.await();
+                    return mockMvc.perform(post(url).with(auth.bearer(pair.getKey())).contentType(MediaType.APPLICATION_JSON)
+                            .content(pair.getValue())).andReturn().getResponse().getStatus();
+                }));
+            }
+            start.countDown();
+            java.util.List<Integer> statuses = new java.util.ArrayList<>();
+            for (var result : results) {
+                statuses.add(result.get(20, java.util.concurrent.TimeUnit.SECONDS));
+            }
+            assertThat(statuses).containsExactlyInAnyOrder(204, 409);
+        } finally {
+            pool.shutdownNow();
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_audit_log WHERE action = 'USER_SUSPENDED' AND target_user_id = ?",
+                Integer.class, target.getId())).isOne();
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private record Session(String access, String refresh) {

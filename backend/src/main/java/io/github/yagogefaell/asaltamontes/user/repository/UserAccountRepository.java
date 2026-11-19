@@ -120,6 +120,13 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
             + "AND u.passwordHash IS NOT NULL AND u.accountType <> io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF")
     int claimUnverified(@Param("id") Long id);
 
+    /** BUG-145: suspends only an account that is not suspended now (permanently, or until a date still ahead). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE UserAccount u SET u.suspendedPermanently = :permanent, u.suspendedUntil = :until WHERE u.id = :id "
+            + "AND u.suspendedPermanently = false AND (u.suspendedUntil IS NULL OR u.suspendedUntil <= :now)")
+    int suspendIfNotSuspended(@Param("id") Long id, @Param("permanent") boolean permanent,
+                              @Param("until") java.time.LocalDateTime until, @Param("now") java.time.LocalDateTime now);
+
     /** Only the request that flips it gets 1 (a second click, or two devices at once, change nothing). */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE UserAccount u SET u.deletionRequestedAt = :now WHERE u.id = :id AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL")
