@@ -412,6 +412,11 @@ public class PostService {
         return new CursorPageDto<>(assemble(items, viewer.getId()), next);
     }
 
+    /** A size of 0 is a photo stored before its dimensions were known: better none than a wrong shape. */
+    private static Integer positive(Integer value) {
+        return value != null && value > 0 ? value : null;
+    }
+
     /** Adds the photos (one query for the whole page) and turns the rows into DTOs. */
     private List<PostDto> assemble(List<PostRow> rows, Long viewerId) {
         Map<Long, List<MediaUrlsDto>> mediaByPost = new LinkedHashMap<>();
@@ -420,7 +425,8 @@ public class PostService {
             mediaByPost.computeIfAbsent(m.postId(), k -> new ArrayList<>()).add(new MediaUrlsDto(
                     urlSigner.sign(storage.publicUrl(prefix + "thumb.jpg"), prefix + "thumb.jpg"),
                     urlSigner.sign(storage.publicUrl(prefix + "medium.jpg"), prefix + "medium.jpg"),
-                    urlSigner.sign(storage.publicUrl(prefix + "large.jpg"), prefix + "large.jpg")));
+                    urlSigner.sign(storage.publicUrl(prefix + "large.jpg"), prefix + "large.jpg"),
+                    positive(m.width()), positive(m.height())));
         }
         return rows.stream().map(r -> new PostDto(
                 r.publicId(), r.body(), r.createdAt(),
