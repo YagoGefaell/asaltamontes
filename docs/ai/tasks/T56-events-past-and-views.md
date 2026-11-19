@@ -1,6 +1,6 @@
 # T56 — Quedadas: nada de apuntarse a las pasadas, fuera la lista y mejor filtro y calendario
 
-- **Estado:** pendiente (falta que Yago confirme la pregunta del filtro)
+- **Estado:** T56a hecho (`feat/T56a-events-past`; el botón dice «Ya ha empezado», porque el detalle ya muestra «En curso»); T56b pendiente (falta que Yago confirme la pregunta del filtro)
 - **Fase:** novena ronda (Yago revisando la app, 2026-11-19)
 - **Depende de:** T51 (hecha)
 - **Rama sugerida:** `feat/T56a-…`, `feat/T56b-…`

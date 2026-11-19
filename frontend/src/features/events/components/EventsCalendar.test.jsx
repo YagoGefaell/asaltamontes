@@ -45,6 +45,9 @@ describe('EventsCalendar', () => {
     expect(screen.getByTestId('dots-2026-11-25')).toHaveAttribute('data-count', '1')
     expect(screen.getByTestId('dots-2026-11-22')).toHaveAttribute('data-count', '0')
     expect(screen.getByRole('button', { name: /19 de noviembre/ })).toHaveAttribute('aria-current', 'date')
+    // T56a: days gone by are dimmed history; today and later are not
+    expect(screen.getByRole('button', { name: /18 de noviembre/ })).toHaveClass('events-calendar__day--past')
+    expect(screen.getByRole('button', { name: /19 de noviembre/ })).not.toHaveClass('events-calendar__day--past')
     // today is empty: the next day with events (21) is selected
     expect(screen.getByText('sábado, 21 de noviembre')).toHaveClass('events-calendar__day-title')
     expect(screen.getByText('Quedada a')).toBeInTheDocument()
