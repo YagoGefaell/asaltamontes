@@ -1,6 +1,6 @@
 # T51 — Quedadas: «Todas | Mías» en vez de filtros y calendario de verdad
 
-- **Estado:** pendiente (spec 2026-11-18, revisión de Yago en iPhone)
+- **Estado:** T51a hecha; T51b pendiente (spec 2026-11-18, revisión de Yago en iPhone)
 - **Fase:** Octava ronda (2026-11-18)
 - **Depende de:** #322 y #326 (lista agrupada por días, «Ahora» y bloque de fecha, hechas). Mejor después de T52, que quita el nivel del filtro
 - **Rama sugerida:** `feat/T51a-events-mine-toggle`, `feat/T51b-events-calendar`

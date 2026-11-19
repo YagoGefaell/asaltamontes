@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { dateRange, hasActiveFilters, EMPTY_FILTERS } from './eventFilters.js'
 import { directionsUrl, formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatViewerDateTime, isFull, groupEventsByDay } from './eventFormat.js'
 
 describe('formatting', () => {
@@ -54,42 +53,6 @@ describe('formatting', () => {
 
   it('links to the directions with lat/lng', () => {
     expect(directionsUrl(40.4, -3.7)).toContain('destination=40.4,-3.7')
-  })
-})
-
-describe('date presets', () => {
-  const at = (iso) => new Date(iso)
-
-  it('"hoy" ends at the next local midnight', () => {
-    const now = at('2026-10-22T10:00:00')
-    const { from, to } = dateRange('today', now)
-    expect(from).toBe(now.toISOString())
-    expect(to).toBe(at('2026-10-23T00:00:00').toISOString())
-  })
-
-  it('"este finde" from a weekday is Saturday 00:00 to Monday 00:00', () => {
-    const { from, to } = dateRange('weekend', at('2026-10-22T10:00:00')) // Thursday
-    expect(from).toBe(at('2026-10-24T00:00:00').toISOString())
-    expect(to).toBe(at('2026-10-26T00:00:00').toISOString())
-  })
-
-  it('"este finde" on Sunday starts now and ends on Monday', () => {
-    const now = at('2026-10-25T11:00:00') // Sunday
-    const { from, to } = dateRange('weekend', now)
-    expect(from).toBe(now.toISOString())
-    expect(to).toBe(at('2026-10-26T00:00:00').toISOString())
-  })
-
-  it('"30 días" and the default', () => {
-    const now = at('2026-10-22T10:00:00')
-    expect(dateRange('30d', now).to).toBe(at('2026-11-21T10:00:00').toISOString())
-    expect(dateRange('all', now)).toEqual({})
-  })
-
-  it('detects active filters', () => {
-    expect(hasActiveFilters(EMPTY_FILTERS)).toBe(false)
-    expect(hasActiveFilters({ ...EMPTY_FILTERS, mine: true })).toBe(true)
-    expect(hasActiveFilters({ ...EMPTY_FILTERS, city: '  ' })).toBe(false)
   })
 })
 

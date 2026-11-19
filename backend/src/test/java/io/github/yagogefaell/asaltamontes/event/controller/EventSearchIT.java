@@ -3,6 +3,8 @@ package io.github.yagogefaell.asaltamontes.event.controller;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -292,6 +294,32 @@ class EventSearchIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.inProgress").value(false));
         mockMvc.perform(get("/api/events/" + overDefaultId).with(auth.bearer(ana)))
                 .andExpect(jsonPath("$.status").value("FINISHED")).andExpect(jsonPath("$.inProgress").value(false));
+    }
+
+    @Test
+    void mine_includesRecentPastEvents_whenFromReachesBack_andNothingFromOthers() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        String city = testData.uniqueName("Anteriores");
+        UUID organized = idOf(create(ana, ev("organizada", city, 1, Map.of())));
+        UUID went = idOf(create(bea, ev("fui", city, 1, Map.of())));
+        UUID notHers = idOf(create(bea, ev("ajena", city, 1, Map.of())));
+        UUID upcoming = idOf(create(bea, ev("proxima", city, 1, Map.of())));
+        act(ana, "/api/events/" + went + "/join");
+        act(ana, "/api/events/" + upcoming + "/join");
+        jdbcTemplate.update("UPDATE events SET starts_at = now() - interval '3 days' WHERE public_id IN (?, ?, ?)", organized, went, notHers);
+
+        String from = Instant.now().minus(30, ChronoUnit.DAYS).toString();
+        String to = Instant.now().toString();
+        // default: only what is not over
+        titles(ana, "city", city, "attending", "me").andExpect(jsonPath("$.content[*].title").value(contains(t(city, "proxima"))));
+        // reaching back: the ones she organized or went to, not somebody else's
+        titles(ana, "city", city, "attending", "me", "from", from, "to", to)
+                .andExpect(jsonPath("$.content[*].title").value(contains(t(city, "organizada"), t(city, "fui"))))
+                .andExpect(jsonPath("$.content[*].inProgress").value(contains(false, false)));
+        // she does not see what she has no part in, even reaching back
+        titles(ana, "city", city, "attending", "me", "from", from)
+                .andExpect(jsonPath("$.content[*].title").value(not(hasItem(t(city, "ajena")))));
     }
 
     // Title unique per tag, so tests do not see each other's events
