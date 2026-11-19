@@ -77,6 +77,8 @@ public class RateLimitProperties {
     private int accountDeletionRequestsPerHour = 5;
     /** Per user: starts of the Google re-authentication that confirms an account deletion (T24e). */
     private int googleReauthStartsPerHour = 10;
+    /** Per user: «Crear contraseña» of a Google-only account, each one checking Google (T24g); every attempt counts. */
+    private int passwordCreationsPerHour = 5;
     /** Per user: requests for the community seal (T33); every attempt counts. */
     private int verificationRequestsPerDay = 3;
 

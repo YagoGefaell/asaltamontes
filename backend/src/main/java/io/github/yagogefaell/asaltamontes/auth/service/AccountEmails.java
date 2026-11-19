@@ -58,6 +58,17 @@ final class AccountEmails {
         return new OutgoingEmail(to, "Tu contraseña de Asaltamontes Female ha cambiado", text, html);
     }
 
+    /** T24g: a Google-only account now has a password too. */
+    static OutgoingEmail passwordCreated(String to) {
+        String text = "Hola,\n\nSe acaba de crear una contraseña en tu cuenta de Asaltamontes Female: ahora también puedes entrar con tu nombre "
+                + "de usuaria y esa contraseña. Hemos cerrado tus otras sesiones.\n"
+                + "Si no has sido tú, cámbiala desde «¿Olvidaste tu contraseña?» y revisa tu cuenta de Google.\n";
+        String html = WRAP + "<h2>Tu cuenta ya tiene contraseña</h2><p>Ahora también puedes entrar con tu nombre de usuaria y esa "
+                + "contraseña. Hemos cerrado tus otras sesiones.</p>"
+                + "<p style=\"font-size:13px;color:#666\">Si no has sido tú, cámbiala desde «¿Olvidaste tu contraseña?» y revisa tu cuenta de Google.</p></div>";
+        return new OutgoingEmail(to, "Tu cuenta de Asaltamontes Female ya tiene contraseña", text, html);
+    }
+
     /** To the NEW address: the link that proves it is hers. */
     static OutgoingEmail confirmNewEmail(String to, String link, long hoursValid) {
         String text = "Hola,\n\nHas pedido usar este email en tu cuenta de Asaltamontes Female. Confírmalo abriendo este enlace:\n\n"

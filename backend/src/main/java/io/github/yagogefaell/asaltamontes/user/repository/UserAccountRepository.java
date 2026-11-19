@@ -105,6 +105,11 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     @Query("SELECT u FROM UserAccount u WHERE u.accountType = io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF AND u.id <> :keepId AND u.suspendedPermanently = false")
     java.util.List<UserAccount> findActiveStaffExcept(@Param("keepId") Long keepId);
 
+    /** T24g: sets the first password of a Google-only account. 0 if it already has one (two requests at once: one wins). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE UserAccount u SET u.passwordHash = :hash WHERE u.id = :id AND u.passwordHash IS NULL AND u.deletedAt IS NULL")
+    int setFirstPassword(@Param("id") Long id, @Param("hash") String hash);
+
     /** Only the request that flips it gets 1 (a second click, or two devices at once, change nothing). */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE UserAccount u SET u.deletionRequestedAt = :now WHERE u.id = :id AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL")
