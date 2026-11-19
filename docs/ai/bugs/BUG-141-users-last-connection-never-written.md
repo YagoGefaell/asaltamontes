@@ -1,6 +1,6 @@
 # BUG-141 — `users.last_connection` nunca se escribe y sale siempre vacía en la exportación
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-141-drop-last-connection-from-export`): fuera de la entidad y de la exportación; la columna se queda en la BD sin uso (borrarla, más adelante y con su migración, si Yago quiere)
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** backend (user)

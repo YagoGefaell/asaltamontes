@@ -91,6 +91,8 @@ class DataExportIT extends AbstractIntegrationTest {
         assertThat(json.get("format").asText()).isEqualTo("asaltamontes-export-v1");
         assertThat(json.get("account").get("username").asText()).isEqualTo(ana.getUsername());
         assertThat(json.get("account").get("email").asText()).isEqualTo(ana.getEmail());
+        // BUG-141: last_connection was never written; the real one is lastActiveOn
+        assertThat(json.get("account").has("lastConnection")).isFalse();
         assertThat(json.get("posts")).hasSize(1);
         assertThat(json.get("posts").get(0).get("body").asText()).isEqualTo("post de ana");
         assertThat(json.get("comments")).hasSize(1);
