@@ -88,6 +88,19 @@ public class PostController {
         return ResponseEntity.ok(postService.like(currentUser, publicId));
     }
 
+    /** T50a: idempotent like of a comment; 404 if the comment is not of that post (or hidden from her by a block). */
+    @PutMapping("/posts/{publicId}/comments/{commentId}/like")
+    public ResponseEntity<LikeStateDto> likeComment(@AuthenticationPrincipal UserAccount currentUser, @PathVariable UUID publicId,
+                                                    @PathVariable UUID commentId) {
+        return ResponseEntity.ok(postService.likeComment(currentUser, publicId, commentId));
+    }
+
+    @DeleteMapping("/posts/{publicId}/comments/{commentId}/like")
+    public ResponseEntity<LikeStateDto> unlikeComment(@AuthenticationPrincipal UserAccount currentUser, @PathVariable UUID publicId,
+                                                      @PathVariable UUID commentId) {
+        return ResponseEntity.ok(postService.unlikeComment(currentUser, publicId, commentId));
+    }
+
     @DeleteMapping("/posts/{publicId}/like")
     public ResponseEntity<LikeStateDto> unlike(@AuthenticationPrincipal UserAccount currentUser, @PathVariable UUID publicId) {
         return ResponseEntity.ok(postService.unlike(currentUser, publicId));

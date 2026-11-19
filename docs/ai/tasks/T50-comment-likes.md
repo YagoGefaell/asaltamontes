@@ -1,6 +1,6 @@
 # T50 — «Me gusta» en los comentarios de las publicaciones
 
-- **Estado:** pendiente (spec 2026-11-18, idea de Yago)
+- **Estado:** T50a hecha (backend, sin notificación: pregunta 1 abierta); T50b pendiente (spec 2026-11-18, idea de Yago)
 - **Fase:** Octava ronda (2026-11-18)
 - **Depende de:** T22a2 (me gusta y comentarios en publicaciones, hecha)
 - **Rama sugerida:** `feat/T50a-comment-likes-backend`, `feat/T50b-comment-likes-front`

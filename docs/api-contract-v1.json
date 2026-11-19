@@ -3315,7 +3315,9 @@
           "body": { "type": "string", "description": "Plain text, render it as text" },
           "createdAt": { "type": "string", "format": "date-time" },
           "author": { "type": "object", "properties": { "username": { "type": "string" }, "fullName": { "type": "string", "nullable": true }, "profilePictureUrl": { "type": "string", "nullable": true } } },
-          "canDelete": { "type": "boolean", "description": "She wrote it, or she is the owner/moderator of the community of the post" }
+          "canDelete": { "type": "boolean", "description": "She wrote it, or she is the owner/moderator of the community of the post" },
+          "likeCount": { "type": "integer", "description": "T50a: likes of the comment (accounts that asked to be deleted do not count)" },
+          "likedByMe": { "type": "boolean", "description": "T50a: she likes it. PUT/DELETE /api/posts/{postId}/comments/{commentId}/like (idempotent) answer { likedByMe, likeCount }" }
         }
       },
       "LikeState": {
