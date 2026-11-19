@@ -46,6 +46,14 @@ public class PushContentFactory {
     }
 
     public PushMessage forNotification(NotificationDto n) {
+        return forNotification(n, true);
+    }
+
+    /**
+     * {@code showPreview} false (her setting, global since D-044): like the chat, the lock screen still says who, but
+     * nothing written by users reaches the push service: no event title, group name or community name.
+     */
+    public PushMessage forNotification(NotificationDto n, boolean showPreview) {
         Map<String, Object> payload = n.payload() == null ? Map.of() : n.payload();
         String who = who(n.actor(), n.actorCount());
         boolean plural = n.actorCount() > 1;
@@ -53,8 +61,9 @@ public class PushContentFactory {
         String body = "Tienes una notificación nueva";
         Urgency urgency = Urgency.NORMAL;
         Duration ttl = DEFAULT_TTL;
-        String eventTitle = text(payload.get("title"), "la quedada");
-        String community = text(payload.get("communityName"), "tu comunidad");
+        String eventTitle = showPreview ? text(payload.get("title"), "la quedada") : "Quedada";
+        String community = showPreview ? text(payload.get("communityName"), "tu comunidad") : "Comunidad";
+        String joinedEvent = showPreview ? "«" + eventTitle + "»" : "tu quedada";
 
         switch (n.type()) {
             case NEW_FOLLOWER -> {
@@ -72,8 +81,8 @@ public class PushContentFactory {
             case EVENT_JOINED -> {
                 title = who;
                 body = Boolean.TRUE.equals(payload.get("waitlisted"))
-                        ? "se ha apuntado a la lista de espera de «" + eventTitle + "»"
-                        : (plural ? "se han apuntado a «" : "se ha apuntado a «") + eventTitle + "»";
+                        ? "se ha apuntado a la lista de espera de " + joinedEvent
+                        : (plural ? "se han apuntado a " : "se ha apuntado a ") + joinedEvent;
             }
             case EVENT_UPDATED -> {
                 title = eventTitle;
@@ -97,7 +106,7 @@ public class PushContentFactory {
                 ttl = REMINDER_TTL;
             }
             case ADDED_TO_GROUP -> {
-                title = text(payload.get("groupName"), "Grupo");
+                title = showPreview ? text(payload.get("groupName"), "Grupo") : "Grupo";
                 body = who + " te ha añadido al grupo";
             }
             case COMMUNITY_JOIN_REQUEST -> {
