@@ -11,10 +11,8 @@
   box-sizing: border-box;
   padding: 0 0 env(safe-area-inset-bottom);
 
-  /* Black like the page (T29at). Two versions for Yago to pick: no line (default) or a very discreet one.
-     To see the alternative, set --bottom-nav-line to 1px in tokens.css */
+  /* Black like the page and no line (T29at, Yago chose it over a version with a discreet line) */
   background: var(--background);
-  border-top: var(--bottom-nav-line) solid var(--border-soft);
 
   display: flex;
   align-items: center;

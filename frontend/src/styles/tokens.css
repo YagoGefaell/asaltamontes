@@ -33,8 +33,6 @@
   /* Barra inferior (T29ao): la barra mide exactamente esto (NavBar.css) y el contenido deja este hueco más un
      margen (MainLayout.css), así que nunca queda nada debajo. --bottom-nav-bar es la parte visible, sin la zona segura */
   --bottom-nav-bar: 52px;
-  /* Línea superior de la barra (T29at): 0 = sin línea (versión por defecto); 1px = línea muy discreta (versión B) */
-  --bottom-nav-line: 0px;
   --bottom-nav-height: calc(var(--bottom-nav-bar) + env(safe-area-inset-bottom));
 
   /* Colores semanticos (claro) */
