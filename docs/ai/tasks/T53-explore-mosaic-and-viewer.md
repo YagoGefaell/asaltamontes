@@ -23,6 +23,7 @@ En Buscar, sin texto, sale la cuadrícula de publicaciones para explorar. Hoy es
 - Contrato `docs/api-contract-v1.json` actualizado. Tests: el DTO de una publicación con foto vertical y otra horizontal trae sus dimensiones.
 
 ## T53b — Mosaico (frontend)
+**Hecho así:** empaquetado voraz en orden: cada publicación va a la primera celda libre. Una horizontal que no cabe en la última columna pasa a cuadrada; así no se reordena nada y no quedan huecos. Posiciones explícitas en CSS Grid y filas tan altas como ancha es una columna (`100cqw`). No hay icono de «varias fotos» (hoy no existe).
 - Clasifica cada publicación por la proporción de su **primera foto**:
   - **Vertical:** alto/ancho ≥ 1,2.
   - **Horizontal:** ≤ 0,83.

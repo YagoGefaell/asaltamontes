@@ -6,7 +6,8 @@ vi.mock('../../posts/services/posts.service', () => ({
   getExplorePostsRequest: vi.fn().mockResolvedValue({
     items: [
       { id: 'p1', author: null, community: { slug: 'cabras', name: 'Cabras' }, media: [{ thumb: 't1' }] },
-      { id: 'p2', author: { username: 'ana', fullName: 'Ana Ruiz' }, community: null, media: [{ thumb: 't2' }] },
+      { id: 'p2', author: { username: 'ana', fullName: 'Ana Ruiz' }, community: null, media: [{ thumb: 't2', medium: 'm2', width: 600, height: 1200 }] },
+      { id: 'p3', author: { username: 'bea', fullName: 'Bea' }, community: null, media: [{ thumb: 't3', medium: 'm3', width: 1200, height: 600 }] },
     ],
     nextBefore: null,
   }),
@@ -21,5 +22,20 @@ describe('ExploreGrid', () => {
 
     expect(await screen.findByRole('link', { name: 'Publicación de Cabras' })).toHaveAttribute('href', '/posts/p1')
     expect(screen.getByRole('link', { name: 'Publicación de Ana Ruiz' })).toHaveAttribute('href', '/posts/p2')
+  })
+
+  it('gives each tile the shape of its photo, and the big ones a bigger image (T53b)', async () => {
+    render(<MemoryRouter><ExploreGrid /></MemoryRouter>)
+
+    const square = (await screen.findByRole('link', { name: 'Publicación de Cabras' })).closest('li')
+    const tall = screen.getByRole('link', { name: 'Publicación de Ana Ruiz' }).closest('li')
+    const wide = screen.getByRole('link', { name: 'Publicación de Bea' }).closest('li')
+    expect(square).toHaveClass('explore-grid__tile--square')
+    expect(tall).toHaveClass('explore-grid__tile--tall')
+    expect(tall.style.gridRow).toBe('1 / span 2')
+    // Square at column 1, tall at 2: the wide one does not fit in column 3 and goes square there
+    expect(wide).toHaveClass('explore-grid__tile--square')
+    expect(square.querySelector('img')).toHaveAttribute('src', 't1')
+    expect(tall.querySelector('img')).toHaveAttribute('src', 'm2')
   })
 })

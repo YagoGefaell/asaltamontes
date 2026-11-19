@@ -12,6 +12,20 @@
   min-width: 0;
 }
 
+/* T53b: every row is as tall as a column is wide, so a tall tile (1×2) and a wide one (2×1) keep their shape.
+   The size comes from the width of the grid itself (container query units), not from the content. */
+.explore-mosaic {
+  container-type: inline-size;
+}
+
+.explore-grid--mosaic {
+  grid-auto-rows: calc((100cqw - 4px) / 3);
+}
+
+.explore-grid--mosaic .explore-grid__tile {
+  aspect-ratio: auto;
+}
+
 .explore-grid__link {
   display: block;
   width: 100%;
