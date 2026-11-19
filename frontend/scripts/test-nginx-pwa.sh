@@ -9,10 +9,18 @@ cd "$(dirname "$0")/.."
 WB=$(cd dist && ls workbox-*.js | head -1)
 ASSET=$(cd dist/assets && ls inter-latin-400-normal-*.woff2 | head -1)
 
+# BUG-146: no log format may write the query string ($request, $request_uri, $args, $query_string)
+if grep -nE '^\s*log_format\b.*\$(request|request_uri|args|query_string)\b' nginx.conf; then
+  echo "FAIL un log_format escribe la query string"; exit 1
+fi
+grep -qE '^\s*access_log /var/log/nginx/access.log no_query;' nginx.conf || { echo "FAIL falta el access_log no_query del servidor"; exit 1; }
+echo "ok   log de acceso sin query string"
+
 docker run --rm \
   --add-host backend:127.0.0.1 \
   -v "$PWD/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
   -v "$PWD/proxy_headers.inc:/etc/nginx/conf.d/proxy_headers.inc:ro" \
+  -v "$PWD/realip.inc:/etc/nginx/conf.d/realip.inc:ro" \
   -v "$PWD/dist:/usr/share/nginx/html:ro" \
   nginx:alpine sh -c '
     set -e
