@@ -55,18 +55,18 @@ class EventSearchIT extends AbstractIntegrationTest {
     void combinedFilters_narrowTheResult_andStayPaginated() throws Exception {
         UserAccount ana = testData.createUser();
         String city = testData.uniqueName("Vigo");
-        create(ana, ev("trail-corto", city, 0, Map.of("type", "TRAINING", "level", "BEGINNER", "distanceKm", 8.5)));
-        create(ana, ev("trail-medio", city, 1, Map.of("type", "TRAINING", "level", "ADVANCED", "distanceKm", 15)));
-        create(ana, ev("trail-largo", city, 2, Map.of("type", "RACE", "level", "ADVANCED", "distanceKm", 42)));
+        create(ana, ev("trail-corto", city, 0, Map.of("type", "TRAINING", "distanceKm", 8.5)));
+        create(ana, ev("trail-medio", city, 1, Map.of("type", "TRAINING", "distanceKm", 15)));
+        create(ana, ev("trail-largo", city, 2, Map.of("type", "RACE", "distanceKm", 42)));
         create(ana, ev("sin-distancia", city, 3, Map.of("type", "MEETUP")));
         create(ana, ev("otra-ciudad", "Lugo", 0, Map.of("type", "TRAINING")));
 
         // city, case-insensitive, soonest first
         titles(ana, "city", city.toUpperCase()).andExpect(jsonPath("$.content[*].title")
                 .value(contains(t(city, "trail-corto"), t(city, "trail-medio"), t(city, "trail-largo"), t(city, "sin-distancia"))));
-        // type + level
-        titles(ana, "city", city, "type", "TRAINING", "level", "ADVANCED")
-                .andExpect(jsonPath("$.content[*].title").value(contains(t(city, "trail-medio"))));
+        // type
+        titles(ana, "city", city, "type", "RACE")
+                .andExpect(jsonPath("$.content[*].title").value(contains(t(city, "trail-largo"))));
         // distance range (events without distance never match a distance filter)
         titles(ana, "city", city, "minDistance", "10", "maxDistance", "42")
                 .andExpect(jsonPath("$.content[*].title").value(contains(t(city, "trail-medio"), t(city, "trail-largo"))));
@@ -217,7 +217,6 @@ class EventSearchIT extends AbstractIntegrationTest {
     void invalidFilters_areRejected() throws Exception {
         UserAccount ana = testData.createUser();
         titles(ana, "type", "PICNIC").andExpect(status().isBadRequest());
-        titles(ana, "level", "GOD").andExpect(status().isBadRequest());
         titles(ana, "from", "yesterday").andExpect(status().isBadRequest());
         titles(ana, "from", BASE.toString(), "to", BASE.minus(1, ChronoUnit.DAYS).toString()).andExpect(status().isBadRequest());
         titles(ana, "minDistance", "20", "maxDistance", "10").andExpect(status().isBadRequest());

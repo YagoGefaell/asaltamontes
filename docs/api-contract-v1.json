@@ -455,7 +455,6 @@
                     "bio": { "type": "string", "example": "Passionate runner" },
                     "city": { "type": "string", "example": "Madrid" },
                     "profilePictureUrl": { "type": "string", "example": "https://example.com/pic.jpg" },
-                    "runningLevel": { "type": "string", "example": "INTERMEDIATE" },
                     "birthDate": { "type": "string", "format": "date", "example": "1990-05-15" },
                     "phoneNumber": { "type": "string", "example": "+34600000000" },
                     "isPublicProfile": { "type": "boolean", "example": true },
@@ -606,7 +605,7 @@
     "/api/recommendations/users": {
       "get": {
         "summary": "Recommended users to follow (T32b)",
-        "description": "People the caller could follow, best first (followed by people she follows, shared communities, same city and level, popularity). Never herself, anyone she follows or has asked to follow, anyone with a block with her in either direction, suspended, deleted or deleting accounts, nor (with verification enforced) unverified ones. Private profiles may appear as a card (username, name, avatar); never anything else of theirs. `isFollowing` is always false. The score and the reason are not exposed. Cursor is opaque; a page may repeat or miss a row if the data changes between calls, so deduplicate by username. Shares the 30 requests per minute limit of the other recommendations (429 + Retry-After). Replaced GET /api/users/suggestions (removed in T32c).",
+        "description": "People the caller could follow, best first (followed by people she follows, shared communities, same city, popularity). Never herself, anyone she follows or has asked to follow, anyone with a block with her in either direction, suspended, deleted or deleting accounts, nor (with verification enforced) unverified ones. Private profiles may appear as a card (username, name, avatar); never anything else of theirs. `isFollowing` is always false. The score and the reason are not exposed. Cursor is opaque; a page may repeat or miss a row if the data changes between calls, so deduplicate by username. Shares the 30 requests per minute limit of the other recommendations (429 + Retry-After). Replaced GET /api/users/suggestions (removed in T32c).",
         "tags": ["Users"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -686,7 +685,6 @@
                     "bio": { "type": "string", "example": "Passionate runner" },
                     "city": { "type": "string", "example": "Madrid" },
                     "profilePictureUrl": { "type": "string", "example": "https://example.com/pic.jpg" },
-                    "runningLevel": { "type": "string", "example": "INTERMEDIATE" },
                     "isPublicProfile": { "type": "boolean", "example": true },
                     "isFollowing": { "type": "boolean", "example": false },
                     "isFollowRequested": { "type": "boolean", "description": "T23a: the caller asked to follow this private profile and waits for approval", "example": false },
@@ -1466,7 +1464,6 @@
           { "name": "from", "in": "query", "description": "ISO-8601 instant; default: now", "schema": { "type": "string", "format": "date-time" } },
           { "name": "to", "in": "query", "description": "ISO-8601 instant; must not be before from", "schema": { "type": "string", "format": "date-time" } },
           { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["MEETUP", "TRAINING", "RACE", "TRIP"] } },
-          { "name": "level", "in": "query", "schema": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT"] } },
           { "name": "communityId", "in": "query", "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID) of the community" },
           { "name": "city", "in": "query", "description": "Case-insensitive exact match", "schema": { "type": "string" } },
           { "name": "minDistance", "in": "query", "description": "km", "schema": { "type": "number" } },
@@ -2213,7 +2210,7 @@
     "/api/communities/{slug}/events": {
       "get": {
         "summary": "Events of a community the user can see, soonest first; upcoming by default (T15c)",
-        "description": "Same visibility rules and filters as GET /api/events (from, to, type, level, city, minDistance, maxDistance, attending), without communityId or bounding box.",
+        "description": "Same visibility rules and filters as GET /api/events (from, to, type, city, minDistance, maxDistance, attending), without communityId or bounding box.",
         "tags": ["Events"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -2267,7 +2264,7 @@
       },
       "patch": {
         "summary": "Edit an event (D-020): absent field = unchanged, explicit null = clears an optional field; visibility and community cannot change",
-        "description": "Optional fields that null clears: description, endsAt, meetingPointName, latitude + longitude (both or none), city, distanceKm, elevationGainM, level, capacity (null = no limit; the waitlist moves up). Required fields (title, type, startsAt, timezone) with null give 400. Body: UpdateEvent. Concurrency (@Version) unchanged: a concurrent edit gives 409.",
+        "description": "Optional fields that null clears: description, endsAt, meetingPointName, latitude + longitude (both or none), city, distanceKm, elevationGainM, capacity (null = no limit; the waitlist moves up). Required fields (title, type, startsAt, timezone) with null give 400. Body: UpdateEvent. Concurrency (@Version) unchanged: a concurrent edit gives 409.",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateEvent" } } } },
         "tags": ["Events"],
         "security": [{ "bearerAuth": [] }],
@@ -3410,6 +3407,7 @@
     },
     "CreateEvent": {
         "type": "object",
+        "description": "A legacy 'level' property (removed in D-045) is ignored if a cached client still sends it: no error, never stored.",
         "required": ["title", "type", "startsAt", "timezone"],
         "properties": {
           "title": { "type": "string", "maxLength": 120 },
@@ -3424,7 +3422,6 @@
           "city": { "type": "string", "maxLength": 80 },
           "distanceKm": { "type": "number" },
           "elevationGainM": { "type": "integer" },
-          "level": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT"] },
           "capacity": { "type": "integer", "minimum": 1, "maximum": 500, "nullable": true },
           "visibility": { "type": "string", "enum": ["PUBLIC", "COMMUNITY"] },
           "communityId": { "type": "string", "format": "uuid", "description": "Public id of the community (the id of GET /api/communities)" }
@@ -3432,7 +3429,7 @@
       },
       "UpdateEvent": {
         "type": "object",
-        "description": "PATCH body (D-020). Every property is optional: absent = unchanged; explicit null clears it if the field is optional (400 if it is title, type, startsAt or timezone). Same constraints as CreateEvent; visibility and communityId are ignored.",
+        "description": "PATCH body (D-020). Every property is optional: absent = unchanged; explicit null clears it if the field is optional (400 if it is title, type, startsAt or timezone). Same constraints as CreateEvent; visibility and communityId are ignored, and so is the legacy 'level' (D-045).",
         "properties": {
           "title": { "type": "string", "maxLength": 120, "nullable": false },
           "description": { "type": "string", "maxLength": 4000, "nullable": true },
@@ -3446,7 +3443,6 @@
           "city": { "type": "string", "maxLength": 80, "nullable": true },
           "distanceKm": { "type": "number", "nullable": true },
           "elevationGainM": { "type": "integer", "nullable": true },
-          "level": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT"], "nullable": true },
           "capacity": { "type": "integer", "minimum": 1, "maximum": 500, "nullable": true }
         }
       },

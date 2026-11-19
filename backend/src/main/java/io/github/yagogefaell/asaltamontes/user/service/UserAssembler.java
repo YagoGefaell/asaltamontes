@@ -20,7 +20,6 @@ public class UserAssembler {
                 safe(profile.getBio()),
                 safe(profile.getCity()),
                 safe(profile.getProfilePictureUrl()),
-                profile.getRunningLevel() != null ? profile.getRunningLevel().name() : "BEGINNER",
                 profile.getBirthDate(),
                 profile.getPhoneNumber(),
                 profile.getIsPublicProfile(),
@@ -40,7 +39,6 @@ public class UserAssembler {
                 // D-025: a private profile she cannot view shows only name, picture, bio and counters
                 canViewContent ? safe(profile.getCity()) : "",
                 safe(profile.getProfilePictureUrl()),
-                !canViewContent ? "" : profile.getRunningLevel() != null ? profile.getRunningLevel().name() : "BEGINNER",
                 profile.getIsPublicProfile(),
                 isFollowing,
                 isFollowRequested,

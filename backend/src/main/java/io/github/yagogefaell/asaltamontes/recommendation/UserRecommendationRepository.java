@@ -27,7 +27,7 @@ public class UserRecommendationRepository {
 
     private static final String SQL = """
         WITH me AS (
-            SELECT COALESCE(lower(btrim(p.city)), '') AS city, p.running_level AS level
+            SELECT COALESCE(lower(btrim(p.city)), '') AS city
             FROM (SELECT 1) one LEFT JOIN user_profiles p ON p.user_id = :user
         ),
         fof AS (
@@ -114,8 +114,7 @@ public class UserRecommendationRepository {
                    COALESCE(f.n, 0) AS fof_n, COALESCE(m.n, 0) AS mates_n,
                    CASE WHEN fm.uid IS NOT NULL THEN 1.0 ELSE 0.0 END AS follows_me,
                    COALESCE(et.n, 0) AS events_n, COALESCE(it.n, 0) AS interactions_n,
-                   CASE WHEN me.city <> '' AND lower(btrim(p.city)) = me.city THEN 1.0 ELSE 0.0 END AS same_city,
-                   CASE WHEN me.level IS NOT NULL AND p.running_level = me.level THEN 1.0 ELSE 0.0 END AS same_level
+                   CASE WHEN me.city <> '' AND lower(btrim(p.city)) = me.city THEN 1.0 ELSE 0.0 END AS same_city
             FROM candidate_ids c
             JOIN users u ON u.id = c.uid
             LEFT JOIN user_profiles p ON p.user_id = u.id
@@ -141,7 +140,6 @@ public class UserRecommendationRepository {
                        :wCircle * e.fof_n / 5.0
                        + :wShared * e.mates_n / 3.0
                        + :wCity * e.same_city
-                       + :wLevel * e.same_level
                        + :wFollowers * COALESCE(ln(1 + e.followers) / NULLIF(max(ln(1 + e.followers)) OVER (), 0), 0)
                        + :wFollowsMe * e.follows_me
                        + :wEvents * e.events_n / 3.0
@@ -179,7 +177,6 @@ public class UserRecommendationRepository {
                 .addValue("wCircle", properties.getUserCircleWeight())
                 .addValue("wShared", properties.getUserSharedCommunitiesWeight())
                 .addValue("wCity", properties.getUserCityWeight())
-                .addValue("wLevel", properties.getUserLevelWeight())
                 .addValue("wFollowers", properties.getUserFollowersWeight())
                 .addValue("wFollowsMe", properties.getUserFollowsMeWeight())
                 .addValue("wEvents", properties.getUserEventsTogetherWeight())

@@ -62,7 +62,7 @@ Principios, por orden:
 
 ### Filtros
 - **Quedadas** (Yago, 2026-11-18, T51, **sustituye a la regla de abajo cuando se haga T51a**): sin hoja de filtros; selector compacto «Todas | Mías» y vistas lista · calendario · mapa. La búsqueda por texto, tipo o ciudad se hace en Buscar.
-- **Quedadas** (Yago, 2026-11-04): **sin fila de chips**. Un **icono de filtro en la cabecera**, junto a mapa/lista y `+`, abre la hoja inferior con el formulario completo (fechas —Próximas, Hoy, Este finde…— tipo, nivel, ciudad…). El icono muestra cuántos filtros hay activos (punto o número).
+- **Quedadas** (Yago, 2026-11-04): **sin fila de chips**. Un **icono de filtro en la cabecera**, junto a mapa/lista y `+`, abre la hoja inferior con el formulario completo (fechas —Próximas, Hoy, Este finde…— tipo, ciudad…). El icono muestra cuántos filtros hay activos (punto o número).
 - En otras pantallas con filtros: **como mucho una fila de chips deslizable** (altura ~40 px) con los de uso diario, y el resto en una **hoja inferior** que se abre con un chip "Filtros" con el número de activos ("Filtros · 2").
 - La hoja de filtros tiene "Aplicar" y "Quitar filtros".
 - **Color del contador de filtros activos** (Yago, 2026-11-04): se queda en **turquesa** (`--primary`, texto `--on-primary`). Un filtro activo es un **estado seleccionado**, como un chip marcado. El **naranja** (`--secondary`) queda para contadores de avisos (no leídos) y para la fecha de las quedadas.
@@ -73,7 +73,7 @@ Principios, por orden:
 - **Personas** y **resultados**: filas (`UserCard`: avatar 44–48 px, nombre, @usuario, una acción a la derecha). No tarjetas en cuadrícula.
 - **Comunidades**: filas o tarjetas horizontales compactas (imagen 56 px, nombre, ciudad · miembros, botón Unirse pequeño). Una cuadrícula de 2 columnas con avatar enorme muestra 4 comunidades por pantalla: no.
 - **Conversaciones** (Mensajes): filas sin borde, como Comunidades; contador de no leídos (número) en lugar de un punto; en privados, el `@usuaria`.
-- **Quedadas**: tarjeta con la **fecha bien visible** (bloque día/mes en naranja), título, lugar, nivel y distancia/desnivel en una línea de metadatos, avatares de asistentes apilados y "Apuntarme". Es la tarjeta más característica de la app: cuidarla.
+- **Quedadas**: tarjeta con la **fecha bien visible** (bloque día/mes en naranja), título, lugar y distancia/desnivel en una línea de metadatos, avatares de asistentes apilados y "Apuntarme". Es la tarjeta más característica de la app: cuidarla.
 - Carga: `Skeleton` con la forma real de la fila, nunca un spinner a pantalla completa. Paginación con scroll infinito o "Cargar más" (`Button` `ghost`).
 - Vacío: `EmptyState` con una frase y **una acción** ("Crear la primera quedada"). Error: mensaje + "Reintentar".
 
@@ -88,7 +88,7 @@ Principios, por orden:
 ### Detalle de quedada
 - Cabecera con el título de la quedada (no «Quedada»). Arriba, la foto de portada solo si la quedada tiene imagen; sin imagen no hay portada (ni fondo de color).
 - **Un solo botón principal** (Apuntarme / «Apuntada», relleno turquesa suave sin icono; tocarlo sale de la quedada). Una fila de iconos con texto **debajo del mapa** (Yago): Chat · Calendario · Compartir · Cómo llegar. «Eres la organizadora» es una etiqueta junto al título, nunca un botón deshabilitado.
-- Etiquetas (tipo, nivel, km · m+, plazas) en una sola línea de metadatos o una fila deslizable, sin saltar a una segunda línea.
+- Etiquetas (tipo, km · m+, plazas) en una sola línea de metadatos o una fila deslizable, sin saltar a una segunda línea.
 
 ### Notificaciones
 - Como Instagram: **al entrar, todas cuentan como vistas** (el contador de Inicio se limpia); durante esa visita las nuevas siguen resaltadas. Sin botón «marcar todas como leídas».

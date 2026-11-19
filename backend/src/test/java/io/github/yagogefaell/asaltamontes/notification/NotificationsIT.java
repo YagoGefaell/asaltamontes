@@ -529,8 +529,7 @@ class NotificationsIT extends AbstractIntegrationTest {
 
     private UUID newEvent(UserAccount organizer, Integer capacity) {
         return eventService.create(new CreateEventDto(testData.uniqueName("Quedada"), null, EventType.MEETUP,
-                Instant.now().plus(3, ChronoUnit.DAYS), null, "Asia/Tokyo", "Parking", null, null, "Tokio", null, null, null,
-                capacity, EventVisibility.PUBLIC, null), organizer).id();
+                Instant.now().plus(3, ChronoUnit.DAYS), null, "Asia/Tokyo", "Parking", null, null, "Tokio", null, null, capacity, EventVisibility.PUBLIC, null), organizer).id();
     }
 
     private void join(UserAccount user, UUID event) throws Exception {

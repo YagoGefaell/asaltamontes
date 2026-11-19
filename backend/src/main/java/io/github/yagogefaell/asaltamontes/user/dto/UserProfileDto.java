@@ -9,7 +9,6 @@ public record UserProfileDto(
     String bio,
     String city,
     String profilePictureUrl,
-    String runningLevel,
 
     Boolean isPublicProfile,
     Boolean isFollowing,

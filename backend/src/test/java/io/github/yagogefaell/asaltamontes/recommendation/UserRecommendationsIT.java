@@ -142,23 +142,18 @@ class UserRecommendationsIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void sameLevelAndMoreFollowers_breakTies() throws Exception {
+    void moreFollowers_breakTies() throws Exception {
         UserAccount me = testData.createUser();
         UserAccount friend = testData.createUser();
         follow(me, friend);
-        jdbc.update("UPDATE user_profiles SET running_level = 'EXPERT' WHERE user_id = ?", me.getId());
-        UserAccount sameLevel = fofOf(friend);
-        UserAccount otherLevel = fofOf(friend);
-        jdbc.update("UPDATE user_profiles SET running_level = 'EXPERT', followers_count = 0 WHERE user_id = ?", sameLevel.getId());
-        jdbc.update("UPDATE user_profiles SET running_level = 'BEGINNER', followers_count = 0 WHERE user_id = ?", otherLevel.getId());
+        UserAccount plain = fofOf(friend);
+        jdbc.update("UPDATE user_profiles SET followers_count = 0 WHERE user_id = ?", plain.getId());
         UserAccount popular = fofOf(friend);
-        jdbc.update("UPDATE user_profiles SET running_level = 'BEGINNER', followers_count = 500000 WHERE user_id = ?", popular.getId());
+        jdbc.update("UPDATE user_profiles SET followers_count = 500000 WHERE user_id = ?", popular.getId());
 
         List<String> names = usernames(all(me, 30));
 
-        // level is worth 10, a very popular user is worth at most 10 and ties go to the level only if equal: just check both beat the plain one
-        assertThat(names.indexOf(sameLevel.getUsername())).isLessThan(names.indexOf(otherLevel.getUsername()));
-        assertThat(names.indexOf(popular.getUsername())).isLessThan(names.indexOf(otherLevel.getUsername()));
+        assertThat(names.indexOf(popular.getUsername())).isLessThan(names.indexOf(plain.getUsername()));
     }
 
     @Test

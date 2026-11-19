@@ -4,7 +4,7 @@ import Input from '../../../shared/forms/Input.jsx'
 import FormError from '../../../shared/forms/FormError.jsx'
 import Button from '../../../shared/forms/Button.jsx'
 import Skeleton from '../../../shared/ui/Skeleton.jsx'
-import { EVENT_LEVELS, EVENT_TYPES } from '../utils/eventFormat.js'
+import { EVENT_TYPES } from '../utils/eventFormat.js'
 import {
   CITY_MAX, DESCRIPTION_MAX, MEETING_POINT_MAX, TITLE_MAX, browserTimeZone, roundCoordinate, validateEventForm,
 } from '../utils/eventForm.js'
@@ -125,15 +125,9 @@ export default function EventForm({
       )}
 
 
-      <div className="event-form__row">
-        <Input as="select" label="Tipo" aria-label="Tipo" {...field('type')}>
-          {Object.entries(EVENT_TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </Input>
-        <Input as="select" label="Nivel" aria-label="Nivel" {...field('level')}>
-          <option value="">Cualquier nivel</option>
-          {Object.entries(EVENT_LEVELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </Input>
-      </div>
+      <Input as="select" label="Tipo" aria-label="Tipo" {...field('type')}>
+        {Object.entries(EVENT_TYPES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </Input>
 
       <div className="event-form__row">
         <Input type="datetime-local" label="Empieza" aria-label="Empieza" {...field('startsAt')} />

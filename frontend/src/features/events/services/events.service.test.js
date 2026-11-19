@@ -11,12 +11,11 @@ import {
 
 describe('buildEventsQuery', () => {
   it('sends only the filters that have a value', () => {
-    const params = buildEventsQuery({ page: 2, type: 'RACE', level: '', city: '  Madrid ', mine: true })
+    const params = buildEventsQuery({ page: 2, type: 'RACE', city: '  Madrid ', mine: true })
     expect(params.get('page')).toBe('2')
     expect(params.get('type')).toBe('RACE')
     expect(params.get('city')).toBe('Madrid')
     expect(params.get('attending')).toBe('me')
-    expect(params.has('level')).toBe(false)
     expect(params.has('from')).toBe(false)
     expect(params.has('q')).toBe(false)
   })

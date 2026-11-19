@@ -25,7 +25,6 @@ export const EMPTY_FORM = {
   city: '',
   distanceKm: '',
   elevationGainM: '',
-  level: '',
   capacity: '',
   visibility: 'PUBLIC',
   communityId: '',
@@ -94,7 +93,6 @@ export function formFromEvent(event) {
     city: event.city ?? '',
     distanceKm: event.distanceKm != null ? String(event.distanceKm) : '',
     elevationGainM: event.elevationGainM != null ? String(event.elevationGainM) : '',
-    level: event.level ?? '',
     capacity: event.capacity != null ? String(event.capacity) : '',
     visibility: event.visibility ?? 'PUBLIC',
     communityId: event.communityId != null ? String(event.communityId) : '',
@@ -178,7 +176,6 @@ export function toCreatePayload(values, timeZone = values.timezone || browserTim
     city: orNull(values.city),
     distanceKm: toNumber(values.distanceKm),
     elevationGainM: toNumber(values.elevationGainM),
-    level: values.level || null,
     capacity: toNumber(values.capacity),
     communityId: values.communityId || null,
   }

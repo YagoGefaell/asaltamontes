@@ -61,7 +61,7 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         query.select(cb.construct(EventSummaryDto.class,
                 e.get("publicId"), e.get("title"), e.get("type"), e.get("startsAt"), e.get("timezone"),
                 e.get("meetingPointName"), e.get("city"), e.get("distanceKm"), e.get("elevationGainM"),
-                e.get("level"), e.get("capacity"), e.get("attendeeCount"),
+                e.get("capacity"), e.get("attendeeCount"),
                 community.get("slug"), community.get("name"),
                 cb.<Boolean>selectCase().when(cb.isNotNull(community.get("verifiedAt")), true).otherwise(false),
                 organizer.get("username"), e.get("imageUrl"),
@@ -199,9 +199,6 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         }
         if (f.type() != null) {
             where.add(cb.equal(e.get("type"), f.type()));
-        }
-        if (f.level() != null) {
-            where.add(cb.equal(e.get("level"), f.level()));
         }
         if (f.communityId() != null) {
             where.add(cb.equal(community.get("publicId"), f.communityId()));

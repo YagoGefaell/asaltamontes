@@ -6,7 +6,6 @@ import java.util.UUID;
 
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
-import io.github.yagogefaell.asaltamontes.user.domain.RunningLevel;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -54,8 +53,6 @@ public record CreateEventDto(
 
     @Min(value = 0, message = "El desnivel no puede ser negativo") @Max(value = 20000, message = "Desnivel no válido")
     Integer elevationGainM,
-
-    RunningLevel level,
 
     @Min(value = 1, message = "Debe haber al menos una plaza") @Max(value = 500, message = "Como máximo 500 plazas")
     Integer capacity,

@@ -87,6 +87,24 @@ class EventControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.startsAt").value(NEXT_WEEK.toString()));
     }
 
+    /** D-045: the level is gone, but a client with a cached form may still send it: ignored, no error, never stored or returned. */
+    @Test
+    void levelInTheBody_isIgnoredOnCreateAndPatch_andNeverReturned() throws Exception {
+        UserAccount ana = testData.createUser();
+
+        UUID id = idOf(create(ana, event("Con nivel", Map.of("level", "ADVANCED")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.level").doesNotExist()));
+        update(ana, id, Map.of("level", "BEGINNER", "title", "Con nivel 2")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Con nivel 2"))
+                .andExpect(jsonPath("$.level").doesNotExist());
+        // Not even an invalid value is an error any more
+        create(ana, event("Nivel raro", Map.of("level", "GOD"))).andExpect(status().isCreated());
+
+        String stored = jdbcTemplate.queryForObject("SELECT level FROM events WHERE public_id = ?", String.class, id);
+        assertThat(stored).isNull();
+    }
+
     @Test
     void create_rejectsInvalidData() throws Exception {
         UserAccount ana = testData.createUser();
@@ -255,7 +273,7 @@ class EventControllerIT extends AbstractIntegrationTest {
         Map<String, Object> full = new LinkedHashMap<>(event("Completo"));
         full.putAll(Map.of("description", "Larga", "endsAt", NEXT_WEEK.plus(3, ChronoUnit.HOURS).toString(),
                 "latitude", 42.2, "longitude", -8.7, "city", "Vigo", "distanceKm", 12.5, "elevationGainM", 800,
-                "level", "INTERMEDIATE", "capacity", 10));
+                "capacity", 10));
         UUID id = idOf(create(ana, full).andExpect(status().isCreated()));
 
         // Absent = no change (also an empty body)
@@ -268,12 +286,11 @@ class EventControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.city").value("Vigo"))
                 .andExpect(jsonPath("$.distanceKm").value(12.5))
                 .andExpect(jsonPath("$.elevationGainM").value(800))
-                .andExpect(jsonPath("$.level").value("INTERMEDIATE"))
                 .andExpect(jsonPath("$.capacity").value(10));
         update(ana, id, Map.of()).andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Completo 2"));
 
         for (String field : new String[] {"description", "endsAt", "meetingPointName", "city", "distanceKm",
-                "elevationGainM", "level", "capacity"}) {
+                "elevationGainM", "capacity"}) {
             update(ana, id, nullField(field)).andExpect(status().isOk())
                     .andExpect(jsonPath("$." + field).doesNotExist())
                     .andExpect(jsonPath("$.title").value("Completo 2"));

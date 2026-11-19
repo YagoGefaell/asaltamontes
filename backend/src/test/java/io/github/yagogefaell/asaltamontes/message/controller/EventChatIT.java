@@ -291,8 +291,7 @@ class EventChatIT extends AbstractIntegrationTest {
         UserAccount outsider = testData.createUser();
         Instant start = Instant.parse("2027-03-14T08:30:00Z");
         UUID event = eventService.create(new CreateEventDto("Subida; al \"Pico\", con\nsalto", "Trae agua, barritas\r\nY ánimo", EventType.TRAINING,
-                start, start.plus(3, ChronoUnit.HOURS), "Europe/Madrid", "Parking, norte", 42.2406, -8.7207, "Vigo", null, null, null, null,
-                EventVisibility.PUBLIC, null), organizer).id();
+                start, start.plus(3, ChronoUnit.HOURS), "Europe/Madrid", "Parking, norte", 42.2406, -8.7207, "Vigo", null, null, null, EventVisibility.PUBLIC, null), organizer).id();
 
         String ics = mockMvc.perform(get("/api/events/" + event + ".ics").with(auth.bearer(outsider)))
                 .andExpect(status().isOk())
@@ -315,8 +314,7 @@ class EventChatIT extends AbstractIntegrationTest {
         // An event only for the members of a community is a 404 for anybody else, also as a file
         Community community = testData.createCommunity(organizer);
         UUID private_ = eventService.create(new CreateEventDto("Solo socias", null, EventType.MEETUP,
-                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, null, null,
-                EventVisibility.COMMUNITY, community.getPublicId()), organizer).id();
+                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, null, EventVisibility.COMMUNITY, community.getPublicId()), organizer).id();
         mockMvc.perform(get("/api/events/" + private_ + ".ics").with(auth.bearer(outsider))).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/events/" + private_ + ".ics").with(auth.bearer(organizer))).andExpect(status().isOk());
     }
@@ -328,8 +326,7 @@ class EventChatIT extends AbstractIntegrationTest {
         Community community = testData.createCommunity(owner);
         mockMvc.perform(post("/api/communities/" + community.getPublicId() + "/join").with(auth.bearer(member))).andExpect(status().isCreated());
         UUID event = eventService.create(new CreateEventDto("Solo socias", null, EventType.MEETUP,
-                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, null, null,
-                EventVisibility.COMMUNITY, community.getPublicId()), owner).id();
+                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, null, EventVisibility.COMMUNITY, community.getPublicId()), owner).id();
         join(member, event).andExpect(status().isOk());
         UUID chat = chatOf(member, event);
         messageService.processIncomingMessage(chat, member.getId(), "hola");
@@ -528,8 +525,7 @@ class EventChatIT extends AbstractIntegrationTest {
 
     private UUID communityEvent(Community community, UserAccount organizer, Integer capacity) {
         return eventService.create(new CreateEventDto(testData.uniqueName("Solo socias"), null, EventType.MEETUP,
-                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, null, capacity,
-                EventVisibility.COMMUNITY, community.getPublicId()), organizer).id();
+                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, capacity, EventVisibility.COMMUNITY, community.getPublicId()), organizer).id();
     }
 
     private String attendeeStatus(UUID event, UserAccount user) {
@@ -557,8 +553,7 @@ class EventChatIT extends AbstractIntegrationTest {
 
     private UUID newEvent(UserAccount organizer, Integer capacity) {
         return eventService.create(new CreateEventDto(testData.uniqueName("Quedada"), null, EventType.MEETUP,
-                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", "Parking", null, null, "Vigo", null, null, null,
-                capacity, EventVisibility.PUBLIC, null), organizer).id();
+                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", "Parking", null, null, "Vigo", null, null, capacity, EventVisibility.PUBLIC, null), organizer).id();
     }
 
     private ResultActions join(UserAccount user, UUID event) throws Exception {

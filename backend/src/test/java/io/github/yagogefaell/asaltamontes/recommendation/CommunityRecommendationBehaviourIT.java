@@ -39,8 +39,8 @@ class CommunityRecommendationBehaviourIT extends AbstractIntegrationTest {
         UUID event = publicEventOf(went, owner, EventType.TRAINING);
         mockMvc.perform(post("/api/events/" + event + "/join").with(auth.bearer(me))).andExpect(status().is2xxSuccessful());
 
-        // went to one of its quedadas: 20/3 ≈ 6.7, plus the kind of quedada she does: 10/2 = 5
-        assertThat(score(me, went) - score(me, other)).isGreaterThanOrEqualTo(1100);
+        // went to one of its quedadas: 20/3 ≈ 6.7, plus the kind of quedada she does: 10 (D-045: full weight now)
+        assertThat(score(me, went) - score(me, other)).isGreaterThanOrEqualTo(1600);
     }
 
     @Test
@@ -54,7 +54,7 @@ class CommunityRecommendationBehaviourIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void aCommunityThatRunsHerLevel_getsHalfOfTheAffinity() throws Exception {
+    void theLevelNoLongerCounts_D045() throws Exception {
         UserAccount me = testData.createUser();
         jdbc.update("UPDATE user_profiles SET running_level = 'ADVANCED' WHERE user_id = ?", me.getId());
         UserAccount owner = testData.createUser();
@@ -63,13 +63,13 @@ class CommunityRecommendationBehaviourIT extends AbstractIntegrationTest {
         UUID event = publicEventOf(advanced, owner, EventType.RACE);
         jdbc.update("UPDATE events SET level = 'ADVANCED' WHERE public_id = ?", event);
 
-        assertThat(score(me, advanced) - score(me, other)).isEqualTo(500);
+        // D-045: the level columns stay in the database but no longer score
+        assertThat(score(me, advanced) - score(me, other)).isZero();
     }
 
     private UUID publicEventOf(Community community, UserAccount owner, EventType type) {
         return eventService.create(new CreateEventDto(testData.uniqueName("Quedada"), null, type,
-                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, null,
-                null, EventVisibility.PUBLIC, community.getPublicId()), owner).id();
+                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, null, EventVisibility.PUBLIC, community.getPublicId()), owner).id();
     }
 
     private int score(UserAccount viewer, Community community) {

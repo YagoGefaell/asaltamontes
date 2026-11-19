@@ -107,15 +107,6 @@
   gap: var(--space-1);
 }
 
-.pf-level {
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  background: var(--primary-soft);
-  color: var(--text-color);
-}
-
 .pf-blocked {
   margin: 0;
   padding: var(--space-3) var(--space-4);

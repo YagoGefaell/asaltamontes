@@ -117,16 +117,14 @@ public class CommunityRecommendationRepository {
                        + :wSize * COALESCE(ln(1 + k.member_count) / NULLIF(max(ln(1 + k.member_count)) OVER (), 0), 0)
                              * CASE WHEN k.raw_activity > 0 THEN 1.0 ELSE 0.2 END
                        + :wWent * k.went_n / 3.0
-                       + :wAffinity * (CASE WHEN st.type_match THEN 0.5 ELSE 0.0 END + CASE WHEN st.level_match THEN 0.5 ELSE 0.0 END)
+                       + :wAffinity * CASE WHEN st.type_match THEN 1.0 ELSE 0.0 END
                        + :wVerified * CASE WHEN k.verified THEN 1.0 ELSE 0.0 END
                        + :wInteraction * k.liked_n / 5.0
                    ) * 100)::int AS score
             FROM candidates k
-            -- T32g: does the community run the kind and level of quedada she does? Its quedadas since :since
+            -- T32g: does the community run the kind of quedada she does? Its quedadas since :since
             LEFT JOIN LATERAL (
-                SELECT COALESCE(bool_or(ev.type IN (SELECT type FROM my_types)), false) AS type_match,
-                       COALESCE(bool_or(ev.level IS NOT NULL
-                                        AND ev.level = (SELECT running_level FROM user_profiles WHERE user_id = :user)), false) AS level_match
+                SELECT COALESCE(bool_or(ev.type IN (SELECT type FROM my_types)), false) AS type_match
                 FROM events ev
                 WHERE ev.community_id = k.id AND ev.status = 'SCHEDULED' AND ev.starts_at >= :since
             ) st ON true

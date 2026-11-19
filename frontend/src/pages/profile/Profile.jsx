@@ -112,7 +112,6 @@ function Profile({
     bio = "",
     city = "",
     profilePictureUrl,
-    runningLevel = "",
     isVerified = false,
     followersCount = 0,
     followingCount = 0,
@@ -125,13 +124,6 @@ function Profile({
   const displayFollowingCount = isOwnProfile && currentUser
     ? currentUser.followingCount
     : (followingCount || 0);
-
-  const levelLabels = {
-    BEGINNER: "Principiante",
-    INTERMEDIATE: "Intermedia",
-    ADVANCED: "Avanzada",
-    EXPERT: "Experta",
-  };
 
   const isBlockedByMe = blockedOverride ?? Boolean(profileData.isBlockedByMe);
   // Private profile she is not approved for: header only, no lists, events or communities (D-025)
@@ -195,9 +187,6 @@ function Profile({
         </p>
         {bio && <p className="pf-bio">{bio}</p>}
         <p className="pf-meta">
-          {levelLabels[runningLevel] && (
-            <span className={`pf-level pf-level--${runningLevel.toLowerCase()}`}>{levelLabels[runningLevel]}</span>
-          )}
           {city && (
             <span className="pf-city">
               <FaMapMarkerAlt aria-hidden="true" /> {city}

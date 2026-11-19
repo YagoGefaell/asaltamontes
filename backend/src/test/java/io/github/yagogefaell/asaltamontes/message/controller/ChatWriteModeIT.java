@@ -175,8 +175,7 @@ class ChatWriteModeIT extends AbstractIntegrationTest {
         UserAccount organizer = testData.createUser();
         UserAccount attendee = testData.createUser();
         UUID event = eventService.create(new CreateEventDto(testData.uniqueName("Quedada"), null, EventType.MEETUP,
-                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", "Parking", null, null, "Vigo", null, null, null,
-                null, EventVisibility.PUBLIC, null), organizer).id();
+                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", "Parking", null, null, "Vigo", null, null, null, EventVisibility.PUBLIC, null), organizer).id();
         mockMvc.perform(post("/api/events/" + event + "/join").with(auth.bearer(attendee))).andExpect(status().is2xxSuccessful());
         UUID chat = UUID.fromString(json(mockMvc.perform(get("/api/events/" + event + "/chat").with(auth.bearer(organizer))))
                 .get("conversationId").asText());
