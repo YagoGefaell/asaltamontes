@@ -1,17 +1,21 @@
 package io.github.yagogefaell.asaltamontes.auth.service;
 
+import java.time.LocalDateTime;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yagogefaell.asaltamontes.auth.domain.AccountTokenPurpose;
+import io.github.yagogefaell.asaltamontes.auth.repository.RefreshSessionRepository;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.MailProperties;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.MailSender;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.OutgoingEmail;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
+import io.github.yagogefaell.asaltamontes.push.repository.PushDeviceRepository;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +33,8 @@ public class EmailVerificationService {
     private final VerificationProperties properties;
     private final UserAccountRepository userRepository;
     private final UserActionLimiter limiter;
+    private final RefreshSessionRepository refreshSessions;
+    private final PushDeviceRepository pushDevices;
 
     /** Sends the verification link. Never throws: registration must not fail because the email did not go out. */
     public void sendVerificationEmail(UserAccount user) {
@@ -66,6 +72,33 @@ public class EmailVerificationService {
         Long userId = tokens.consume(token, AccountTokenPurpose.VERIFY_EMAIL)
                 .orElseThrow(() -> new BadRequestException("El enlace no es válido o ha caducado"));
         userRepository.findById(userId).ifPresent(user -> user.setIsVerified(true));
+    }
+
+    /**
+     * BUG-083, option A (D-044): anyone can sign up with an address that is not hers, so an unverified account with a
+     * password may have been made by someone else. Google has just proven the address belongs to whoever is logging
+     * in: the account becomes hers, verified and without that password (she can create one with T24g or «olvidé mi
+     * contraseña»), and everything the other person may still hold goes: sessions, push devices and pending account
+     * links (a change of email to an address of theirs, above all). Verified accounts and Google-only accounts do not
+     * change. Runs inside the transaction of {@code AuthService.googleLogin}, before the new session is issued.
+     *
+     * @return whether the account was claimed
+     */
+    @Transactional
+    public boolean claimWithGoogle(UserAccount user) {
+        if (Boolean.TRUE.equals(user.getIsVerified()) || user.getPassword() == null || user.isStaff()) {
+            return false;
+        }
+        user.setIsVerified(true);
+        user.setPasswordHash(null);
+        refreshSessions.revokeAllByUserId(user.getId(), LocalDateTime.now());
+        pushDevices.deleteAllOf(user.getId());
+        for (AccountTokenPurpose purpose : AccountTokenPurpose.values()) {
+            tokens.invalidate(user.getId(), purpose);
+        }
+        // Never the address: the id is enough to follow it in the logs
+        log.info("Unverified account {} claimed through Google: password removed, sessions revoked", user.getId());
+        return true;
     }
 
     private String baseUrl() {
