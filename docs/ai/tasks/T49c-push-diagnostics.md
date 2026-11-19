@@ -4,7 +4,7 @@
 - **Fase:** Octava ronda (2026-11-19). Sigue a T49
 - **Depende de:** T42a–d, T49a, T49b (hechas)
 - **Rama sugerida:** `feat/T49c-push-diagnostics` (T49c1), `feat/T49c2-push-diagnostics-front` (T49c2)
-- **Cierra bugs:** ninguno (sin causa conocida todavía)
+- **Cierra bugs:** ninguno. La causa de que no llegara ningún aviso era [BUG-144](../bugs/BUG-144-vapid-aud-claim-as-array.md) (JWT de VAPID con `aud` como lista), arreglado en su propia PR
 - **Tamaño:** L → 2 PRs
 
 ## Objetivo

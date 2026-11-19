@@ -100,6 +100,10 @@ class WebPushSenderTest {
         assertThat(authorization).endsWith(", k=" + B64.encodeToString(WebPushEncryption.encodePublic((ECPublicKey) vapid.getPublic())));
         Claims claims = Jwts.parser().verifyWith(vapid.getPublic()).build().parseSignedClaims(jwt).getPayload();
         assertThat(claims.getAudience()).containsExactly("https://fcm.googleapis.com");
+        // BUG-144: push services read the raw JSON, where `aud` must be a string (jjwt's parser accepts an array too)
+        var rawClaims = objectMapper.readTree(java.util.Base64.getUrlDecoder().decode(jwt.split("\\.")[1]));
+        assertThat(rawClaims.get("aud").isTextual()).as("aud must be a JSON string, not an array").isTrue();
+        assertThat(rawClaims.get("aud").asText()).isEqualTo("https://fcm.googleapis.com");
         assertThat(claims.getSubject()).isEqualTo("mailto:contacto@asaltamontes.test");
         assertThat(claims.getExpiration()).isAfter(new java.util.Date(System.currentTimeMillis() + Duration.ofHours(1).toMillis()))
                 .isBefore(new java.util.Date(System.currentTimeMillis() + Duration.ofHours(24).toMillis()));

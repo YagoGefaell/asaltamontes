@@ -316,8 +316,10 @@ public class WebPushSender implements PushSender {
             return cached.jwt();
         }
         Instant expires = now.plus(VAPID_LIFETIME);
+        // RFC 8292 wants `aud` as a single string: `add` would write an array, and FCM ("invalid aud claim") and
+        // Apple (BadJwtToken) refuse every send with 403 (BUG-144)
         String jwt = Jwts.builder()
-                .audience().add(audience).and()
+                .audience().single(audience)
                 .subject(subject)
                 .expiration(Date.from(expires))
                 .signWith(privateKey, Jwts.SIG.ES256)
