@@ -7,16 +7,20 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.github.yagogefaell.asaltamontes.admin.dto.AdminUserDetailDto;
+import io.github.yagogefaell.asaltamontes.admin.dto.AdminUserSearchDto;
 import io.github.yagogefaell.asaltamontes.admin.dto.AdminUserSummaryDto;
+import io.github.yagogefaell.asaltamontes.admin.dto.SuspendUserDto;
 import io.github.yagogefaell.asaltamontes.admin.service.AdminReportService;
 import io.github.yagogefaell.asaltamontes.admin.service.AdminUserDirectoryService;
 import io.github.yagogefaell.asaltamontes.community.dto.CursorPageDto;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 /** Account actions of the moderation panel (T23c2), staff only; and the user directory (T46b), ADMIN only. */
@@ -29,19 +33,37 @@ public class AdminUserController {
     private final AdminReportService service;
     private final AdminUserDirectoryService directory;
 
-    /** The method-level rule replaces the class-level one: the directory is for ADMIN only, a MODERATOR gets 403. */
+    /**
+     * The method-level rule replaces the class-level one: the directory is for ADMIN only, a MODERATOR gets 403. No
+     * search text here: a GET query string ends up in the proxy access logs (D-044). Searching is {@link #search}.
+     */
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<CursorPageDto<AdminUserSummaryDto>> list(@RequestParam(required = false) String q,
-                                                                   @RequestParam(required = false) String status,
+    public ResponseEntity<CursorPageDto<AdminUserSummaryDto>> list(@RequestParam(required = false) String status,
                                                                    @RequestParam(required = false) String cursor) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(directory.list(q, status, cursor));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(directory.list(null, status, cursor));
+    }
+
+    /** The same listing with a search text, sent in the body so it stays out of every access log (D-044). Reads nothing else. */
+    @PostMapping("/search")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<CursorPageDto<AdminUserSummaryDto>> search(@Valid @RequestBody AdminUserSearchDto body) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(directory.list(body.q(), body.status(), body.cursor()));
     }
 
     @GetMapping("/{username}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<AdminUserDetailDto> detail(@AuthenticationPrincipal UserAccount actor, @PathVariable String username) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(directory.detail(actor, username));
+    }
+
+    /** Suspends from the user detail, without a report (D-044). ADMIN only, like the detail. 204. */
+    @PostMapping("/{username}/suspend")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> suspend(@AuthenticationPrincipal UserAccount actor, @PathVariable String username,
+                                        @Valid @RequestBody SuspendUserDto body) {
+        service.suspendAccount(actor, username, body);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{username}/unsuspend")

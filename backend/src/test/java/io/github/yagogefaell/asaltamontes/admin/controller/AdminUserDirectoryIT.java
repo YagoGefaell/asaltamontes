@@ -55,9 +55,20 @@ class AdminUserDirectoryIT extends AbstractIntegrationTest {
     }
 
     private JsonNode list(UserAccount actor, String query) throws Exception {
-        String body = mockMvc.perform(get("/api/admin/users" + query).with(auth.bearer(actor)))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String body = search(actor, query).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return objectMapper.readTree(body);
+    }
+
+    /** D-044: the search goes in a POST body. {@code query} is written like a query string ("?q=a&status=B") for readability; values are taken as they are. */
+    private org.springframework.test.web.servlet.ResultActions search(UserAccount actor, String query) throws Exception {
+        java.util.Map<String, String> body = new java.util.HashMap<>();
+        for (String pair : query.replaceFirst("^\\?", "").split("&")) {
+            if (pair.isEmpty()) continue;
+            int eq = pair.indexOf('=');
+            body.put(pair.substring(0, eq), pair.substring(eq + 1)); // raw: the tests pass literal % and _
+        }
+        return mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/admin/users/search")
+                .with(auth.bearer(actor)).contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(json(body)));
     }
 
     private Set<String> usernames(JsonNode page) {
@@ -109,7 +120,7 @@ class AdminUserDirectoryIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/admin/users?status=BOGUS").with(auth.bearer(actor))).andExpect(status().isBadRequest());
 
         // Nothing resembling an email, in any field of any row
-        String raw = mockMvc.perform(get("/api/admin/users?q=" + p).with(auth.bearer(actor))).andReturn().getResponse().getContentAsString();
+        String raw = search(actor, "?q=" + p).andReturn().getResponse().getContentAsString();
         assertThat(raw).doesNotContain("email").doesNotContain("@test.local");
     }
 
@@ -166,7 +177,7 @@ class AdminUserDirectoryIT extends AbstractIntegrationTest {
         assertThat(seen.get(24)).isEqualTo(expected.get(24));
 
         for (String bad : List.of("abc", "!!!", "dXxhfDF8", java.util.Base64.getUrlEncoder().withoutPadding().encodeToString("u|x|y".getBytes()))) {
-            mockMvc.perform(get("/api/admin/users?q=" + p + "&cursor=" + bad).with(auth.bearer(actor))).andExpect(status().isBadRequest());
+            search(actor, "?q=" + p + "&cursor=" + bad).andExpect(status().isBadRequest());
         }
     }
 
@@ -186,7 +197,21 @@ class AdminUserDirectoryIT extends AbstractIntegrationTest {
         // % and _ do not act as wildcards
         assertThat(usernames(list(actor, "?q=" + p + "%"))).isEmpty();
         assertThat(usernames(list(actor, "?q=" + p.substring(0, 5) + "_"))).isEmpty();
-        mockMvc.perform(get("/api/admin/users?q=" + "a".repeat(51)).with(auth.bearer(actor))).andExpect(status().isBadRequest());
+        search(actor, "?q=" + "a".repeat(51)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void theSearchTextNeverGoesInTheQueryString() throws Exception {
+        String p = prefix();
+        UserAccount actor = admin();
+        UserAccount hit = testData.createUser(p + "_x");
+
+        // A q in the URL is ignored: the GET only lists, so nothing typed ends up in an access log (D-044)
+        JsonNode unfiltered = objectMapper.readTree(mockMvc.perform(get("/api/admin/users?q=" + p).with(auth.bearer(actor)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(unfiltered.get("items").size()).isGreaterThan(0);
+        assertThat(usernames(list(actor, "?q=" + p))).containsExactly(hit.getUsername());
+        search(testData.createUser(), "?q=" + p).andExpect(status().isForbidden());
     }
 
     @Test

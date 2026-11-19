@@ -171,6 +171,60 @@ class AccountSuspensionIT extends AbstractIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"days\":1}")).andExpect(status().isNotFound());
     }
 
+    // ---------------------------------------------------------------- straight from the user detail (D-044)
+
+    @Test
+    void anAdminSuspendsFromTheDetail_withoutAReport_andItIsInTheModerationLog() throws Exception {
+        UserAccount admin = staff("ADMIN");
+        UserAccount ana = testData.createUser();
+        Session session = login(ana);
+
+        mockMvc.perform(post("/api/admin/users/" + ana.getUsername().toUpperCase() + "/suspend").with(auth.bearer(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"days\":7,\"resolution\":\"Spam\"}")).andExpect(status().isNoContent());
+
+        mockMvc.perform(post("/auth/refresh").cookie(new jakarta.servlet.http.Cookie("refreshToken", session.refresh())))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(credentials(ana.getUsername(), TestDataFactory.DEFAULT_PASSWORD))).andExpect(status().isUnauthorized());
+        Map<String, Object> entry = jdbc.queryForMap(
+                "SELECT actor_id, report_id, note FROM admin_audit_log WHERE action = 'USER_SUSPENDED' AND target_user_id = ?", ana.getId());
+        assertThat(entry.get("actor_id")).isEqualTo(admin.getId());
+        assertThat(entry.get("report_id")).isNull();
+        assertThat(entry.get("note")).isEqualTo("7 days: Spam");
+        // Her detail shows it, and suspending again is a conflict that never shortens it
+        mockMvc.perform(get("/api/admin/users/" + ana.getUsername()).with(auth.bearer(admin)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("SUSPENDED"))
+                .andExpect(jsonPath("$.suspensions[0].action").value("USER_SUSPENDED"));
+        mockMvc.perform(post("/api/admin/users/" + ana.getUsername() + "/suspend").with(auth.bearer(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"days\":1}")).andExpect(status().isConflict());
+    }
+
+    @Test
+    void suspendingFromTheDetail_isForAdminsOnly_andProtectsAdminsHerselfAndBadDurations() throws Exception {
+        UserAccount admin = staff("ADMIN");
+        UserAccount target = testData.createUser();
+        String url = "/api/admin/users/" + target.getUsername() + "/suspend";
+
+        mockMvc.perform(post(url).with(auth.bearer(staff("MODERATOR"))).contentType(MediaType.APPLICATION_JSON).content("{\"days\":1}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(url).with(auth.bearer(testData.createUser())).contentType(MediaType.APPLICATION_JSON).content("{\"days\":1}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post(url).contentType(MediaType.APPLICATION_JSON).content("{\"days\":1}")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/admin/users/" + staff("ADMIN").getUsername() + "/suspend").with(auth.bearer(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"days\":1}")).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/admin/users/" + admin.getUsername() + "/suspend").with(auth.bearer(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"days\":1}")).andExpect(status().isForbidden());
+        mockMvc.perform(post(url).with(auth.bearer(admin)).contentType(MediaType.APPLICATION_JSON).content("{\"days\":1,\"permanent\":true}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post(url).with(auth.bearer(admin)).contentType(MediaType.APPLICATION_JSON).content("{\"days\":0}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/admin/users/nadie-" + UUID.randomUUID().toString().substring(0, 8) + "/suspend").with(auth.bearer(admin))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"days\":1}")).andExpect(status().isNotFound());
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM admin_audit_log WHERE action = 'USER_SUSPENDED' AND target_user_id = ?",
+                Integer.class, target.getId())).isZero();
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private record Session(String access, String refresh) {
