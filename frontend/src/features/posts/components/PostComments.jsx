@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaPaperPlane } from "react-icons/fa";
+import { FaHeart, FaPaperPlane, FaRegHeart } from "react-icons/fa";
 import Button from "../../../shared/forms/Button";
 import Avatar from "../../../shared/ui/Avatar";
 import { OverflowMenu, PopoverMenuItem } from "../../../shared/ui/PopoverMenu";
@@ -9,7 +9,14 @@ import { useAuth } from "../../auth/hooks/useAuth";
 import ConfirmSheet from "../../../shared/ui/ConfirmSheet";
 import Skeleton from "../../../shared/ui/Skeleton";
 import { useCursorList } from "../../communities/hooks/useCursorList";
-import { COMMENT_BODY_MAX, createCommentRequest, deleteCommentRequest, getCommentsRequest } from "../services/posts.service";
+import {
+  COMMENT_BODY_MAX,
+  createCommentRequest,
+  deleteCommentRequest,
+  getCommentsRequest,
+  likeCommentRequest,
+  unlikeCommentRequest,
+} from "../services/posts.service";
 import { formatAge } from "../../notifications/utils/notificationText";
 import "./PostComments.css";
 import LoadMore from "../../../shared/ui/LoadMore";
@@ -36,6 +43,36 @@ export default function PostComments({ postId, onCountChange }) {
   const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [liking, setLiking] = useState(() => new Set());
+  const [likeError, setLikeError] = useState(null); // { id, message }
+
+  const patchComment = useCallback(
+    (id, changes) => setItems((prev) => prev.map((c) => (c.id === id ? { ...c, ...changes } : c))),
+    [setItems],
+  );
+
+  // T50b: flips at once and goes back if the server refuses; the server's answer then fixes the exact count
+  const toggleLike = async (comment) => {
+    if (liking.has(comment.id)) return;
+    const before = { likedByMe: Boolean(comment.likedByMe), likeCount: comment.likeCount ?? 0 };
+    const liked = !before.likedByMe;
+    setLiking((prev) => new Set(prev).add(comment.id));
+    setLikeError(null);
+    patchComment(comment.id, { likedByMe: liked, likeCount: Math.max(0, before.likeCount + (liked ? 1 : -1)) });
+    try {
+      const state = liked ? await likeCommentRequest(postId, comment.id) : await unlikeCommentRequest(postId, comment.id);
+      patchComment(comment.id, { likedByMe: state.likedByMe, likeCount: state.likeCount });
+    } catch (requestError) {
+      patchComment(comment.id, before);
+      setLikeError({ id: comment.id, message: requestError.message });
+    } finally {
+      setLiking((prev) => {
+        const next = new Set(prev);
+        next.delete(comment.id);
+        return next;
+      });
+    }
+  };
 
   const send = async (event) => {
     event.preventDefault();
@@ -100,8 +137,21 @@ export default function PostComments({ postId, onCountChange }) {
                     <Link to={`/users/${encodeURIComponent(comment.author.username)}`} className="post-comment__name">{name}</Link>{" "}
                     {comment.body}
                   </p>
-                  <span className="post-comment__age">{formatAge(comment.createdAt)}</span>
+                  <span className="post-comment__age">
+                    {formatAge(comment.createdAt)}
+                    {comment.likeCount > 0 && <> · {comment.likeCount} me gusta</>}
+                  </span>
+                  {likeError?.id === comment.id && <p className="post-comment__error" role="alert">{likeError.message}</p>}
                 </div>
+                <button
+                  type="button"
+                  className={`post-comment__like${comment.likedByMe ? " post-comment__like--on" : ""}`}
+                  aria-pressed={Boolean(comment.likedByMe)}
+                  aria-label={comment.likedByMe ? `Quitar me gusta al comentario de ${name}` : `Me gusta el comentario de ${name}`}
+                  onClick={() => toggleLike(comment)}
+                >
+                  {comment.likedByMe ? <FaHeart aria-hidden="true" /> : <FaRegHeart aria-hidden="true" />}
+                </button>
                 {(comment.canDelete || (Boolean(currentUser) && comment.author.username !== currentUser.username)) && (
                   <OverflowMenu label="Más opciones del comentario" menuLabel="Comentario" buttonClassName="post-comment__more">
                     {Boolean(currentUser) && comment.author.username !== currentUser.username && (

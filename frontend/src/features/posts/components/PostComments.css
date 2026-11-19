@@ -141,3 +141,35 @@
 }
 
 
+
+/* T50b: small heart on the right of each comment, with a 44 px touch area (DESIGN) */
+.post-comment__like {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  margin: calc(var(--space-3) * -1) calc(var(--space-2) * -1) 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.post-comment__like--on {
+  color: var(--error);
+}
+
+.post-comment__like:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.post-comment__error {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--error-text);
+}

@@ -2,7 +2,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PostComments from './PostComments.jsx'
-import { createCommentRequest, deleteCommentRequest, getCommentsRequest } from '../services/posts.service'
+import {
+  createCommentRequest,
+  deleteCommentRequest,
+  getCommentsRequest,
+  likeCommentRequest,
+  unlikeCommentRequest,
+} from '../services/posts.service'
 
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock('react-router-dom', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigate }))
@@ -13,6 +19,8 @@ vi.mock('../services/posts.service', () => ({
   getCommentsRequest: vi.fn(),
   createCommentRequest: vi.fn(),
   deleteCommentRequest: vi.fn(),
+  likeCommentRequest: vi.fn(),
+  unlikeCommentRequest: vi.fn(),
 }))
 
 const author = (username) => ({ username, fullName: username.toUpperCase(), profilePictureUrl: null })
@@ -96,5 +104,47 @@ describe('PostComments', () => {
     expect(screen.queryByRole('menuitem', { name: 'Eliminar comentario' })).toBeNull()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Denunciar comentario' }))
     expect(navigate).toHaveBeenCalledWith('/report?type=COMMENT&target=c1')
+  })
+
+  describe('me gusta (T50b)', () => {
+    it('likes at once, shows the count from the server, and unlikes', async () => {
+      getCommentsRequest.mockResolvedValue({ items: [comment('c1', { likeCount: 2, likedByMe: false })], nextBefore: null })
+      let answer
+      likeCommentRequest.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+      renderComments()
+
+      expect(await screen.findByText(/2 me gusta/)).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Me gusta el comentario de BEA' }))
+      // Optimistic: before the server answers
+      expect(screen.getByRole('button', { name: 'Quitar me gusta al comentario de BEA' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByText(/3 me gusta/)).toBeInTheDocument()
+      answer({ likedByMe: true, likeCount: 5 })
+      expect(await screen.findByText(/5 me gusta/)).toBeInTheDocument()
+      expect(likeCommentRequest).toHaveBeenCalledWith('p1', 'c1')
+
+      unlikeCommentRequest.mockResolvedValue({ likedByMe: false, likeCount: 4 })
+      fireEvent.click(screen.getByRole('button', { name: 'Quitar me gusta al comentario de BEA' }))
+      expect(await screen.findByText(/4 me gusta/)).toBeInTheDocument()
+      expect(unlikeCommentRequest).toHaveBeenCalledWith('p1', 'c1')
+    })
+
+    it('goes back and says so when the server refuses', async () => {
+      getCommentsRequest.mockResolvedValue({ items: [comment('c1', { likeCount: 0, likedByMe: false })], nextBefore: null })
+      likeCommentRequest.mockRejectedValue(new Error('No se ha podido dar me gusta'))
+      renderComments()
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Me gusta el comentario de BEA' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido dar me gusta')
+      expect(screen.getByRole('button', { name: 'Me gusta el comentario de BEA' })).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.queryByText(/\d+ me gusta/)).toBeNull()
+    })
+
+    it('shows no count when nobody likes it', async () => {
+      getCommentsRequest.mockResolvedValue({ items: [comment('c1')], nextBefore: null })
+      renderComments()
+      expect(await screen.findByText('texto c1')).toBeInTheDocument()
+      expect(screen.queryByText(/me gusta/)).toBeNull()
+    })
   })
 })
