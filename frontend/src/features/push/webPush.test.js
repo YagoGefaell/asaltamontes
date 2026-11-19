@@ -292,6 +292,31 @@ describe('the worker that receives the pushes (T49c2)', () => {
 })
 
 describe('renewPushDevice', () => {
+  it('never subscribes when the subscription went away meanwhile (a logout crossed it)', async () => {
+    service.getWebPushConfigRequest.mockResolvedValue({ enabled: true, publicKey: KEY })
+    const { win, pushManager } = fakeWindow({ permission: 'granted', subscription: fakeSubscription() })
+    // currentSubscription sees it; by the time it renews, the logout has removed it
+    pushManager.getSubscription.mockResolvedValueOnce(fakeSubscription()).mockResolvedValue(null)
+
+    await expect(renewPushDevice(win)).resolves.toBe(false)
+
+    expect(pushManager.subscribe).not.toHaveBeenCalled()
+    expect(service.registerPushDeviceRequest).not.toHaveBeenCalled()
+  })
+
+  it('stops retrying once she has logged out', async () => {
+    service.getWebPushConfigRequest.mockRejectedValue(new Error('offline'))
+    let signedIn = true
+    const { win } = fakeWindow({ permission: 'granted', subscription: fakeSubscription() })
+    service.getWebPushConfigRequest.mockImplementationOnce(async () => {
+      signedIn = false
+      throw new Error('offline')
+    })
+
+    await expect(renewPushDeviceWithRetry(win, [0, 0], { stillSignedIn: () => signedIn })).resolves.toBe(false)
+    expect(service.getWebPushConfigRequest).toHaveBeenCalledTimes(1)
+  })
+
   it('registers again a device that already has a subscription', async () => {
     service.getWebPushConfigRequest.mockResolvedValue({ enabled: true, publicKey: KEY })
     const { win } = fakeWindow({ permission: 'granted', subscription: fakeSubscription() })

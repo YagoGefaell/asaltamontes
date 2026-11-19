@@ -193,14 +193,18 @@ function toDevice(subscription, nav) {
 
 /**
  * Subscribes with the server key (or reuses a subscription made with it) and registers the device. With
- * `ensureWorker`, first makes sure the worker that will receive the pushes can show them.
+ * `ensureWorker`, first makes sure the worker that will receive the pushes can show them. Without `allowSubscribe`
+ * (renewing) it never creates a subscription that is not there: a logout may have just removed it, and making one would
+ * send her notices to a device she left. The one exception is a subscription it drops itself because of a rotated key.
+ * Resolves to the subscription, or `null` when there was none to renew.
  */
-async function subscribeAndRegister(publicKey, nav, { ensureWorker = false } = {}) {
+async function subscribeAndRegister(publicKey, nav, { ensureWorker = false, allowSubscribe = false } = {}) {
   const registration = await activeRegistration(nav)
   if (!registration) throw new Error('El service worker no está listo')
   if (ensureWorker) await ensurePushWorker(registration)
   const key = urlBase64ToBytes(publicKey)
   let subscription = await registration.pushManager.getSubscription()
+  if (!subscription && !allowSubscribe) return null
   // Made with another key (the server rotated its VAPID pair): the push service would refuse every send
   if (subscription && !sameBytes(subscription.options?.applicationServerKey, key)) {
     await subscription.unsubscribe()
@@ -220,7 +224,7 @@ export async function enablePush(publicKey, win = window) {
   const permission = await win.Notification.requestPermission()
   if (permission === 'denied') return 'denied'
   if (permission !== 'granted') return 'dismissed'
-  await holdReload(() => subscribeAndRegister(publicKey, win.navigator, { ensureWorker: true }))
+  await holdReload(() => subscribeAndRegister(publicKey, win.navigator, { ensureWorker: true, allowSubscribe: true }))
   return 'on'
 }
 
@@ -233,16 +237,17 @@ export async function renewPushDevice(win = window) {
   if (getPushSupport(win) !== 'granted' || !(await currentSubscription(win.navigator))) return false
   const config = await getWebPushConfigRequest()
   if (!config.enabled) return false
-  await subscribeAndRegister(config.publicKey, win.navigator)
-  return true
+  return Boolean(await subscribeAndRegister(config.publicKey, win.navigator))
 }
 
 /**
  * T49c2: the service worker says the browser replaced the subscription. Registers the new one, trying again a couple of
- * times (the network may be coming back, e.g. right after the phone wakes up).
+ * times (the network may be coming back, e.g. right after the phone wakes up), while `stillSignedIn()` says so.
  */
-export async function renewPushDeviceWithRetry(win = window, delays = RENEW_RETRY_DELAYS_MS) {
+export async function renewPushDeviceWithRetry(win = window, delays = RENEW_RETRY_DELAYS_MS, { stillSignedIn = () => true } = {}) {
   for (let attempt = 0; ; attempt += 1) {
+    // She may have logged out while waiting: never renew for a session that is gone
+    if (!stillSignedIn()) return false
     try {
       return await renewPushDevice(win)
     } catch (error) {
