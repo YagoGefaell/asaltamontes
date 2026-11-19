@@ -1,6 +1,6 @@
 # T49c — Diagnóstico y robustez del push
 
-- **Estado:** T49c1 en revisión (backend); T49c2 pendiente (frontend y service worker)
+- **Estado:** T49c1 hecho (#361, backend); T49c2 pendiente (frontend y service worker)
 - **Fase:** Octava ronda (2026-11-19). Sigue a T49
 - **Depende de:** T42a–d, T49a, T49b (hechas)
 - **Rama sugerida:** `feat/T49c-push-diagnostics` (T49c1), `feat/T49c2-push-diagnostics-front` (T49c2)

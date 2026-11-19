@@ -1,6 +1,6 @@
 # T52 — Fuera el «nivel» (de usuaria y de quedada) y repaso de datos de relleno
 
-- **Estado:** T52a hecho (PR de `refactor/T52a-remove-level-ui`); T52b pendiente (spec 2026-11-18, revisión de Yago en iPhone)
+- **Estado:** T52a hecho (#358); T52b pendiente (spec 2026-11-18, revisión de Yago en iPhone)
 - **Fase:** Octava ronda (2026-11-18)
 - **Depende de:** —. Va antes de T51, que rehace los filtros de Quedadas
 - **Rama sugerida:** `refactor/T52a-remove-level-ui`, `docs/T52b-filler-audit`
