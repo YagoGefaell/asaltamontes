@@ -12,6 +12,7 @@ vi.mock('../../features/admin/services/admin.service.js', () => ({
   getAdminUsersRequest: vi.fn(),
   getAdminUserRequest: vi.fn(),
   unsuspendUserRequest: vi.fn(),
+  suspendUserRequest: vi.fn(),
   getAdminInvitesRequest: vi.fn(),
 }))
 
@@ -143,7 +144,47 @@ describe('Detalle de usuaria (T46c)', () => {
     expect(screen.getByText('Spam repetido', { exact: false })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '1 abiertas' })).toHaveAttribute('href', '/admin/reports')
     expect(screen.queryByRole('button', { name: 'Reactivar cuenta' })).toBeNull()
-    expect(screen.getByText(/desde una denuncia abierta/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Suspender cuenta' })).toBeInTheDocument()
+  })
+
+  it('suspends straight from the detail after choosing how long, without a report (D-044)', async () => {
+    service.getAdminUserRequest.mockResolvedValue(detail())
+    service.suspendUserRequest.mockResolvedValue(undefined)
+    renderUsers('/admin/users/ana')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Suspender cuenta' }))
+    fireEvent.click(screen.getByRole('button', { name: '30 días' }))
+    fireEvent.change(screen.getByLabelText('Nota (opcional)'), { target: { value: ' Spam ' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Suspender' }))
+
+    await waitFor(() => expect(service.suspendUserRequest).toHaveBeenCalledWith('ana', { days: 30, permanent: false }, 'Spam'))
+    expect(await screen.findByRole('button', { name: 'Reactivar cuenta' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Suspender cuenta' })).toBeNull()
+  })
+
+  it('a bad number of days is caught before sending, and a refusal is shown in the sheet', async () => {
+    service.getAdminUserRequest.mockResolvedValue(detail())
+    service.suspendUserRequest.mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
+    renderUsers('/admin/users/ana')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Suspender cuenta' }))
+    fireEvent.change(screen.getByLabelText('Días'), { target: { value: '0' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Suspender' }))
+    expect(await screen.findByText(/entre 1 y 3650/)).toBeInTheDocument()
+    expect(service.suspendUserRequest).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Permanente' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Suspender' }))
+    expect(await screen.findByText('No puedes suspender a esta cuenta.')).toBeInTheDocument()
+    expect(service.suspendUserRequest).toHaveBeenCalledWith('ana', expect.objectContaining({ permanent: true }), '')
+  })
+
+  it('offers no suspension for an administrator', async () => {
+    service.getAdminUserRequest.mockResolvedValue(detail({ role: 'ADMIN' }))
+    renderUsers('/admin/users/ana')
+
+    expect(await screen.findByText('ana@example.com')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Suspender cuenta' })).toBeNull()
   })
 
   it('reactivates a suspended account after confirming, and refreshes her', async () => {

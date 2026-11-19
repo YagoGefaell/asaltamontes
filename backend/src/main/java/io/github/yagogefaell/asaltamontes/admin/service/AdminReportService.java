@@ -152,6 +152,48 @@ public class AdminReportService {
         requireNotInvolved(actor, report);
         UserAccount target = userRepository.findById(report.getReportedUserId())
                 .orElseThrow(() -> new BadRequestException("Esta denuncia no tiene una cuenta a la que suspender"));
+        requireSuspendable(actor, target);
+        String note = note(dto.resolution());
+        claim(report, ReportStatus.ACTIONED, actor, note);
+        if (report.getTargetType() == ReportTargetType.USER) {
+            reportRepository.resolveOpenOnTarget(ReportTargetType.USER, report.getTargetId(), ReportStatus.ACTIONED, actor.getId(), Instant.now(), note);
+        }
+        suspend(target, dto);
+        audit(actor, AdminAction.USER_SUSPENDED, report, suspensionNote(dto, note));
+        return detailAfter(reportId);
+    }
+
+    /**
+     * T46 follow-up (D-044): suspends an account straight from its detail in the panel, without a report. Same rules
+     * and effects as from a report (sessions and push devices go), and the same entry in the moderation log, with no
+     * report attached. ADMIN only (the directory is); never herself, an administrator or the hidden STAFF account.
+     */
+    @Transactional
+    public void suspendAccount(UserAccount actor, String username, SuspendUserDto dto) {
+        if (actor == null || actor.getRole() != UserAccountRole.ADMIN) {
+            throw new ForbiddenException("No tienes permiso para esto");
+        }
+        if (dto == null || dto.permanent() == (dto.days() != null)) {
+            throw new BadRequestException("Indica los días de suspensión o que sea permanente");
+        }
+        UserAccount target = userRepository.findByUsernameIgnoreCase(username)
+                .filter(user -> !user.isStaff() && user.getDeletedAt() == null)
+                .orElseThrow(() -> new NotFoundException("Esta usuaria no existe"));
+        if (target.getId().equals(actor.getId())) {
+            throw new ForbiddenException("No puedes suspender tu propia cuenta");
+        }
+        requireSuspendable(actor, target);
+        suspend(target, dto);
+        AdminAuditLog entry = new AdminAuditLog();
+        entry.setActorId(actor.getId());
+        entry.setAction(AdminAction.USER_SUSPENDED);
+        entry.setTargetUserId(target.getId());
+        entry.setNote(suspensionNote(dto, note(dto.resolution())));
+        auditLog.save(entry);
+    }
+
+    /** Nobody suspends an administrator; only an administrator suspends a moderator; a suspension in force is never overwritten. */
+    private static void requireSuspendable(UserAccount actor, UserAccount target) {
         if (target.getRole() == UserAccountRole.ADMIN
                 || (target.getRole() == UserAccountRole.MODERATOR && actor.getRole() != UserAccountRole.ADMIN)) {
             throw new ForbiddenException("No puedes suspender a esta cuenta");
@@ -160,11 +202,9 @@ public class AdminReportService {
             // Suspending again would overwrite (and could shorten) the one in force
             throw new ConflictException("Esta cuenta ya está suspendida");
         }
-        String note = note(dto.resolution());
-        claim(report, ReportStatus.ACTIONED, actor, note);
-        if (report.getTargetType() == ReportTargetType.USER) {
-            reportRepository.resolveOpenOnTarget(ReportTargetType.USER, report.getTargetId(), ReportStatus.ACTIONED, actor.getId(), Instant.now(), note);
-        }
+    }
+
+    private void suspend(UserAccount target, SuspendUserDto dto) {
         if (dto.permanent()) {
             target.setSuspendedPermanently(true);
             target.setSuspendedUntil(null);
@@ -174,8 +214,10 @@ public class AdminReportService {
         }
         userRepository.save(target);
         authService.revokeAllSessions(target.getId());
-        audit(actor, AdminAction.USER_SUSPENDED, report, (dto.permanent() ? "permanent" : dto.days() + " days") + (note == null ? "" : ": " + note));
-        return detailAfter(reportId);
+    }
+
+    private static String suspensionNote(SuspendUserDto dto, String note) {
+        return (dto.permanent() ? "permanent" : dto.days() + " days") + (note == null ? "" : ": " + note);
     }
 
     /** Lifts the suspension of an account. Audited; 404 if she is not suspended. */

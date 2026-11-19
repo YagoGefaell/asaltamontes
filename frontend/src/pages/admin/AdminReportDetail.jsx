@@ -15,18 +15,17 @@ import {
 } from '../../features/admin/utils/reportLabels.js'
 import Button from '../../shared/forms/Button.jsx'
 import Input from '../../shared/forms/Input.jsx'
-import { Chip } from '../../shared/ui/Chip.jsx'
 import ConfirmSheet from '../../shared/ui/ConfirmSheet.jsx'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import './Admin.css'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import StaffMenu from '../../features/admin/components/StaffMenu.jsx'
+import SuspensionFields from '../../features/admin/components/SuspensionFields.jsx'
+import { MAX_SUSPENSION_DAYS, validSuspensionDays } from '../../features/admin/utils/suspension.js'
 import useBack from '../../shared/hooks/useBack'
 
 const NOTE_MAX = 1000
-const MAX_DAYS = 3650
-const DAY_SHORTCUTS = [1, 7, 30]
 const SHEET_TITLES = { remove: 'Borrar contenido', suspend: 'Suspender cuenta', dismiss: 'Descartar denuncia' }
 
 // details, contentSnapshot and the note are user-written free text: always rendered as React text nodes
@@ -74,11 +73,11 @@ function AdminReportDetail() {
   }
 
   const daysNumber = Number(days)
-  const daysValid = Number.isInteger(daysNumber) && daysNumber >= 1 && daysNumber <= MAX_DAYS
+  const daysValid = validSuspensionDays(days)
 
   const run = async () => {
     if (sheet === 'suspend' && !permanent && !daysValid) {
-      setActionError(`Indica un número de días entre 1 y ${MAX_DAYS}.`)
+      setActionError(`Indica un número de días entre 1 y ${MAX_SUSPENSION_DAYS}.`)
       return
     }
     setBusy(true)
@@ -191,32 +190,12 @@ function AdminReportDetail() {
         onCancel={() => setSheet(null)}
       >
         {sheet === 'suspend' && (
-          <>
-            <div className="admin-duration" role="group" aria-label="Duración de la suspensión">
-              {DAY_SHORTCUTS.map((value) => (
-                <Chip
-                  key={value}
-                  selected={!permanent && days === String(value)}
-                  onClick={() => { setActionError(''); setPermanent(false); setDays(String(value)) }}
-                >
-                  {value === 1 ? '1 día' : `${value} días`}
-                </Chip>
-              ))}
-              <Chip selected={permanent} onClick={() => { setActionError(''); setPermanent(true) }}>Permanente</Chip>
-            </div>
-            {!permanent && (
-              <Input
-                id="admin-suspend-days"
-                label="Días"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={MAX_DAYS}
-                value={days}
-                onChange={(event) => setDays(event.target.value)}
-              />
-            )}
-          </>
+          <SuspensionFields
+            days={days}
+            permanent={permanent}
+            onDaysChange={(value) => { setActionError(''); setDays(value) }}
+            onPermanentChange={(value) => { setActionError(''); setPermanent(value) }}
+          />
         )}
         <Input
           as="textarea"
