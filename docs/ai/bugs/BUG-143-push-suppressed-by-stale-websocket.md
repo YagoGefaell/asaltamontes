@@ -1,6 +1,6 @@
 # BUG-143 — Los avisos push no llegan al móvil: el backend cree que la app sigue abierta
 
-- **Estado:** resuelto (T49a; falta la prueba real de Yago en el iPhone, ver el checklist de la PR)
+- **Estado:** resuelto (T49a, #351). Falta la prueba de Yago en el iPhone, que solo tiene sentido con BUG-144 (#362) desplegado: hasta entonces no llegaba ningún aviso
 - **Severidad:** alta (los avisos push, prioridad de D-040, no llegan en el uso normal)
 - **Confianza:** probable (deducido del código; falta confirmarlo con las comprobaciones de abajo)
 - **Área:** backend (push, WebSocket) + frontend (PWA)

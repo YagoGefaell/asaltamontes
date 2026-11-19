@@ -1,6 +1,6 @@
 # T07c — Demo pública en un VPS con dominio y HTTPS
 
-- **Estado:** en curso: T07c1 (#209), T07c2 (#210, #219) y T07c3 (#318) hechas; el VPS ya despliega por imagen (T47, v0.131.2) con las pruebas de humo en verde y las variables de `/etc/asaltamontes.env` puestas (STAFF_ADMIN_*, WEB_PUSH_*, GOOGLE_REAUTH_REDIRECT_URI registrada en Google, VERIFICATION_ENFORCE=true). Yago está montando en el VPS las copias externas (§11) y el monitor (§12). T07c4 pendiente: falta la política de privacidad con Hetzner (hoy dice «servidor situado en España» y nombra a Tailscale) en una PR aparte. (Spec refinada 2026-11-03; sustituye a la antigua T07c «HTTPS con Tailscale».)
+- **Estado:** en curso: T07c1 (#209), T07c2 (#210, #219) y T07c3 (#318) hechas; el VPS ya despliega por imagen (T47) con las variables de `/etc/asaltamontes.env` puestas. T07c4: la política de privacidad con Hetzner como encargado está hecha (#343); falta lo de Yago: copias externas (§11), monitor (§12) y el checklist de salida de PRODUCTION_SETUP. (Spec refinada 2026-11-03; sustituye a la antigua T07c «HTTPS con Tailscale».)
 - **Fase:** 4 — Demo privada, hito «Demo cerrada» (desbloquea T26d, T27d y T28; T25e la sustituye T07c3)
 - **Depende de:** T07a y T07b (hechas). La parte de Yago está en [`PRODUCTION_SETUP.md`](../PRODUCTION_SETUP.md)
 - **Rama sugerida:** `chore/T07c1-public-proxy`, `chore/T07c2-deploy-vps` (despliegue manual), `chore/T07c3-offsite-backups`, `docs/T07c4-go-live`
