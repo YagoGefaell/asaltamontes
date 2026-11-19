@@ -505,4 +505,62 @@ describe('ChatPanel', () => {
       expect(log.scrollTop).toBe(1000)
     })
   })
+
+  describe('keyboard on mobile (BUG-147)', () => {
+    const msg = (id, sender) => ({ id, senderUsername: sender, content: `m${id}`, sentAt: '2026-10-23T10:00:00Z' })
+    let resize
+    beforeEach(() => {
+      vi.stubGlobal('ResizeObserver', class {
+        constructor(callback) { resize = callback }
+        observe() {}
+        disconnect() {}
+      })
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    const layout = (log, { height, top }) => {
+      Object.defineProperty(log, 'scrollHeight', { configurable: true, value: 1000 })
+      Object.defineProperty(log, 'clientHeight', { configurable: true, value: height })
+      log.scrollTop = top
+    }
+
+    it('keeps the newest messages in sight when the keyboard shrinks the list', () => {
+      renderPanel({ currentMessages: [msg(1, 'bea'), msg(2, 'bea')] })
+      const log = screen.getByRole('log')
+      layout(log, { height: 600, top: 400 })
+      fireEvent.scroll(log)
+
+      layout(log, { height: 300, top: 400 })
+      act(() => resize())
+
+      expect(log.scrollTop).toBe(1000)
+    })
+
+    it('leaves her place alone when she was reading older messages', () => {
+      renderPanel({ currentMessages: [msg(1, 'bea'), msg(2, 'bea')] })
+      const log = screen.getByRole('log')
+      layout(log, { height: 600, top: 0 })
+      fireEvent.scroll(log)
+
+      layout(log, { height: 300, top: 0 })
+      act(() => resize())
+
+      expect(log.scrollTop).toBe(0)
+    })
+
+    it('sending does not take the focus from the field, so the keyboard stays open', () => {
+      const onSendMessage = vi.fn()
+      renderPanel({ draftMessage: 'hola', onSendMessage })
+      const field = screen.getByRole('textbox', { name: 'Mensaje' })
+      field.focus()
+      const send = screen.getByRole('button', { name: 'Enviar mensaje' })
+
+      expect(fireEvent.pointerDown(send)).toBe(false)
+      expect(fireEvent.mouseDown(send)).toBe(false)
+      fireEvent.click(send)
+
+      expect(onSendMessage).toHaveBeenCalledTimes(1)
+      expect(document.activeElement).toBe(field)
+    })
+  })
 })
