@@ -32,3 +32,11 @@ export async function getPushDevicesRequest() {
 export function removePushDeviceRequest(publicId) {
   return apiClient.delete(`/api/push/devices/${encodeURIComponent(publicId)}`)
 }
+
+/**
+ * T49c: sends a fixed test notice to one of her devices and returns the real outcome:
+ * `{ result: DELIVERED|GONE|FAILED, status, reason, message }`, `message` in Spanish. Limited to 3 a minute.
+ */
+export function testPushDeviceRequest(publicId) {
+  return apiClient.post(`/api/push/devices/${encodeURIComponent(publicId)}/test`)
+}

@@ -5,6 +5,11 @@
 (function () {
   var FALLBACK_PATH = '/home'
   var NAVIGATE_MESSAGE = 'asaltamontes:navigate'
+  // T49c2: the page asks whether the active worker can show a push (a worker built before T42c has no handler)
+  var PING_MESSAGE = 'asaltamontes:push-sw-ping'
+  // Bump it when the page needs a newer push-sw.js (webPush.js PUSH_SW_VERSION)
+  var VERSION = 1
+  var SUBSCRIPTION_CHANGED_MESSAGE = 'asaltamontes:subscription-changed'
   // Rutas del servidor: no son pantallas de la app, nunca se abren desde un aviso
   var NOT_APP_PATH = /^\/(api|auth|actuator|media|ws-asaltamontes)(\/|\?|#|$)/
 
@@ -89,5 +94,40 @@
     event.notification.close()
     var data = event.notification.data
     event.waitUntil(openApp(safeAppPath(data && data.url)))
+  })
+
+  // T49c2: answers on the port the page sent, never to anyone else. Says nothing about the user or the subscription
+  self.addEventListener('message', function (event) {
+    var data = event.data
+    var port = event.ports && event.ports[0]
+    if (!data || data.type !== PING_MESSAGE || !port) return
+    port.postMessage({ type: PING_MESSAGE, version: VERSION })
+  })
+
+  // The browser or the push service replaced the subscription (expiry, key change). Subscribes again with the same
+  // server key if the browser did not, and tells the open windows so the app registers it with the server (it needs
+  // the session, which only the page has). Without a window, the next start of the app registers it (PushBridge).
+  async function resubscribe(event) {
+    if (event.newSubscription) return event.newSubscription
+    var old = event.oldSubscription
+    var key = old && old.options && old.options.applicationServerKey
+    if (!key) return null
+    try {
+      return await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
+    } catch {
+      return null
+    }
+  }
+
+  async function onSubscriptionChange(event) {
+    await resubscribe(event)
+    var windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    windows
+      .filter(function (client) { return client.url.indexOf(self.location.origin + '/') === 0 })
+      .forEach(function (client) { client.postMessage({ type: SUBSCRIPTION_CHANGED_MESSAGE }) })
+  }
+
+  self.addEventListener('pushsubscriptionchange', function (event) {
+    event.waitUntil(onSubscriptionChange(event))
   })
 })()

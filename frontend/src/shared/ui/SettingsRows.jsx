@@ -43,9 +43,19 @@ export function SettingsToggle({ label, description, checked, onChange }) {
 
 /**
  * Row that only informs (no navigation): text on the left, the current value or a small text button on the right
- * («Quitar»). It is neither a link nor a switch, so it has no chevron and no hover.
+ * («Quitar»). It is neither a link nor a switch, so it has no chevron and no hover. The button is red unless
+ * `actionDanger` is false («Probar», T49c2).
  */
-export function SettingsItem({ label, description, detail, actionLabel, actionLabelFor, onAction, actionDisabled = false }) {
+export function SettingsItem({
+  label,
+  description,
+  detail,
+  actionLabel,
+  actionLabelFor,
+  onAction,
+  actionDisabled = false,
+  actionDanger = true,
+}) {
   return (
     <li>
       <div className="settings-row settings-row--static">
@@ -57,7 +67,7 @@ export function SettingsItem({ label, description, detail, actionLabel, actionLa
         {actionLabel && (
           <button
             type="button"
-            className="settings-row__button"
+            className={`settings-row__button${actionDanger ? "" : " settings-row__button--neutral"}`}
             aria-label={actionLabelFor ? `${actionLabel} ${actionLabelFor}` : undefined}
             disabled={actionDisabled}
             onClick={onAction}

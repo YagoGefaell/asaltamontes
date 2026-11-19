@@ -3,6 +3,7 @@ import { registerSW } from 'virtual:pwa-register'
 
 import { readRuntimeConfig } from '../../config/runtimeConfig.js'
 import { PwaUpdateContext, UPDATE_CHECK_MS } from './pwaUpdateContext.js'
+import { whenReloadAllowed } from './reloadGate.js'
 
 function watchForUpdates(registration, onChecked) {
   if (!registration) return
@@ -43,6 +44,8 @@ export function PwaUpdateProvider({ children }) {
     if (readRuntimeConfig().pwaDisabled) return
     updateSW.current = registerSW({
       onNeedRefresh: () => setNeedRefresh(true),
+      // T49c2: same reload as the default one, but never in the middle of turning the notifications on
+      onNeedReload: () => whenReloadAllowed().then(() => window.location.reload()),
       onRegisteredSW: (_url, reg) => {
         registration.current = reg
         watchForUpdates(reg, () => setLastCheckedAt(new Date()))
