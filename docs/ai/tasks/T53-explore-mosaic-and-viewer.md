@@ -1,6 +1,6 @@
 # T53 — Buscar: mosaico según la forma de cada foto y visor con scroll
 
-- **Estado:** pendiente (spec 2026-11-18, revisión de Yago en iPhone)
+- **Estado:** T53a hecha (dimensiones en `MediaUrlsDto`); T53b y T53c pendientes (spec 2026-11-18, revisión de Yago en iPhone)
 - **Fase:** Octava ronda (2026-11-18)
 - **Depende de:** T29d (Buscar y Explorar, hecha), T39 (scroll infinito)
 - **Rama sugerida:** `feat/T53a-media-dimensions`, `feat/T53b-explore-mosaic`, `feat/T53c-explore-viewer`
@@ -18,6 +18,7 @@ En Buscar, sin texto, sale la cuadrícula de publicaciones para explorar. Hoy es
 - **Dimensiones:** la tabla `media` (V7) guarda `width` y `height`, pero `MediaDto(id, urls)` **no las expone**.
 
 ## T53a — Exponer la proporción de cada foto (backend)
+**Hecho así:** las publicaciones no usan `MediaDto` sino `MediaUrlsDto` (`thumb`, `medium`, `large`), así que es este el que añade `width` y `height` (null en fotos antiguas sin tamaño). Sale de la misma consulta de fotos de la página (`LEFT JOIN Media`), sin consultas nuevas. La subida (`POST /api/media`) también los devuelve.
 - `MediaDto` añade `width` y `height`, los del original procesado. Se rellenan en la proyección que ya existe, sin consultas nuevas por foto (test con `StatementCounter`).
 - No es un dato personal ni revela nada; las URLs siguen firmadas (T23d1).
 - Contrato `docs/api-contract-v1.json` actualizado. Tests: el DTO de una publicación con foto vertical y otra horizontal trae sus dimensiones.

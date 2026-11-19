@@ -385,6 +385,21 @@ class PostIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void eachPhotoCarriesItsShape_forTheExploreMosaic() throws Exception {
+        UserAccount ana = testData.createUser();
+        UUID tall = upload(ana, "POST_IMAGE", 300, 600);
+        UUID wide = upload(ana, "POST_IMAGE", 600, 300);
+
+        JsonNode post = body(create(ana, null, "Formas", List.of(tall, wide)).andExpect(status().isCreated()));
+
+        JsonNode first = post.get("media").get(0);
+        JsonNode second = post.get("media").get(1);
+        assertThat(first.get("height").asInt()).isGreaterThan(first.get("width").asInt());
+        assertThat(second.get("width").asInt()).isGreaterThan(second.get("height").asInt());
+        assertThat((double) first.get("height").asInt() / first.get("width").asInt()).isCloseTo(2.0, org.assertj.core.data.Offset.offset(0.05));
+    }
+
+    @Test
     void theFeed_runsAConstantNumberOfStatements_whateverThePageSize() throws Exception {
         UserAccount me = testData.createUser();
         UserAccount friend = testData.createUser();
@@ -618,8 +633,12 @@ class PostIT extends AbstractIntegrationTest {
     }
 
     private UUID upload(UserAccount user, String purpose) throws Exception {
+        return upload(user, purpose, 200, 150);
+    }
+
+    private UUID upload(UserAccount user, String purpose, int width, int height) throws Exception {
         String response = mockMvc.perform(multipart("/api/media")
-                        .file(new MockMultipartFile("file", "a.jpg", "image/jpeg", ImageFixtures.jpeg(200, 150)))
+                        .file(new MockMultipartFile("file", "a.jpg", "image/jpeg", ImageFixtures.jpeg(width, height)))
                         .param("purpose", purpose)
                         .with(auth.bearer(user)))
                 .andExpect(status().isCreated())

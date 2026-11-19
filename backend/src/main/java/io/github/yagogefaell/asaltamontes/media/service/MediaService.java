@@ -97,7 +97,7 @@ public class MediaService {
             deleteQuietly(keys);
             throw e;
         }
-        return new MediaDto(id, new MediaUrlsDto(url(keys[0]), url(keys[1]), url(keys[2])));
+        return new MediaDto(id, new MediaUrlsDto(url(keys[0]), url(keys[1]), url(keys[2]), processed.width(), processed.height()));
     }
 
     /** Private images (post photos) come with a signed URL, the rest with the plain public one. */

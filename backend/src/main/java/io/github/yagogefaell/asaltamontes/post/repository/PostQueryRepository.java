@@ -56,7 +56,8 @@ public class PostQueryRepository {
                              String authorPicture, boolean canDelete) {
     }
 
-    public record MediaRow(Long postId, UUID mediaId) {
+    /** T53a: {@code width}/{@code height} of the processed original (null if the row is missing), for the Explore mosaic. */
+    public record MediaRow(Long postId, UUID mediaId, Integer width, Integer height) {
     }
 
     /**
@@ -255,8 +256,9 @@ public class PostQueryRepository {
             return List.of();
         }
         return entityManager.createQuery("""
-                SELECT new io.github.yagogefaell.asaltamontes.post.repository.PostQueryRepository$MediaRow(pm.postId, pm.mediaId)
-                FROM PostMedia pm WHERE pm.postId IN :ids AND pm.mediaId IS NOT NULL
+                SELECT new io.github.yagogefaell.asaltamontes.post.repository.PostQueryRepository$MediaRow(pm.postId, pm.mediaId, m.width, m.height)
+                FROM PostMedia pm LEFT JOIN Media m ON m.id = pm.mediaId
+                WHERE pm.postId IN :ids AND pm.mediaId IS NOT NULL
                 ORDER BY pm.postId, pm.position
                 """, MediaRow.class)
                 .setParameter("ids", postIds)
