@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createQueryClient } from '../../../lib/query/queryClient.js'
@@ -16,7 +16,7 @@ vi.mock('../../posts/services/posts.service', () => ({
 }))
 vi.mock('../../../shared/hooks/useLoadMoreOnView', () => ({ useLoadMoreOnView: () => ({ current: null }) }))
 
-import ExploreGrid from './ExploreGrid.jsx'
+import ExploreGrid, { EXPLORE_SCROLL_KEY } from './ExploreGrid.jsx'
 
 describe('ExploreGrid', () => {
   it('names a community post after its community, which arrives without author (T38)', async () => {
@@ -54,5 +54,18 @@ describe('ExploreGrid', () => {
     expect(wide).toHaveClass('explore-grid__tile--square')
     expect(square.querySelector('img')).toHaveAttribute('src', 't1')
     expect(tall.querySelector('img')).toHaveAttribute('src', 'm2')
+  })
+
+  it('remembers the scroll when she opens a post and goes back to it once (T53d)', async () => {
+    window.scrollTo = vi.fn()
+    Object.defineProperty(window, 'scrollY', { value: 640, configurable: true })
+    const { unmount } = render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><ExploreGrid /></MemoryRouter></QueryClientProvider>)
+    fireEvent.click(await screen.findByRole('link', { name: 'Publicación de Cabras' }))
+    expect(sessionStorage.getItem(EXPLORE_SCROLL_KEY)).toBe('640')
+    unmount()
+
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><ExploreGrid /></MemoryRouter></QueryClientProvider>)
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalledWith(0, 640))
+    expect(sessionStorage.getItem(EXPLORE_SCROLL_KEY)).toBeNull()
   })
 })

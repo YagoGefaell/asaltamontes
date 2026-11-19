@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { FaImages } from "react-icons/fa";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import Button from "../../../shared/forms/Button";
 import EmptyState from "../../../shared/ui/EmptyState";
 import Skeleton from "../../../shared/ui/Skeleton";
@@ -13,9 +13,42 @@ import { layoutMosaic } from "../utils/exploreMosaic";
  * Search without text (T22c): photo posts to discover; each tile opens the publication. Since T53b a mosaic where each
  * tile has the shape of its photo (tall, wide or square), placed in order with no holes.
  */
+// T53d: where the mosaic was when she opened a post, so «atrás» brings her back to the same place (this tab only)
+export const EXPLORE_SCROLL_KEY = "asaltamontes.exploreScroll";
+
+function rememberScroll() {
+  try {
+    sessionStorage.setItem(EXPLORE_SCROLL_KEY, String(window.scrollY));
+  } catch {
+    // Without storage she just comes back to the top
+  }
+}
+
+function takeRememberedScroll() {
+  try {
+    const value = sessionStorage.getItem(EXPLORE_SCROLL_KEY);
+    sessionStorage.removeItem(EXPLORE_SCROLL_KEY);
+    const top = Number(value);
+    return value !== null && Number.isFinite(top) && top > 0 ? top : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function ExploreGrid() {
   const { items, loading, loadingMore, error, hasMore, loadMore, reload } = useExplorePosts();
   const tiles = useMemo(() => layoutMosaic(items), [items]);
+  const hasTiles = tiles.length > 0;
+
+  // Once the tiles are there (from the cache, the rows have their size before any image loads), and after the
+  // scroll to the top that every route change does
+  useEffect(() => {
+    if (!hasTiles) return undefined;
+    const top = takeRememberedScroll();
+    if (top === null) return undefined;
+    const frame = requestAnimationFrame(() => window.scrollTo(0, top));
+    return () => cancelAnimationFrame(frame);
+  }, [hasTiles]);
 
   if (loading) {
     return (
@@ -47,7 +80,7 @@ export default function ExploreGrid() {
             className={`explore-grid__tile explore-grid__tile--${shape}`}
             style={{ gridRow: `${row + 1} / span ${rows}`, gridColumn: `${column + 1} / span ${columns}` }}
           >
-            <Link to={`/search/explore/${post.id}`} className="explore-grid__link" aria-label={`Publicación de ${post.community?.name || post.author?.fullName || post.author?.username || ""}`}>
+            <Link to={`/search/explore/${post.id}`} onClick={rememberScroll} className="explore-grid__link" aria-label={`Publicación de ${post.community?.name || post.author?.fullName || post.author?.username || ""}`}>
               {/* A big tile needs more pixels than the 128 px thumbnail */}
               <img src={(shape === "square" ? post.media[0]?.thumb : post.media[0]?.medium) ?? post.media[0]?.thumb} alt="" loading="lazy" />
             </Link>
