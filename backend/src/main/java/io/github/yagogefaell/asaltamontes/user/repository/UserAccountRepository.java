@@ -105,6 +105,16 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     @Query("SELECT u FROM UserAccount u WHERE u.accountType = io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF AND u.id <> :keepId AND u.suspendedPermanently = false")
     java.util.List<UserAccount> findActiveStaffExcept(@Param("keepId") Long keepId);
 
+    /**
+     * BUG-083: an unverified account with a password becomes verified and passwordless. A bulk, conditional update so it
+     * does not depend on an entity that an earlier bulk update may have detached (recovering a pending deletion), and so
+     * two logins at once claim it once. The hidden STAFF account is never touched.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE UserAccount u SET u.isVerified = true, u.passwordHash = NULL WHERE u.id = :id AND u.isVerified = false "
+            + "AND u.passwordHash IS NOT NULL AND u.accountType <> io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF")
+    int claimUnverified(@Param("id") Long id);
+
     /** Only the request that flips it gets 1 (a second click, or two devices at once, change nothing). */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE UserAccount u SET u.deletionRequestedAt = :now WHERE u.id = :id AND u.deletionRequestedAt IS NULL AND u.deletedAt IS NULL")
