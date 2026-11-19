@@ -142,10 +142,17 @@ export default function PushCheckSettings() {
             <SettingsItem
               key={device.publicId}
               label={device.label || "Dispositivo"}
-              description={results[device.publicId]?.text}
+              description={
+                results[device.publicId]?.text && (
+                  <span className={results[device.publicId].ok ? undefined : "notification-settings-error"}>
+                    {results[device.publicId].text}
+                  </span>
+                )
+              }
               actionLabel={testing === device.publicId ? "Enviando…" : "Probar"}
               actionLabelFor={`aviso de prueba en ${device.label || "dispositivo"}`}
               actionDisabled={testing !== null}
+              actionDanger={false}
               onAction={() => handleTest(device)}
             />
           ))}

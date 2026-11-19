@@ -145,6 +145,11 @@
   cursor: pointer;
 }
 
+/* An action that destroys nothing («Probar»): the colour of actions, not of danger */
+.settings-row__button--neutral {
+  color: var(--primary);
+}
+
 .settings-row__button:disabled {
   opacity: 0.5;
   cursor: default;
