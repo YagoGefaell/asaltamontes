@@ -21,7 +21,7 @@ import { cancelEventRequest, getEventAttendeesRequest } from '../../features/eve
 import EventDetail from './EventDetail.jsx'
 
 const event = {
-  id: 'e-1', title: 'Trail nocturno', type: 'TRAIL', level: 'INTERMEDIATE', startsAt: '2026-11-07T17:00:00Z',
+  id: 'e-1', title: 'Trail nocturno', type: 'TRAIL', level: 'INTERMEDIATE', startsAt: '2099-11-07T17:00:00Z',
   timezone: 'Europe/Madrid', attendeeCount: 3, capacity: 10, status: 'OPEN', myStatus: null, imageUrl: null,
   latitude: 40.4, longitude: -3.7, organizerUsername: 'otra', organizerFullName: 'Otra', canEdit: false,
 }

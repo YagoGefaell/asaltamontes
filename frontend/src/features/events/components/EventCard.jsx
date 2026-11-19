@@ -4,7 +4,7 @@ import Button from '../../../shared/forms/Button.jsx'
 import { useAuth } from '../../auth/hooks/useAuth.js'
 import { useState } from 'react'
 import { useEventAttendance } from '../hooks/useEventAttendance.js'
-import { formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatTime, isFull } from '../utils/eventFormat.js'
+import { formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatTime, hasStarted, isFull } from '../utils/eventFormat.js'
 import './EventCard.css'
 import './AttendButton.css'
 
@@ -34,6 +34,8 @@ function CardAttend({ event, onChange }) {
   if (event.myStatus === 'WAITLIST') {
     return withError(<Button size="small" variant="outline" onClick={attempt(leave)} disabled={pending}>En lista de espera</Button>)
   }
+  // T56a: started, so no joining (the date block already says «Ahora»)
+  if (hasStarted(event)) return null
   return withError(
     <Button size="small" variant="secondary" className="event-card__join" onClick={attempt(join)} disabled={pending}>
       {isFull(event) ? 'Lista de espera' : 'Apuntarme'}

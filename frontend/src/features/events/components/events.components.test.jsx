@@ -44,6 +44,23 @@ describe('AttendButton states', () => {
     expect(screen.getByRole('button', { name: 'Finalizada' })).toBeDisabled()
   })
 
+  it('offers no joining once it has started (T56a), but she can still leave', () => {
+    button({}, { inProgress: true })
+    expect(screen.getByRole('button', { name: 'Ya ha empezado' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /Apuntarme|Completo/ })).toBeNull()
+  })
+
+  it('also when the list was loaded before the start (T56a)', () => {
+    button({}, { startsAt: new Date(Date.now() - 60_000).toISOString(), attendeeCount: 12 })
+    expect(screen.getByRole('button', { name: 'Ya ha empezado' })).toBeDisabled()
+  })
+
+  it('lets her leave an event in progress she joined (T56a)', () => {
+    const { onLeave } = button({}, { inProgress: true, myStatus: 'GOING' })
+    fireEvent.click(screen.getByRole('button', { name: /Apuntada/ }))
+    expect(onLeave).toHaveBeenCalled()
+  })
+
   it('renders no button for the organizer (the detail shows a label instead)', () => {
     button({ isOrganizer: true })
     expect(screen.queryByRole('button')).toBeNull()

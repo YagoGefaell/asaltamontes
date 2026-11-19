@@ -1,10 +1,10 @@
 import Button from '../../../shared/forms/Button.jsx'
 import './AttendButton.css'
-import { isFull } from '../utils/eventFormat.js'
+import { hasStarted, isFull } from '../utils/eventFormat.js'
 
 /**
  * Main action of an event according to its state: join, inside (tap to leave), waitlist (tap to leave),
- * full (join the waitlist), cancelled / finished. Presentational: the state lives in useEventAttendance.
+ * full (join the waitlist), started (no joining, T56a), cancelled / finished. Presentational: the state lives in useEventAttendance.
  */
 export default function AttendButton({ event, isOrganizer = false, pending = false, onJoin, onLeave }) {
   if (event.status === 'CANCELLED') {
@@ -29,6 +29,10 @@ export default function AttendButton({ event, isOrganizer = false, pending = fal
         {label}
       </Button>
     )
+  }
+  // T56a: once it has started nobody joins any more (she can still leave above if she was in)
+  if (hasStarted(event)) {
+    return <Button variant="secondary" disabled>Ya ha empezado</Button>
   }
   if (isFull(event)) {
     return (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { directionsUrl, formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatViewerDateTime, isFull, groupEventsByDay } from './eventFormat.js'
+import { directionsUrl, formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatViewerDateTime, hasStarted, isFull, groupEventsByDay } from './eventFormat.js'
 
 describe('formatting', () => {
   it('formats the date in Spanish in the event zone', () => {
@@ -80,5 +80,20 @@ describe('groupEventsByDay', () => {
 
   it('is empty for no events', () => {
     expect(groupEventsByDay([], now)).toEqual([])
+  })
+})
+
+describe('hasStarted (T56a)', () => {
+  const now = Date.parse('2026-11-19T10:00:00Z')
+  it('is false before the start', () => {
+    expect(hasStarted({ status: 'SCHEDULED', startsAt: '2026-11-19T10:01:00Z' }, now)).toBe(false)
+  })
+  it('is true from the start, in progress and finished', () => {
+    expect(hasStarted({ status: 'SCHEDULED', startsAt: '2026-11-19T10:00:00Z' }, now)).toBe(true)
+    expect(hasStarted({ status: 'SCHEDULED', inProgress: true }, now)).toBe(true)
+    expect(hasStarted({ status: 'FINISHED' }, now)).toBe(true)
+  })
+  it('is false without a start date to judge by', () => {
+    expect(hasStarted({ status: 'SCHEDULED' }, now)).toBe(false)
   })
 })

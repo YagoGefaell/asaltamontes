@@ -75,6 +75,15 @@
   cursor: default;
 }
 
+/* T56a: past days are history: dimmed, still tappable */
+.events-calendar__day--past {
+  color: var(--text-muted);
+}
+
+.events-calendar__day--past .events-calendar__dots i {
+  opacity: 0.5;
+}
+
 .events-calendar__day--today {
   font-weight: 800;
   box-shadow: inset 0 0 0 1.5px var(--primary);

@@ -67,6 +67,16 @@ export function isFull(event) {
   return event.capacity != null && event.attendeeCount >= event.capacity
 }
 
+/**
+ * T56a: started (in progress or over). The server refuses joining from the start (EventService.requireOpen), so the
+ * app no longer offers it. `inProgress` comes from the server; `startsAt` covers a list loaded before the start.
+ */
+export function hasStarted(event, now = Date.now()) {
+  if (event.status === 'FINISHED' || event.inProgress) return true
+  const start = event.startsAt ? Date.parse(event.startsAt) : NaN
+  return Number.isFinite(start) && start <= now
+}
+
 /** Directions link: opens Google Maps, or the native maps app on phones. */
 export function directionsUrl(latitude, longitude) {
   return `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`

@@ -61,6 +61,8 @@ export default function EventsCalendar({ mine, now }) {
               const count = cell.inMonth ? (buckets[cell.key]?.length ?? 0) : 0
               const cls = ['events-calendar__day']
               if (cell.key === today) cls.push('events-calendar__day--today')
+              // T56a: days gone by stay as history, dimmed (keys are YYYY-MM-DD, so they compare as text)
+              if (cell.key < today) cls.push('events-calendar__day--past')
               if (cell.key === selected) cls.push('events-calendar__day--selected')
               return (
                 <div role="gridcell" key={cell.key} aria-selected={cell.key === selected}>
