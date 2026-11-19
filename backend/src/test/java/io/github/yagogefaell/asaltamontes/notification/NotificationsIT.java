@@ -334,6 +334,36 @@ class NotificationsIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void notificationsFromAnAccountThatIsLeavingOrSuspended_areHiddenWhileItLasts_andComeBack() throws Exception {
+        UserAccount me = testData.createUser();
+        UserAccount leaving = testData.createUser();
+        UserAccount suspended = testData.createUser();
+        UserAccount active = testData.createUser();
+        insert(me, leaving, "{}", null);
+        insert(me, suspended, "{}", null);
+        insert(me, active, "{}", null);
+        insert(me, null, "{}", null); // no actor: never hidden
+        // A grouped row stays while one of its latest actors is active
+        jdbc.update("INSERT INTO notifications (public_id, recipient_id, actor_id, type, payload, actor_count) VALUES (?, ?, ?, 'EVENT_JOINED', ?::jsonb, 2)",
+                io.github.yagogefaell.asaltamontes.common.identifier.UuidV7.next(), me.getId(), leaving.getId(),
+                "{\"recentActorIds\":[" + leaving.getId() + "," + active.getId() + "]}");
+        mockMvc.perform(get("/api/notifications/unread-count").with(auth.bearer(me))).andExpect(jsonPath("$.count").value(5));
+
+        jdbc.update("UPDATE users SET deletion_requested_at = now() WHERE id = ?", leaving.getId());
+        jdbc.update("UPDATE users SET suspended_permanently = true WHERE id = ?", suspended.getId());
+
+        mockMvc.perform(get("/api/notifications/unread-count").with(auth.bearer(me))).andExpect(jsonPath("$.count").value(3));
+        assertThat(items(me)).hasSize(3).allSatisfy(n -> assertThat(n.path("actor").path("username").asText())
+                .isNotIn(leaving.getUsername(), suspended.getUsername()));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE recipient_id = ?", Integer.class, me.getId())).isEqualTo(5);
+
+        // She recovers her account and the suspension is lifted: everything is back
+        jdbc.update("UPDATE users SET deletion_requested_at = NULL WHERE id = ?", leaving.getId());
+        jdbc.update("UPDATE users SET suspended_permanently = false WHERE id = ?", suspended.getId());
+        assertThat(items(me)).hasSize(5);
+    }
+
+    @Test
     void whenTheActorBlocksTheRecipient_herNotificationsFromThemAreHiddenToo_andComeBackOnUnblock() throws Exception {
         UserAccount me = testData.createUser();
         UserAccount ana = testData.createUser();
