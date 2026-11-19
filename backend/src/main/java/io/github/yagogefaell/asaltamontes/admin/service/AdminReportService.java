@@ -204,15 +204,16 @@ public class AdminReportService {
         }
     }
 
+    /**
+     * BUG-145: one conditional update, so two suspensions at once cannot both pass the «not suspended» check and the
+     * second overwrite (and shorten) the first. The loser gets the 409, and its transaction (report claim included) rolls back.
+     */
     private void suspend(UserAccount target, SuspendUserDto dto) {
-        if (dto.permanent()) {
-            target.setSuspendedPermanently(true);
-            target.setSuspendedUntil(null);
-        } else {
-            target.setSuspendedPermanently(false);
-            target.setSuspendedUntil(LocalDateTime.now().plusDays(dto.days()));
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime until = dto.permanent() ? null : now.plusDays(dto.days());
+        if (userRepository.suspendIfNotSuspended(target.getId(), dto.permanent(), until, now) != 1) {
+            throw new ConflictException("Esta cuenta ya está suspendida");
         }
-        userRepository.save(target);
         authService.revokeAllSessions(target.getId());
     }
 

@@ -53,7 +53,7 @@ public class PostQueryRepository {
 
     /** A comment as the database returns it. */
     public record CommentRow(UUID publicId, String body, Instant createdAt, String authorUsername, String authorFullName,
-                             String authorPicture, boolean canDelete) {
+                             String authorPicture, boolean canDelete, long likeCount, boolean likedByMe) {
     }
 
     /** T53a: {@code width}/{@code height} of the processed original (null if the row is missing), for the Explore mosaic. */
@@ -207,7 +207,11 @@ public class PostQueryRepository {
         StringBuilder jpql = new StringBuilder("""
                 SELECT new io.github.yagogefaell.asaltamontes.post.repository.PostQueryRepository$CommentRow(
                     cm.publicId, cm.body, cm.createdAt, u.username, pr.fullName, pr.profilePictureUrl,
-                    (CASE WHEN cm.authorId = :viewer OR :staff = true OR :postOwner = true THEN true ELSE false END))
+                    (CASE WHEN cm.authorId = :viewer OR :staff = true OR :postOwner = true THEN true ELSE false END),
+                    (SELECT COUNT(cl) FROM PostCommentLike cl JOIN UserAccount lu ON lu.id = cl.userId
+                     WHERE cl.commentId = cm.id AND lu.deletionRequestedAt IS NULL),
+                    (CASE WHEN EXISTS (SELECT 1 FROM PostCommentLike ml WHERE ml.commentId = cm.id AND ml.userId = :viewer)
+                          THEN true ELSE false END))
                 FROM PostComment cm
                 JOIN UserAccount u ON u.id = cm.authorId
                 LEFT JOIN u.profile pr
@@ -239,7 +243,11 @@ public class PostQueryRepository {
         return entityManager.createQuery("""
                 SELECT new io.github.yagogefaell.asaltamontes.post.repository.PostQueryRepository$CommentRow(
                     cm.publicId, cm.body, cm.createdAt, u.username, pr.fullName, pr.profilePictureUrl,
-                    (CASE WHEN cm.authorId = :viewer OR :staff = true OR :postOwner = true THEN true ELSE false END))
+                    (CASE WHEN cm.authorId = :viewer OR :staff = true OR :postOwner = true THEN true ELSE false END),
+                    (SELECT COUNT(cl) FROM PostCommentLike cl JOIN UserAccount lu ON lu.id = cl.userId
+                     WHERE cl.commentId = cm.id AND lu.deletionRequestedAt IS NULL),
+                    (CASE WHEN EXISTS (SELECT 1 FROM PostCommentLike ml WHERE ml.commentId = cm.id AND ml.userId = :viewer)
+                          THEN true ELSE false END))
                 FROM PostComment cm JOIN UserAccount u ON u.id = cm.authorId LEFT JOIN u.profile pr
                 WHERE cm.publicId = :publicId
                 """, CommentRow.class)

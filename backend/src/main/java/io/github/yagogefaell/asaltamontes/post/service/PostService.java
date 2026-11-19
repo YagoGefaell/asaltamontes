@@ -279,6 +279,47 @@ public class PostService {
         return new LikeStateDto(false, postRepository.likeCountOf(row.postId()));
     }
 
+    // ---------------------------------------------------------------- comment likes (T50a)
+
+    /**
+     * Likes a comment of a post she can interact with (same rules as liking the post: visible, member of its community
+     * if it has one). Never across a block with the author of the comment (D-022). Idempotent. No notification (T50,
+     * question 1 open).
+     */
+    @Transactional
+    public LikeStateDto likeComment(UserAccount user, UUID postPublicId, UUID commentPublicId) {
+        limiter.postLike(user.getId());
+        PostRow row = interactable(user, postPublicId);
+        requireMember(row, user, false);
+        PostComment comment = likableComment(user, row, commentPublicId);
+        if (commentRepository.insertLike(comment.getId(), user.getId()) == 0 && !commentRepository.isLikedBy(comment.getId(), user.getId())) {
+            // Not a duplicate: the comment or the post was deleted a moment ago
+            throw new NotFoundException(COMMENT_NOT_FOUND);
+        }
+        return new LikeStateDto(true, commentRepository.likeCountOf(comment.getId()));
+    }
+
+    /** Idempotent; whoever can still see the post may withdraw her like. */
+    @Transactional
+    public LikeStateDto unlikeComment(UserAccount user, UUID postPublicId, UUID commentPublicId) {
+        limiter.postLike(user.getId());
+        PostRow row = interactable(user, postPublicId);
+        PostComment comment = commentRepository.findLive(commentPublicId, row.postId())
+                .orElseThrow(() -> new NotFoundException(COMMENT_NOT_FOUND));
+        commentRepository.deleteLike(comment.getId(), user.getId());
+        return new LikeStateDto(false, commentRepository.likeCountOf(comment.getId()));
+    }
+
+    /** The comment must be of this post and alive, and not across a block with its author. */
+    private PostComment likableComment(UserAccount user, PostRow row, UUID commentPublicId) {
+        PostComment comment = commentRepository.findLive(commentPublicId, row.postId())
+                .orElseThrow(() -> new NotFoundException(COMMENT_NOT_FOUND));
+        if (!comment.getAuthorId().equals(user.getId()) && blockRepository.existsEitherWay(user.getId(), comment.getAuthorId())) {
+            throw new NotFoundException(COMMENT_NOT_FOUND);
+        }
+        return comment;
+    }
+
     // ---------------------------------------------------------------- comments (T22a2)
 
     /** Oldest first. The owner and the moderators of the community also see the comments a block would hide (D-026). */
@@ -383,7 +424,8 @@ public class PostService {
 
     private static CommentDto toDto(CommentRow r) {
         return new CommentDto(r.publicId(), r.body(), r.createdAt(),
-                new PostDto.Author(r.authorUsername(), r.authorFullName(), r.authorPicture()), r.canDelete());
+                new PostDto.Author(r.authorUsername(), r.authorFullName(), r.authorPicture()), r.canDelete(),
+                r.likeCount(), r.likedByMe());
     }
 
     /** Public community: any user who is not banned; private: its members who are not banned. Else the 404 of a missing one. */
