@@ -80,14 +80,23 @@
   color: var(--text-muted);
 }
 
+/* T50b review: heart and «…» together on the right, narrow (28 px wide, 44 px tall) so the text keeps the room */
+.post-comment__actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: flex-start;
+  margin-top: calc(var(--space-3) * -1);
+}
+
 .post-comment__more {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-width: var(--touch-min);
+  justify-content: flex-end;
+  min-width: 1.75rem;
   min-height: var(--touch-min);
   /* no negative right margin: it overflowed the scroll box by 12 px (T29ai) */
-  margin: calc(var(--space-3) * -1) 0 0;
+  margin: 0;
+  padding: 0;
   border: 0;
   background: transparent;
   color: var(--text-muted);
@@ -142,15 +151,15 @@
 
 
 
-/* T50b: small heart on the right of each comment, with a 44 px touch area (DESIGN) */
+/* T50b: small heart on the right of each comment */
 .post-comment__like {
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
-  justify-content: center;
-  min-width: var(--touch-min);
+  justify-content: flex-end;
+  min-width: 1.75rem;
   min-height: var(--touch-min);
-  margin: calc(var(--space-3) * -1) calc(var(--space-2) * -1) 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
   background: transparent;

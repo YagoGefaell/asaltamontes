@@ -143,6 +143,7 @@ export default function PostComments({ postId, onCountChange }) {
                   </span>
                   {likeError?.id === comment.id && <p className="post-comment__error" role="alert">{likeError.message}</p>}
                 </div>
+                <div className="post-comment__actions">
                 <button
                   type="button"
                   className={`post-comment__like${comment.likedByMe ? " post-comment__like--on" : ""}`}
@@ -162,6 +163,7 @@ export default function PostComments({ postId, onCountChange }) {
                     )}
                   </OverflowMenu>
                 )}
+                </div>
               </li>
             );
           })}
