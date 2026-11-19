@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createQueryClient } from '../../lib/query/queryClient.js'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../features/users/services/users.service', () => ({ getAllUsersRequest: vi.fn() }))
@@ -31,7 +33,7 @@ const communities = (n) => ({ items: Array.from({ length: n }, (_, i) => ({ id: 
 const events = (n) => ({ items: Array.from({ length: n }, (_, i) => ({ id: `e${i}`, title: `Quedada ${i}` })), hasMore: false, page: 0 })
 
 function renderAt(url = '/search') {
-  return render(<MemoryRouter initialEntries={[url]}><Search /></MemoryRouter>)
+  return render(<QueryClientProvider client={createQueryClient()}><MemoryRouter initialEntries={[url]}><Search /></MemoryRouter></QueryClientProvider>)
 }
 
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 350)) })
@@ -66,7 +68,7 @@ describe('Search (T29d)', () => {
     })
     renderAt()
     const link = await screen.findByRole('link', { name: 'Publicación de Ana Gil' })
-    expect(link).toHaveAttribute('href', '/posts/p1')
+    expect(link).toHaveAttribute('href', '/search/explore/p1')
     expect(link.querySelector('img')).toHaveAttribute('src', '/t1.webp')
     expect(screen.getByRole('link', { name: 'Publicación de bea' })).toBeInTheDocument()
   })

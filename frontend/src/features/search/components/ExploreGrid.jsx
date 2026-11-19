@@ -4,8 +4,7 @@ import { useMemo } from "react";
 import Button from "../../../shared/forms/Button";
 import EmptyState from "../../../shared/ui/EmptyState";
 import Skeleton from "../../../shared/ui/Skeleton";
-import { useCursorList } from "../../communities/hooks/useCursorList";
-import { getExplorePostsRequest } from "../../posts/services/posts.service";
+import { useExplorePosts } from "../hooks/useExplorePosts";
 import "./ExploreGrid.css";
 import LoadMore from "../../../shared/ui/LoadMore";
 import { layoutMosaic } from "../utils/exploreMosaic";
@@ -15,7 +14,7 @@ import { layoutMosaic } from "../utils/exploreMosaic";
  * tile has the shape of its photo (tall, wide or square), placed in order with no holes.
  */
 export default function ExploreGrid() {
-  const { items, loading, loadingMore, error, hasMore, loadMore, reload } = useCursorList(getExplorePostsRequest);
+  const { items, loading, loadingMore, error, hasMore, loadMore, reload } = useExplorePosts();
   const tiles = useMemo(() => layoutMosaic(items), [items]);
 
   if (loading) {
@@ -48,7 +47,7 @@ export default function ExploreGrid() {
             className={`explore-grid__tile explore-grid__tile--${shape}`}
             style={{ gridRow: `${row + 1} / span ${rows}`, gridColumn: `${column + 1} / span ${columns}` }}
           >
-            <Link to={`/posts/${post.id}`} className="explore-grid__link" aria-label={`Publicación de ${post.community?.name || post.author?.fullName || post.author?.username || ""}`}>
+            <Link to={`/search/explore/${post.id}`} className="explore-grid__link" aria-label={`Publicación de ${post.community?.name || post.author?.fullName || post.author?.username || ""}`}>
               {/* A big tile needs more pixels than the 128 px thumbnail */}
               <img src={(shape === "square" ? post.media[0]?.thumb : post.media[0]?.medium) ?? post.media[0]?.thumb} alt="" loading="lazy" />
             </Link>

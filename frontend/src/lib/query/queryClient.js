@@ -10,6 +10,8 @@ export const STALE = {
   profile: 30 * 1000,
   /** Service figures (T46c): the server caches them 5 min, so at most 1 min here. */
   adminStats: 60 * 1000,
+  /** Explore (T53c): opening the viewer from the mosaic (or going back) must not refetch, or the order would move under her. */
+  explorePosts: 5 * 60 * 1000,
 };
 
 export function createQueryClient() {

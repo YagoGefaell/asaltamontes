@@ -53,6 +53,7 @@ import EventDetail from "../pages/events/EventDetail.jsx";
 import EventEditor from "../pages/events/EventEditor.jsx";
 import PostCreate from "../pages/posts/PostCreate.jsx";
 import PostDetail from "../pages/posts/PostDetail.jsx";
+import ExploreViewer from "../pages/search/ExploreViewer.jsx";
 import ReportPage from "../pages/report/ReportPage.jsx";
 import EditProfile from "../pages/settings/EditProfile.jsx";
 import PrivacySettings from "../pages/settings/PrivacySettings.jsx";
@@ -141,6 +142,7 @@ export function AppRouter() {
           <Route path="communities/:slug" element={<CommunityProfileDetail />} />
           <Route path="posts/new" element={<PostCreate />} />
           <Route path="posts/:id" element={<PostDetail />} />
+          <Route path="search/explore/:postId" element={<ExploreViewer />} />
           <Route path="report" element={<ReportPage />} />
           <Route path="events" element={<Events />} />
           <Route path="events/new" element={<EventEditor />} />
