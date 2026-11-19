@@ -62,9 +62,6 @@ public class UserAccount implements UserDetails {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    @Column(name = "last_connection")
-    private LocalDateTime lastConnection;
-
     /** Temporary suspension (T23c2): she cannot log in, refresh or use the API until then. Ignored when {@link #suspendedPermanently}. */
     @Column(name = "suspended_until")
     private LocalDateTime suspendedUntil;
