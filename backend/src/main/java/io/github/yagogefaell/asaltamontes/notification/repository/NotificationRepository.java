@@ -28,19 +28,28 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
         LEFT JOIN a.profile p
         """;
 
+    /** BUG-88: a native «active account» check of {@code users} aliased {@code ua} (same rule as {@code ActiveAccount.U}). */
+    String ACTIVE_UA = " ua.deletion_requested_at IS NULL AND ua.deleted_at IS NULL AND ua.suspended_permanently = false"
+            + " AND (ua.suspended_until IS NULL OR ua.suspended_until <= now()) ";
+
     /**
      * T18/T40c: hidden at read time (nothing is deleted) when there is a block between the recipient and the actor, either way (D-022); unblocking brings them
      * back. A grouped row (it has {@code recentActorIds}) stays while at least one of its latest actors is not blocked;
-     * the others are decided by their actor.
+     * the others are decided by their actor. BUG-88: the same for an actor whose account is leaving (deletion pending)
+     * or suspended right now: hidden while it lasts, back if she recovers it. A notification without actor always shows.
      */
     String VISIBLE = """
           AND CASE WHEN n.payload->'recentActorIds' IS NULL
               THEN NOT EXISTS (SELECT 1 FROM user_blocks b WHERE (b.blocker_id = n.recipient_id AND b.blocked_id = n.actor_id)
                                                            OR (b.blocker_id = n.actor_id AND b.blocked_id = n.recipient_id))
+                   AND (n.actor_id IS NULL OR EXISTS (SELECT 1 FROM users ua WHERE ua.id = n.actor_id AND """ + ACTIVE_UA + """
+                   ))
               ELSE EXISTS (SELECT 1 FROM jsonb_array_elements_text(n.payload->'recentActorIds') AS x(id)
                            WHERE NOT EXISTS (SELECT 1 FROM user_blocks b
                                              WHERE (b.blocker_id = n.recipient_id AND b.blocked_id = CAST(x.id AS bigint))
-                                                OR (b.blocker_id = CAST(x.id AS bigint) AND b.blocked_id = n.recipient_id)))
+                                                OR (b.blocker_id = CAST(x.id AS bigint) AND b.blocked_id = n.recipient_id))
+                             AND EXISTS (SELECT 1 FROM users ua WHERE ua.id = CAST(x.id AS bigint) AND """ + ACTIVE_UA + """
+                             ))
               END
         """;
 
@@ -55,11 +64,12 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     List<UUID> findPageBeforeIds(@Param("recipientId") Long recipientId, @Param("beforeAt") Instant beforeAt,
                                  @Param("beforeId") Long beforeId, @Param("lim") int limit);
 
-    /** The actors of grouped notifications (internal ids in, internal ids out; they never leave the service). */
+    /** The actors of grouped notifications (internal ids in, internal ids out; they never leave the service). Only active accounts (BUG-88). */
     @Query("""
         SELECT new io.github.yagogefaell.asaltamontes.notification.repository.ActorRow(
             a.id, a.username, p.fullName, p.profilePictureUrl, CASE WHEN p.isPublicProfile = false THEN true ELSE false END)
-        FROM UserAccount a LEFT JOIN a.profile p WHERE a.id IN :ids AND a.deletedAt IS NULL
+        FROM UserAccount a LEFT JOIN a.profile p WHERE a.id IN :ids AND a.deletedAt IS NULL AND a.deletionRequestedAt IS NULL
+          AND a.suspendedPermanently = false AND (a.suspendedUntil IS NULL OR a.suspendedUntil <= CURRENT_TIMESTAMP)
         """)
     List<ActorRow> findActors(@Param("ids") Collection<Long> ids);
 

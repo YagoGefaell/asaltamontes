@@ -1,6 +1,6 @@
 # BUG-88 — Cuentas con borrado pendiente aparecen en listados que T24c no filtra
 
-- **Estado:** parcialmente resuelto (listados públicos; quedan chats, bloqueadas, notificaciones, log de moderación y contadores)
+- **Estado:** parcialmente resuelto (listados públicos; actor de notificaciones; quedan chats, bloqueadas, log de moderación y contadores)
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** backend/account
@@ -17,7 +17,9 @@ Las cuentas **suspendidas** (permanente o con `suspended_until` futuro) tampoco 
 
 ## Resolución parcial
 Constante `ActiveAccount.U` (`user/repository`), criterio único de «cuenta activa» en JPQL (alias `u`): sin borrado pedido, sin purgar y sin suspensión vigente. Aplicada en los listados anteriores. Test: `InactiveAccountsInListsIT`.
-Pendiente (otra PR): chats y remitente de mensajes (proyectar «Usuaria eliminada»), lista de bloqueadas propia, actor de notificaciones, log de moderación, contadores ajenos.
+Pendiente (otra PR): chats y remitente de mensajes (proyectar «Usuaria eliminada»), lista de bloqueadas propia, log de moderación, contadores ajenos.
+
+**Actor de notificaciones (PR `fix/BUG-88b-inactive-actors-in-notifications`):** se ocultan al leer, igual que con un bloqueo (`NotificationRepository.VISIBLE`, también el contador de no leídas), las de una actora con borrado pendiente o suspendida; vuelven si recupera la cuenta. En las agrupadas, la fila sigue mientras alguna de sus últimas actoras esté activa, y solo se muestran las activas (`findActors`). No se borra nada.
 
 ## Pendientes fuera de alcance (revisión de seguridad de #186)
 - Autores de posts (`PostQueryRepository` ~92) y de comentarios (~190), y participantes de conversación (`ConversationParticipantRepository` ~68): solo filtran `deletionRequestedAt` (ni `deletedAt` ni suspensión).
