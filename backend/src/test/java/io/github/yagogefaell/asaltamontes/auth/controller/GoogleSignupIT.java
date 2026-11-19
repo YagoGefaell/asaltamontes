@@ -170,6 +170,20 @@ class GoogleSignupIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void unverifiedAccountPendingDeletion_isRecoveredAndClaimed() throws Exception {
+        UserAccount squatter = existingAccount();
+        jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '1 day' WHERE id = ?", squatter.getId());
+
+        googleLogin(squatter.getEmail());
+
+        assertThat(jdbc.queryForObject("SELECT password_hash FROM users WHERE id = ?", String.class, squatter.getId())).isNull();
+        assertThat(jdbc.queryForObject("SELECT is_verified FROM users WHERE id = ?", Boolean.class, squatter.getId())).isTrue();
+        assertThat(jdbc.queryForObject("SELECT deletion_requested_at FROM users WHERE id = ?", java.sql.Timestamp.class, squatter.getId())).isNull();
+        login(squatter.getUsername(), TestDataFactory.DEFAULT_PASSWORD).andExpect(status().isUnauthorized());
+        assertThat(mail.sentTo(squatter.getEmail())).anySatisfy(sent -> assertThat(sent.subject()).contains("entra ahora con Google"));
+    }
+
+    @Test
     void verifiedAccountWithPassword_keepsItsPasswordAndSessions() throws Exception {
         UserAccount ana = existingAccount();
         jdbc.update("UPDATE users SET is_verified = true WHERE id = ?", ana.getId());

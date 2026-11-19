@@ -89,13 +89,17 @@ public class EmailVerificationService {
         if (Boolean.TRUE.equals(user.getIsVerified()) || user.getPassword() == null || user.isStaff()) {
             return false;
         }
-        user.setIsVerified(true);
-        user.setPasswordHash(null);
+        // The database decides, not the entity in memory (it may be detached, or stale against a login at the same time)
+        if (userRepository.claimUnverified(user.getId()) != 1) {
+            return false;
+        }
         refreshSessions.revokeAllByUserId(user.getId(), LocalDateTime.now());
         pushDevices.deleteAllOf(user.getId());
         for (AccountTokenPurpose purpose : AccountTokenPurpose.values()) {
             tokens.invalidate(user.getId(), purpose);
         }
+        // To the address Google has just proven: if she had signed up in good faith, she learns why her password is gone
+        mailSender.send(AccountEmails.accountClaimedWithGoogle(user.getEmail()));
         // Never the address: the id is enough to follow it in the logs
         log.info("Unverified account {} claimed through Google: password removed, sessions revoked", user.getId());
         return true;
