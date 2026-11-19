@@ -1,16 +1,19 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../features/events/hooks/useEvents.js', () => ({ useEvents: vi.fn() }))
 vi.mock('../../features/events/components/EventsMapSection.jsx', () => ({
-  default: ({ filters }) => <div data-testid="map-section">{filters.type || 'sin tipo'}</div>,
+  default: ({ filters }) => <div data-testid="map-section">{filters.mine ? 'mine' : 'all'}</div>,
 }))
 
 import Events from './Events.jsx'
 import { useEvents } from '../../features/events/hooks/useEvents.js'
 
 const list = { events: [], loading: false, loadingMore: false, hasMore: false, loadMore: vi.fn(), error: null, refetch: vi.fn() }
+
+// Last call of the main list query (the «Anteriores» one carries `to`)
+const lastListCall = () => useEvents.mock.calls.filter(([filters]) => !filters.to).at(-1)
 
 function renderPage() {
   useEvents.mockReturnValue(list)
@@ -31,38 +34,60 @@ describe('Events page day sections', () => {
 })
 
 describe('Events page views', () => {
-  it('starts as a list and switches to the map with the same filters', () => {
-    renderPage()
-    expect(screen.queryByTestId('map-section')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Ver mapa' })).toBeInTheDocument()
-    expect(screen.getByText('Aún no hay quedadas')).toBeInTheDocument()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
-    fireEvent.change(screen.getByLabelText('Tipo'), { target: { value: 'RACE' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
-    expect(screen.getByRole('button', { name: 'Filtros (1 activos)' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Ver mapa' }))
-    expect(screen.getByTestId('map-section')).toHaveTextContent('RACE')
-    expect(screen.queryByText('Aún no hay quedadas')).not.toBeInTheDocument()
-    // The list stops searching while the map is showing
-    expect(useEvents).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'RACE' }), false)
+  beforeEach(() => {
+    sessionStorage.clear()
+    useEvents.mockReset()
   })
 
-  it('has no chip row; the header filter icon opens the sheet and counts the active filters, dates included', () => {
+  it('starts as a list and switches to the map with the same scope', () => {
     renderPage()
-    expect(screen.queryByRole('group', { name: 'Filtros de quedadas' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Hoy' })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('map-section')).not.toBeInTheDocument()
+    expect(screen.getByText('Aún no hay quedadas')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Mías' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ver mapa' }))
+    expect(screen.getByTestId('map-section')).toHaveTextContent('mine')
+    expect(screen.queryByText('Aún no tienes quedadas')).not.toBeInTheDocument()
+    // The list stops searching while the map is showing
+    expect(lastListCall()[1]).toBe(false)
+  })
+
+  it('the «Todas | Mías» selector changes the query and is remembered in the session', () => {
+    renderPage()
+    expect(screen.getByRole('tab', { name: 'Todas' })).toHaveAttribute('aria-selected', 'true')
+    expect(useEvents).toHaveBeenCalledWith({ mine: false }, true)
+    fireEvent.click(screen.getByRole('tab', { name: 'Mías' }))
+    expect(lastListCall()).toEqual([{ mine: true }, true])
+    expect(screen.getByText('Aún no tienes quedadas')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Crear|Apuntarme/ })).not.toBeInTheDocument()
+    cleanup()
+    renderPage()
+    expect(screen.getByRole('tab', { name: 'Mías' })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('«Mías» shows what she organizes, goes to and waits for, and the past ones only on demand', () => {
+    const mk = (id, title, extra = {}) => ({ id, title, type: 'MEETUP', startsAt: '2099-01-02T08:00:00Z', timezone: 'Europe/Madrid', attendeeCount: 1, ...extra })
+    const mineEvents = [mk('o', 'Que organizo'), mk('g', 'A la que voy'), mk('w', 'En lista de espera')]
+    const old = mk('p', 'Ya pasada', { startsAt: '2020-01-02T08:00:00Z' })
+    useEvents.mockImplementation((filters, enabled) => (filters.to
+      ? { ...list, events: enabled ? [old] : [] }
+      : { ...list, events: mineEvents }))
+    render(<MemoryRouter><Events /></MemoryRouter>)
+    fireEvent.click(screen.getByRole('tab', { name: 'Mías' }))
+    for (const title of ['Que organizo', 'A la que voy', 'En lista de espera']) expect(screen.getByText(title)).toBeInTheDocument()
+    expect(screen.queryByText('Ya pasada')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver anteriores' }))
+    expect(screen.getByRole('heading', { name: 'Anteriores' })).toBeInTheDocument()
+    expect(screen.getByText('Ya pasada')).toBeInTheDocument()
+    expect(useEvents).toHaveBeenCalledWith(expect.objectContaining({ mine: true, from: expect.any(String), to: expect.any(String) }), true)
+  })
+
+  it('leaves no trace of the filter sheet', () => {
+    renderPage()
+    expect(screen.queryByRole('button', { name: /Filtros/ })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Fechas')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
-    fireEvent.change(screen.getByLabelText('Fechas'), { target: { value: 'today' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
-    const icon = screen.getByRole('button', { name: 'Filtros (1 activos)' })
-    expect(icon).toHaveTextContent('1')
-    expect(useEvents).toHaveBeenLastCalledWith(expect.objectContaining({ from: expect.any(String), to: expect.any(String) }), true)
-    // Clearing from the sheet removes the indicator
-    fireEvent.click(icon)
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Quitar filtros' }))
-    expect(screen.getByRole('button', { name: 'Filtros' })).toHaveTextContent('')
+    expect(screen.queryByLabelText('Nivel')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('creates an event from the + of the header, with no floating button and no search shortcut', () => {
@@ -77,6 +102,6 @@ describe('Events page views', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ver mapa' }))
     fireEvent.click(screen.getByRole('button', { name: 'Ver lista' }))
     expect(screen.queryByTestId('map-section')).not.toBeInTheDocument()
-    expect(useEvents).toHaveBeenLastCalledWith(expect.anything(), true)
+    expect(lastListCall()[1]).toBe(true)
   })
 })

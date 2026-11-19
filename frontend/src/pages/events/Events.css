@@ -6,25 +6,16 @@
   padding-bottom: var(--space-6); /* el hueco de la barra inferior lo deja MainLayout (T29x) */
 }
 
-.page-header__actions > .events-page__filter {
-  position: relative;
+/* «Todas | Mías»: una sola fila compacta y nada más antes de la primera quedada (T51a) */
+.events-page__scope {
+  border-bottom: 0;
+  background: transparent;
+  padding: 0 var(--space-4);
 }
 
-.events-page__filter-badge {
-  position: absolute;
-  top: 6px;
-  right: 2px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  box-sizing: border-box;
-  border-radius: var(--radius-pill);
-  background: var(--primary);
-  color: var(--on-primary);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  line-height: 16px;
-  text-align: center;
+.events-page__scope .tabs__tab {
+  flex: 1 1 0;
+  min-height: var(--touch-min);
 }
 
 .events-list {

@@ -61,8 +61,7 @@ Principios, por orden:
 - Las pantallas de Comunidades y Quedadas **no tienen buscadores propios ni lupa**: se busca desde la pestaña Buscar (Yago, 2026-10-29).
 
 ### Filtros
-- **Quedadas** (Yago, 2026-11-18, T51, **sustituye a la regla de abajo cuando se haga T51a**): sin hoja de filtros; selector compacto «Todas | Mías» y vistas lista · calendario · mapa. La búsqueda por texto, tipo o ciudad se hace en Buscar.
-- **Quedadas** (Yago, 2026-11-04): **sin fila de chips**. Un **icono de filtro en la cabecera**, junto a mapa/lista y `+`, abre la hoja inferior con el formulario completo (fechas —Próximas, Hoy, Este finde…— tipo, ciudad…). El icono muestra cuántos filtros hay activos (punto o número).
+- **Quedadas** (Yago, 2026-11-18, T51a): **sin hoja de filtros ni icono de filtro**. Debajo de la cabecera, un selector compacto «Todas | Mías» (`ui/Tabs`, 44 px, nada más antes de la primera quedada), recordado en la sesión (`sessionStorage`). «Mías» = organizadas, apuntadas y en lista de espera, y al final un botón «Ver anteriores» con las de los últimos 30 días. Vistas: lista y mapa (el calendario llega con T51b). La búsqueda por texto, tipo o ciudad se hace en Buscar.
 - En otras pantallas con filtros: **como mucho una fila de chips deslizable** (altura ~40 px) con los de uso diario, y el resto en una **hoja inferior** que se abre con un chip "Filtros" con el número de activos ("Filtros · 2").
 - La hoja de filtros tiene "Aplicar" y "Quitar filtros".
 - **Color del contador de filtros activos** (Yago, 2026-11-04): se queda en **turquesa** (`--primary`, texto `--on-primary`). Un filtro activo es un **estado seleccionado**, como un chip marcado. El **naranja** (`--secondary`) queda para contadores de avisos (no leídos) y para la fecha de las quedadas.
