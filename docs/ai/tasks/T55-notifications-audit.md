@@ -1,6 +1,6 @@
 # T55 — Revisión de cuándo y dónde avisamos (campana, push y globo del icono)
 
-- **Estado:** pendiente: primero el informe (T55a, docs); Yago decide y luego se implementan los arreglos (T55b…)
+- **Estado:** T55a hecho (informe abajo, 2026-11-19); los arreglos T55b–T55e esperan a que Yago responda las preguntas
 - **Fase:** novena ronda (Yago revisando la app, 2026-11-19)
 - **Depende de:** T49 y T49c (hechas), D-046
 - **Rama sugerida:** `docs/T55a-notifications-audit` y después `fix/T55b-…`
@@ -53,3 +53,52 @@ Salida: la tabla con «hoy» y «propuesta» (y BUG-xxx para lo que esté roto),
 ## Notas
 - No contradecir D-046 sin motivo nuevo; si el informe lo encuentra, se propone como cambio de decisión.
 - La pregunta de T50 («¿notificación de "me gusta"?») entra aquí.
+
+## T55a — Informe (2026-11-19, leyendo `main` en d778e0ad)
+
+### Cómo funciona hoy
+- **Campana:** `NotificationListener` crea la notificación y la manda por WebSocket (`/queue/notifications`). Antes respeta los interruptores de cada tipo (T18, `notification_preferences`), los bloqueos y las cuentas que se van (BUG-88). Luego publica `NotificationsDelivered` para el push.
+- **Push de notificaciones** (`PushDispatcher.dispatchNotifications`): no se manda si la usuaria tiene **alguna sesión visible** en cualquier pantalla (`AppPresence.isVisible`, D-046.2). La vista previa la decide el interruptor global (T42e). El `tag` es `n:<TIPO>:<objetivo>`, así que la nueva sustituye a la anterior del mismo objetivo.
+- **Push de chat** (`dispatchChatMessage`): no le llega a la autora, a quien tiene un bloqueo, a cuentas que se van o están suspendidas, a quien tiene **ese chat** abierto y visible (D-046.3), ni a quien ha apagado «Mensajes de chat» (T42d). En los chats de comunidad, como mucho un aviso cada 5 min por chat (`PushThrottle`). `tag = chat:<conversación>`: un aviso por chat que se sustituye y vuelve a sonar (`renotify`).
+- **Globo del icono:** `PendingCounter` cuenta las notificaciones no leídas (grupos, T40c) más los **chats** con no leídos, y viaja en cada push (`badge`, `push-sw.js`). Con la app abierta lo mantiene `useAppBadge` con la misma suma.
+
+### Tabla
+
+| Evento | Campana | Push, app cerrada | Push, app abierta en otra pantalla | Push, viéndolo | Globo | Agrupa (`tag`) | WhatsApp / Instagram | Propuesta |
+|---|---|---|---|---|---|---|---|---|
+| Mensaje directo | no (va a su chat) | sí | **sí, aviso del sistema** | no | +1 chat | por chat | WA: banner dentro de la app y sonido; IG: banner dentro de la app | T55b: banner dentro de la app en vez de aviso del sistema |
+| Mensaje de grupo | no | sí | sí | no | +1 chat | por chat | igual, con «Nombre @ Grupo» | igual que el directo |
+| Chat de comunidad o de quedada | no | sí, como mucho 1 cada 5 min | sí, igual | no | +1 chat | por chat | grupos grandes: WA avisa de cada uno salvo silenciados | correcto; falta poder **silenciar un chat** (T55c) |
+| Chat silenciado | — | **no existe** | — | — | — | — | WA/IG: sin aviso; WA: no suma al globo (configurable) | T55c: silenciar un chat (8 h / 1 semana / siempre) |
+| Seguidora nueva, solicitud, aprobada | sí | sí | no (ya la ve en la campana) | no | +1 | por persona | IG: push de cada una, agrupadas | correcto |
+| Comentario en publicación | sí | sí | no | no | +1 (agrupa por publicación) | por publicación | IG: push, «X y 3 más han comentado» | correcto |
+| Me gusta (publicación o comentario) | **no** | no | no | — | — | — | IG: push agrupado («A X y 5 más les gusta…») con su interruptor | pregunta 1 (era la pregunta de T50) |
+| Quedada: alguien se apunta | sí (organizadora) | sí | no | no | +1 | por quedada | — | correcto |
+| Quedada cambiada o cancelada, sales de la lista de espera, recordatorio | sí | sí | no | no | +1 | por quedada y tipo | — | correcto |
+| Te añaden a un grupo | sí | sí | no | no | +1 | por grupo | WA: aparece el chat, sin aviso aparte | correcto |
+| Solicitud para unirse a comunidad, aprobada o rechazada | sí | sí | no | no | +1 | por comunidad | — | correcto |
+
+### Lo que falla o falta
+1. **Leído en otro dispositivo (T55d).** Si lee el chat en el portátil, en el móvil el aviso **sigue en la bandeja** y el globo no baja hasta que abre la app o llega otro push. Abrir el chat en el mismo móvil tampoco cierra sus avisos: solo se cierran todos al cerrar sesión (`webPush.js` `closeShownNotifications`). WhatsApp los quita.
+   - **Propuesta:** al abrir un chat o leer las notificaciones, la página cierra los avisos de ese `tag` (`registration.getNotifications({ tag })`) y recalcula el globo.
+   - No hay push silencioso en iOS (Safari exige mostrar algo en cada push), así que el caso «leído en otro dispositivo con la app cerrada» se queda como está; lo mismo pasa en las PWA de WhatsApp Web.
+2. **Con la app abierta en otra pantalla, un mensaje sale como aviso del sistema (T55b).** Es lo que decidió D-046.3. WhatsApp e Instagram muestran un banner propio dentro de la app.
+   - **Propuesta:** no mandar push si hay una sesión visible (como con las notificaciones), y que la app muestre un banner arriba («Nombre: texto», se toca para abrir el chat, se va solo a los 4 s). El mensaje ya llega por WebSocket (`useGlobalMessageListener`).
+   - **Riesgo:** si la sesión «visible» no lo es de verdad, se pierde el aviso. Los latidos de 10 s de D-046.1 lo acotan.
+3. **No se puede silenciar un chat (T55c).** Los grupos y los chats de comunidad no tienen otra salida que apagar todos los mensajes de chat. Necesita columna `muted_until` en `conversation_participants` (migración), un filtro en `findEligibleByConversation` y no sumar al globo.
+4. **El globo cuenta chats, no mensajes,** igual que WhatsApp. Correcto; se deja.
+5. **Pruebas solo en iPhone (Yago):**
+   - globo con la PWA cerrada tras un push;
+   - que el globo se borra al cerrar sesión;
+   - que un aviso de chat sustituye al anterior del mismo chat y vuelve a sonar.
+
+### Preguntas para Yago
+1. ¿Notificación (campana y push) de «me gusta» en publicaciones y comentarios, agrupada al estilo Instagram y con su interruptor en Ajustes?
+2. T55b: con la app abierta en otra pantalla, ¿banner dentro de la app en vez de aviso del sistema? Cambia D-046.3.
+3. T55c: ¿silenciar chats? ¿Con qué opciones (8 h, 1 semana, siempre)? ¿Los silenciados suman al globo?
+
+### Reparto propuesto
+- **T55d** (S, sin preguntas): cerrar los avisos de un chat o de la campana al leerlos en el móvil, y recalcular el globo.
+- **T55b** (S/M): banner dentro de la app. Depende de la pregunta 2.
+- **T55c** (M): silenciar chats, con migración. Depende de la pregunta 3.
+- **T55e** (M): «me gusta» como notificación. Depende de la pregunta 1.
