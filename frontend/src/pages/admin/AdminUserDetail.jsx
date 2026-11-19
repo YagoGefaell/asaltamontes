@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAdminUser } from '../../features/admin/hooks/useAdminData.js'
-import { unsuspendUserRequest } from '../../features/admin/services/admin.service.js'
+import { suspendUserRequest, unsuspendUserRequest } from '../../features/admin/services/admin.service.js'
 import {
   SIGN_IN_LABELS,
   SUSPENSION_ACTION_LABELS,
@@ -13,10 +13,13 @@ import {
   formatLastActive,
 } from '../../features/admin/utils/adminLabels.js'
 import StaffMenu from '../../features/admin/components/StaffMenu.jsx'
+import SuspensionFields from '../../features/admin/components/SuspensionFields.jsx'
+import { MAX_SUSPENSION_DAYS, validSuspensionDays } from '../../features/admin/utils/suspension.js'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { invalidate } from '../../lib/query/invalidations.js'
 import { queryKeys } from '../../lib/query/queryKeys.js'
 import Button from '../../shared/forms/Button.jsx'
+import Input from '../../shared/forms/Input.jsx'
 import useBack from '../../shared/hooks/useBack'
 import Avatar from '../../shared/ui/Avatar.jsx'
 import ConfirmSheet from '../../shared/ui/ConfirmSheet.jsx'
@@ -34,14 +37,20 @@ function Field({ label, children }) {
   )
 }
 
-/** One user for the administration (T46c). The email is only here, never in the list. Suspending lives in the report. */
+/**
+ * One user for the administration (T46c). The email is only here, never in the list. Suspending is also possible from
+ * here, without a report (D-044); both suspending and reactivating ask first.
+ */
 export default function AdminUserDetail() {
   const { username } = useParams()
   const goBack = useBack('/admin/users')
-  const { isStaffAccount } = useAuth()
+  const { isStaffAccount, currentUser } = useAuth()
   const queryClient = useQueryClient()
   const { data: user, isPending, error } = useAdminUser(username)
-  const [confirming, setConfirming] = useState(false)
+  const [confirming, setConfirming] = useState(null) // 'suspend' | 'reactivate' | null
+  const [days, setDays] = useState('7')
+  const [permanent, setPermanent] = useState(false)
+  const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState('')
 
@@ -56,7 +65,7 @@ export default function AdminUserDetail() {
       await unsuspendUserRequest(user.username)
       queryClient.setQueryData(queryKeys.adminUser(user.username), { ...user, status: 'ACTIVE' })
       await invalidate(queryClient, 'adminUnsuspend')
-      setConfirming(false)
+      setConfirming(null)
     } catch (err) {
       setActionError(
         err.status === 409 ? 'Esta cuenta ya no está suspendida.'
@@ -67,6 +76,47 @@ export default function AdminUserDetail() {
       setBusy(false)
     }
   }
+
+  const openSuspend = () => {
+    setActionError('')
+    setDays('7')
+    setPermanent(false)
+    setNote('')
+    setConfirming('suspend')
+  }
+
+  const suspend = async () => {
+    if (!permanent && !validSuspensionDays(days)) {
+      setActionError(`Indica un número de días entre 1 y ${MAX_SUSPENSION_DAYS}.`)
+      return
+    }
+    setBusy(true)
+    setActionError('')
+    try {
+      const text = note.trim()
+      await suspendUserRequest(user.username, { days: Number(days), permanent }, text)
+      // Set in place, history entry included, so the detail is not read (and audited) again
+      const entry = { action: 'USER_SUSPENDED', at: new Date().toISOString(), note: (permanent ? 'permanent' : `${Number(days)} days`) + (text ? `: ${text}` : '') }
+      queryClient.setQueryData(queryKeys.adminUser(user.username), {
+        ...user,
+        status: 'SUSPENDED',
+        suspensions: [entry, ...(user.suspensions ?? [])],
+      })
+      await invalidate(queryClient, 'adminUnsuspend')
+      setConfirming(null)
+    } catch (err) {
+      setActionError(
+        err.status === 409 ? 'Esta cuenta ya está suspendida.'
+          : err.status === 403 ? 'No puedes suspender a esta cuenta.'
+            : err.message || 'No se ha podido suspender la cuenta. Inténtalo de nuevo.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // Never herself or an administrator (the backend refuses too)
+  const canSuspend = user?.status === 'ACTIVE' && user.role !== 'ADMIN' && user.username !== currentUser?.username
 
   return (
     <div className="admin-page">
@@ -131,26 +181,57 @@ export default function AdminUserDetail() {
 
             {user.status === 'SUSPENDED' && (
               <div className="admin-actions">
-                <Button variant="secondary" onClick={() => { setActionError(''); setConfirming(true) }}>Reactivar cuenta</Button>
+                <Button variant="secondary" onClick={() => { setActionError(''); setConfirming('reactivate') }}>Reactivar cuenta</Button>
               </div>
             )}
-            {user.status === 'ACTIVE' && (
-              <p className="admin-detail__status">Para suspender esta cuenta, hazlo desde una denuncia abierta sobre ella.</p>
+            {canSuspend && (
+              <div className="admin-actions">
+                <Button variant="danger" onClick={openSuspend}>Suspender cuenta</Button>
+              </div>
             )}
           </>
         )}
       </main>
 
       <ConfirmSheet
-        open={confirming}
+        open={confirming === 'reactivate'}
         title="Reactivar cuenta"
         message={`@${user?.username} podrá volver a iniciar sesión.`}
         confirmLabel="Reactivar"
         loading={busy}
         error={actionError}
         onConfirm={reactivate}
-        onCancel={() => setConfirming(false)}
+        onCancel={() => setConfirming(null)}
       />
+
+      <ConfirmSheet
+        open={confirming === 'suspend'}
+        title="Suspender cuenta"
+        message={`@${user?.username} no podrá iniciar sesión y se cerrarán sus sesiones. Quedará en el registro de moderación.`}
+        confirmLabel="Suspender"
+        destructive
+        loading={busy}
+        error={actionError}
+        onConfirm={suspend}
+        onCancel={() => setConfirming(null)}
+      >
+        <SuspensionFields
+          days={days}
+          permanent={permanent}
+          idPrefix="admin-user-suspend"
+          onDaysChange={(value) => { setActionError(''); setDays(value) }}
+          onPermanentChange={(value) => { setActionError(''); setPermanent(value) }}
+        />
+        <Input
+          as="textarea"
+          id="admin-user-suspend-note"
+          label="Nota (opcional)"
+          rows={3}
+          maxLength={1000}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+      </ConfirmSheet>
     </div>
   )
 }
