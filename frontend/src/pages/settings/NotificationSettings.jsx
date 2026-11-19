@@ -7,7 +7,7 @@ import {
 import { NOTIFICATION_TYPE_LABELS } from "../../features/notifications/utils/notificationText";
 import { getPushDevicesRequest } from "../../features/push/push.service";
 import { usePushPermission } from "../../features/push/usePushPermission";
-import { removePushDevice, thisPushDeviceId } from "../../features/push/webPush";
+import { removePushDevice, renewPushDevice, thisPushDeviceId } from "../../features/push/webPush";
 import { SettingsAction, SettingsGroup, SettingsItem, SettingsLink, SettingsToggle } from "../../shared/ui/SettingsRows";
 import FormError from "../../shared/forms/FormError";
 
@@ -37,6 +37,9 @@ export default function NotificationSettings() {
   const [preferences, setPreferences] = useState(null);
   const [devices, setDevices] = useState(null);
   const [removing, setRemoving] = useState(null);
+  const [registering, setRegistering] = useState(false);
+  // Whether `devices` is what the server has (a failed request leaves the list empty, which says nothing)
+  const [devicesKnown, setDevicesKnown] = useState(false);
   const [error, setError] = useState("");
   const push = usePushPermission();
   const { status: pushStatus, recheck } = push;
@@ -57,8 +60,16 @@ export default function NotificationSettings() {
     if (pushStatus === "loading") return undefined;
     let cancelled = false;
     getPushDevicesRequest()
-      .then((result) => !cancelled && setDevices(result))
-      .catch(() => !cancelled && setDevices((current) => current ?? []));
+      .then((result) => {
+        if (cancelled) return;
+        setDevices(result);
+        setDevicesKnown(true);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setDevices((current) => current ?? []);
+        setDevicesKnown(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -102,6 +113,21 @@ export default function NotificationSettings() {
     }
   };
 
+  // T49c2: this browser has a subscription, but the server no longer has the device (it was removed or the push service
+  // said it was gone), so no notice reaches it
+  const handleRegisterAgain = async () => {
+    setRegistering(true);
+    setError("");
+    try {
+      await renewPushDevice();
+      setDevices(await getPushDevicesRequest());
+    } catch (err) {
+      setError(err.message || "No se ha podido registrar este dispositivo");
+    } finally {
+      setRegistering(false);
+    }
+  };
+
   if (!preferences) {
     return error
       ? <FormError message={error} />
@@ -110,6 +136,7 @@ export default function NotificationSettings() {
 
   const thisId = thisPushDeviceId();
   const pushAvailable = pushStatus !== "unsupported";
+  const notRegistered = pushStatus === "on" && devicesKnown && !devices.some((d) => d.publicId === thisId);
 
   return (
     <div className="notification-settings">
@@ -124,7 +151,15 @@ export default function NotificationSettings() {
               detail={{ on: "Activadas", ask: "Desactivadas", denied: "Bloqueadas" }[pushStatus] ?? "No disponibles"}
             />
             {pushStatus === "ios-install" && <SettingsLink to="/settings/install" label="Cómo instalar la app" />}
+            <SettingsLink to="/settings/notifications/check" label="Comprobar los avisos" />
           </SettingsGroup>
+          {notRegistered && (
+            <SettingsAction
+              label={registering ? "Registrando…" : "Volver a registrar este dispositivo"}
+              description="El servidor ya no tiene este dispositivo, así que no le llegan avisos."
+              onClick={registering ? undefined : handleRegisterAgain}
+            />
+          )}
           {pushStatus === "ask" && (
             <SettingsAction
               label={push.busy ? "Activando…" : "Activar notificaciones"}

@@ -22,7 +22,10 @@ function load() {
     location: { origin: ORIGIN },
     navigator: nav,
     addEventListener: (type, fn) => { listeners[type] = fn },
-    registration: { showNotification: vi.fn(async (title, options) => { shown.push({ title, options }) }) },
+    registration: {
+      showNotification: vi.fn(async (title, options) => { shown.push({ title, options }) }),
+      pushManager: { subscribe: vi.fn(async (options) => ({ endpoint: 'https://push.test/new', options })) },
+    },
     clients: {
       matchAll: vi.fn(async () => windows),
       openWindow: vi.fn(async (url) => { opened.push(url) }),
@@ -198,5 +201,67 @@ describe('notificationclick', () => {
     await push({ title: 'Cris', badge: 1 })
 
     expect(shown.map((s) => s.title)).toEqual(['Ana', 'Bea', 'Cris'])
+  })
+})
+
+describe('ping (T49c2)', () => {
+  it('answers on the port the page sent, with its version', () => {
+    const port = { postMessage: vi.fn() }
+
+    listeners.message({ data: { type: 'asaltamontes:push-sw-ping' }, ports: [port] })
+
+    expect(port.postMessage).toHaveBeenCalledWith({ type: 'asaltamontes:push-sw-ping', version: 1 })
+  })
+
+  it('ignores other messages and pings without a port', () => {
+    const port = { postMessage: vi.fn() }
+    listeners.message({ data: { type: 'SKIP_WAITING' }, ports: [port] })
+    listeners.message({ data: null, ports: [port] })
+    expect(() => listeners.message({ data: { type: 'asaltamontes:push-sw-ping' }, ports: [] })).not.toThrow()
+    expect(port.postMessage).not.toHaveBeenCalled()
+  })
+})
+
+describe('pushsubscriptionchange (T49c2)', () => {
+  async function change(event) {
+    let pending
+    listeners.pushsubscriptionchange({ ...event, waitUntil: (p) => { pending = p } })
+    await pending
+  }
+
+  it('subscribes again with the same server key and tells the app windows', async () => {
+    const self = load()
+    const ours = window_(`${ORIGIN}/home`)
+    const foreign = window_('https://other.test/')
+    windows = [ours, foreign]
+    const key = new Uint8Array([4, 1, 2]).buffer
+
+    await change({ oldSubscription: { options: { applicationServerKey: key } }, newSubscription: null })
+
+    expect(self.registration.pushManager.subscribe).toHaveBeenCalledWith({ userVisibleOnly: true, applicationServerKey: key })
+    expect(ours.postMessage).toHaveBeenCalledWith({ type: 'asaltamontes:subscription-changed' })
+    expect(foreign.postMessage).not.toHaveBeenCalled()
+  })
+
+  it('keeps the subscription the browser already made', async () => {
+    const self = load()
+    const ours = window_(`${ORIGIN}/home`)
+    windows = [ours]
+
+    await change({ oldSubscription: null, newSubscription: { endpoint: 'https://push.test/x' } })
+
+    expect(self.registration.pushManager.subscribe).not.toHaveBeenCalled()
+    expect(ours.postMessage).toHaveBeenCalledWith({ type: 'asaltamontes:subscription-changed' })
+  })
+
+  it('still tells the windows when it cannot subscribe again', async () => {
+    const self = load()
+    self.registration.pushManager.subscribe.mockRejectedValue(new Error('denied'))
+    const ours = window_(`${ORIGIN}/home`)
+    windows = [ours]
+
+    await change({ oldSubscription: { options: { applicationServerKey: new ArrayBuffer(1) } } })
+
+    expect(ours.postMessage).toHaveBeenCalled()
   })
 })

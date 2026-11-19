@@ -8,13 +8,17 @@ import {
   getPushSupport,
   isSafeAppPath,
   PUSH_DEVICE_ID_KEY,
+  pushWorkerState,
+  PushWorkerError,
   removePushDevice,
   renewPushDevice,
+  renewPushDeviceWithRetry,
   thisPushDeviceId,
   unregisterThisDevice,
   urlBase64ToBytes,
 } from './webPush.js'
 import * as service from './push.service.js'
+import { whenReloadAllowed } from '../pwa/reloadGate.js'
 
 vi.mock('./push.service.js', () => ({
   getWebPushConfigRequest: vi.fn(),
@@ -38,13 +42,43 @@ function fakeSubscription(endpoint = 'https://fcm.googleapis.com/fcm/send/abc', 
   }
 }
 
-/** A browser with push: `subscription` is what it already has. */
-function fakeWindow({ userAgent = ANDROID, permission = 'default', subscription = null, standalone = false, requestResult = 'granted' } = {}) {
+/**
+ * A service worker. `answers`: it has push-sw.js with the ping (T49c2); a worker built before T42c never answers.
+ * `setState` moves it and fires `statechange`.
+ */
+function fakeWorker({ answers = true, state = 'activated' } = {}) {
+  const listeners = new Set()
+  const worker = {
+    state,
+    postMessage: vi.fn((message, ports) => {
+      if (message?.type === 'asaltamontes:push-sw-ping' && answers) ports[0].postMessage({ type: message.type, version: 1 })
+      if (message?.type === 'SKIP_WAITING') worker.onSkipWaiting?.()
+    }),
+    addEventListener: (_type, fn) => listeners.add(fn),
+    removeEventListener: (_type, fn) => listeners.delete(fn),
+    setState(next) {
+      worker.state = next
+      listeners.forEach((fn) => fn())
+    },
+  }
+  return worker
+}
+
+/** A browser with push: `subscription` is what it already has; `active` and `waiting` its service workers. */
+function fakeWindow({
+  userAgent = ANDROID,
+  permission = 'default',
+  subscription = null,
+  standalone = false,
+  requestResult = 'granted',
+  active = fakeWorker(),
+  waiting = null,
+} = {}) {
   const pushManager = {
     getSubscription: vi.fn().mockImplementation(async () => subscription),
     subscribe: vi.fn().mockImplementation(async () => fakeSubscription()),
   }
-  const registration = { pushManager }
+  const registration = { pushManager, active, waiting, installing: null, update: vi.fn().mockResolvedValue(undefined) }
   const win = {
     navigator: {
       userAgent,
@@ -176,6 +210,84 @@ describe('enablePush', () => {
 
     expect(old.unsubscribe).toHaveBeenCalled()
     expect(pushManager.subscribe).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the worker that receives the pushes (T49c2)', () => {
+  it('tells ok, waiting, outdated and none apart', async () => {
+    expect(await pushWorkerState(fakeWindow().win.navigator)).toBe('ok')
+    expect(await pushWorkerState(fakeWindow({ active: fakeWorker({ answers: false }), waiting: fakeWorker({ state: 'installed' }) }).win.navigator)).toBe('waiting')
+    expect(await pushWorkerState(fakeWindow({ active: fakeWorker({ answers: false }) }).win.navigator)).toBe('outdated')
+    expect(await pushWorkerState(fakeWindow({ active: null }).win.navigator)).toBe('none')
+    expect(await pushWorkerState({})).toBe('none')
+  })
+
+  it('activates the worker in waiting before subscribing when the active one cannot show a push', async () => {
+    const waiting = fakeWorker({ state: 'installed' })
+    const { win, pushManager } = fakeWindow({ active: fakeWorker({ answers: false }), waiting })
+    const registration = await win.navigator.serviceWorker.getRegistration()
+    waiting.onSkipWaiting = () => {
+      registration.active = waiting
+      registration.waiting = null
+      waiting.setState('activated')
+    }
+
+    await expect(enablePush(KEY, win)).resolves.toBe('on')
+
+    expect(waiting.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' })
+    expect(pushManager.subscribe).toHaveBeenCalledTimes(1)
+    const skipped = waiting.postMessage.mock.invocationCallOrder[waiting.postMessage.mock.calls.findIndex(([m]) => m.type === 'SKIP_WAITING')]
+    expect(skipped).toBeLessThan(pushManager.subscribe.mock.invocationCallOrder[0])
+  })
+
+  it('never subscribes when no worker can show a push', async () => {
+    const { win, pushManager } = fakeWindow({ active: fakeWorker({ answers: false }) })
+
+    await expect(enablePush(KEY, win)).rejects.toBeInstanceOf(PushWorkerError)
+
+    expect(pushManager.subscribe).not.toHaveBeenCalled()
+    expect(service.registerPushDeviceRequest).not.toHaveBeenCalled()
+  })
+
+  it('holds the reload of the new worker until the device is registered', async () => {
+    let finishRegister
+    service.registerPushDeviceRequest.mockReturnValue(new Promise((resolve) => { finishRegister = resolve }))
+    const { win } = fakeWindow()
+    const reloaded = vi.fn()
+
+    const enabling = enablePush(KEY, win)
+    await vi.waitFor(() => expect(service.registerPushDeviceRequest).toHaveBeenCalled())
+    whenReloadAllowed().then(reloaded)
+    await Promise.resolve()
+    expect(reloaded).not.toHaveBeenCalled()
+
+    finishRegister({})
+    await enabling
+    await vi.waitFor(() => expect(reloaded).toHaveBeenCalled())
+  })
+
+  it('renewing never waits for a ping: the subscription already exists', async () => {
+    service.getWebPushConfigRequest.mockResolvedValue({ enabled: true, publicKey: KEY })
+    const active = fakeWorker({ answers: false })
+    const { win } = fakeWindow({ permission: 'granted', subscription: fakeSubscription(), active })
+
+    await expect(renewPushDevice(win)).resolves.toBe(true)
+
+    expect(active.postMessage).not.toHaveBeenCalled()
+  })
+
+  it('registers a replaced subscription again, retrying while the network comes back', async () => {
+    service.getWebPushConfigRequest
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ enabled: true, publicKey: KEY })
+    const { win } = fakeWindow({ permission: 'granted', subscription: fakeSubscription() })
+
+    await expect(renewPushDeviceWithRetry(win, [0, 0])).resolves.toBe(true)
+    expect(service.registerPushDeviceRequest).toHaveBeenCalledTimes(1)
+
+    service.getWebPushConfigRequest.mockRejectedValue(new Error('offline'))
+    await expect(renewPushDeviceWithRetry(win, [0])).rejects.toThrow('offline')
   })
 })
 

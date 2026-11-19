@@ -58,6 +58,7 @@ import PrivacySettings from "../pages/settings/PrivacySettings.jsx";
 import DmPolicySettings from "../pages/settings/DmPolicySettings.jsx";
 import BlockedUsers from "../pages/settings/BlockedUsers.jsx";
 import NotificationSettings from "../pages/settings/NotificationSettings.jsx";
+import PushCheckSettings from "../pages/settings/PushCheckSettings.jsx";
 import FeedbackSettings from "../pages/settings/FeedbackSettings.jsx";
 import InstallSettings from "../pages/settings/InstallSettings.jsx";
 import AppVersionRow from "../features/pwa/AppVersionRow.jsx";
@@ -284,6 +285,15 @@ export function AppRouter() {
           element={
             <SettingsPage title="Notificaciones" backTo="/settings">
               <NotificationSettings />
+            </SettingsPage>
+          }
+        />
+
+        <Route
+          path="/settings/notifications/check"
+          element={
+            <SettingsPage title="Comprobar los avisos" backTo="/settings/notifications">
+              <PushCheckSettings />
             </SettingsPage>
           }
         />

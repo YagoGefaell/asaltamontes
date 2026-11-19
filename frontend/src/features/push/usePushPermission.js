@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth/hooks/useAuth'
 import { getWebPushConfigRequest } from './push.service.js'
-import { currentSubscription, disablePush, enablePush, getPushSupport } from './webPush.js'
+import { currentSubscription, disablePush, enablePush, getPushSupport, PushWorkerError } from './webPush.js'
 
 /**
  * Estado de las notificaciones en este dispositivo (T42c):
@@ -46,8 +46,8 @@ export function usePushPermission() {
       const result = await enablePush(publicKey)
       if (result === 'on') setStatus('on')
       else if (result === 'denied') setStatus('denied')
-    } catch {
-      setError('No hemos podido activar las notificaciones. Inténtalo de nuevo.')
+    } catch (err) {
+      setError(err instanceof PushWorkerError ? err.message : 'No hemos podido activar las notificaciones. Inténtalo de nuevo.')
     } finally {
       setBusy(false)
     }

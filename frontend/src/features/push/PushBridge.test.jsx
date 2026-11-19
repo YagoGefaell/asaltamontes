@@ -6,7 +6,11 @@ import * as webPush from './webPush.js'
 
 const auth = { isAuthenticated: true }
 vi.mock('../auth/hooks/useAuth', () => ({ useAuth: () => auth }))
-vi.mock('./webPush.js', async (importOriginal) => ({ ...(await importOriginal()), renewPushDevice: vi.fn() }))
+vi.mock('./webPush.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  renewPushDevice: vi.fn(),
+  renewPushDeviceWithRetry: vi.fn(),
+}))
 
 let worker
 
@@ -29,6 +33,7 @@ const post = (data) => act(() => { worker.dispatchEvent(new MessageEvent('messag
 beforeEach(() => {
   auth.isAuthenticated = true
   webPush.renewPushDevice.mockResolvedValue(true)
+  webPush.renewPushDeviceWithRetry.mockResolvedValue(true)
   worker = new EventTarget()
   Object.defineProperty(navigator, 'serviceWorker', { value: worker, configurable: true })
 })
@@ -83,5 +88,22 @@ describe('PushBridge', () => {
     delete navigator.serviceWorker
 
     expect(() => renderBridge()).not.toThrow()
+  })
+
+  it('registers the new subscription when the service worker says the browser replaced it (T49c2)', () => {
+    renderBridge()
+
+    post({ type: 'asaltamontes:subscription-changed' })
+
+    expect(webPush.renewPushDeviceWithRetry).toHaveBeenCalledTimes(1)
+  })
+
+  it('without a session, a replaced subscription is left for the next login', () => {
+    auth.isAuthenticated = false
+    renderBridge()
+
+    post({ type: 'asaltamontes:subscription-changed' })
+
+    expect(webPush.renewPushDeviceWithRetry).not.toHaveBeenCalled()
   })
 })
