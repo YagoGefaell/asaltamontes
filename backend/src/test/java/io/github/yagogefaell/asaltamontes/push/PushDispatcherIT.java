@@ -340,6 +340,27 @@ class PushDispatcherIT extends AbstractIntegrationTest {
         assertThat(pushes.sentTo(offDevice)).isEmpty();
     }
 
+    @Test
+    void withThePreviewHidden_notificationsDoNotCarryTheGroupName_andOthersKeepIt() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount hidden = testData.createUser();
+        UserAccount shown = testData.createUser();
+        patchPreferences(hidden, "{\"pushPreview\":false}");
+        String hiddenDevice = device(hidden);
+        String shownDevice = device(shown);
+
+        UUID group = testData.createGroup(ana, hidden, shown);
+
+        awaitPush(hiddenDevice, 1);
+        awaitPush(shownDevice, 1);
+        String groupName = jdbc.queryForObject("SELECT group_name FROM conversations WHERE public_id = ?", String.class, group);
+        assertThat(pushes.sentTo(shownDevice).get(0).title()).isEqualTo(groupName);
+        PushMessage push = pushes.sentTo(hiddenDevice).get(0);
+        assertThat(push.title()).isEqualTo("Grupo");
+        assertThat(push.body()).isEqualTo("Test User te ha añadido al grupo").doesNotContain(groupName);
+        assertThat(push.url()).isEqualTo("/messages?conversation=" + group);
+    }
+
     // ---- sessions ----
 
     @Test

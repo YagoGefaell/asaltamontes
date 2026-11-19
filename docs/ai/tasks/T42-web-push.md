@@ -102,4 +102,4 @@ Excepción expresa a «la PWA solo recibe arreglos» (D-037.3). Alcance:
 - Expo Push Service es un tercero más por el que pasa el contenido del aviso. Si eso pesa (privacidad o dependencia), se elige FCM directo en T42b.
 
 ## Seguimiento (Yago, 2026-11-18, D-044)
-- La preferencia de **ocultar la vista previa** es global: también oculta el texto en las notificaciones de T18 (las de dentro de la app y las push de esos tipos), no solo en las del chat.
+- La preferencia de **ocultar la vista previa** es global: también oculta el texto en las notificaciones de T18 (las push de esos tipos), no solo en las del chat. **Hecho (seguimiento D-044):** con la vista previa oculta, los avisos de T18 dicen quién (como el chat), pero no llevan títulos de quedada ni nombres de grupo o comunidad. Las notificaciones dentro de la app no cambian: ahí no hay pantalla de bloqueo.

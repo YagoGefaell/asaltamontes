@@ -40,4 +40,19 @@ describe('ExploreGrid', () => {
     expect(square.querySelector('img')).toHaveAttribute('src', 't1')
     expect(tall.querySelector('img')).toHaveAttribute('src', 'm2')
   })
+
+  it('gives each tile the shape of its photo, and the big ones a bigger image (T53b)', async () => {
+    render(<QueryClientProvider client={createQueryClient()}><MemoryRouter><ExploreGrid /></MemoryRouter></QueryClientProvider>)
+
+    const square = (await screen.findByRole('link', { name: 'Publicación de Cabras' })).closest('li')
+    const tall = screen.getByRole('link', { name: 'Publicación de Ana Ruiz' }).closest('li')
+    const wide = screen.getByRole('link', { name: 'Publicación de Bea' }).closest('li')
+    expect(square).toHaveClass('explore-grid__tile--square')
+    expect(tall).toHaveClass('explore-grid__tile--tall')
+    expect(tall.style.gridRow).toBe('1 / span 2')
+    // Square at column 1, tall at 2: the wide one does not fit in column 3 and goes square there
+    expect(wide).toHaveClass('explore-grid__tile--square')
+    expect(square.querySelector('img')).toHaveAttribute('src', 't1')
+    expect(tall.querySelector('img')).toHaveAttribute('src', 'm2')
+  })
 })
