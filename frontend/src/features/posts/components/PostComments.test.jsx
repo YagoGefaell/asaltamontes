@@ -2,7 +2,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PostComments from './PostComments.jsx'
-import { createCommentRequest, deleteCommentRequest, getCommentsRequest } from '../services/posts.service'
+import {
+  createCommentRequest,
+  deleteCommentRequest,
+  getCommentsRequest,
+  likeCommentRequest,
+  unlikeCommentRequest,
+} from '../services/posts.service'
 
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock('react-router-dom', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigate }))
@@ -13,6 +19,8 @@ vi.mock('../services/posts.service', () => ({
   getCommentsRequest: vi.fn(),
   createCommentRequest: vi.fn(),
   deleteCommentRequest: vi.fn(),
+  likeCommentRequest: vi.fn(),
+  unlikeCommentRequest: vi.fn(),
 }))
 
 const author = (username) => ({ username, fullName: username.toUpperCase(), profilePictureUrl: null })
@@ -73,9 +81,10 @@ describe('PostComments', () => {
     const onCountChange = vi.fn()
     renderComments(onCountChange)
     await screen.findByText('texto c1')
-    // One ⋯ per comment of somebody else; «Eliminar» only inside the menu of the one with canDelete
-    expect(screen.getAllByRole('button', { name: 'Más opciones del comentario' })).toHaveLength(2)
-    fireEvent.click(screen.getAllByRole('button', { name: 'Más opciones del comentario' })[0])
+    // No ⋯ button any more (Yago, 2026-11-19): the menu opens by long press, right click or Enter on the comment
+    expect(screen.queryByRole('button', { name: 'Más opciones del comentario' })).toBeNull()
+    expect(screen.getAllByLabelText(/Mantén pulsado para ver las opciones/)).toHaveLength(2)
+    fireEvent.contextMenu(screen.getAllByLabelText(/Mantén pulsado para ver las opciones/)[0], { clientX: 10, clientY: 10 })
     fireEvent.click(screen.getByRole('menuitem', { name: 'Eliminar comentario' }))
     expect(deleteCommentRequest).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }))
@@ -84,17 +93,59 @@ describe('PostComments', () => {
     expect(onCountChange).toHaveBeenCalledWith(-1)
   })
 
-  it('has a ⋯ only on other people\'s comments, and «Denunciar comentario» opens the report screen', async () => {
+  it('opens a menu only on other people\'s comments, and «Denunciar comentario» opens the report screen', async () => {
     getCommentsRequest.mockResolvedValue({
       items: [comment('c1'), comment('c2', { author: author('yo') })],
       nextBefore: null,
     })
     renderComments()
     await screen.findByText('texto c1')
-    expect(screen.getAllByRole('button', { name: 'Más opciones del comentario' })).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Más opciones del comentario' }))
+    expect(screen.getAllByLabelText(/Mantén pulsado para ver las opciones/)).toHaveLength(1)
+    fireEvent.keyDown(screen.getByLabelText(/Mantén pulsado para ver las opciones/), { key: 'Enter' })
     expect(screen.queryByRole('menuitem', { name: 'Eliminar comentario' })).toBeNull()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Denunciar comentario' }))
     expect(navigate).toHaveBeenCalledWith('/report?type=COMMENT&target=c1')
+  })
+
+  describe('me gusta (T50b)', () => {
+    it('likes at once, shows the count from the server, and unlikes', async () => {
+      getCommentsRequest.mockResolvedValue({ items: [comment('c1', { likeCount: 2, likedByMe: false })], nextBefore: null })
+      let answer
+      likeCommentRequest.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+      renderComments()
+
+      expect(await screen.findByRole('button', { name: 'Me gusta el comentario de BEA' })).toHaveTextContent('2')
+      fireEvent.click(screen.getByRole('button', { name: 'Me gusta el comentario de BEA' }))
+      // Optimistic: before the server answers
+      expect(screen.getByRole('button', { name: 'Quitar me gusta al comentario de BEA' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByRole('button', { name: 'Quitar me gusta al comentario de BEA' })).toHaveTextContent('3')
+      answer({ likedByMe: true, likeCount: 5 })
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Quitar me gusta al comentario de BEA' })).toHaveTextContent('5'))
+      expect(likeCommentRequest).toHaveBeenCalledWith('p1', 'c1')
+
+      unlikeCommentRequest.mockResolvedValue({ likedByMe: false, likeCount: 4 })
+      fireEvent.click(screen.getByRole('button', { name: 'Quitar me gusta al comentario de BEA' }))
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Me gusta el comentario de BEA' })).toHaveTextContent('4'))
+      expect(unlikeCommentRequest).toHaveBeenCalledWith('p1', 'c1')
+    })
+
+    it('goes back and says so when the server refuses', async () => {
+      getCommentsRequest.mockResolvedValue({ items: [comment('c1', { likeCount: 0, likedByMe: false })], nextBefore: null })
+      likeCommentRequest.mockRejectedValue(new Error('No se ha podido dar me gusta'))
+      renderComments()
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Me gusta el comentario de BEA' }))
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('No se ha podido dar me gusta')
+      expect(screen.getByRole('button', { name: 'Me gusta el comentario de BEA' })).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.getByRole('button', { name: 'Me gusta el comentario de BEA' })).toHaveTextContent('')
+    })
+
+    it('shows no count when nobody likes it', async () => {
+      getCommentsRequest.mockResolvedValue({ items: [comment('c1')], nextBefore: null })
+      renderComments()
+      expect(await screen.findByText('texto c1')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Me gusta el comentario de BEA' })).toHaveTextContent('')
+    })
   })
 })

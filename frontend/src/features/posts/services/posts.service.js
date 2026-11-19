@@ -58,6 +58,15 @@ export const getExplorePostsRequest = (before = null, limit = 21) =>
   call(() => apiClient.get(`/api/explore/posts?${cursorQuery('before', before, limit)}`), 'No se han podido cargar las publicaciones')
     .then(toPage)
 
+/** T50b: like or unlike a comment. Idempotent; both answer { likedByMe, likeCount } as they are after the call. */
+export const likeCommentRequest = (postId, commentId) =>
+  call(() => apiClient.put(`/api/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/like`, {}),
+    'No se ha podido dar me gusta')
+
+export const unlikeCommentRequest = (postId, commentId) =>
+  call(() => apiClient.delete(`/api/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/like`),
+    'No se ha podido quitar el me gusta')
+
 /** Idempotent: both answer { likedByMe, likeCount } as they are after the call. */
 export const likePostRequest = (id) =>
   call(() => apiClient.put(`/api/posts/${encodeURIComponent(id)}/like`, {}), 'No se ha podido dar me gusta')
