@@ -1,5 +1,5 @@
 .post-card {
-  background: var(--surface);
+  background: var(--background);
   padding: var(--space-3) 0 var(--space-5);
 }
 
