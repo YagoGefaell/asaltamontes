@@ -15,7 +15,6 @@ public record UserSelfDto(
     String bio,
     String city,
     String profilePictureUrl,
-    String runningLevel,
 
     LocalDate birthDate,
     String phoneNumber,

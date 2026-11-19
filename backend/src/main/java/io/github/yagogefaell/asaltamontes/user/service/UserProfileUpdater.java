@@ -45,10 +45,6 @@ public class UserProfileUpdater {
 
         // The email is NOT changed here: it needs the password and the confirmation of the new address (T24b, BUG-042)
 
-        // RUNNING LEVEL (si lo añades al DTO en el futuro)
-        //Optional.ofNullable(dto.runningLevel())
-        //        .ifPresent(profile::setRunningLevel);
-
         // BIRTHDATE
         //Optional.ofNullable(dto.birthDate())
         //        .ifPresent(profile::setBirthDate);

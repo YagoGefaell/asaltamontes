@@ -18,12 +18,11 @@ function toPage(response, fallbackPage) {
 }
 
 // Query string of GET /api/events; only the filters that have a value are sent (T15c)
-export function buildEventsQuery({ page = 0, from, to, type, level, city, q, mine, followedBy, bounds, size = EVENTS_PAGE_SIZE } = {}) {
+export function buildEventsQuery({ page = 0, from, to, type, city, q, mine, followedBy, bounds, size = EVENTS_PAGE_SIZE } = {}) {
   const params = new URLSearchParams({ page: String(page), size: String(size) })
   if (from) params.set('from', from)
   if (to) params.set('to', to)
   if (type) params.set('type', type)
-  if (level) params.set('level', level)
   if (city && city.trim()) params.set('city', city.trim())
   if (q && q.trim().length >= 2) params.set('q', q.trim().slice(0, 80)) // the API accepts 2 to 80 characters
   if (mine) params.set('attending', 'me')

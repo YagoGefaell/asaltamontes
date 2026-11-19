@@ -5,7 +5,6 @@ import java.time.Instant;
 
 import io.github.yagogefaell.asaltamontes.common.identifier.PublicIdEntity;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
-import io.github.yagogefaell.asaltamontes.user.domain.RunningLevel;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -75,10 +74,6 @@ public class Event extends PublicIdEntity {
 
     @Column(name = "elevation_gain_m")
     private Integer elevationGainM;
-
-    @Enumerated(EnumType.STRING)
-    @Column(length = 20)
-    private RunningLevel level;
 
     // null = no limit
     private Integer capacity;

@@ -73,7 +73,8 @@ describe('EventCard', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', '/events/9')
     expect(screen.getByText('Subida al Mulhacén')).toBeInTheDocument()
     expect(screen.getByText(/12\/12 · completo/)).toBeInTheDocument()
-    expect(screen.getByText(/Avanzado · /)).toBeInTheDocument()
+    expect(screen.getByText(/12[.,]5 km/)).toBeInTheDocument()
+    expect(screen.queryByText(/Avanzado/)).not.toBeInTheDocument() // D-045: a cached API may still send level
   })
 
   it('turns the date block turquoise and says «Ahora» only while it is in progress', () => {
@@ -122,24 +123,24 @@ describe('EventFilters', () => {
     return { onChange, onClose }
   }
 
-  it('has dates, type, level, city and "mis quedadas" in the sheet and no chips', () => {
+  it('has dates, type, city and "mis quedadas" in the sheet and no chips', () => {
     sheet(EMPTY_FILTERS)
     expect(screen.getByLabelText('Fechas')).toBeInTheDocument()
     expect(screen.getByLabelText('Tipo')).toBeInTheDocument()
-    expect(screen.getByLabelText('Nivel')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Nivel')).not.toBeInTheDocument() // D-045
     expect(screen.getByLabelText('Ciudad')).toBeInTheDocument()
     expect(screen.getByLabelText('Solo mis quedadas')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Hoy' })).not.toBeInTheDocument()
   })
 
   it('applies the draft (dates, city, mine) only on "Aplicar"', () => {
-    const { onChange, onClose } = sheet({ ...EMPTY_FILTERS, level: 'ADVANCED' })
+    const { onChange, onClose } = sheet({ ...EMPTY_FILTERS })
     fireEvent.change(screen.getByLabelText('Fechas'), { target: { value: 'weekend' } })
     fireEvent.change(screen.getByLabelText('Ciudad'), { target: { value: ' Granada ' } })
     fireEvent.click(screen.getByLabelText('Solo mis quedadas'))
     expect(onChange).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
-    expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, date: 'weekend', level: 'ADVANCED', city: 'Granada', mine: true })
+    expect(onChange).toHaveBeenCalledWith({ ...EMPTY_FILTERS, date: 'weekend', city: 'Granada', mine: true })
     expect(onClose).toHaveBeenCalled()
   })
 

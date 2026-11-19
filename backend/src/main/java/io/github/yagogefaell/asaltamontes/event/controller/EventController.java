@@ -33,7 +33,6 @@ import io.github.yagogefaell.asaltamontes.event.service.EventService;
 import io.github.yagogefaell.asaltamontes.event.service.UpdateEventReader;
 import io.github.yagogefaell.asaltamontes.message.dto.EventChatDto;
 import io.github.yagogefaell.asaltamontes.message.service.EventChatService;
-import io.github.yagogefaell.asaltamontes.user.domain.RunningLevel;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -62,7 +61,6 @@ public class EventController {
             @RequestParam(required = false) Instant from,
             @RequestParam(required = false) Instant to,
             @RequestParam(required = false) EventType type,
-            @RequestParam(required = false) RunningLevel level,
             @RequestParam(required = false) UUID communityId,
             @RequestParam(required = false) String city,
             @RequestParam(required = false) BigDecimal minDistance,
@@ -76,7 +74,7 @@ public class EventController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String followedBy,
             @PageableDefault(size = 20) Pageable pageable) {
-        EventFilter filter = EventFilter.of(from, to, type, level, communityId, city, minDistance, maxDistance,
+        EventFilter filter = EventFilter.of(from, to, type, communityId, city, minDistance, maxDistance,
                 minLat, maxLat, minLng, maxLng, organizer, attending, q, followedBy);
         return ResponseEntity.ok(eventService.search(currentUser, filter, pageable));
     }

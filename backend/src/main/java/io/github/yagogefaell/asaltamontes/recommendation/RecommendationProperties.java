@@ -34,7 +34,7 @@ public class RecommendationProperties {
     private double communitySizeWeight = 5;
     /** Communities (T32g): quedadas of the community she went to or goes to (up to 3). */
     private double communityWentWeight = 20;
-    /** Communities (T32g): it runs her kind of quedada (half) and her level (half). */
+    /** Communities (T32g): it runs her kind of quedada (D-045: the level no longer counts). */
     private double communityAffinityWeight = 10;
     /** Communities (T32g): Verificada seal (T33). */
     private double communityVerifiedWeight = 5;
@@ -49,8 +49,6 @@ public class RecommendationProperties {
     private double userSharedCommunitiesWeight = 15;
     /** Users: same city. */
     private double userCityWeight = 10;
-    /** Users: same running level. */
-    private double userLevelWeight = 5;
     /** Users: ln(1 + followers), relative to the most followed candidate. */
     private double userFollowersWeight = 5;
     /** Users (T32f): she follows me and I do not follow her back. */

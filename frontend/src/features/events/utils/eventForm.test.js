@@ -91,11 +91,11 @@ describe('payloads', () => {
     })
     const full = toCreatePayload({
       ...valid, title: ' Rodaje ', description: 'Suave', endsAt: '2026-11-02T11:30', latitude: 40.1, longitude: -3.7,
-      distanceKm: '12,5', elevationGainM: '300', capacity: '12', level: 'BEGINNER', communityId: COMMUNITY, visibility: 'COMMUNITY',
+      distanceKm: '12,5', elevationGainM: '300', capacity: '12', communityId: COMMUNITY, visibility: 'COMMUNITY',
     }, ZONE)
     expect(full).toMatchObject({
       title: 'Rodaje', description: 'Suave', endsAt: '2026-11-02T10:30:00.000Z', latitude: 40.1, longitude: -3.7,
-      distanceKm: 12.5, elevationGainM: 300, capacity: 12, level: 'BEGINNER', communityId: COMMUNITY, visibility: 'COMMUNITY',
+      distanceKm: 12.5, elevationGainM: 300, capacity: 12, communityId: COMMUNITY, visibility: 'COMMUNITY',
     })
   })
 
@@ -125,16 +125,16 @@ describe('payloads', () => {
     const event = {
       title: 'Rodaje', type: 'MEETUP', startsAt: '2026-11-02T08:30:00Z', endsAt: '2026-11-02T10:30:00Z', timezone: ZONE,
       description: 'Suave', meetingPointName: 'Parking', latitude: 40.1, longitude: -3.7, city: 'Madrid',
-      distanceKm: 12.5, elevationGainM: 300, level: 'BEGINNER', capacity: 10, visibility: 'PUBLIC',
+      distanceKm: 12.5, elevationGainM: 300, capacity: 10, visibility: 'PUBLIC',
     }
     const original = formFromEvent(event)
     const emptied = {
       ...original, description: '  ', endsAt: '', meetingPointName: '', latitude: null, longitude: null, city: '',
-      distanceKm: '', elevationGainM: '', level: '', capacity: '',
+      distanceKm: '', elevationGainM: '', capacity: '',
     }
     expect(toUpdatePayload(emptied, original)).toEqual({
       description: null, endsAt: null, meetingPointName: null, latitude: null, longitude: null, city: null,
-      distanceKm: null, elevationGainM: null, level: null, capacity: null,
+      distanceKm: null, elevationGainM: null, capacity: null,
     })
     // Untouched fields are absent, never null
     expect(toUpdatePayload({ ...original, city: 'Vigo' }, original)).toEqual({ city: 'Vigo' })

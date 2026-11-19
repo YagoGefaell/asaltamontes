@@ -25,7 +25,7 @@ const data = {
   fullName: 'Ana Pérez',
   bio: 'Corro por el Moncayo',
   city: 'Zaragoza',
-  runningLevel: 'INTERMEDIATE',
+  runningLevel: 'INTERMEDIATE', // an old cached response: never shown (D-045)
   followersCount: 12,
   followingCount: 5,
 }
@@ -41,7 +41,8 @@ describe('Profile (own)', () => {
     expect(screen.queryByText('@ana')).toBeNull()
     expect(screen.getByText('Ana Pérez')).toBeTruthy()
     expect(screen.getByText('Corro por el Moncayo')).toBeTruthy()
-    expect(screen.getByText('Intermedia')).toBeTruthy()
+    expect(screen.queryByText('Intermedia')).toBeNull()
+    expect(screen.queryByText(/nivel/i)).toBeNull()
     expect(screen.queryByText(/Aquí podrías/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Editar perfil' })).toBeTruthy()
     expect(screen.getByText('tab-publicaciones')).toBeTruthy()

@@ -5,13 +5,6 @@ export const EVENT_TYPES = {
   TRIP: 'Excursión',
 }
 
-export const EVENT_LEVELS = {
-  BEGINNER: 'Principiante',
-  INTERMEDIATE: 'Intermedio',
-  ADVANCED: 'Avanzado',
-  EXPERT: 'Experta',
-}
-
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 // Dates and numbers follow the locale of the browser (no Spain assumptions, D-019); `locale` is for tests

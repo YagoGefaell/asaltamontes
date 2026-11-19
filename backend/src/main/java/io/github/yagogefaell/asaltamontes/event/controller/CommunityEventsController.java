@@ -18,7 +18,6 @@ import io.github.yagogefaell.asaltamontes.event.domain.EventType;
 import io.github.yagogefaell.asaltamontes.event.dto.EventFilter;
 import io.github.yagogefaell.asaltamontes.event.dto.EventSummaryDto;
 import io.github.yagogefaell.asaltamontes.event.service.EventService;
-import io.github.yagogefaell.asaltamontes.user.domain.RunningLevel;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import lombok.RequiredArgsConstructor;
 
@@ -38,13 +37,12 @@ public class CommunityEventsController {
             @RequestParam(required = false) Instant from,
             @RequestParam(required = false) Instant to,
             @RequestParam(required = false) EventType type,
-            @RequestParam(required = false) RunningLevel level,
             @RequestParam(required = false) String city,
             @RequestParam(required = false) BigDecimal minDistance,
             @RequestParam(required = false) BigDecimal maxDistance,
             @RequestParam(required = false) String attending,
             @PageableDefault(size = 20) Pageable pageable) {
-        EventFilter filter = EventFilter.of(from, to, type, level, null, city, minDistance, maxDistance,
+        EventFilter filter = EventFilter.of(from, to, type, null, city, minDistance, maxDistance,
                 null, null, null, null, null, attending, null, null);
         return ResponseEntity.ok(eventService.searchByCommunity(slug, currentUser, filter, pageable));
     }

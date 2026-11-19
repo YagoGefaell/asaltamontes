@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.UUID;
 
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
-import io.github.yagogefaell.asaltamontes.user.domain.RunningLevel;
 
 /** An event in a listing (T15a). */
 public record EventSummaryDto(
@@ -19,7 +18,6 @@ public record EventSummaryDto(
     String city,
     BigDecimal distanceKm,
     Integer elevationGainM,
-    RunningLevel level,
     Integer capacity,
     int attendeeCount,
     String communitySlug,
@@ -38,16 +36,16 @@ public record EventSummaryDto(
 
     /** Without preview: the projection of the listing query, which adds it afterwards in one extra query. */
     public EventSummaryDto(UUID id, String title, EventType type, Instant startsAt, String timezone,
-            String meetingPointName, String city, BigDecimal distanceKm, Integer elevationGainM, RunningLevel level,
+            String meetingPointName, String city, BigDecimal distanceKm, Integer elevationGainM,
             Integer capacity, int attendeeCount, String communitySlug, String communityName, boolean communityVerified,
             String organizerUsername, String imageUrl, Double latitude, Double longitude, boolean inProgress) {
-        this(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm, elevationGainM, level, capacity,
+        this(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm, elevationGainM, capacity,
                 attendeeCount, communitySlug, communityName, communityVerified, organizerUsername, imageUrl, latitude, longitude, List.of(), inProgress);
     }
 
     public EventSummaryDto withAttendeePreview(List<EventAttendeePreviewDto> preview) {
         return new EventSummaryDto(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm,
-                elevationGainM, level, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
+                elevationGainM, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
                 imageUrl, latitude, longitude, preview, inProgress);
     }
 }

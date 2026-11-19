@@ -4,7 +4,7 @@ import Input from '../../../shared/forms/Input.jsx'
 import Button from '../../../shared/forms/Button.jsx'
 import ToggleSwitch from '../../../shared/ui/ToggleSwitch.jsx'
 import { DATE_PRESETS, EMPTY_FILTERS } from '../utils/eventFilters.js'
-import { EVENT_LEVELS, EVENT_TYPES } from '../utils/eventFormat.js'
+import { EVENT_TYPES } from '../utils/eventFormat.js'
 import './EventFilters.css'
 
 /**
@@ -51,12 +51,6 @@ export default function EventFilters({ open, filters, onChange, onClose }) {
         <Input id="ef-type" label="Tipo" as="select" value={draft.type} onChange={(e) => setDraft({ ...draft, type: e.target.value })}>
           <option value="">Todos los tipos</option>
           {Object.entries(EVENT_TYPES).map(([value, label]) => (
-            <option key={value} value={value}>{label}</option>
-          ))}
-        </Input>
-        <Input id="ef-level" label="Nivel" as="select" value={draft.level} onChange={(e) => setDraft({ ...draft, level: e.target.value })}>
-          <option value="">Todos los niveles</option>
-          {Object.entries(EVENT_LEVELS).map(([value, label]) => (
             <option key={value} value={value}>{label}</option>
           ))}
         </Input>

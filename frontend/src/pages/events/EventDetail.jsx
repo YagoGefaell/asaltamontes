@@ -10,7 +10,7 @@ import AddToCalendarButton from '../../features/events/components/AddToCalendarB
 import EventChatButton from '../../features/events/components/EventChatButton.jsx'
 import ShareEventButton from '../../features/events/components/ShareEventButton.jsx'
 import {
-  EVENT_LEVELS, EVENT_TYPES, directionsUrl, formatDistance, formatEventDateTime, formatPlaces, formatTime, formatViewerDateTime,
+  EVENT_TYPES, directionsUrl, formatDistance, formatEventDateTime, formatPlaces, formatTime, formatViewerDateTime,
 } from '../../features/events/utils/eventFormat.js'
 import Avatar from '../../shared/ui/Avatar.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
@@ -227,7 +227,6 @@ export default function EventDetail() {
         {viewerTime && <p className="event-detail__viewer-time">Tu hora: {viewerTime}</p>}
         <p className="event-detail__meta">{[
           EVENT_TYPES[event.type] ?? event.type,
-          event.level && (EVENT_LEVELS[event.level] ?? event.level),
           distance,
           formatPlaces(event.attendeeCount, event.capacity),
           event.waitlistCount > 0 && `${event.waitlistCount} en lista de espera`,

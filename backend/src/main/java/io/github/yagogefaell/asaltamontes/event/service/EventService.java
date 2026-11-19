@@ -113,7 +113,6 @@ public class EventService {
         event.setCity(request.city());
         event.setDistanceKm(request.distanceKm());
         event.setElevationGainM(request.elevationGainM());
-        event.setLevel(request.level());
         event.setCapacity(request.capacity());
         event.setVisibility(visibility);
         event.setCommunity(community);
@@ -162,7 +161,7 @@ public class EventService {
             // Private profile she is not approved for (T23a, D-025): not even the events she organizes
             return Page.empty(pageable);
         }
-        EventFilter byOrganizer = new EventFilter(from, to, null, null, null, null, null, null, null, null, null, null,
+        EventFilter byOrganizer = new EventFilter(from, to, null, null, null, null, null, null, null, null, null,
                 false, false, null, false, organizerId);
         return search(user, byOrganizer, pageable);
     }
@@ -172,7 +171,7 @@ public class EventService {
     public Page<EventSummaryDto> searchByCommunity(String slug, UserAccount user, EventFilter filter, Pageable pageable) {
         UUID communityId = communityRepository.findCommunityBySlug(slug, user.getId())
                 .orElseThrow(() -> new NotFoundException("Comunidad no encontrada")).id();
-        EventFilter inCommunity = new EventFilter(filter.from(), filter.to(), filter.type(), filter.level(), communityId,
+        EventFilter inCommunity = new EventFilter(filter.from(), filter.to(), filter.type(), communityId,
                 filter.city(), filter.minDistance(), filter.maxDistance(), filter.minLat(), filter.maxLat(),
                 filter.minLng(), filter.maxLng(), filter.organizerMe(), filter.attendingMe(), filter.q(),
                 filter.followedByMe(), filter.organizerKey());
@@ -252,7 +251,6 @@ public class EventService {
         if (changes.has("city")) event.setCity(changes.city());
         if (changes.has("distanceKm")) event.setDistanceKm(changes.distanceKm());
         if (changes.has("elevationGainM")) event.setElevationGainM(changes.elevationGainM());
-        if (changes.has("level")) event.setLevel(changes.level());
         if (capacityChanges) event.setCapacity(changes.capacity());
 
         // Flush here so a concurrent edit fails as a 409 inside this request (@Version)
@@ -697,7 +695,6 @@ public class EventService {
             event.getCity(),
             event.getDistanceKm(),
             event.getElevationGainM(),
-            event.getLevel(),
             event.getCapacity(),
             event.getAttendeeCount(),
             event.getVisibility(),

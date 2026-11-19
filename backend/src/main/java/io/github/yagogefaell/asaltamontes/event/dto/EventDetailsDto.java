@@ -8,7 +8,6 @@ import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
-import io.github.yagogefaell.asaltamontes.user.domain.RunningLevel;
 
 /**
  * One event as the requester sees it: myStatus is her own attendance (null if none), canEdit her rights. waitlistCount is
@@ -30,7 +29,6 @@ public record EventDetailsDto(
     String city,
     BigDecimal distanceKm,
     Integer elevationGainM,
-    RunningLevel level,
     Integer capacity,
     int attendeeCount,
     EventVisibility visibility,

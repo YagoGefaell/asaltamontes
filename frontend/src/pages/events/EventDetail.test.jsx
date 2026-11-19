@@ -88,6 +88,7 @@ describe('EventDetail (T29m)', () => {
     renderPage({ myStatus: 'GOING' })
     expect(screen.getByRole('button', { name: 'Chat de la quedada' })).toBeInTheDocument()
     expect(screen.getByText(/·.*3\/10/)).toBeInTheDocument()
+    expect(screen.queryByText(/Intermedio/)).not.toBeInTheDocument() // D-045: a cached API may still send level
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 

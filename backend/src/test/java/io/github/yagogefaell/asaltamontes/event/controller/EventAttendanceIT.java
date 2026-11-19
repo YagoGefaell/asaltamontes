@@ -362,7 +362,7 @@ class EventAttendanceIT extends AbstractIntegrationTest {
     private EventDetailsDto newEvent(UserAccount organizer, Integer capacity, EventVisibility visibility, UUID communityId) {
         return eventService.create(new CreateEventDto(
                 testData.uniqueName("Quedada"), null, EventType.MEETUP, Instant.now().plus(3, ChronoUnit.DAYS), null,
-                "Europe/Madrid", "Parking", null, null, "Vigo", null, null, null, capacity, visibility, communityId), organizer);
+                "Europe/Madrid", "Parking", null, null, "Vigo", null, null, capacity, visibility, communityId), organizer);
     }
 
     private ResultActions join(UserAccount user, UUID id) throws Exception {

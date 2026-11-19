@@ -5,7 +5,7 @@ export const DATE_PRESETS = [
   { value: '30d', label: '30 días' },
 ]
 
-export const EMPTY_FILTERS = { date: 'all', type: '', level: '', city: '', mine: false }
+export const EMPTY_FILTERS = { date: 'all', type: '', city: '', mine: false }
 
 function startOfDay(date) {
   const d = new Date(date)
@@ -42,12 +42,12 @@ export function dateRange(preset, now = new Date()) {
 
 /** UI filters -> parameters of the service. */
 export function toQueryFilters(filters, now = new Date()) {
-  return { ...dateRange(filters.date, now), type: filters.type, level: filters.level, city: filters.city, mine: filters.mine }
+  return { ...dateRange(filters.date, now), type: filters.type, city: filters.city, mine: filters.mine }
 }
 
-/** How many filters are active (date other than "Próximas", type, level, city, "mis quedadas"): badge of the header icon. */
+/** How many filters are active (date other than "Próximas", type, city, "mis quedadas"): badge of the header icon. */
 export function countActiveFilters(filters) {
-  return [filters.date !== 'all', filters.type, filters.level, filters.city.trim(), filters.mine].filter(Boolean).length
+  return [filters.date !== 'all', filters.type, filters.city.trim(), filters.mine].filter(Boolean).length
 }
 
 export function hasActiveFilters(filters) {

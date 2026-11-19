@@ -174,7 +174,7 @@ class CommunityVerificationIT extends AbstractIntegrationTest {
         UUID postId = postService.create(owner, new CreatePostDto(community.getSlug(), "hola", null)).id();
         UUID eventId = eventService.create(new CreateEventDto(testData.uniqueName("Quedada"), null, EventType.MEETUP,
                 java.time.Instant.now().plus(3, java.time.temporal.ChronoUnit.DAYS), null, "Europe/Madrid", "Parking", null, null,
-                "Vigo", null, null, null, null, EventVisibility.PUBLIC, community.getPublicId()), owner).id();
+                "Vigo", null, null, null, EventVisibility.PUBLIC, community.getPublicId()), owner).id();
         assertThat(sealsSeenBy(fan, community, postId, eventId)).containsOnly(false);
 
         ask(owner, community, "{\"reason\":\"club\"}").andExpect(status().isCreated());

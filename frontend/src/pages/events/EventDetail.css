@@ -65,7 +65,7 @@
   font-size: var(--text-sm);
 }
 
-/* Type · level · km · places in one line; scrolls sideways instead of wrapping (DESIGN «Detalle de quedada») */
+/* Type · km · places in one line; scrolls sideways instead of wrapping (DESIGN «Detalle de quedada») */
 .event-detail__meta {
   margin: 0;
   font-size: var(--text-sm);

@@ -7,7 +7,6 @@ import java.util.Set;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
-import io.github.yagogefaell.asaltamontes.user.domain.RunningLevel;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -56,8 +55,6 @@ public record UpdateEventDto(
     @Min(value = 0, message = "El desnivel no puede ser negativo") @Max(value = 20000, message = "Desnivel no válido")
     Integer elevationGainM,
 
-    RunningLevel level,
-
     @Min(value = 1, message = "Debe haber al menos una plaza") @Max(value = 500, message = "Como máximo 500 plazas")
     Integer capacity,
 
@@ -70,6 +67,6 @@ public record UpdateEventDto(
 
     public UpdateEventDto withPresent(Set<String> fields) {
         return new UpdateEventDto(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude,
-                longitude, city, distanceKm, elevationGainM, level, capacity, Set.copyOf(fields));
+                longitude, city, distanceKm, elevationGainM, capacity, Set.copyOf(fields));
     }
 }

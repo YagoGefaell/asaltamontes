@@ -4,7 +4,7 @@ import Button from '../../../shared/forms/Button.jsx'
 import { useAuth } from '../../auth/hooks/useAuth.js'
 import { useState } from 'react'
 import { useEventAttendance } from '../hooks/useEventAttendance.js'
-import { EVENT_LEVELS, formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatTime, isFull } from '../utils/eventFormat.js'
+import { formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatTime, isFull } from '../utils/eventFormat.js'
 import './EventCard.css'
 import './AttendButton.css'
 
@@ -54,7 +54,6 @@ export default function EventCard({ event, onChange, grouped = false }) {
   const when = grouped
     ? [event.inProgress ? `desde las ${time}` : null, place].filter(Boolean).join(' · ')
     : [formatEventDateTime(event.startsAt, event.timezone), place].filter(Boolean).join(' · ')
-  const details = [event.level && (EVENT_LEVELS[event.level] ?? event.level), distance].filter(Boolean).join(' · ')
   const full = isFull(event)
   const preview = (event.attendeePreview ?? []).slice(0, MAX_AVATARS)
 
@@ -81,7 +80,7 @@ export default function EventCard({ event, onChange, grouped = false }) {
               {when}
             </p>
           )}
-          {details && <p className="event-card__meta">{details}</p>}
+          {distance && <p className="event-card__meta">{distance}</p>}
         </div>
       </Link>
       <div className="event-card__footer">

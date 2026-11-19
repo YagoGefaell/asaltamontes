@@ -49,10 +49,6 @@ public class UserProfile {
     @Column(name = "avatar_media_id")
     private java.util.UUID avatarMediaId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "running_level")
-    private RunningLevel runningLevel;
-
     @Column(name = "birth_date")
     private LocalDate birthDate;
 
