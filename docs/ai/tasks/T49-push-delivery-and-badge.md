@@ -1,6 +1,6 @@
 # T49 — Que los avisos push lleguen de verdad y globo en el icono de la app
 
-- **Estado:** T49a hecho; T49b hecho (globo en el icono)
+- **Estado:** T49a hecho; T49b hecho (globo en el icono); diagnóstico y robustez en [T49c](T49c-push-diagnostics.md)
 - **Fase:** Octava ronda (2026-11-18). **Va primero**: sin ella, T42 no sirve en el móvil
 - **Depende de:** T42a–d (hechas)
 - **Rama sugerida:** `fix/T49a-push-presence` (cierra BUG-143), `feat/T49b-app-badge`

@@ -160,6 +160,28 @@ public class PushDeviceService {
         }
     }
 
+    /**
+     * The push service an endpoint belongs to (the matching domain of the allow-list, e.g. {@code push.apple.com}), or
+     * {@code other}. Bounded on purpose: it goes into logs and metric tags, where an arbitrary subdomain would grow the
+     * number of series without limit.
+     */
+    public static String pushServiceOf(String endpoint) {
+        try {
+            String host = new URI(endpoint).getHost();
+            if (host != null) {
+                String h = host.toLowerCase(Locale.ROOT);
+                for (String domain : PUSH_SERVICE_DOMAINS) {
+                    if (h.equals(domain) || h.endsWith("." + domain)) {
+                        return domain;
+                    }
+                }
+            }
+        } catch (URISyntaxException e) {
+            // falls through
+        }
+        return "other";
+    }
+
     private static String blankToNull(String value) {
         if (value == null) {
             return null;

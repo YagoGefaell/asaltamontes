@@ -25,6 +25,7 @@ public class RecordingPushSender implements PushSender {
 
     private final List<Sent> sent = new CopyOnWriteArrayList<>();
     private final Map<String, Result> answers = new ConcurrentHashMap<>();
+    private final Map<String, Outcome> outcomes = new ConcurrentHashMap<>();
 
     @Override
     public PushChannel channel() {
@@ -40,6 +41,21 @@ public class RecordingPushSender implements PushSender {
     public Result send(PushTarget target, PushMessage message) {
         sent.add(new Sent(target.token(), message));
         return answers.getOrDefault(target.token(), Result.DELIVERED);
+    }
+
+    @Override
+    public Outcome deliver(PushTarget target, PushMessage message) {
+        Outcome detailed = outcomes.get(target.token());
+        if (detailed == null) {
+            return Outcome.of(send(target, message));
+        }
+        sent.add(new Sent(target.token(), message));
+        return detailed;
+    }
+
+    /** T49c: answer with the detail a real push service gives (status, service, reason). */
+    public void answer(String token, Outcome outcome) {
+        outcomes.put(token, outcome);
     }
 
     public void answer(String token, Result result) {

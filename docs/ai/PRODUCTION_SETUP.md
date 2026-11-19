@@ -102,6 +102,8 @@ STAFF_ADMIN_PASSWORD=<al menos 16 caracteres: openssl rand -base64 24>
 # (no lo cambies después: las suscripciones de las usuarias dejarían de funcionar) con el comando del README ("Push notifications")
 WEB_PUSH_VAPID_PUBLIC_KEY=<salida del comando>
 WEB_PUSH_VAPID_PRIVATE_KEY=<salida del comando; secreto>
+# El contacto debe ser REAL (T49c): el backend no arranca si no tiene forma de correo (name@dominio.tld) o de URL https, y avisa en el
+# log si el dominio es de relleno (example.com, .test, .local...). Apple puede rechazar con 403 un contacto de relleno (a verificar)
 WEB_PUSH_SUBJECT=mailto:<correo de contacto de la asociación>
 # MAIL_* del paso 8 y GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / GOOGLE_REAUTH_REDIRECT_URI del paso 7
 ```
@@ -226,6 +228,24 @@ La Pi sigue desplegando cada merge a `main`, como hasta ahora. Es el sitio donde
 - **Acuerdo de encargo del tratamiento con Hetzner** (DPA): se acepta online en la consola de Hetzner.
 - **Acuerdo de encargo entre la asociación y tú** (D-028).
 - La política de privacidad se actualiza en T07c4: Hetzner como encargado y el destino de las copias.
+
+## 15. Diagnóstico de los avisos push (T49c)
+Si a una usuaria no le llegan avisos, en este orden (todo desde el VPS; no hace falta tocar nada del código):
+1. **Prueba desde la app**: Ajustes → Notificaciones → «Enviar aviso de prueba» junto al dispositivo. Devuelve el resultado real del servicio de avisos (aceptado, dispositivo caducado o rechazado con su código HTTP).
+2. **Log del backend** (una línea por envío, sin datos personales):
+   `docker logs backend_app 2>&1 | grep "Web Push result=" | tail -20`
+   - `result=DELIVERED status=201`: el servicio de avisos lo aceptó; si no suena, el problema está en el móvil (permiso, modo concentración, app no instalada en la pantalla de inicio, service worker antiguo).
+   - `result=FAILED status=403 host=push.apple.com reason=...`: Apple rechaza la identidad del servidor (`BadJwtToken`, `BadWebPushTopic`...). Revisa `WEB_PUSH_SUBJECT` (contacto real) y que las claves VAPID no se hayan cambiado.
+   - `result=GONE status=410`: la suscripción caducó o la usuaria desinstaló la app; el dispositivo se borra solo y ella debe volver a activar los avisos.
+   - `status=0`: no hubo respuesta (red, DNS).
+   - Al arrancar: `Web Push is on` / `Web Push is off` y, si el contacto es de relleno, un aviso `WEB_PUSH_SUBJECT uses a placeholder domain`.
+3. **Dispositivos registrados** (el endpoint y las claves NO se imprimen; solo plataforma y fechas):
+   `docker exec -i asaltamontes-db-1 psql -U <usuario> -d <bd> -c "SELECT u.username, d.platform, d.label, d.created_at, d.last_used_at FROM push_devices d JOIN users u ON u.id = d.user_id ORDER BY d.last_used_at DESC LIMIT 20;"`
+   (ajusta el nombre del contenedor con `docker ps`). Sin filas de esa usuaria: el navegador no llegó a registrar la suscripción.
+4. **Métricas** (puerto 8081 solo desde el servidor): `docker exec backend_app curl -s localhost:8081/actuator/prometheus | grep asaltamontes_push`
+   - `asaltamontes_push_sent_total{status,host}` / `asaltamontes_push_failed_total{status,host}` / `asaltamontes_push_devices_removed_total`: lo que se intentó y cómo respondió el servicio.
+   - `asaltamontes_push_skipped_total{reason}`: avisos que NO se enviaron a propósito: `presence` (la usuaria tenía la app visible), `prefs` (apagó los avisos de chat), `throttle` (un aviso por chat de comunidad cada 5 min), `no_devices` (nadie con dispositivo registrado) y `disabled` (faltan las claves VAPID).
+   Si `skipped` sube y `sent` no, el servidor decide no enviar; si `failed` sube, es el servicio de avisos.
 
 ## Checklist de salida (antes de invitar a la primera corredora)
 - [ ] `https://<dominio>` con nota A/A+ en SSL Labs; `http://` redirige a `https://`.

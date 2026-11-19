@@ -93,7 +93,7 @@ class PushDispatcherTest {
         PushSender sender = mock(PushSender.class);
         when(sender.isEnabled()).thenReturn(true);
         when(sender.channel()).thenReturn(PushChannel.WEB_PUSH);
-        when(sender.send(any(), any())).thenReturn(PushSender.Result.DELIVERED);
+        when(sender.deliver(any(), any())).thenReturn(PushSender.Outcome.of(PushSender.Result.DELIVERED));
         PushDeviceRepository devices = mock(PushDeviceRepository.class);
         List<PushDevice> all = List.of(device(7, "a"), device(7, "b"), device(8, "c"));
         when(devices.findEligibleByUserIds(any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(all);
@@ -111,13 +111,79 @@ class PushDispatcherTest {
         InOrder order = inOrder(pending, sender);
         order.verify(pending).forUser(7L);
         order.verify(pending).forUser(8L);
-        order.verify(sender, times(3)).send(any(), any());
+        order.verify(sender, times(3)).deliver(any(), any());
         ArgumentCaptor<PushMessage> sent = ArgumentCaptor.forClass(PushMessage.class);
         ArgumentCaptor<PushTarget> targets = ArgumentCaptor.forClass(PushTarget.class);
-        verify(sender, times(3)).send(targets.capture(), sent.capture());
+        verify(sender, times(3)).deliver(targets.capture(), sent.capture());
         for (int i = 0; i < 3; i++) {
             Integer expected = targets.getAllValues().get(i).token().equals("c") ? 3 : null;
             org.assertj.core.api.Assertions.assertThat(sent.getAllValues().get(i).badge()).isEqualTo(expected);
         }
+    }
+
+    // ---- T49c: what the operator can see ----
+
+    private static double count(SimpleMeterRegistry meters, String name, String... tags) {
+        io.micrometer.core.instrument.Counter c = meters.find(name).tags(tags).counter();
+        return c == null ? 0 : c.count();
+    }
+
+    @Test
+    void everyDeliveryCountsWithItsStatusAndPushService_andNeverWithAnEndpoint() {
+        PushSender sender = mock(PushSender.class);
+        when(sender.isEnabled()).thenReturn(true);
+        when(sender.channel()).thenReturn(PushChannel.WEB_PUSH);
+        when(sender.deliver(any(), any()))
+                .thenReturn(new PushSender.Outcome(PushSender.Result.DELIVERED, 201, "push.apple.com", null))
+                .thenReturn(new PushSender.Outcome(PushSender.Result.FAILED, 403, "push.apple.com", "BadJwtToken"))
+                .thenReturn(new PushSender.Outcome(PushSender.Result.GONE, 410, "fcm.googleapis.com", null));
+        PushDeviceRepository devices = mock(PushDeviceRepository.class);
+        List<PushDevice> all = List.of(device(7, "a"), device(7, "b"), device(7, "c"));
+        when(devices.findEligibleByUserIds(any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(all);
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        PushDispatcher dispatcher = new PushDispatcher(devices, List.of(sender), new PushContentFactory(), new PushThrottle(),
+                mock(BlockService.class), mock(AppPresence.class), mock(JdbcTemplate.class), meters, mock(PendingCounter.class));
+
+        dispatcher.dispatchNotifications(List.of(delivery(7)));
+
+        org.assertj.core.api.Assertions.assertThat(count(meters, "asaltamontes.push.sent", "status", "201", "host", "push.apple.com")).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(count(meters, "asaltamontes.push.failed", "status", "403", "host", "push.apple.com")).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(count(meters, "asaltamontes.push.devices.removed", "status", "410", "host", "fcm.googleapis.com")).isEqualTo(1);
+    }
+
+    @Test
+    void aSuppressedPushIsCountedWithItsReason_soItIsNotTakenForAFailure() {
+        PushSender sender = mock(PushSender.class);
+        when(sender.isEnabled()).thenReturn(true);
+        when(sender.channel()).thenReturn(PushChannel.WEB_PUSH);
+        PushDeviceRepository devices = mock(PushDeviceRepository.class);
+        List<PushDevice> one = List.of(device(7, "a"));
+        when(devices.findEligibleByUserIds(any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(one);
+        AppPresence presence = mock(AppPresence.class);
+        when(presence.isVisible(7L)).thenReturn(true);
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        PushDispatcher dispatcher = new PushDispatcher(devices, List.of(sender), new PushContentFactory(), new PushThrottle(),
+                mock(BlockService.class), presence, mock(JdbcTemplate.class), meters, mock(PendingCounter.class));
+
+        dispatcher.dispatchNotifications(List.of(delivery(7), delivery(8))); // 7 is looking at the app, 8 has no device
+
+        org.assertj.core.api.Assertions.assertThat(count(meters, "asaltamontes.push.skipped", "reason", "presence")).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThat(count(meters, "asaltamontes.push.skipped", "reason", "no_devices")).isEqualTo(1);
+        verify(sender, org.mockito.Mockito.never()).deliver(any(), any());
+    }
+
+    @Test
+    void withoutASender_theSkipIsCountedAsDisabled() {
+        PushSender off = mock(PushSender.class);
+        when(off.isEnabled()).thenReturn(false);
+        when(off.channel()).thenReturn(PushChannel.WEB_PUSH);
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        PushDispatcher dispatcher = new PushDispatcher(mock(PushDeviceRepository.class), List.of(off), new PushContentFactory(),
+                new PushThrottle(), mock(BlockService.class), mock(AppPresence.class), mock(JdbcTemplate.class), meters,
+                mock(PendingCounter.class));
+
+        dispatcher.dispatchNotifications(List.of(delivery(7)));
+
+        org.assertj.core.api.Assertions.assertThat(count(meters, "asaltamontes.push.skipped", "reason", "disabled")).isEqualTo(1);
     }
 }

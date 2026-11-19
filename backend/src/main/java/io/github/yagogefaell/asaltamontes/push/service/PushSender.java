@@ -19,10 +19,26 @@ public interface PushSender {
         FAILED
     }
 
+    /**
+     * What happened and why (T49c): the {@link Result} plus, when a push service answered, its HTTP status, the push
+     * service (one of the known domains, never the endpoint) and the short {@code reason} of its response body.
+     * {@code status} is 0 when nothing was answered (no connection, refused before connecting).
+     */
+    record Outcome(Result result, int status, String service, String reason) {
+        public static Outcome of(Result result) {
+            return new Outcome(result, 0, null, null);
+        }
+    }
+
     PushChannel channel();
 
     /** Without credentials a sender is off: the dispatcher skips it and the app works as before. */
     boolean isEnabled();
 
     Result send(PushTarget target, PushMessage message);
+
+    /** Same as {@link #send} with the detail used for logs, metrics and the test notice. Senders override it. */
+    default Outcome deliver(PushTarget target, PushMessage message) {
+        return Outcome.of(send(target, message));
+    }
 }

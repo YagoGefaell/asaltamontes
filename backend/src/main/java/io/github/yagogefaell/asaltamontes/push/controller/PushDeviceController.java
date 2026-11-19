@@ -21,7 +21,9 @@ import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.RateLimiter;
 import io.github.yagogefaell.asaltamontes.push.dto.PushDeviceDto;
 import io.github.yagogefaell.asaltamontes.push.dto.RegisterPushDeviceRequest;
 import io.github.yagogefaell.asaltamontes.push.dto.UnregisterPushDeviceRequest;
+import io.github.yagogefaell.asaltamontes.push.dto.PushTestResultDto;
 import io.github.yagogefaell.asaltamontes.push.service.PushDeviceService;
+import io.github.yagogefaell.asaltamontes.push.service.PushTestService;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +37,7 @@ public class PushDeviceController {
     private static final Duration PERIOD = Duration.ofMinutes(1);
 
     private final PushDeviceService service;
+    private final PushTestService testService;
     private final RateLimiter rateLimiter;
     private final RateLimitProperties rateLimitProperties;
 
@@ -49,6 +52,19 @@ public class PushDeviceController {
         limit(currentUser);
         PushDeviceService.Registration registration = service.register(currentUser.getId(), request);
         return ResponseEntity.status(registration.created() ? HttpStatus.CREATED : HttpStatus.OK).body(registration.device());
+    }
+
+    /** T49c: a fixed test notice to one of her own devices, with the real outcome. 404 if the device is not hers. */
+    @PostMapping("/{publicId}/test")
+    public PushTestResultDto test(@AuthenticationPrincipal UserAccount currentUser, @PathVariable UUID publicId) {
+        if (rateLimitProperties.isEnabled()) {
+            long retryAfter = rateLimiter.tryAcquire("push-test:user:" + currentUser.getId(),
+                    rateLimitProperties.getPushTestsPerMinute(), PERIOD);
+            if (retryAfter > 0) {
+                throw new TooManyRequestsException("Demasiadas pruebas seguidas. Vuelve a probar en " + retryAfter + " segundos", retryAfter);
+            }
+        }
+        return testService.send(currentUser.getId(), publicId);
     }
 
     @DeleteMapping("/{publicId}")
