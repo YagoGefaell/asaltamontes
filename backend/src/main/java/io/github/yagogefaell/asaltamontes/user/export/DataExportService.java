@@ -70,7 +70,7 @@ public class DataExportService {
             new Section("mutedChats", """
                     SELECT cp.id AS k, cv.public_id AS "conversationId", cp.muted_until AS "mutedUntil"
                     FROM conversation_participants cp JOIN conversations cv ON cv.id = cp.conversation_id
-                    WHERE cp.user_id = ? AND cp.muted_until > (now() AT TIME ZONE 'UTC') AND cp.id > ? ORDER BY cp.id LIMIT ?"""),
+                    WHERE cp.user_id = ? AND cp.muted_until > now() AND cp.id > ? ORDER BY cp.id LIMIT ?"""),
             new Section("commentLikes", """
                     SELECT cl.comment_id AS k, pc.public_id AS "commentId", p.public_id AS "postId", cl.created_at AS "createdAt"
                     FROM post_comment_likes cl JOIN post_comments pc ON pc.id = cl.comment_id JOIN posts p ON p.id = pc.post_id

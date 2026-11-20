@@ -80,8 +80,8 @@ class ChatMuteIT extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"duration\":\"1w\"}"))
                 .andExpect(jsonPath("$.forever").value(false));
 
-        // A week went by (stored in UTC, as Hibernate writes it)
-        jdbc.update("UPDATE conversation_participants SET muted_until = (now() AT TIME ZONE 'UTC') - interval '1 minute' WHERE user_id = ?",
+        // A week went by
+        jdbc.update("UPDATE conversation_participants SET muted_until = now() - interval '1 minute' WHERE user_id = ?",
                 ana.getId());
         mockMvc.perform(get("/api/conversations").with(auth.bearer(ana)))
                 .andExpect(jsonPath("$.unreadChats").value(1))

@@ -103,8 +103,7 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
     int resetUnread(@Param("conversationId") Long conversationId, @Param("userId") Long userId);
 
     // Badge of the navigation bar: chats with something unread, including those not loaded yet (T10b). Muted ones
-    // do not count (T55c, D-049). `now` comes from Java: muted_until is stored in UTC by Hibernate, and the database
-    // clock would be read in the session time zone
+    // do not count (T55c, D-049); `now` comes from Java, the same clock that set the mute
     @Query("""
         SELECT COUNT(p) FROM ConversationParticipant p WHERE p.user.username = :username AND p.unreadCount > 0
           AND (p.mutedUntil IS NULL OR p.mutedUntil <= :now)
