@@ -1,6 +1,6 @@
 # T56 — Quedadas: nada de apuntarse a las pasadas, fuera la lista y mejor filtro y calendario
 
-- **Estado:** T56a hecho (`feat/T56a-events-past`; el botón dice «Ya ha empezado», porque el detalle ya muestra «En curso»); T56b pendiente; chip «Mías» confirmado (D-047)
+- **Estado:** T56a hecho (`feat/T56a-events-past`; el botón dice «Ya ha empezado», porque el detalle ya muestra «En curso»); T56b hecho (`feat/T56b-events-views`): sin filtro; todas las quedadas, las suyas destacadas (D-047, revisión de #387)
 - **Fase:** novena ronda (Yago revisando la app, 2026-11-19)
 - **Depende de:** T51 (hecha)
 - **Rama sugerida:** `feat/T56a-…`, `feat/T56b-…`
