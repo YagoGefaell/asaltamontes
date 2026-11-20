@@ -41,9 +41,9 @@ import io.micrometer.core.instrument.MeterRegistry;
  * a failure is logged and never reaches the action that caused it.
  *
  * <p>Who does not get a push: the author of a message; whoever has a block with her in either direction; accounts that
- * asked to be deleted or are suspended; whoever is looking at it (D-046: for a notification, a visible session of hers on
- * any screen, she sees it in the bell; for a chat message, a visible session with that chat open; a hidden or dead
- * session does not count, see {@link AppPresence}); and, in community chats, whoever was already pushed about that chat
+ * asked to be deleted or are suspended; whoever has the app in front of her (D-046, D-048: a visible session of hers on
+ * any screen; she sees notifications in the bell and chat messages as a banner or in the chat; a hidden or dead session
+ * does not count, see {@link AppPresence}); whoever muted the chat (T55c); and, in community chats, whoever was already pushed about that chat
  * in the last 5 minutes. Notifications arrive here already filtered by the preferences of T18 and
  * by blocks. Without any enabled sender (no VAPID keys) nothing is done, not even a query.
  */
@@ -127,9 +127,10 @@ public class PushDispatcher {
         Set<Long> recipients = candidates.stream().map(PushDevice::getUserId).collect(Collectors.toCollection(HashSet::new));
         // T13: a block works both ways
         recipients.removeAll(blockService.blockedEitherWayAmong(senderId, recipients));
-        // D-046: not when she is looking at this very chat; with the app on another screen the push is still useful
+        // D-048 (replaces D-046.3): not when she has any visible session, even on another screen: the app shows the
+        // message as a banner over the WebSocket (T55b), and no device of hers gets a push
         int before = recipients.size();
-        recipients.removeIf(userId -> presence.isViewingChat(userId, message.conversationId()));
+        recipients.removeIf(presence::isVisible);
         telemetry.skipped(Skip.PRESENCE, before - recipients.size());
         // T42d: her own switches. Only push: the chat message already reached her inside the app
         Map<Long, Boolean> showPreview = new HashMap<>();
