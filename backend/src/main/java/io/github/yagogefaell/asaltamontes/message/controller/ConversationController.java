@@ -3,7 +3,9 @@ package io.github.yagogefaell.asaltamontes.message.controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.github.yagogefaell.asaltamontes.message.dto.ChatMuteDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatPageDto;
+import io.github.yagogefaell.asaltamontes.message.dto.MuteChatDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatResponseDto;
 import io.github.yagogefaell.asaltamontes.message.dto.CreateGroupDto;
 import io.github.yagogefaell.asaltamontes.message.dto.PrivateRequestDto;
@@ -140,6 +142,24 @@ public class ConversationController {
             @AuthenticationPrincipal UserAccount currentUser,
             @PathVariable UUID conversationId) {
         messageService.markConversationAsRead(conversationId, currentUser.getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    // --- Mute (T55c, D-049): any chat she is in; others are a 404 ---
+
+    @PutMapping("/{conversationId}/mute")
+    public ChatMuteDto mute(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable UUID conversationId,
+            @Valid @RequestBody MuteChatDto body) {
+        return messageService.muteConversation(conversationId, currentUser.getId(), body.duration());
+    }
+
+    @DeleteMapping("/{conversationId}/mute")
+    public ResponseEntity<Void> unmute(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable UUID conversationId) {
+        messageService.unmuteConversation(conversationId, currentUser.getId());
         return ResponseEntity.noContent().build();
     }
 

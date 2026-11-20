@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { FaCheck, FaChevronRight, FaPen, FaPlus, FaTimes, FaUsers } from "react-icons/fa";
 import Button from "../../../shared/forms/Button.jsx";
 import Avatar from "../../../shared/ui/Avatar.jsx";
@@ -22,6 +22,11 @@ import {
 } from "../../../features/messages/services/messages.service.js";
 import "./GroupInfoPanel.css";
 import LoadMore from "../../../shared/ui/LoadMore";
+import { FiBell, FiBellOff } from "react-icons/fi";
+import { ConversationsContext } from "../../../features/messages/hooks/conversations.context";
+import MuteChatMenuItems from "../../../features/messages/components/MuteChatMenuItems";
+import { useChatMute } from "../../../features/messages/hooks/useChatMute";
+import { isMuted, muteText } from "../../../features/messages/utils/chatMute";
 
 const PAGE_SIZE = 20;
 
@@ -59,6 +64,12 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
   const [toExpel, setToExpel] = useState(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const nameInputRef = useRef(null);
+  // T55c: mute this chat; the list holds the current state, the prop may be older
+  const { chats: listedChats = [] } = useContext(ConversationsContext) ?? {};
+  const liveChat = listedChats.find((c) => String(c.id) === String(conversationId)) ?? chat;
+  const muted = isMuted(liveChat);
+  const [muteMenuRect, setMuteMenuRect] = useState(null);
+  const { mute, unmute, error: muteError } = useChatMute();
 
   const isAdmin = details?.myRole === "ADMIN";
   const managed = Boolean(details?.managed);
@@ -428,6 +439,22 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
           </ul>
           <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} />
 
+          <button
+            type="button"
+            className="group-info__row group-info__mute"
+            aria-haspopup="menu"
+            onClick={(event) => setMuteMenuRect(event.currentTarget.getBoundingClientRect())}
+          >
+            {muted ? <FiBellOff aria-hidden="true" /> : <FiBell aria-hidden="true" />}
+            <span className="group-info__text">
+              <span className="group-info__name">{muted ? "Silenciado" : "Silenciar"}</span>
+              <span className="group-info__username">
+                {muted ? muteText(liveChat).replace(/^Silenciado ?/, "") || "Hasta que lo actives" : "Sin avisos ni contador de este chat"}
+              </span>
+            </span>
+          </button>
+          {muteError && <p className="group-info__error" role="alert">{muteError}</p>}
+
           {!managed && (
             <button type="button" className="group-info__leave" onClick={() => setConfirmLeave(true)} disabled={busy}>
               Salir del grupo
@@ -435,6 +462,10 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
           )}
         </div>
       )}
+
+      <PopoverMenu open={Boolean(muteMenuRect)} onClose={() => setMuteMenuRect(null)} anchorRect={muteMenuRect} label="Silenciar el chat">
+        <MuteChatMenuItems chat={liveChat} onMute={mute} onUnmute={unmute} />
+      </PopoverMenu>
 
       <PopoverMenu
         open={Boolean(selected) && !toExpel}

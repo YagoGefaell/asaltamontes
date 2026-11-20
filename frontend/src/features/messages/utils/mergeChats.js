@@ -1,3 +1,5 @@
+import { isMuted } from './chatMute.js'
+
 /**
  * Combines pages of the chat list (T10b). The server sends them most recent first, so:
  * - an older page goes after what is already loaded, skipping chats already there (a WebSocket message
@@ -13,8 +15,9 @@ export function mergeChatPages(existing = [], page = [], { fresh = false } = {})
   return [...existing, ...page.filter((chat) => !loadedIds.has(String(chat.id)))]
 }
 
+/** Chats with something unread; muted ones do not count (T55c, D-049), as on the server. */
 export function countUnreadChats(chats = []) {
-  return chats.reduce((total, chat) => total + (chat.unreadCount > 0 ? 1 : 0), 0)
+  return chats.reduce((total, chat) => total + (chat.unreadCount > 0 && !isMuted(chat) ? 1 : 0), 0)
 }
 
 /** Chats with unread messages that are not loaded yet, from the server's total (for the navigation badge). */

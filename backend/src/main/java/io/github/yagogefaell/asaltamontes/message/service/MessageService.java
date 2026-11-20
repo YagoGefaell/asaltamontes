@@ -17,7 +17,9 @@ import io.github.yagogefaell.asaltamontes.message.domain.MessageType;
 import io.github.yagogefaell.asaltamontes.message.domain.ParticipantRole;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatPageDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatResponseDto;
+import io.github.yagogefaell.asaltamontes.message.dto.ChatMuteDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatSummaryDto;
+import io.github.yagogefaell.asaltamontes.message.dto.MuteChatDto;
 import io.github.yagogefaell.asaltamontes.message.dto.MessageDeletedDto;
 import io.github.yagogefaell.asaltamontes.message.dto.MessageDto;
 import io.github.yagogefaell.asaltamontes.message.dto.MessagePageDto;
@@ -34,6 +36,7 @@ import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -399,6 +402,36 @@ public class MessageService {
         }
     }
 
+    /**
+     * T55c (D-049): mutes a chat for her, 8 hours, a week or for good (again = from now). Only for a member: unknown and
+     * foreign chats are the same 404.
+     */
+    @Transactional
+    public ChatMuteDto muteConversation(UUID conversationPublicId, Long userId, MuteChatDto.Duration duration) {
+        Instant now = Instant.now();
+        Instant until = switch (duration) {
+            case EIGHT_HOURS -> now.plus(java.time.Duration.ofHours(8));
+            case ONE_WEEK -> now.plus(java.time.Duration.ofDays(7));
+            case FOREVER -> ChatMuteDto.FOREVER;
+        };
+        setMute(conversationPublicId, userId, until);
+        return ChatMuteDto.of(until, now);
+    }
+
+    /** T55c: back to normal. Idempotent for a member; 404 otherwise. */
+    @Transactional
+    public void unmuteConversation(UUID conversationPublicId, Long userId) {
+        setMute(conversationPublicId, userId, null);
+    }
+
+    private void setMute(UUID conversationPublicId, Long userId, Instant until) {
+        Long conversationId = conversationPublicId == null ? null
+                : conversationRepository.findIdByPublicId(conversationPublicId).orElse(null);
+        if (conversationId == null || participantRepository.setMutedUntil(conversationId, userId, until) == 0) {
+            throw new NotFoundException("Chat no encontrado");
+        }
+    }
+
     /** Internal id of a chat the user takes part in; unknown and foreign chats are the same 404 (no probing). */
     private Long participantConversationId(UUID conversationPublicId, Long userId) {
         Long conversationId = conversationRepository.findIdByPublicId(conversationPublicId).orElse(null);
@@ -527,7 +560,7 @@ public class MessageService {
             page,
             hasMore,
             last != null ? OpaqueCursor.encode(OpaqueCursor.CHAT, last.lastMessageAt(), last.conversationId()) : null,
-            participantRepository.countUnreadChats(username)
+            participantRepository.countUnreadChats(username, Instant.now())
         );
     }
 }

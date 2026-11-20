@@ -1,6 +1,6 @@
 # T55 — Revisión de cuándo y dónde avisamos (campana, push y globo del icono)
 
-- **Estado:** T55a hecho; respuestas de Yago en D-048, D-049 y D-050 (2026-11-20). Orden: T55d → T55c → T55b → T55e
+- **Estado:** T55a, T55d y T55c hechos (T55c en `feat/T55c-mute-chats`); respuestas de Yago en D-048, D-049 y D-050 (2026-11-20). Siguen T55b → T55e
 - **Fase:** novena ronda (Yago revisando la app, 2026-11-19)
 - **Depende de:** T49 y T49c (hechas), D-046
 - **Rama sugerida:** `docs/T55a-notifications-audit` y después `fix/T55b-…`

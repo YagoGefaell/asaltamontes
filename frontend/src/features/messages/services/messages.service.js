@@ -104,6 +104,15 @@ export async function markConversationReadRequest(conversationId) {
   }
 }
 
+// T55c (D-049): mute a chat for her ("8h", "1w" or "forever"); answers { muted, forever, mutedUntil }
+export async function muteChatRequest(conversationId, duration) {
+  return await apiClient.put(`/api/conversations/${conversationId}/mute`, { duration });
+}
+
+export async function unmuteChatRequest(conversationId) {
+  await apiClient.delete(`/api/conversations/${conversationId}/mute`);
+}
+
 // --- Group management (T12). The server decides who may do what; errors carry its Spanish message. ---
 
 // Details of a group and one page of its participants: { id, name, imageUrl, imageMediaId, participantCount, myRole,

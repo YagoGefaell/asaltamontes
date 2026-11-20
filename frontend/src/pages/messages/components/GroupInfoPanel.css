@@ -217,3 +217,16 @@
 
 
 
+
+/* T55c: the mute row, edge to edge like the rows of the list, with the bell in the avatar column */
+.group-info__row.group-info__mute {
+  width: auto;
+  margin: 0 calc(var(--space-4) * -1);
+}
+
+.group-info__mute > svg {
+  flex-shrink: 0;
+  width: 44px;
+  font-size: var(--text-lg);
+  color: var(--text-muted);
+}
