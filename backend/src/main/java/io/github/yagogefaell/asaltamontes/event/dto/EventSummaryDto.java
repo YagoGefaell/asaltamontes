@@ -31,7 +31,9 @@ public record EventSummaryDto(
     // Up to 3 people going, oldest first, without blocked ones in either direction (T31)
     List<EventAttendeePreviewDto> attendeePreview,
     // Started and not over yet (BUG-128): shown as «En curso»
-    boolean inProgress
+    boolean inProgress,
+    // Her own place in it (T56b): GOING or WAITLIST, null when she is not in. The app highlights hers
+    String myStatus
 ) {
 
     /** Without preview: the projection of the listing query, which adds it afterwards in one extra query. */
@@ -40,12 +42,18 @@ public record EventSummaryDto(
             Integer capacity, int attendeeCount, String communitySlug, String communityName, boolean communityVerified,
             String organizerUsername, String imageUrl, Double latitude, Double longitude, boolean inProgress) {
         this(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm, elevationGainM, capacity,
-                attendeeCount, communitySlug, communityName, communityVerified, organizerUsername, imageUrl, latitude, longitude, List.of(), inProgress);
+                attendeeCount, communitySlug, communityName, communityVerified, organizerUsername, imageUrl, latitude, longitude, List.of(), inProgress, null);
     }
 
     public EventSummaryDto withAttendeePreview(List<EventAttendeePreviewDto> preview) {
         return new EventSummaryDto(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm,
                 elevationGainM, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
-                imageUrl, latitude, longitude, preview, inProgress);
+                imageUrl, latitude, longitude, preview, inProgress, myStatus);
+    }
+
+    public EventSummaryDto withMyStatus(String status) {
+        return new EventSummaryDto(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm,
+                elevationGainM, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
+                imageUrl, latitude, longitude, attendeePreview, inProgress, status);
     }
 }

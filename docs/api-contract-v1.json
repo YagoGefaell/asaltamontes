@@ -1480,7 +1480,7 @@
           { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
         ],
         "responses": {
-          "200": { "description": "Spring Page of EventSummary (includes latitude and longitude of the meeting point, null when the event has none). T31: every item has attendeePreview, up to 3 people going (oldest first, blocked users in either direction left out) as {username, fullName, avatar: {thumb} | null}, loaded with one extra query per page. BUG-128: the listing keeps events that started and are not over (end, or start + 12 h without end, not before now) until their end; each item has inProgress, true while it is running" },
+          "200": { "description": "Spring Page of EventSummary (includes latitude and longitude of the meeting point, null when the event has none). T31: every item has attendeePreview, up to 3 people going (oldest first, blocked users in either direction left out) as {username, fullName, avatar: {thumb} | null}, loaded with one extra query per page. BUG-128: the listing keeps events that started and are not over (end, or start + 12 h without end, not before now) until their end; each item has inProgress, true while it is running. T56b: each item has myStatus, GOING or WAITLIST when the caller is in, null otherwise (one more query per page)" },
           "400": { "description": "Invalid filter (q shorter than 2 or longer than 80, unknown enum value, to before from, maxDistance below minDistance, incomplete or inverted bounding box, organizer/attending/followedBy other than 'me')" }
         }
       }

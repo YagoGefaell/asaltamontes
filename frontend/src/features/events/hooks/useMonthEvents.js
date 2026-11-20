@@ -5,7 +5,7 @@ import { monthRange } from '../utils/calendar.js'
 const PAGE_SIZE = 100
 const MAX_PAGES = 5 // 500 events in a month is far beyond real life; the cap only stops a runaway loop
 
-/** Every event of a month (paginated until complete) for the dots of the calendar. `mine` = «Mías». */
+/** Every event of a month (paginated until complete) for the dots of the calendar. `mine` only hers (unused since T56b). */
 export function useMonthEvents(month, mine) {
   const [state, setState] = useState({ events: [], loading: true, error: null })
   const { year, month: monthIndex } = month

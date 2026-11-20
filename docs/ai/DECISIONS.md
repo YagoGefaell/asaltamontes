@@ -321,11 +321,11 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   4. El icono de la PWA muestra el globo con el total de pendientes (Badging API), si el sistema lo soporta.
 - **Consecuencias:** [T49](tasks/T49-push-delivery-and-badge.md). La presencia es por instancia (D-007), y T48 tendrá que compartirla entre réplicas. Sustituye a la regla «nadie con la app abierta» de T42b.
 
-## D-047 · Horas del chat y filtro «Mías» de quedadas (2026-11-20)
+## D-047 · Horas del chat y quedadas sin filtro, con las suyas destacadas (2026-11-20)
 - **Contexto:** preguntas de T54 y T56b (Yago, revisión del 2026-11-19).
 - **Decisión:**
   1. **Chat:** el separador muestra solo el día. El último globo de cada tanda de mensajes seguidos de la misma persona lleva la hora (opción B de [T54](tasks/T54-chat-message-times.md)).
-  2. **Quedadas:** un chip «Mías» que se marca y desmarca, en lugar de las pestañas «Todas | Mías». Sin marcar se ven todas ([T56](tasks/T56-events-past-and-views.md) b).
+  2. **Quedadas:** sin filtro ni botón. El calendario y el mapa muestran **todas** las quedadas y destacan las suyas (organiza, va o está en lista de espera): punto y pin en turquesa ([T56](tasks/T56-events-past-and-views.md) b). La primera respuesta fue un chip «Mías»; Yago lo cambió al revisar #387.
 
 ## D-048 · Con la app visible, los mensajes llegan como banner y no como push (2026-11-20)
 - **Contexto:** informe [T55a](tasks/T55-notifications-audit.md). Con la app abierta en otra pantalla, un mensaje salía como aviso del sistema; WhatsApp e Instagram usan un banner dentro de la app.

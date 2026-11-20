@@ -26,3 +26,12 @@
   height: 280px;
   cursor: crosshair;
 }
+
+/* T56b: the default Leaflet pin is blue; hers turn turquoise and the rest grey, so hers stand out */
+.event-pin--mine {
+  filter: hue-rotate(-25deg) saturate(1.3);
+}
+
+.event-pin--other {
+  filter: grayscale(1) opacity(0.75);
+}

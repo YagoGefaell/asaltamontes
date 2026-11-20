@@ -54,20 +54,21 @@
   padding: var(--space-1) 0;
 }
 
+/* T56b: a true circle (fixed size, not stretched by the cell) with the number in its middle; the dots sit below it
+   absolutely, so a day with events has its number at the same height as the others */
 .events-calendar__day {
-  width: 100%;
-  max-width: 46px;
-  height: 46px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
+  position: relative;
+  width: min(100%, 44px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
   background: transparent;
   color: var(--text-color);
   font-size: var(--text-sm);
+  line-height: 1;
   cursor: pointer;
 }
 
@@ -95,6 +96,10 @@
 }
 
 .events-calendar__dots {
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  transform: translateX(-50%);
   display: flex;
   gap: 3px;
   height: 5px;
@@ -105,6 +110,28 @@
   height: 5px;
   border-radius: 50%;
   background: var(--secondary);
+}
+
+/* T56b: hers in turquoise, the rest in orange */
+.events-calendar__dots i.events-calendar__dot--mine {
+  background: var(--primary);
+}
+
+.events-calendar__legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.events-calendar__legend i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
 }
 
 .events-calendar__events {

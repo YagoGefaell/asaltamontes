@@ -17,7 +17,7 @@ export default function EventsMapSection({ filters }) {
 
   let status = ''
   if (loading) status = 'Buscando quedadas…'
-  else if (!error && bounds && total === 0) status = 'No hay quedadas en esta zona. Mueve el mapa o quita algún filtro.'
+  else if (!error && bounds && total === 0) status = 'No hay quedadas en esta zona. Mueve el mapa para ver otras.'
   else if (!error && total > MAP_EVENTS_LIMIT) status = `Mostrando las ${pins.length} primeras de ${total}. Acerca el mapa para ver el resto.`
   else if (!error && total > 0) status = `${total} ${total === 1 ? 'quedada' : 'quedadas'} en esta zona`
 
