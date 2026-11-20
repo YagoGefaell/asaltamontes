@@ -6,11 +6,6 @@
   padding-bottom: var(--space-6); /* el hueco de la barra inferior lo deja MainLayout (T29x) */
 }
 
-/* T56b: the «Mías» chip, one row and nothing else before the calendar */
-.events-page__filters {
-  padding: 0 var(--space-4);
-}
-
 /* Calendario · mapa: iconos pequeños junto al + (T51b, T56b); el activo en turquesa */
 .page-header__actions > .events-page__view--active {
   color: var(--primary);

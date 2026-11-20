@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../features/events/components/EventsMapSection.jsx', () => ({
   default: ({ filters }) => <div data-testid="map-section">{filters.mine ? 'mine' : 'all'}</div>,
 }))
 
 vi.mock('../../features/events/components/EventsCalendar.jsx', () => ({
-  default: ({ mine }) => <div data-testid="calendar-section">{mine ? 'mine' : 'all'}</div>,
+  default: () => <div data-testid="calendar-section">calendar</div>,
 }))
 
 import Events from './Events.jsx'
@@ -17,41 +17,22 @@ function renderPage() {
 }
 
 describe('Events page (T56b)', () => {
-  beforeEach(() => {
-    sessionStorage.clear()
-  })
-
-  it('opens on the calendar, with all the events, and has no list view any more', () => {
+  it('opens on the calendar with every event, and has no list view, tabs or filter button', () => {
     renderPage()
-    expect(screen.getByTestId('calendar-section')).toHaveTextContent('all')
+    expect(screen.getByTestId('calendar-section')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ver calendario' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.queryByRole('button', { name: 'Ver lista' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mías' })).toBeNull()
     expect(screen.queryByRole('tab')).toBeNull()
   })
 
-  it('switches to the map and back, keeping the filter', () => {
+  it('switches to the map, with every event, and back', () => {
     renderPage()
-    fireEvent.click(screen.getByRole('button', { name: 'Mías' }))
     fireEvent.click(screen.getByRole('button', { name: 'Ver mapa' }))
-    expect(screen.getByTestId('map-section')).toHaveTextContent('mine')
+    expect(screen.getByTestId('map-section')).toHaveTextContent('all')
     expect(screen.queryByTestId('calendar-section')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Ver calendario' }))
-    expect(screen.getByTestId('calendar-section')).toHaveTextContent('mine')
-  })
-
-  it('«Mías» is one chip that turns on and off (D-047), remembered in the session', () => {
-    const { unmount } = renderPage()
-    const chip = screen.getByRole('button', { name: 'Mías' })
-    expect(chip).toHaveAttribute('aria-pressed', 'false')
-    fireEvent.click(chip)
-    expect(chip).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByTestId('calendar-section')).toHaveTextContent('mine')
-    unmount()
-
-    renderPage()
-    expect(screen.getByRole('button', { name: 'Mías' })).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(screen.getByRole('button', { name: 'Mías' }))
-    expect(screen.getByTestId('calendar-section')).toHaveTextContent('all')
+    expect(screen.getByTestId('calendar-section')).toBeInTheDocument()
   })
 
   it('creates an event from the + of the header, with no floating button and no search shortcut', () => {

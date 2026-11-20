@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi'
 import { useMonthEvents } from '../hooks/useMonthEvents.js'
+import { useAuth } from '../../auth/hooks/useAuth.js'
+import { isMine } from '../utils/eventFormat.js'
 import EventCard from './EventCard.jsx'
 import EmptyState from '../../../shared/ui/EmptyState.jsx'
 import Skeleton from '../../../shared/ui/Skeleton.jsx'
@@ -18,13 +20,18 @@ function dayTitle(key) {
   return new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
 }
 
-/** Month calendar with a dot per event and the cards of the chosen day underneath (T51b). `now` is for tests. */
-export default function EventsCalendar({ mine, now }) {
+/**
+ * Month calendar with a dot per event and the cards of the chosen day underneath (T51b). Every event, hers in turquoise
+ * and first (T56b). `now` is for tests.
+ */
+export default function EventsCalendar({ now }) {
+  const { currentUser } = useAuth() ?? {}
+  const username = currentUser?.username
   const today = madridDayKey(now ?? new Date())
   const [month, setMonth] = useState(() => currentMonth(now ?? new Date()))
   const [picked, setPicked] = useState(null) // 'YYYY-MM-DD' she tapped, only valid inside the month shown
   const touchX = useRef(null)
-  const { events, loading, error, setEvents } = useMonthEvents(month, mine)
+  const { events, loading, error, setEvents } = useMonthEvents(month, false)
 
   const prefix = monthPrefix(month)
   const buckets = useMemo(() => bucketByDay(events), [events])
@@ -58,7 +65,9 @@ export default function EventsCalendar({ mine, now }) {
         {weeks.map((week) => (
           <div role="row" className="events-calendar__row" key={week[0].key}>
             {week.map((cell) => {
-              const count = cell.inMonth ? (buckets[cell.key]?.length ?? 0) : 0
+              const dayList = cell.inMonth ? (buckets[cell.key] ?? []) : []
+              const count = dayList.length
+              const mineCount = dayList.filter((event) => isMine(event, username)).length
               const cls = ['events-calendar__day']
               if (cell.key === today) cls.push('events-calendar__day--today')
               // T56a: days gone by stay as history, dimmed (keys are YYYY-MM-DD, so they compare as text)
@@ -70,13 +79,16 @@ export default function EventsCalendar({ mine, now }) {
                     <button
                       type="button"
                       className={cls.join(' ')}
-                      aria-label={`${dayTitle(cell.key)}${count ? `, ${count} ${count === 1 ? 'quedada' : 'quedadas'}` : ''}`}
+                      aria-label={`${dayTitle(cell.key)}${count ? `, ${count} ${count === 1 ? 'quedada' : 'quedadas'}` : ''}${mineCount ? `, ${mineCount === 1 ? 'una tuya' : `${mineCount} tuyas`}` : ''}`}
                       aria-current={cell.key === today ? 'date' : undefined}
                       onClick={() => setPicked(cell.key)}
                     >
                       <span>{cell.day}</span>
-                      <span className="events-calendar__dots" aria-hidden="true" data-testid={`dots-${cell.key}`} data-count={count}>
-                        {Array.from({ length: Math.min(count, MAX_DOTS) }, (_, i) => <i key={i} />)}
+                      <span className="events-calendar__dots" aria-hidden="true" data-testid={`dots-${cell.key}`} data-count={count} data-mine={mineCount}>
+                        {/* Hers first, so a busy day still shows that one of them is hers */}
+                        {Array.from({ length: Math.min(count, MAX_DOTS) }, (_, i) => (
+                          <i key={i} className={i < mineCount ? 'events-calendar__dot--mine' : undefined} />
+                        ))}
                       </span>
                     </button>
                   ) : <span className="events-calendar__day events-calendar__day--out" aria-hidden="true" />}
@@ -86,6 +98,10 @@ export default function EventsCalendar({ mine, now }) {
           </div>
         ))}
       </div>
+
+      {events.some((event) => isMine(event, username)) && (
+        <p className="events-calendar__legend"><i aria-hidden="true" /> Las tuyas</p>
+      )}
 
       <div className="events-calendar__events">
         <h3 className="events-calendar__day-title">{dayTitle(selected)}</h3>

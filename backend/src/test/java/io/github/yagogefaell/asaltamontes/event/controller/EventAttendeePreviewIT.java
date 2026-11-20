@@ -63,6 +63,32 @@ class EventAttendeePreviewIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void myStatus_saysWhetherSheIsGoingOrWaiting_andNothingWhenSheIsNotIn() throws Exception {
+        UserAccount organizer = testData.createUser();
+        String city = testData.uniqueName("MyStatus");
+        UUID event = create(organizer, city, "mia", 0, 2);
+        UserAccount going = testData.createUser();
+        UserAccount waiting = testData.createUser();
+        UserAccount stranger = testData.createUser();
+        join(going, event);
+        join(waiting, event);
+
+        mockMvc.perform(get("/api/events").with(auth.bearer(going)).param("city", city))
+                .andExpect(jsonPath("$.content[0].myStatus").value("GOING"));
+        mockMvc.perform(get("/api/events").with(auth.bearer(waiting)).param("city", city))
+                .andExpect(jsonPath("$.content[0].myStatus").value("WAITLIST"));
+        // The organizer is the first attendee of her event
+        mockMvc.perform(get("/api/events").with(auth.bearer(organizer)).param("city", city))
+                .andExpect(jsonPath("$.content[0].myStatus").value("GOING"));
+        mockMvc.perform(get("/api/events").with(auth.bearer(stranger)).param("city", city))
+                .andExpect(jsonPath("$.content[0].myStatus").doesNotExist());
+
+        mockMvc.perform(post("/api/events/" + event + "/leave").with(auth.bearer(going))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/events").with(auth.bearer(going)).param("city", city))
+                .andExpect(jsonPath("$.content[0].myStatus").doesNotExist());
+    }
+
+    @Test
     void preview_leavesOutSuspendedAccounts() throws Exception {
         UserAccount organizer = testData.createUser();
         String city = testData.uniqueName("Suspended");

@@ -14,6 +14,12 @@ export const meetingIcon = L.icon({
   shadowSize: [41, 41],
 })
 
+// T56b: the events of the map, hers stand out in turquoise and the rest go grey (EventMap.css)
+const pinBase = { iconUrl: markerIcon, iconRetinaUrl: markerIcon2x, shadowUrl: markerShadow, iconSize: [25, 41],
+  iconAnchor: [12, 41], popupAnchor: [1, -34], shadowSize: [41, 41] }
+export const myEventIcon = L.icon({ ...pinBase, className: 'event-pin event-pin--mine' })
+export const otherEventIcon = L.icon({ ...pinBase, className: 'event-pin event-pin--other' })
+
 // OSM tile usage policy: visible attribution (D-005)
 export const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 export const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'

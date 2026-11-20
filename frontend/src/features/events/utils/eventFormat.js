@@ -77,6 +77,16 @@ export function hasStarted(event, now = Date.now()) {
   return Number.isFinite(start) && start <= now
 }
 
+/**
+ * T56b: hers, so the calendar and the map highlight it: she organizes it, goes or waits for a place. `myStatus` comes from
+ * the listing (null when she is not in).
+ */
+export function isMine(event, username) {
+  if (!event) return false
+  if (username && event.organizerUsername === username) return true
+  return event.myStatus === 'GOING' || event.myStatus === 'WAITLIST'
+}
+
 /** Directions link: opens Google Maps, or the native maps app on phones. */
 export function directionsUrl(latitude, longitude) {
   return `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`

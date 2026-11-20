@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../services/events.service.js', () => ({ getEventsRequest: vi.fn() }))
+vi.mock('../../auth/hooks/useAuth.js', () => ({ useAuth: () => ({ currentUser: { username: 'ana' } }) }))
 
 import EventsCalendar from './EventsCalendar.jsx'
 import { getEventsRequest } from '../services/events.service.js'
@@ -66,14 +67,38 @@ describe('EventsCalendar', () => {
     expect(screen.getByText('No hay quedadas este día.')).toBeInTheDocument()
   })
 
-  it('changes month with the arrows, asks for that month and respects «Mías»', async () => {
+  it('shows every event and hers in turquoise, first, with a legend (T56b)', async () => {
+    getEventsRequest.mockResolvedValue({
+      items: [
+        { ...ev('a', '2026-11-21T08:00:00Z'), organizerUsername: 'otra' },
+        { ...ev('b', '2026-11-21T10:00:00Z'), organizerUsername: 'otra', myStatus: 'GOING' },
+        { ...ev('c', '2026-11-25T08:00:00Z'), organizerUsername: 'ana' },
+        { ...ev('d', '2026-11-26T08:00:00Z'), organizerUsername: 'otra', myStatus: null },
+      ],
+      hasMore: false,
+      page: 0,
+    })
+    renderCalendar()
+    await waitFor(() => expect(screen.getByTestId('dots-2026-11-21')).toHaveAttribute('data-count', '2'))
+    expect(getEventsRequest).toHaveBeenCalledWith(expect.objectContaining({ mine: false }))
+    const busy = screen.getByTestId('dots-2026-11-21')
+    expect(busy).toHaveAttribute('data-mine', '1')
+    expect(busy.querySelectorAll('i')[0]).toHaveClass('events-calendar__dot--mine')
+    expect(busy.querySelectorAll('i')[1]).not.toHaveClass('events-calendar__dot--mine')
+    expect(screen.getByTestId('dots-2026-11-25')).toHaveAttribute('data-mine', '1')
+    expect(screen.getByTestId('dots-2026-11-26')).toHaveAttribute('data-mine', '0')
+    expect(screen.getByRole('button', { name: /21 de noviembre, 2 quedadas, una tuya/ })).toBeInTheDocument()
+    expect(screen.getByText('Las tuyas')).toBeInTheDocument()
+  })
+
+  it('changes month with the arrows and asks for that month', async () => {
     getEventsRequest.mockImplementation(async ({ from }) => ({
       items: from.startsWith('2026-11-30') ? [ev('d', '2026-12-03T08:00:00Z')] : [],
       hasMore: false,
       page: 0,
     }))
-    renderCalendar({ mine: true })
-    await waitFor(() => expect(getEventsRequest).toHaveBeenCalledWith(expect.objectContaining({ mine: true })))
+    renderCalendar()
+    await waitFor(() => expect(getEventsRequest).toHaveBeenCalled())
     fireEvent.click(screen.getByRole('button', { name: 'Mes siguiente' }))
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Diciembre de 2026')
     await waitFor(() => expect(screen.getByTestId('dots-2026-12-03')).toHaveAttribute('data-count', '1'))

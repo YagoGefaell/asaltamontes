@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.UUID;
 
@@ -160,7 +161,21 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
             byEvent.computeIfAbsent((UUID) r[0], k -> new ArrayList<>()).add(new EventAttendeePreviewDto(
                     (String) r[1], (String) r[2], thumb == null ? null : new EventAttendeePreviewDto.Avatar(thumb)));
         }
-        return page.stream().map(s -> s.withAttendeePreview(byEvent.getOrDefault(s.id(), List.of()))).toList();
+        // T56b: her own place in each event of the page, in one more query whatever the page size
+        Map<UUID, String> mine = new HashMap<>();
+        for (Object[] r : (List<Object[]>) entityManager.createNativeQuery("""
+                SELECT e.public_id, a.status FROM event_attendees a
+                JOIN events e ON e.id = a.event_id
+                WHERE e.public_id IN (:ids) AND a.user_id = :me AND a.status IN ('GOING', 'WAITLIST')
+                """)
+                .setParameter("ids", page.stream().map(EventSummaryDto::id).toList())
+                .setParameter("me", userId)
+                .getResultList()) {
+            mine.put((UUID) r[0], (String) r[1]);
+        }
+        return page.stream()
+                .map(s -> s.withAttendeePreview(byEvent.getOrDefault(s.id(), List.of())).withMyStatus(mine.get(s.id())))
+                .toList();
     }
 
     private List<Predicate> predicates(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e,

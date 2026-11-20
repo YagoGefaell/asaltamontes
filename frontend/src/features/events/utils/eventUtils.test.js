@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { directionsUrl, formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatViewerDateTime, hasStarted, isFull } from './eventFormat.js'
+import { directionsUrl, formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatViewerDateTime, hasStarted, isFull, isMine } from './eventFormat.js'
 
 describe('formatting', () => {
   it('formats the date in Spanish in the event zone', () => {
@@ -70,3 +70,16 @@ describe('hasStarted (T56a)', () => {
     expect(hasStarted({ status: 'SCHEDULED' }, now)).toBe(false)
   })
 })
+
+describe('isMine (T56b)', () => {
+  it('is hers when she organizes it, goes or waits for a place', () => {
+    expect(isMine({ organizerUsername: 'ana' }, 'ana')).toBe(true)
+    expect(isMine({ organizerUsername: 'otra', myStatus: 'GOING' }, 'ana')).toBe(true)
+    expect(isMine({ organizerUsername: 'otra', myStatus: 'WAITLIST' }, 'ana')).toBe(true)
+  })
+  it('is not hers otherwise, nor without a session', () => {
+    expect(isMine({ organizerUsername: 'otra', myStatus: null }, 'ana')).toBe(false)
+    expect(isMine({ organizerUsername: 'ana' }, undefined)).toBe(false)
+  })
+})
+
