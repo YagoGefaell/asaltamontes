@@ -102,13 +102,29 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
     """)
     int resetUnread(@Param("conversationId") Long conversationId, @Param("userId") Long userId);
 
-    // Badge of the navigation bar: chats with something unread, including those not loaded yet (T10b)
-    @Query("SELECT COUNT(p) FROM ConversationParticipant p WHERE p.user.username = :username AND p.unreadCount > 0")
-    long countUnreadChats(@Param("username") String username);
+    // Badge of the navigation bar: chats with something unread, including those not loaded yet (T10b). Muted ones
+    // do not count (T55c, D-049); `now` comes from Java, the same clock that set the mute
+    @Query("""
+        SELECT COUNT(p) FROM ConversationParticipant p WHERE p.user.username = :username AND p.unreadCount > 0
+          AND (p.mutedUntil IS NULL OR p.mutedUntil <= :now)
+    """)
+    long countUnreadChats(@Param("username") String username, @Param("now") java.time.Instant now);
 
-    // Same count by id, for the badge of the app icon (T49b)
-    @Query("SELECT COUNT(p) FROM ConversationParticipant p WHERE p.user.id = :userId AND p.unreadCount > 0")
-    long countUnreadChatsByUserId(@Param("userId") Long userId);
+    // Same count by id, for the badge of the app icon (T49b); muted ones left out too
+    @Query("""
+        SELECT COUNT(p) FROM ConversationParticipant p WHERE p.user.id = :userId AND p.unreadCount > 0
+          AND (p.mutedUntil IS NULL OR p.mutedUntil <= :now)
+    """)
+    long countUnreadChatsByUserId(@Param("userId") Long userId, @Param("now") java.time.Instant now);
+
+    // T55c: one statement; 0 rows = she is not in that chat
+    @Modifying
+    @Query("""
+        UPDATE ConversationParticipant p SET p.mutedUntil = :until
+        WHERE p.conversation.id = :conversationId AND p.user.id = :userId
+    """)
+    int setMutedUntil(@Param("conversationId") Long conversationId, @Param("userId") Long userId,
+                      @Param("until") java.time.Instant until);
 
     // --- Chats managed by a community (T20) ---
 

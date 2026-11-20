@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { FaCheck, FaChevronRight, FaPen, FaPlus, FaTimes, FaUsers } from "react-icons/fa";
 import Button from "../../../shared/forms/Button.jsx";
 import Avatar from "../../../shared/ui/Avatar.jsx";
@@ -22,6 +22,9 @@ import {
 } from "../../../features/messages/services/messages.service.js";
 import "./GroupInfoPanel.css";
 import LoadMore from "../../../shared/ui/LoadMore";
+import { ConversationsContext } from "../../../features/messages/hooks/conversations.context";
+import { useChatMute } from "../../../features/messages/hooks/useChatMute";
+import { isMuted } from "../../../features/messages/utils/chatMute";
 
 const PAGE_SIZE = 20;
 
@@ -59,6 +62,18 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
   const [toExpel, setToExpel] = useState(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const nameInputRef = useRef(null);
+  // T55c: mute this chat; the list holds the current state, the prop may be older
+  const { chats: listedChats = [] } = useContext(ConversationsContext) ?? {};
+  const liveChat = listedChats.find((c) => String(c.id) === String(conversationId)) ?? chat;
+  const muted = isMuted(liveChat);
+  const [muteBusy, setMuteBusy] = useState(false);
+  const { mute, unmute, error: muteError } = useChatMute();
+  const toggleMute = async () => {
+    if (muteBusy) return;
+    setMuteBusy(true);
+    await (muted ? unmute(conversationId) : mute(conversationId));
+    setMuteBusy(false);
+  };
 
   const isAdmin = details?.myRole === "ADMIN";
   const managed = Boolean(details?.managed);
@@ -365,6 +380,12 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
               <FaChevronRight className="group-info__chevron" aria-hidden="true" />
             </button>
           )}
+
+          {/* T55c (D-049): on or off; muted, no push or banner and out of the counters */}
+          <div className="group-info__setting">
+            <ToggleSwitch checked={muted} onChange={toggleMute} label="Silenciar el chat" />
+          </div>
+          {muteError && <p className="group-info__error" role="alert">{muteError}</p>}
 
           {details.canChangeWriteMode && (
             <div className="group-info__setting">

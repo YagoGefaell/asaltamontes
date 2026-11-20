@@ -1,10 +1,67 @@
-import { FiPlus } from "react-icons/fi";
+import { FiBellOff, FiPlus } from "react-icons/fi";
+import { isMuted } from "../../../features/messages/utils/chatMute";
 import Skeleton from "../../../shared/ui/Skeleton";
 import PageHeader from "../../../shared/ui/PageHeader";
 import EmptyState from "../../../shared/ui/EmptyState";
 import Button from "../../../shared/forms/Button";
 import { formatters } from "../../../utils/helpers";
 import LoadMore from "../../../shared/ui/LoadMore";
+
+/**
+ * One chat of the list. A muted chat (T55c, D-049; muted from the group info or the profile) shows a crossed bell and
+ * its unread count in grey.
+ */
+const ChatRow = ({ chat, avatarUrl, initial, onEnterChat, onAvatarError, formatMessageTime }) => {
+  const muted = isMuted(chat);
+
+  return (
+    <button
+      type="button"
+      className={`contact-item${muted ? " contact-item--muted" : ""}`}
+      onClick={() => onEnterChat(chat)}
+    >
+      <div className="avatar-wrapper">
+        <div className="contact-avatar" aria-hidden="true">
+          {chat.avatarUrl ? (
+            <img
+              src={avatarUrl}
+              alt={chat.name}
+              className="contact-avatar-image"
+              onError={() => onAvatarError(chat.id)}
+            />
+          ) : (
+            initial
+          )}
+        </div>
+      </div>
+
+      <div className="contact-info">
+        <span className="contact-name">
+          {chat.name}
+          {chat.type === "INDIVIDUAL" && chat.username && chat.username !== chat.name && (
+            <span className="contact-username"> @{chat.username}</span>
+          )}
+          {muted && <FiBellOff className="contact-muted-icon" role="img" aria-label="Silenciado" />}
+        </span>
+        <span className="contact-preview">{chat.lastMsg}</span>
+      </div>
+
+      {chat.lastMessageAt && (
+        <span className="contact-time">{formatMessageTime(chat.lastMessageAt)}</span>
+      )}
+
+      {chat.unreadCount > 0 && (
+        <span
+          className={`unread-count${muted ? " unread-count--muted" : ""}`}
+          role="img"
+          aria-label={`${chat.unreadCount} mensajes sin leer`}
+        >
+          {chat.unreadCount > 99 ? "99+" : chat.unreadCount}
+        </span>
+      )}
+    </button>
+  );
+};
 
 const ConversationsPane = ({
   loadingChats,
@@ -60,47 +117,15 @@ const ConversationsPane = ({
           const initial = formatters.getInitial(chat.name, chat.name);
           
           return (
-            <button
+            <ChatRow
               key={chat.id}
-              type="button"
-              className="contact-item"
-              onClick={() => onEnterChat(chat)}
-            >
-              <div className="avatar-wrapper">
-                <div className="contact-avatar" aria-hidden="true">
-                  {chat.avatarUrl ? (
-                    <img
-                      src={avatarUrl}
-                      alt={chat.name}
-                      className="contact-avatar-image"
-                      onError={() => onAvatarError(chat.id)}
-                    />
-                  ) : (
-                    initial
-                  )}
-                </div>
-              </div>
-
-              <div className="contact-info">
-                <span className="contact-name">
-                  {chat.name}
-                  {chat.type === "INDIVIDUAL" && chat.username && chat.username !== chat.name && (
-                    <span className="contact-username"> @{chat.username}</span>
-                  )}
-                </span>
-                <span className="contact-preview">{chat.lastMsg}</span>
-              </div>
-
-              {chat.lastMessageAt && (
-                <span className="contact-time">{formatMessageTime(chat.lastMessageAt)}</span>
-              )}
-
-              {chat.unreadCount > 0 && (
-                <span className="unread-count" role="img" aria-label={`${chat.unreadCount} mensajes sin leer`}>
-                  {chat.unreadCount > 99 ? "99+" : chat.unreadCount}
-                </span>
-              )}
-            </button>
+              chat={chat}
+              avatarUrl={avatarUrl}
+              initial={initial}
+              onEnterChat={onEnterChat}
+              onAvatarError={onAvatarError}
+              formatMessageTime={formatMessageTime}
+            />
           );
         })}
 

@@ -361,6 +361,19 @@ body.chat-open .bottom-nav {
   text-overflow: ellipsis;
 }
 
+/* T55c (D-049): a muted chat, crossed bell next to the name and its unread count in grey */
+.contact-muted-icon {
+  margin-left: var(--space-1);
+  vertical-align: -2px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.unread-count.unread-count--muted {
+  background: var(--disabled-bg);
+  color: var(--text-muted);
+}
+
 .contact-preview {
   font-size: var(--text-sm);
   color: var(--text-muted);

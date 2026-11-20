@@ -49,6 +49,8 @@ public interface PushDeviceRepository extends JpaRepository<PushDevice, Long> {
         JOIN conversation_participants cp ON cp.user_id = d.user_id
         JOIN conversations c ON c.id = cp.conversation_id
         WHERE c.public_id = :conversationId AND d.user_id <> :excludedUserId
+          -- T55c: not to whoever muted this chat (D-049)
+          AND (cp.muted_until IS NULL OR cp.muted_until <= now())
           AND u.deletion_requested_at IS NULL AND u.deleted_at IS NULL
           AND NOT (u.suspended_permanently OR (u.suspended_until IS NOT NULL AND u.suspended_until > now()))
         ORDER BY d.id LIMIT :max

@@ -47,4 +47,8 @@ public class ConversationParticipant {
 
     @Column(name = "joined_at", nullable = false, updatable = false)
     private LocalDateTime joinedAt = OpaqueCursor.truncate(LocalDateTime.now());
+
+    // T55c (D-049): muted until this moment (9999-12-31 = for good); null or past = not muted
+    @Column(name = "muted_until")
+    private java.time.Instant mutedUntil;
 }

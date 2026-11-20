@@ -27,7 +27,7 @@ public class PendingCounter {
     /** Null if it cannot be counted: the push goes out anyway and the icon keeps its number. */
     public Integer forUser(Long userId) {
         try {
-            long total = notifications.countUnread(userId) + participants.countUnreadChatsByUserId(userId);
+            long total = notifications.countUnread(userId) + participants.countUnreadChatsByUserId(userId, java.time.Instant.now());
             return (int) Math.min(total, Integer.MAX_VALUE);
         } catch (RuntimeException e) {
             log.warn("Could not count the pending items for the badge ({})", e.getClass().getSimpleName());

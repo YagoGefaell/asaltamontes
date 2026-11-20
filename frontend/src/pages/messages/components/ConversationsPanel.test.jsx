@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import ConversationsPane from './ConversationsPanel.jsx'
 
+
 function renderPane(props = {}) {
   return render(
     <ConversationsPane
@@ -74,5 +75,17 @@ describe('ConversationsPanel', () => {
 
     expect(screen.getByText('@ana')).toBeInTheDocument()
     expect(screen.queryByText('@grupo')).not.toBeInTheDocument()
+  })
+
+  it('a muted chat shows the crossed bell and its unread count in grey (T55c, D-049); a tap opens it', () => {
+    const onEnterChat = vi.fn()
+    renderPane({
+      onEnterChat,
+      chats: [{ id: 'c1', name: 'Bea', type: 'INDIVIDUAL', unreadCount: 3, lastMsg: 'hola', mute: { muted: true, forever: true, mutedUntil: null } }],
+    })
+    expect(screen.getByRole('img', { name: 'Silenciado' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '3 mensajes sin leer' })).toHaveClass('unread-count--muted')
+    fireEvent.click(screen.getByRole('button', { name: /Bea/ }))
+    expect(onEnterChat).toHaveBeenCalled()
   })
 })

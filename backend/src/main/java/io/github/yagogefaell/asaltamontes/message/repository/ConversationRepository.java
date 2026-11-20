@@ -72,7 +72,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             me.unreadCount,
             c.lastMessage,
             lastSender.username,
-            c.lastMessageAt
+            c.lastMessageAt,
+            me.mutedUntil
         )
         FROM Conversation c
         JOIN c.participants me ON me.user.username = :username
@@ -102,7 +103,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             me.unreadCount,
             c.lastMessage,
             lastSender.username,
-            c.lastMessageAt
+            c.lastMessageAt,
+            me.mutedUntil
         )
         FROM Conversation c
         JOIN c.participants me ON me.user.username = :username
@@ -136,7 +138,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             me.unreadCount,
             c.lastMessage,
             lastSender.username,
-            c.lastMessageAt
+            c.lastMessageAt,
+            me.mutedUntil
         )
         FROM Conversation c
         JOIN c.participants me ON me.user.username = :username

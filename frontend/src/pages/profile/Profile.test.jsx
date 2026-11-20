@@ -11,6 +11,12 @@ vi.mock('../../features/auth/hooks/useAuth', () => ({
 vi.mock('../../features/users/hooks/useUserProfile', () => ({ useUserProfile: () => ({ userProfile: null, loading: false }) }))
 vi.mock('../../features/users/services/users.service', () => ({ blockUserRequest: vi.fn(), unblockUserRequest: vi.fn() }))
 import { blockUserRequest } from '../../features/users/services/users.service'
+vi.mock('../../features/messages/services/messages.service', () => ({
+  getPrivateConversationRequest: vi.fn().mockResolvedValue(null),
+  muteChatRequest: vi.fn(),
+  unmuteChatRequest: vi.fn(),
+}))
+import { getPrivateConversationRequest, muteChatRequest, unmuteChatRequest } from '../../features/messages/services/messages.service'
 vi.mock('../../features/users/components/ProfileFollowButton', () => ({
   default: ({ isPrivate, isFollowRequested }) => <button>{isFollowRequested ? 'Solicitado' : isPrivate ? 'Solicitar' : 'Seguir'}</button>,
 }))
@@ -122,6 +128,28 @@ describe('Profile (someone else)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Bloquear' }))
     expect(await screen.findByText('No se pudo bloquear')).toBeTruthy()
+  })
+
+  it('mutes and unmutes the private chat from the options menu (T55c, D-049), only when there is one', async () => {
+    getPrivateConversationRequest.mockResolvedValue({ conversationId: 'c1', mute: { muted: false } })
+    muteChatRequest.mockResolvedValue({ muted: true, forever: true, mutedUntil: null })
+    unmuteChatRequest.mockResolvedValue(undefined)
+    renderProfile({ userData: data, isOwnProfile: false, onBack: vi.fn() })
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Silenciar el chat' }))
+    expect(muteChatRequest).toHaveBeenCalledWith('c1')
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Dejar de silenciar el chat' }))
+    expect(unmuteChatRequest).toHaveBeenCalledWith('c1')
+    expect(await screen.findByRole('menuitem', { name: 'Silenciar el chat' })).toBeTruthy()
+  })
+
+  it('offers no mute when there is no chat with her yet', async () => {
+    getPrivateConversationRequest.mockResolvedValue(null)
+    renderProfile({ userData: data, isOwnProfile: false, onBack: vi.fn() })
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+    await screen.findByRole('menuitem', { name: 'Bloquear' })
+    await waitFor(() => expect(getPrivateConversationRequest).toHaveBeenCalledWith('ana'))
+    expect(screen.queryByRole('menuitem', { name: /silenciar/i })).toBeNull()
   })
 
   it('hides the actions when she is blocked', () => {

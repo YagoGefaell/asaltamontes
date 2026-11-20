@@ -132,8 +132,15 @@ export const ConversationsProvider = ({ children }) => {
       unreadCount: Number(conversation?.unreadCount || 0),
       lastMsg: buildLastMessagePreview(conversation),
       lastMessageAt: conversation?.lastMessageAt || null,
+      // T55c: muted for her (null when the server did not say, e.g. a chat created over the WebSocket)
+      mute: conversation?.mute ?? null,
     };
   }, [buildLastMessagePreview]);
+
+  // T55c: after muting or unmuting, the list (and the counters derived from it) change at once
+  const setChatMute = useCallback((chatId, mute) => {
+    setChats((prevChats) => prevChats.map((chat) => (String(chat.id) === String(chatId) ? { ...chat, mute } : chat)));
+  }, []);
 
   const upsertConversation = useCallback((conversation) => {
     if (!conversation?.conversationId) return null;
@@ -664,7 +671,8 @@ export const ConversationsProvider = ({ children }) => {
         clearChatError,
         removedChat,
         clearRemovedChat,
-        markMessageDeleted: handleMessageDeleted
+        markMessageDeleted: handleMessageDeleted,
+        setChatMute
       }}
     >
       {children}
