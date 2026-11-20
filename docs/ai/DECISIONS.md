@@ -344,5 +344,5 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - agrupada como en T40c («A ana y 4 más les gusta tu publicación»);
   - con su interruptor en Ajustes → Notificaciones;
   - con un push como mucho **cada hora** por publicación o comentario y destinataria. Es la propuesta del límite: avisa del primero sin llenar la bandeja si una publicación se hace popular; la campana sigue al día;
-  - quitar el «me gusta» no borra la notificación, solo deja de contar a esa persona si la fila se recalcula, como hacen los grupos de T40c.
+  - (propuesta, se confirma en la PR de T55e) quitar el «me gusta» no borra la notificación ya creada.
 - **Consecuencias:** T55e. Contesta la pregunta 1 de [T50](tasks/T50-comment-likes.md). Toca push y preferencias: pasa `security-reviewer`.
