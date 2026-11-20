@@ -1,6 +1,6 @@
 # T56 — Quedadas: nada de apuntarse a las pasadas, fuera la lista y mejor filtro y calendario
 
-- **Estado:** T56a hecho (`feat/T56a-events-past`; el botón dice «Ya ha empezado», porque el detalle ya muestra «En curso»); T56b pendiente (falta que Yago confirme la pregunta del filtro)
+- **Estado:** T56a hecho (`feat/T56a-events-past`; el botón dice «Ya ha empezado», porque el detalle ya muestra «En curso»); T56b pendiente; chip «Mías» confirmado (D-047)
 - **Fase:** novena ronda (Yago revisando la app, 2026-11-19)
 - **Depende de:** T51 (hecha)
 - **Rama sugerida:** `feat/T56a-…`, `feat/T56b-…`
@@ -28,7 +28,7 @@ Lo que ha visto Yago:
 
 ### T56b — Vistas y filtro
 - Fuera la vista de lista: quedan **Calendario** (por defecto) y **Mapa**. `groupEventsByDay` y la sección de «pasadas recientes» se borran si nadie más las usa.
-- **Pregunta para Yago:** cómo se filtra «Mías». Recomendación: un solo chip «Mías» (como los chips de filtro de DESIGN §4), al lado del cambio Calendario/Mapa y sin pestañas. Activado, el calendario y el mapa solo muestran las suyas. Se recuerda durante la sesión, como hoy.
+- **Filtro «Mías» (D-047):** un solo chip «Mías» (como los chips de filtro de DESIGN §4), al lado del cambio Calendario/Mapa y sin pestañas. Marcado, el calendario y el mapa solo muestran las suyas; sin marcar, todas. Se recuerda durante la sesión, como hoy.
 - Calendario:
   - números de día y círculos centrados en su celda (`display: grid; place-items: center`, círculo de tamaño fijo y `aspect-ratio: 1`);
   - el punto o contador de quedadas centrado bajo el número;
