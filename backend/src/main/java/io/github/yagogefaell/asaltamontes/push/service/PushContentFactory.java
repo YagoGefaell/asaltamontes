@@ -125,6 +125,15 @@ public class PushContentFactory {
                 title = who;
                 body = plural ? "han comentado tu publicación" : "ha comentado tu publicación";
             }
+            // T55e (D-050): «A ana y 4 más les gusta…»; the name goes in the title, as in the other grouped ones
+            case POST_LIKED -> {
+                title = who;
+                body = plural ? "les gusta tu publicación" : "le gusta tu publicación";
+            }
+            case COMMENT_LIKED -> {
+                title = who;
+                body = plural ? "les gusta tu comentario" : "le gusta tu comentario";
+            }
         }
         String ref = n.target() == null ? null : n.target().ref();
         return new PushMessage(shorten(title, MAX_TITLE), shorten(body, MAX_BODY), route(n), "n:" + n.type() + ":" + ref,
@@ -144,7 +153,10 @@ public class PushContentFactory {
             case EVENT -> "/events/" + ref;
             case COMMUNITY -> n.type() == NotificationType.COMMUNITY_JOIN_REQUEST
                     ? "/communities/" + ref + "/settings/requests" : "/communities/" + ref;
-            case POST -> "/posts/" + ref + "?comments=1";
+            case POST -> n.type() == NotificationType.POST_LIKED ? "/posts/" + ref : "/posts/" + ref + "?comments=1";
+            // T55e: a liked comment opens its post with the comments; the post is in the payload
+            case COMMENT -> n.payload() != null && n.payload().get("postId") instanceof String post && !post.isBlank()
+                    ? "/posts/" + encode(post) + "?comments=1" : "/notifications";
             case USER -> n.type() == NotificationType.FOLLOW_REQUEST ? "/notifications/requests" : "/users/" + ref;
             case CONVERSATION -> "/messages?conversation=" + ref;
         };

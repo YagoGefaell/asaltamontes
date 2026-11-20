@@ -18,7 +18,7 @@ const GROUPS = [
     types: ["EVENT_JOINED", "EVENT_UPDATED", "EVENT_CANCELLED", "WAITLIST_PROMOTED", "EVENT_REMINDER"],
   },
   { title: "Chats y grupos", types: ["ADDED_TO_GROUP"], chat: true },
-  { title: "Publicaciones", types: ["POST_COMMENT"] },
+  { title: "Publicaciones", types: ["POST_COMMENT", "POST_LIKED", "COMMENT_LIKED"] },
 ];
 
 const BLOCKED_HELP =

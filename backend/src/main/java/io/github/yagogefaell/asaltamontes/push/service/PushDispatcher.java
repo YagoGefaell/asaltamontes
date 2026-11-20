@@ -2,6 +2,7 @@ package io.github.yagogefaell.asaltamontes.push.service;
 
 import java.time.Duration;
 import java.time.Instant;
+import io.github.yagogefaell.asaltamontes.notification.domain.NotificationType;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -190,17 +191,38 @@ public class PushDispatcher {
                 (Object) withDevices.toArray(Long[]::new)));
         List<Outgoing> outgoing = new ArrayList<>();
         Map<Long, Boolean> visible = new HashMap<>();
+        // T55e: the hourly limit of like pushes is decided once per user and target, not once per device
+        Map<String, Boolean> likesAllowed = new HashMap<>();
         for (PushDevice device : candidates) {
             if (visible.computeIfAbsent(device.getUserId(), presence::isVisible)) {
                 continue;
             }
             boolean showPreview = !hidePreview.contains(device.getUserId());
-            for (NotificationDto notification : byUser.get(device.getUserId())) {
+            for (NotificationDto notification : allowedFor(device.getUserId(), byUser.get(device.getUserId()), likesAllowed)) {
                 outgoing.add(new Outgoing(device, content.forNotification(notification, showPreview)));
             }
         }
         telemetry.skipped(Skip.PRESENCE, (int) visible.values().stream().filter(Boolean::booleanValue).count());
         send(outgoing, "notification");
+    }
+
+    /** T55e (D-050): like notifications push at most once an hour per user and post or comment. */
+    private List<NotificationDto> allowedFor(Long userId, List<NotificationDto> notifications, Map<String, Boolean> likesAllowed) {
+        List<NotificationDto> allowed = new ArrayList<>();
+        Instant now = Instant.now();
+        for (NotificationDto n : notifications) {
+            if (n.type() == NotificationType.POST_LIKED || n.type() == NotificationType.COMMENT_LIKED) {
+                String target = n.type() + ":" + (n.target() == null ? "" : n.target().ref());
+                boolean ok = likesAllowed.computeIfAbsent(userId + "|" + target,
+                        key -> throttle.tryAcquireLike(userId, target, now));
+                if (!ok) {
+                    telemetry.skipped(Skip.THROTTLE, 1);
+                    continue;
+                }
+            }
+            allowed.add(n);
+        }
+        return allowed;
     }
 
     // ---- sending ----
