@@ -6,48 +6,12 @@
   padding-bottom: var(--space-6); /* el hueco de la barra inferior lo deja MainLayout (T29x) */
 }
 
-/* «Todas | Mías»: una sola fila compacta y nada más antes de la primera quedada (T51a) */
-.events-page__scope {
-  border-bottom: 0;
-  background: transparent;
+/* T56b: the «Mías» chip, one row and nothing else before the calendar */
+.events-page__filters {
   padding: 0 var(--space-4);
 }
 
-.events-page__scope .tabs__tab {
-  flex: 1 1 0;
-  min-height: var(--touch-min);
-}
-
-.events-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-4) var(--space-4);
-}
-
-.events-list__section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.events-list__section + .events-list__section {
-  margin-top: var(--space-2);
-}
-
-.events-list__day {
-  margin: 0;
-  padding: var(--space-2) var(--space-1) 0;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-.events-list__day::first-letter {
-  text-transform: uppercase;
-}
-
-/* Lista · calendario · mapa: tres iconos pequeños junto al + (T51b); el activo en turquesa */
+/* Calendario · mapa: iconos pequeños junto al + (T51b, T56b); el activo en turquesa */
 .page-header__actions > .events-page__view--active {
   color: var(--primary);
 }
