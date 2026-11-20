@@ -290,12 +290,12 @@ describe('ChatPanel', () => {
       expect(log.className).not.toContain('messages--menu-open')
 
       fireEvent.contextMenu(screen.getByText('hola'))
-      expect(screen.getByText('hola').className).toContain('message--active')
-      expect(screen.getByText('mío').className).not.toContain('message--active')
+      expect(screen.getByText('hola').closest('.message').className).toContain('message--active')
+      expect(screen.getByText('mío').closest('.message').className).not.toContain('message--active')
       expect(log.className).toContain('messages--menu-open')
 
       fireEvent.keyDown(document, { key: 'Escape' })
-      expect(screen.getByText('hola').className).not.toContain('message--active')
+      expect(screen.getByText('hola').closest('.message').className).not.toContain('message--active')
       expect(log.className).not.toContain('messages--menu-open')
     })
 
@@ -563,4 +563,37 @@ describe('ChatPanel', () => {
       expect(document.activeElement).toBe(field)
     })
   })
+
+  describe('times (T54, D-047)', () => {
+    const at = (id, sender, time, day = '2026-11-20') => ({ id, senderUsername: sender, content: `m${id}`, sentAt: `${day}T${time}Z` })
+    const timeOf = (text) => screen.getByText(text).closest('.message').querySelector('time')
+
+    it('puts the time only in the last bubble of each run, never in a separator', () => {
+      renderPanel({
+        currentMessages: [
+          at(1, 'bea', '10:00:00'),
+          at(2, 'bea', '10:02:00'),
+          at(3, 'ana', '10:03:00'), // another author: new run
+          at(4, 'ana', '10:20:00'), // 17 minutes later: new run
+          at(5, 'ana', '10:21:00'),
+        ],
+      })
+      expect(timeOf('m1')).toBeNull()
+      expect(timeOf('m2')).not.toBeNull()
+      expect(timeOf('m3')).not.toBeNull()
+      expect(timeOf('m4')).toBeNull()
+      expect(timeOf('m5')).toHaveAttribute('dateTime', '2026-11-20T10:21:00Z')
+      expect(document.querySelector('.message-time-marker')).toBeNull()
+    })
+
+    it('the day separator shows only the day', () => {
+      renderPanel({ currentMessages: [at(1, 'bea', '12:00:00', '2026-11-18'), at(2, 'bea', '12:00:00', '2026-11-19')] })
+      expect(timeOf('m1')).not.toBeNull()
+      expect(timeOf('m2')).not.toBeNull()
+      for (const separator of screen.getAllByRole('separator')) {
+        expect(separator.textContent).not.toMatch(/\d{1,2}:\d{2}/)
+      }
+    })
+  })
 })
+
