@@ -55,6 +55,28 @@ class LikeNotificationsIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void accountsTakingTurnsAtUnlikeAndLike_doNotInflateTheGroup() throws Exception {
+        UserAccount ana = testData.createUser();
+        List<UserAccount> others = List.of(testData.createUser(), testData.createUser(), testData.createUser(), testData.createUser());
+        String post = createPost(ana);
+        for (UserAccount other : others) {
+            likePost(other, post);
+        }
+        awaitActions(ana, 4);
+        // Each one leaves and comes back, in turns: none of them is among the latest 3 when she likes again
+        for (int round = 0; round < 2; round++) {
+            for (UserAccount other : others) {
+                mockMvc.perform(delete("/api/posts/" + post + "/like").with(auth.bearer(other))).andExpect(status().isOk());
+                likePost(other, post);
+            }
+        }
+        // A fresh one still counts: once it shows, the turns before it are known to be done
+        likePost(testData.createUser(), post);
+        awaitActions(ana, 5);
+        assertThat(items(ana)).singleElement().satisfies(n -> assertThat(n.get("actorCount").asInt()).isEqualTo(5));
+    }
+
+    @Test
     void aLikeOnHerComment_pointsToTheCommentAndCarriesThePost() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();

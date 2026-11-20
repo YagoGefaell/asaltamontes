@@ -213,10 +213,14 @@ public class PushDispatcher {
         for (NotificationDto n : notifications) {
             if (n.type() == NotificationType.POST_LIKED || n.type() == NotificationType.COMMENT_LIKED) {
                 String target = n.type() + ":" + (n.target() == null ? "" : n.target().ref());
-                boolean ok = likesAllowed.computeIfAbsent(userId + "|" + target,
-                        key -> throttle.tryAcquireLike(userId, target, now));
+                String key = userId + "|" + target;
+                boolean first = !likesAllowed.containsKey(key);
+                boolean ok = likesAllowed.computeIfAbsent(key, k -> throttle.tryAcquireLike(userId, target, now));
                 if (!ok) {
-                    telemetry.skipped(Skip.THROTTLE, 1);
+                    // Counted once per recipient and target, not once per device
+                    if (first) {
+                        telemetry.skipped(Skip.THROTTLE, 1);
+                    }
                     continue;
                 }
             }
