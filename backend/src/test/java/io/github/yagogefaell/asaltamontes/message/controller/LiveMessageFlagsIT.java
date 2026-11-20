@@ -13,7 +13,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.http.MediaType;
 
 import io.github.yagogefaell.asaltamontes.message.dto.MessageDto;
 import io.github.yagogefaell.asaltamontes.message.service.MessageService;
@@ -51,8 +50,7 @@ class LiveMessageFlagsIT extends AbstractIntegrationTest {
         UUID group = testData.createGroup(bea, blocker, blocked, quiet, plain);
         mockMvc.perform(post("/api/users/{u}/block", bea.getUsername()).with(auth.bearer(blocker))).andExpect(status().isNoContent());
         mockMvc.perform(post("/api/users/{u}/block", blocked.getUsername()).with(auth.bearer(bea))).andExpect(status().isNoContent());
-        mockMvc.perform(put("/api/conversations/{id}/mute", group).with(auth.bearer(quiet))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"duration\":\"8h\"}")).andExpect(status().isOk());
+        mockMvc.perform(put("/api/conversations/{id}/mute", group).with(auth.bearer(quiet))).andExpect(status().isOk());
 
         Connection[] connections = new Connection[4];
         BlockingQueue<MessageDto> blockerQueue = listen(connections, 0, blocker);
