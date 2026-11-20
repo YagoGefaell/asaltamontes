@@ -32,6 +32,8 @@ export const NotificationsProvider = ({ children }) => {
   const [items, setItems] = useState([]);
   const [paging, setPaging] = useState({ hasMore: false, nextBefore: null });
   const [loading, setLoading] = useState(false);
+  // T55d: the count comes from the server at least once (before that, 0 means "not known yet")
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(null);
 
   // A response that comes back after a newer refresh started is stale and is dropped
@@ -48,6 +50,7 @@ export const NotificationsProvider = ({ children }) => {
       const [count, page] = await Promise.all([getUnreadCountRequest(), getNotificationsRequest()]);
       if (seq !== refreshSeq.current) return;
       setUnreadCount(count);
+      setLoaded(true);
       setItems(page.items);
       setPaging({ hasMore: page.hasMore, nextBefore: page.nextBefore });
       setError(null);
@@ -82,6 +85,7 @@ export const NotificationsProvider = ({ children }) => {
       refreshSeq.current += 1;
       setItems([]);
       setUnreadCount(0);
+      setLoaded(false);
       setPaging({ hasMore: false, nextBefore: null });
       setError(null);
       setLoading(false);
@@ -151,12 +155,13 @@ export const NotificationsProvider = ({ children }) => {
     items,
     hasMore: paging.hasMore,
     loading,
+    loaded,
     error,
     loadMore,
     refresh,
     markRead,
     markAllRead,
-  }), [unreadCount, items, paging.hasMore, loading, error, loadMore, refresh, markRead, markAllRead]);
+  }), [unreadCount, items, paging.hasMore, loading, loaded, error, loadMore, refresh, markRead, markAllRead]);
 
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>;
 };

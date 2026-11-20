@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/hooks/useAuth'
 import { isSafeAppPath, renewPushDevice, renewPushDeviceWithRetry, SUBSCRIPTION_CHANGED_MESSAGE } from './webPush.js'
 import { useAppBadge } from './useAppBadge.js'
+import { useReadNoticesCleanup } from './useReadNoticesCleanup.js'
 
 // Message that public/push-sw.js sends to an open window when a notification is tapped
 const NAVIGATE_MESSAGE = 'asaltamontes:navigate'
@@ -15,6 +16,7 @@ export default function PushBridge() {
   const { isAuthenticated } = useAuth()
   const navigate = useNavigate()
   useAppBadge(isAuthenticated)
+  useReadNoticesCleanup(isAuthenticated)
   // Read by the renewal retries, which outlive the render that started them
   const signedIn = useRef(isAuthenticated)
   useEffect(() => {
