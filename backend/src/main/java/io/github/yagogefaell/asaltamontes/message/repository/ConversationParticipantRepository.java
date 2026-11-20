@@ -25,6 +25,14 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
     @Query("SELECT p.user.id FROM ConversationParticipant p WHERE p.conversation.publicId = :conversationPublicId")
     List<Long> findUserIdsByConversationPublicId(@Param("conversationPublicId") UUID conversationPublicId);
 
+    // T55b: who has this chat muted right now (D-049): their live copy says so and shows no banner
+    @Query("""
+        SELECT p.user.id FROM ConversationParticipant p
+        WHERE p.conversation.publicId = :conversationPublicId AND p.mutedUntil > :now
+    """)
+    List<Long> findMutedUserIdsByConversationPublicId(@Param("conversationPublicId") UUID conversationPublicId,
+                                                      @Param("now") java.time.Instant now);
+
     // Single atomic statement: concurrent messages never lose an increment.
     // Whoever has a block with the sender, in either direction, is not counted (D-022, BUG-078): the counter
     // must match what she sees, and must not reveal activity of a blocked user.

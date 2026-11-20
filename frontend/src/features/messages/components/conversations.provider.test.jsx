@@ -380,5 +380,26 @@ describe('ConversationsProvider in-app banner (T55b, D-048)', () => {
     })
     expect(getMessageBanner()).toBeNull()
   })
+
+  it('no banner when the server marks the message as from someone with a block, or as muted by her', async () => {
+    await loadChats([{ conversationId: 'g1', displayName: 'Trail Vigo', type: 'GROUP', unreadCount: 0 }])
+    act(() => {
+      listener.onMessage({ id: 1, conversationId: 'g1', content: 'hola', senderUsername: 'bea', fromBlocked: true, sentAt: '2026-11-20T10:00:00Z' })
+      // A muted chat that is not in the loaded page of the list
+      listener.onMessage({ id: 2, conversationId: 'older', content: 'hola', senderUsername: 'eva', mutedForMe: true, sentAt: '2026-11-20T10:00:00Z' })
+    })
+    expect(getMessageBanner()).toBeNull()
+  })
+
+  it('clears the banner on logout', async () => {
+    const ctx = await loadChats([{ conversationId: 'g1', displayName: 'Trail Vigo', type: 'GROUP', unreadCount: 0 }])
+    act(() => {
+      listener.onMessage({ id: 1, conversationId: 'g1', content: 'hola', senderUsername: 'bea', sentAt: '2026-11-20T10:00:00Z' })
+    })
+    expect(getMessageBanner()).not.toBeNull()
+    auth.isAuthenticated = false
+    act(() => ctx.rerender())
+    expect(getMessageBanner()).toBeNull()
+  })
 })
 

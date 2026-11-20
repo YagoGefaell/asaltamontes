@@ -6,8 +6,17 @@ import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 import io.github.yagogefaell.asaltamontes.message.dto.ConversationRemovedDto;
+import io.github.yagogefaell.asaltamontes.message.dto.MessageDto;
 import io.github.yagogefaell.asaltamontes.message.dto.MessageDeletedDto;
 import io.github.yagogefaell.asaltamontes.message.repository.ConversationParticipantRepository;
+import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
+import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
+import io.github.yagogefaell.asaltamontes.user.service.BlockService;
+
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 /**
  * Sends saved messages to every participant over WebSocket, only after the transaction that saved them
@@ -18,19 +27,40 @@ public class ChatMessageBroadcaster {
 
     private final ConversationParticipantRepository participantRepository;
     private final SimpMessagingTemplate messagingTemplate;
+    private final BlockService blockService;
+    private final UserAccountRepository userAccountRepository;
 
     public ChatMessageBroadcaster(ConversationParticipantRepository participantRepository,
-                                  SimpMessagingTemplate messagingTemplate) {
+                                  SimpMessagingTemplate messagingTemplate, BlockService blockService,
+                                  UserAccountRepository userAccountRepository) {
         this.participantRepository = participantRepository;
         this.messagingTemplate = messagingTemplate;
+        this.blockService = blockService;
+        this.userAccountRepository = userAccountRepository;
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onMessageSent(MessageSentEvent event) {
         // WebSocket sessions are identified by user id (WebSocketJwtInterceptor), not by username
-        for (Long userId : participantRepository.findUserIdsByConversationPublicId(event.message().conversationId())) {
-            messagingTemplate.convertAndSendToUser(String.valueOf(userId), "/queue/messages", event.message());
+        List<Long> participants = participantRepository.findUserIdsByConversationPublicId(event.message().conversationId());
+        // T55b: everyone still gets the message (D-022.6), but whoever has a block either way with the author, or muted
+        // the chat (D-049), gets it marked, so her app shows no banner (the push and the unread counter already leave
+        // those out). The app cannot tell by itself: it knows neither the blocks of others nor chats it has not loaded
+        Set<Long> blocked = blockedWithAuthor(event.message(), participants);
+        Set<Long> muted = participants.isEmpty() ? Set.of() : new HashSet<>(participantRepository
+                .findMutedUserIdsByConversationPublicId(event.message().conversationId(), Instant.now()));
+        for (Long userId : participants) {
+            messagingTemplate.convertAndSendToUser(String.valueOf(userId), "/queue/messages",
+                    event.message().forRecipient(blocked.contains(userId), muted.contains(userId)));
         }
+    }
+
+    private Set<Long> blockedWithAuthor(MessageDto message, List<Long> participants) {
+        if (message.senderUsername() == null || participants.isEmpty()) {
+            return Set.of();
+        }
+        Long authorId = userAccountRepository.findByUsernameIgnoreCase(message.senderUsername()).map(UserAccount::getId).orElse(null);
+        return authorId == null ? Set.of() : blockService.blockedEitherWayAmong(authorId, participants);
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
