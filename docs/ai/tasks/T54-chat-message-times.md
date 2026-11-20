@@ -1,6 +1,6 @@
 # T54 — Chat: la hora en el globo, y separadores solo con el día
 
-- **Estado:** pendiente (falta que Yago elija la opción)
+- **Estado:** pendiente: opción B elegida (D-047, 2026-11-20)
 - **Fase:** novena ronda (Yago revisando la app, 2026-11-19)
 - **Depende de:** —
 - **Rama sugerida:** `feat/T54-chat-message-times`

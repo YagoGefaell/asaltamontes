@@ -1,6 +1,6 @@
 # T55 — Revisión de cuándo y dónde avisamos (campana, push y globo del icono)
 
-- **Estado:** T55a hecho (informe abajo, 2026-11-19); los arreglos T55b–T55e esperan a que Yago responda las preguntas
+- **Estado:** T55a hecho; respuestas de Yago en D-048, D-049 y D-050 (2026-11-20). Orden: T55d → T55c → T55b → T55e
 - **Fase:** novena ronda (Yago revisando la app, 2026-11-19)
 - **Depende de:** T49 y T49c (hechas), D-046
 - **Rama sugerida:** `docs/T55a-notifications-audit` y después `fix/T55b-…`
@@ -102,3 +102,42 @@ Salida: la tabla con «hoy» y «propuesta» (y BUG-xxx para lo que esté roto),
 - **T55b** (S/M): banner dentro de la app. Depende de la pregunta 2.
 - **T55c** (M): silenciar chats, con migración. Depende de la pregunta 3.
 - **T55e** (M): «me gusta» como notificación. Depende de la pregunta 1.
+
+## Respuestas (2026-11-20) y sub-PRs
+1. «Me gusta» como notificación: **sí** (D-050). → T55e.
+2. Banner dentro de la app con una sesión visible y sin push a ningún dispositivo: **sí** (D-048, sustituye a D-046.3). → T55b.
+3. Silenciar chats 8 h / 1 semana / siempre, desde la info del chat y con pulsación larga en la lista. Sin push ni banner, no leídos en gris y fuera del contador y del globo: **sí** (D-049). → T55c.
+
+### T55d — Cerrar los avisos ya leídos (S, frontend)
+- Al abrir un chat, `registration.getNotifications({ tag: 'chat:<id>' })` y cerrar los avisos que haya. Al entrar en Notificaciones (o al marcarlas como vistas), cerrar los de `tag` `n:*`.
+- Recalcular el globo en ese momento (`useAppBadge` ya lo hace al cambiar los contadores; comprobar que baja sin recargar).
+- Tests: Vitest con un `registration` simulado.
+
+### T55c — Silenciar chats (M, backend + frontend)
+- **Backend:**
+  - migración con `muted_until timestamptz` en `conversation_participants`;
+  - `PUT` y `DELETE /api/conversations/{id}/mute` con `{ duration: "8h" | "1w" | "forever" }`;
+  - `muted` en el DTO de la conversación;
+  - `findEligibleByConversation` excluye a quien lo tiene silenciado;
+  - `countUnreadChatsByUserId` (globo) no cuenta los silenciados.
+- **Frontend:**
+  - opción en la info del chat y en el menú de pulsación larga de la lista;
+  - no leídos en gris;
+  - el contador de la cabecera y `useAppBadge` sin silenciados;
+  - sin banner (T55b).
+- `security-reviewer`.
+
+### T55b — Banner dentro de la app (S/M)
+- **Backend:** `dispatchChatMessage` deja de mandar push si `presence.isVisible(userId)` (D-048).
+- **Frontend:** `useGlobalMessageListener` muestra un banner arriba: avatar, «Nombre» y el texto, o sin texto si la vista previa está apagada. Se toca para abrir el chat, se va solo a los 4 s y se puede deslizar hacia arriba. No sale si ese chat está abierto ni si está silenciado.
+- `security-reviewer` (push).
+
+### T55e — Notificación de «me gusta» (M)
+- **Backend:**
+  - `POST_LIKED` y `COMMENT_LIKED` en `NotificationType`, agrupados como T40c;
+  - eventos publicados al dar «me gusta»; nunca a una misma;
+  - respeta bloqueos y cuentas que se van (BUG-88);
+  - preferencia por tipo (T18);
+  - push como mucho 1 por objetivo y destinataria cada hora (un `PushThrottle` por objetivo).
+- **Frontend:** textos de la notificación y del push, e interruptor en Ajustes → Notificaciones («Me gusta»).
+- `security-reviewer`.

@@ -320,3 +320,29 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   3. **Mensajes de chat:** no hay push solo si una sesión visible tiene **ese** chat abierto. Con la app abierta en otra pantalla, el aviso sí llega.
   4. El icono de la PWA muestra el globo con el total de pendientes (Badging API), si el sistema lo soporta.
 - **Consecuencias:** [T49](tasks/T49-push-delivery-and-badge.md). La presencia es por instancia (D-007), y T48 tendrá que compartirla entre réplicas. Sustituye a la regla «nadie con la app abierta» de T42b.
+
+## D-047 · Horas del chat y filtro «Mías» de quedadas (2026-11-20)
+- **Contexto:** preguntas de T54 y T56b (Yago, revisión del 2026-11-19).
+- **Decisión:**
+  1. **Chat:** el separador muestra solo el día. El último globo de cada tanda de mensajes seguidos de la misma persona lleva la hora (opción B de [T54](tasks/T54-chat-message-times.md)).
+  2. **Quedadas:** un chip «Mías» que se marca y desmarca, en lugar de las pestañas «Todas | Mías». Sin marcar se ven todas ([T56](tasks/T56-events-past-and-views.md) b).
+
+## D-048 · Con la app visible, los mensajes llegan como banner y no como push (2026-11-20)
+- **Contexto:** informe [T55a](tasks/T55-notifications-audit.md). Con la app abierta en otra pantalla, un mensaje salía como aviso del sistema; WhatsApp e Instagram usan un banner dentro de la app.
+- **Decisión:** si la usuaria tiene **alguna sesión visible**, aunque sea en otra pantalla, un mensaje de chat no genera push a **ningún** dispositivo. Le llega por WebSocket y la app muestra un banner arriba; con ese chat abierto no hay ni banner. **Sustituye a D-046.3.** El resto de D-046 sigue en pie.
+- **Consecuencias:** T55b. Si una sesión «visible» no lo es de verdad, se pierde el aviso; los latidos de 10 s de D-046.1 lo acotan.
+
+## D-049 · Silenciar chats (2026-11-20)
+- **Decisión:** se puede silenciar un chat **8 horas, 1 semana o siempre**, desde la info del chat o con una pulsación larga sobre la conversación en la lista. Un chat silenciado:
+  - no manda push ni banner;
+  - sigue marcando los no leídos en la lista, pero en gris;
+  - no cuenta en el contador de la cabecera ni en el globo del icono.
+- **Consecuencias:** T55c. Necesita migración (`muted_until` por participante; «siempre» se guarda como un valor lejano o con un indicador aparte, a decidir al implementar). Toca push y preferencias: pasa `security-reviewer`.
+
+## D-050 · Notificación de «me gusta» (2026-11-20)
+- **Decisión:** los «me gusta» en publicaciones y en comentarios generan notificación en la campana:
+  - agrupada como en T40c («A ana y 4 más les gusta tu publicación»);
+  - con su interruptor en Ajustes → Notificaciones;
+  - con un push como mucho **cada hora** por publicación o comentario y destinataria. Es la propuesta del límite: avisa del primero sin llenar la bandeja si una publicación se hace popular; la campana sigue al día;
+  - (propuesta, se confirma en la PR de T55e) quitar el «me gusta» no borra la notificación ya creada.
+- **Consecuencias:** T55e. Contesta la pregunta 1 de [T50](tasks/T50-comment-likes.md). Toca push y preferencias: pasa `security-reviewer`.
