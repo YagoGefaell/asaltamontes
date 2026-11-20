@@ -16,6 +16,8 @@ import { ProfilePosts, ProfileEvents, ProfileCommunities } from "./ProfileTabs";
 import FormError from "../../shared/forms/FormError";
 import { reportPath } from "../../features/reports/utils/reportPath";
 import { blockUserRequest, unblockUserRequest } from "../../features/users/services/users.service";
+import { getPrivateConversationRequest } from "../../features/messages/services/messages.service";
+import { useChatMute } from "../../features/messages/hooks/useChatMute";
 
 function Profile({ 
   userData = null, 
@@ -33,6 +35,9 @@ function Profile({
   const [blockError, setBlockError] = useState("");
   // Local override after (un)blocking; null = what the server said
   const [blockedOverride, setBlockedOverride] = useState(null);
+  // T55c (D-049): the private chat with her, to mute it from the «…» (only when there is one)
+  const [privateChat, setPrivateChat] = useState(null);
+  const { mute, unmute, error: muteError } = useChatMute();
 
   // Use props data if provided, otherwise use context data
   const profileData = userData || userProfile;
@@ -84,6 +89,24 @@ function Profile({
     } catch (err) {
       setBlockError(err.message);
     }
+  };
+
+  const otherUsername = isOwnProfile ? null : profileData?.username;
+  useEffect(() => {
+    if (!menuOpen || !otherUsername) return undefined;
+    let cancelled = false;
+    getPrivateConversationRequest(otherUsername)
+      .then((chat) => { if (!cancelled) setPrivateChat(chat); })
+      .catch(() => { if (!cancelled) setPrivateChat(null); });
+    return () => { cancelled = true; };
+  }, [menuOpen, otherUsername]);
+
+  const chatMuted = Boolean(privateChat?.mute?.muted);
+  const handleToggleMute = async () => {
+    const id = privateChat?.conversationId;
+    if (!id) return;
+    const state = chatMuted ? await unmute(id) : await mute(id);
+    if (state) setPrivateChat((chat) => ({ ...chat, mute: state }));
   };
 
   if (isLoading) return <Loading />;
@@ -153,7 +176,12 @@ function Profile({
               onOpenChange={(value) => { setMenuOpen(value); if (!value) setBlockError(""); }}
               closeOnSelect={false}
             >
-              <FormError message={blockError} />
+              <FormError message={blockError || muteError} />
+              {privateChat?.conversationId && (
+                <PopoverMenuItem onClick={handleToggleMute}>
+                  {chatMuted ? "Dejar de silenciar el chat" : "Silenciar el chat"}
+                </PopoverMenuItem>
+              )}
               <PopoverMenuItem danger onClick={() => handleToggleBlock(isBlockedByMe)}>
                 {isBlockedByMe ? "Desbloquear" : "Bloquear"}
               </PopoverMenuItem>

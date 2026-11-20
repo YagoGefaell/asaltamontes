@@ -11,7 +11,6 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import io.github.yagogefaell.asaltamontes.message.service.MessageService;
@@ -40,11 +39,11 @@ class ChatMuteIT extends AbstractIntegrationTest {
         addDevice(ana);
 
         mockMvc.perform(put("/api/conversations/{id}/mute", quiet).with(auth.bearer(ana))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"duration\":\"8h\"}"))
+                        )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.muted").value(true))
-                .andExpect(jsonPath("$.forever").value(false))
-                .andExpect(jsonPath("$.mutedUntil").isNotEmpty());
+                .andExpect(jsonPath("$.forever").value(true))
+                .andExpect(jsonPath("$.mutedUntil").doesNotExist());
 
         mockMvc.perform(get("/api/conversations").with(auth.bearer(ana)))
                 .andExpect(jsonPath("$.unreadChats").value(1))
@@ -65,22 +64,25 @@ class ChatMuteIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void forever_hasNoEndDate_andAnExpiredMuteCountsAsNotMuted() throws Exception {
+    void muteIsOnOrOff_idempotent_andAnEndedMuteCountsAsNotMuted() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();
         UUID chat = testData.createPrivateConversation(ana, bea);
         messageService.processIncomingMessage(chat, bea.getId(), "hola");
 
-        mockMvc.perform(put("/api/conversations/{id}/mute", chat).with(auth.bearer(ana))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"duration\":\"forever\"}"))
-                .andExpect(jsonPath("$.muted").value(true))
-                .andExpect(jsonPath("$.forever").value(true))
-                .andExpect(jsonPath("$.mutedUntil").doesNotExist());
-        mockMvc.perform(put("/api/conversations/{id}/mute", chat).with(auth.bearer(ana))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"duration\":\"1w\"}"))
-                .andExpect(jsonPath("$.forever").value(false));
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(put("/api/conversations/{id}/mute", chat).with(auth.bearer(ana)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.muted").value(true));
+        }
+        // The private chat seen from her profile says it is muted, and only for her
+        mockMvc.perform(get("/api/conversations/private/{u}", bea.getUsername()).with(auth.bearer(ana)))
+                .andExpect(jsonPath("$.conversationId").value(chat.toString()))
+                .andExpect(jsonPath("$.mute.muted").value(true));
+        mockMvc.perform(get("/api/conversations/private/{u}", ana.getUsername()).with(auth.bearer(bea)))
+                .andExpect(jsonPath("$.mute.muted").value(false));
 
-        // A week went by
+        // An end in the past (no durations today, but the column allows one)
         jdbc.update("UPDATE conversation_participants SET muted_until = now() - interval '1 minute' WHERE user_id = ?",
                 ana.getId());
         mockMvc.perform(get("/api/conversations").with(auth.bearer(ana)))
@@ -92,27 +94,20 @@ class ChatMuteIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void onlyAMemberCanMute_andTheDurationMustBeOneOfTheThree() throws Exception {
+    void onlyAMemberCanMute() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();
         UserAccount stranger = testData.createUser();
         UUID chat = testData.createPrivateConversation(ana, bea);
 
-        mockMvc.perform(put("/api/conversations/{id}/mute", chat).with(auth.bearer(stranger))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"duration\":\"8h\"}"))
+        mockMvc.perform(put("/api/conversations/{id}/mute", chat).with(auth.bearer(stranger)))
                 .andExpect(status().isNotFound());
         mockMvc.perform(delete("/api/conversations/{id}/mute", chat).with(auth.bearer(stranger)))
                 .andExpect(status().isNotFound());
-        mockMvc.perform(put("/api/conversations/{id}/mute", UUID.randomUUID()).with(auth.bearer(ana))
-                        .contentType(MediaType.APPLICATION_JSON).content("{\"duration\":\"8h\"}"))
+        mockMvc.perform(put("/api/conversations/{id}/mute", UUID.randomUUID()).with(auth.bearer(ana)))
                 .andExpect(status().isNotFound());
-        for (String body : new String[] {"{\"duration\":\"3d\"}", "{}", "{\"duration\":null}"}) {
-            mockMvc.perform(put("/api/conversations/{id}/mute", chat).with(auth.bearer(ana))
-                            .contentType(MediaType.APPLICATION_JSON).content(body))
-                    .andExpect(status().isBadRequest());
-        }
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM conversation_participants WHERE muted_until IS NOT NULL AND user_id IN (?, ?)",
-                Integer.class, ana.getId(), stranger.getId())).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM conversation_participants WHERE muted_until IS NOT NULL AND user_id IN (?, ?, ?)",
+                Integer.class, ana.getId(), bea.getId(), stranger.getId())).isZero();
     }
 
     private void addDevice(UserAccount user) {

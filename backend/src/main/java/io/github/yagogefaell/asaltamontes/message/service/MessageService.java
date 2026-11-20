@@ -19,7 +19,6 @@ import io.github.yagogefaell.asaltamontes.message.dto.ChatPageDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatResponseDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatMuteDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatSummaryDto;
-import io.github.yagogefaell.asaltamontes.message.dto.MuteChatDto;
 import io.github.yagogefaell.asaltamontes.message.dto.MessageDeletedDto;
 import io.github.yagogefaell.asaltamontes.message.dto.MessageDto;
 import io.github.yagogefaell.asaltamontes.message.dto.MessagePageDto;
@@ -249,7 +248,10 @@ public class MessageService {
     @Transactional(readOnly = true)
     public java.util.Optional<ChatResponseDto> getPrivateConversation(String currentUsername, String recipientUsername) {
         return conversationRepository.findPrivateConversation(currentUsername, recipientUsername)
-            .map(conv -> new ChatResponseDto(conv.getPublicId()));
+            .map(conv -> new ChatResponseDto(conv.getPublicId(),
+                    participantRepository.findByConversationIdAndLowerUsername(conv.getId(), currentUsername)
+                            .map(me -> ChatMuteDto.of(me.getMutedUntil(), Instant.now()))
+                            .orElse(ChatResponseDto.NOT_MUTED)));
     }
 
     @Transactional
@@ -403,19 +405,13 @@ public class MessageService {
     }
 
     /**
-     * T55c (D-049): mutes a chat for her, 8 hours, a week or for good (again = from now). Only for a member: unknown and
-     * foreign chats are the same 404.
+     * T55c (D-049, Yago's review of #388): mutes a chat for her, with no end (on or off, no durations). Only for a
+     * member: unknown and foreign chats are the same 404. Idempotent.
      */
     @Transactional
-    public ChatMuteDto muteConversation(UUID conversationPublicId, Long userId, MuteChatDto.Duration duration) {
-        Instant now = Instant.now();
-        Instant until = switch (duration) {
-            case EIGHT_HOURS -> now.plus(java.time.Duration.ofHours(8));
-            case ONE_WEEK -> now.plus(java.time.Duration.ofDays(7));
-            case FOREVER -> ChatMuteDto.FOREVER;
-        };
-        setMute(conversationPublicId, userId, until);
-        return ChatMuteDto.of(until, now);
+    public ChatMuteDto muteConversation(UUID conversationPublicId, Long userId) {
+        setMute(conversationPublicId, userId, ChatMuteDto.FOREVER);
+        return ChatMuteDto.of(ChatMuteDto.FOREVER, Instant.now());
     }
 
     /** T55c: back to normal. Idempotent for a member; 404 otherwise. */

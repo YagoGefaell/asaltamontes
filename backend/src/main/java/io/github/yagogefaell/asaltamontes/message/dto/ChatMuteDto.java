@@ -2,7 +2,10 @@ package io.github.yagogefaell.asaltamontes.message.dto;
 
 import java.time.Instant;
 
-/** Whether a chat is muted for the caller (T55c). {@code mutedUntil} is null when it is not, or when it is for good. */
+/**
+ * Whether a chat is muted for the caller (T55c). Today muting is on or off (D-049), so a mute is always {@code forever}
+ * and {@code mutedUntil} null; the column keeps an end date in case durations come back.
+ */
 public record ChatMuteDto(boolean muted, boolean forever, Instant mutedUntil) {
 
     /** Stored for "forever": far enough to never be reached, and a plain timestamp for every query. */

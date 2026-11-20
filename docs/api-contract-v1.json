@@ -1190,7 +1190,7 @@
     "/api/conversations": {
       "get": {
         "summary": "Get one page of the authenticated user's conversations (cursor)",
-        "description": "Most recent first: by lastMessageAt DESC (chats without messages last), then id DESC. For the next page, call again with before = nextBefore (opaque token). unreadChats counts every chat with unread messages, not only this page (navigation badge). T55c: each item has mute {muted, forever, mutedUntil}; muted chats are left out of unreadChats.",
+        "description": "Most recent first: by lastMessageAt DESC (chats without messages last), then id DESC. For the next page, call again with before = nextBefore (opaque token). unreadChats counts every chat with unread messages, not only this page (navigation badge). T55c: each item has mute {muted, forever, mutedUntil}; muted chats are left out of unreadChats. GET /api/conversations/private/{username} answers {conversationId, mute} too.",
         "tags": ["Messages"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -1320,12 +1320,11 @@
     "/api/conversations/{conversationId}/mute": {
       "put": {
         "summary": "Mute the conversation for the caller (T55c, D-049): no push, out of the unread counters",
-        "description": "Body {\"duration\": \"8h\" | \"1w\" | \"forever\"}. Muting again starts from now. Answers {muted, forever, mutedUntil}; mutedUntil is null when it is for good.",
+        "description": "No body: muting is on or off (idempotent). Answers {muted: true, forever: true, mutedUntil: null}.",
         "tags": ["Messages"],
         "security": [{ "bearerAuth": [] }],
         "responses": {
           "200": { "description": "Muted: {muted: true, forever, mutedUntil}" },
-          "400": { "description": "Missing or unknown duration" },
           "401": { "description": "Not authenticated" },
           "404": { "description": "Unknown conversation, or the user is not a participant" }
         }

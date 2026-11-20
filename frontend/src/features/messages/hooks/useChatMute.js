@@ -7,10 +7,10 @@ export function useChatMute() {
   const { setChatMute } = useContext(ConversationsContext) ?? {}
   const [error, setError] = useState('')
 
-  const mute = useCallback(async (chatId, duration) => {
+  const mute = useCallback(async (chatId) => {
     setError('')
     try {
-      const state = await muteChatRequest(chatId, duration)
+      const state = await muteChatRequest(chatId)
       setChatMute?.(chatId, state)
       return state
     } catch (failure) {

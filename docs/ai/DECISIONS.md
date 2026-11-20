@@ -333,11 +333,15 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** T55b. Si una sesión «visible» no lo es de verdad, se pierde el aviso; los latidos de 10 s de D-046.1 lo acotan.
 
 ## D-049 · Silenciar chats (2026-11-20)
-- **Decisión:** se puede silenciar un chat **8 horas, 1 semana o siempre**, desde la info del chat o con una pulsación larga sobre la conversación en la lista. Un chat silenciado:
+- **Decisión:** se puede silenciar un chat, **sí o no, sin plazos** (Yago al revisar #388; la primera respuesta fue 8 horas, 1 semana o siempre). Se activa:
+  - en un grupo, desde **la info del grupo**;
+  - en un chat individual, desde **los tres puntos del perfil** de la otra persona.
+  
+  Un chat silenciado:
   - no manda push ni banner;
-  - sigue marcando los no leídos en la lista, pero en gris;
+  - sigue marcando los no leídos en la lista, pero en gris y con una campana tachada;
   - no cuenta en el contador de la cabecera ni en el globo del icono.
-- **Consecuencias:** T55c. Necesita migración (`muted_until` por participante; «siempre» se guarda como un valor lejano o con un indicador aparte, a decidir al implementar). Toca push y preferencias: pasa `security-reviewer`.
+- **Consecuencias:** T55c. Migración con `muted_until timestamptz` por participante: silenciar guarda 9999-12-31, y la columna admite un fin por si vuelven los plazos. Toca push y preferencias: pasa `security-reviewer`.
 
 ## D-050 · Notificación de «me gusta» (2026-11-20)
 - **Decisión:** los «me gusta» en publicaciones y en comentarios generan notificación en la campana:

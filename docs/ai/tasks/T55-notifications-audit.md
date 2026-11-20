@@ -106,7 +106,7 @@ Salida: la tabla con «hoy» y «propuesta» (y BUG-xxx para lo que esté roto),
 ## Respuestas (2026-11-20) y sub-PRs
 1. «Me gusta» como notificación: **sí** (D-050). → T55e.
 2. Banner dentro de la app con una sesión visible y sin push a ningún dispositivo: **sí** (D-048, sustituye a D-046.3). → T55b.
-3. Silenciar chats 8 h / 1 semana / siempre, desde la info del chat y con pulsación larga en la lista. Sin push ni banner, no leídos en gris y fuera del contador y del globo: **sí** (D-049). → T55c.
+3. Silenciar chats: **sí** (D-049). Sin push ni banner, no leídos en gris y fuera del contador y del globo. Al revisar #388, Yago lo dejó en sí o no, sin plazos, desde la info del grupo o desde los tres puntos del perfil. → T55c.
 
 ### T55d — Cerrar los avisos ya leídos (S, frontend)
 - Al abrir un chat, `registration.getNotifications({ tag: 'chat:<id>' })` y cerrar los avisos que haya. Al entrar en Notificaciones (o al marcarlas como vistas), cerrar los de `tag` `n:*`.

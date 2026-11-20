@@ -104,9 +104,9 @@ export async function markConversationReadRequest(conversationId) {
   }
 }
 
-// T55c (D-049): mute a chat for her ("8h", "1w" or "forever"); answers { muted, forever, mutedUntil }
-export async function muteChatRequest(conversationId, duration) {
-  return await apiClient.put(`/api/conversations/${conversationId}/mute`, { duration });
+// T55c (D-049): mute a chat for her, on or off; answers { muted, forever, mutedUntil }
+export async function muteChatRequest(conversationId) {
+  return await apiClient.put(`/api/conversations/${conversationId}/mute`);
 }
 
 export async function unmuteChatRequest(conversationId) {

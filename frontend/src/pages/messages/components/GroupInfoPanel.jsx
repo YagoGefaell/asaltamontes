@@ -22,11 +22,9 @@ import {
 } from "../../../features/messages/services/messages.service.js";
 import "./GroupInfoPanel.css";
 import LoadMore from "../../../shared/ui/LoadMore";
-import { FiBell, FiBellOff } from "react-icons/fi";
 import { ConversationsContext } from "../../../features/messages/hooks/conversations.context";
-import MuteChatMenuItems from "../../../features/messages/components/MuteChatMenuItems";
 import { useChatMute } from "../../../features/messages/hooks/useChatMute";
-import { isMuted, muteText } from "../../../features/messages/utils/chatMute";
+import { isMuted } from "../../../features/messages/utils/chatMute";
 
 const PAGE_SIZE = 20;
 
@@ -68,8 +66,14 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
   const { chats: listedChats = [] } = useContext(ConversationsContext) ?? {};
   const liveChat = listedChats.find((c) => String(c.id) === String(conversationId)) ?? chat;
   const muted = isMuted(liveChat);
-  const [muteMenuRect, setMuteMenuRect] = useState(null);
+  const [muteBusy, setMuteBusy] = useState(false);
   const { mute, unmute, error: muteError } = useChatMute();
+  const toggleMute = async () => {
+    if (muteBusy) return;
+    setMuteBusy(true);
+    await (muted ? unmute(conversationId) : mute(conversationId));
+    setMuteBusy(false);
+  };
 
   const isAdmin = details?.myRole === "ADMIN";
   const managed = Boolean(details?.managed);
@@ -377,6 +381,12 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
             </button>
           )}
 
+          {/* T55c (D-049): on or off; muted, no push or banner and out of the counters */}
+          <div className="group-info__setting">
+            <ToggleSwitch checked={muted} onChange={toggleMute} label="Silenciar el chat" />
+          </div>
+          {muteError && <p className="group-info__error" role="alert">{muteError}</p>}
+
           {details.canChangeWriteMode && (
             <div className="group-info__setting">
               <ToggleSwitch
@@ -439,22 +449,6 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
           </ul>
           <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} />
 
-          <button
-            type="button"
-            className="group-info__row group-info__mute"
-            aria-haspopup="menu"
-            onClick={(event) => setMuteMenuRect(event.currentTarget.getBoundingClientRect())}
-          >
-            {muted ? <FiBellOff aria-hidden="true" /> : <FiBell aria-hidden="true" />}
-            <span className="group-info__text">
-              <span className="group-info__name">{muted ? "Silenciado" : "Silenciar"}</span>
-              <span className="group-info__username">
-                {muted ? muteText(liveChat).replace(/^Silenciado ?/, "") || "Hasta que lo actives" : "Sin avisos ni contador de este chat"}
-              </span>
-            </span>
-          </button>
-          {muteError && <p className="group-info__error" role="alert">{muteError}</p>}
-
           {!managed && (
             <button type="button" className="group-info__leave" onClick={() => setConfirmLeave(true)} disabled={busy}>
               Salir del grupo
@@ -462,10 +456,6 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
           )}
         </div>
       )}
-
-      <PopoverMenu open={Boolean(muteMenuRect)} onClose={() => setMuteMenuRect(null)} anchorRect={muteMenuRect} label="Silenciar el chat">
-        <MuteChatMenuItems chat={liveChat} onMute={mute} onUnmute={unmute} />
-      </PopoverMenu>
 
       <PopoverMenu
         open={Boolean(selected) && !toExpel}

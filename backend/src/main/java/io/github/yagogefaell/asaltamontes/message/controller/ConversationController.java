@@ -5,7 +5,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import io.github.yagogefaell.asaltamontes.message.dto.ChatMuteDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatPageDto;
-import io.github.yagogefaell.asaltamontes.message.dto.MuteChatDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatResponseDto;
 import io.github.yagogefaell.asaltamontes.message.dto.CreateGroupDto;
 import io.github.yagogefaell.asaltamontes.message.dto.PrivateRequestDto;
@@ -150,9 +149,8 @@ public class ConversationController {
     @PutMapping("/{conversationId}/mute")
     public ChatMuteDto mute(
             @AuthenticationPrincipal UserAccount currentUser,
-            @PathVariable UUID conversationId,
-            @Valid @RequestBody MuteChatDto body) {
-        return messageService.muteConversation(conversationId, currentUser.getId(), body.duration());
+            @PathVariable UUID conversationId) {
+        return messageService.muteConversation(conversationId, currentUser.getId());
     }
 
     @DeleteMapping("/{conversationId}/mute")

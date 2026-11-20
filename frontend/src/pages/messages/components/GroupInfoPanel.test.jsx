@@ -9,6 +9,8 @@ const service = vi.hoisted(() => ({
   changeParticipantRoleRequest: vi.fn(),
   leaveGroupRequest: vi.fn(),
   setWriteModeRequest: vi.fn(),
+  muteChatRequest: vi.fn(),
+  unmuteChatRequest: vi.fn(),
 }))
 vi.mock('../../../features/messages/services/messages.service.js', () => service)
 const users = vi.hoisted(() => ({ getUsersByUsername: vi.fn().mockResolvedValue([]) }))
@@ -16,6 +18,7 @@ vi.mock('../../../features/users/services/users.service.js', () => users)
 vi.mock('../../../shared/ui/ImageUploader.jsx', () => ({ default: () => <div>uploader</div> }))
 
 import GroupInfoPanel from './GroupInfoPanel.jsx'
+import { ConversationsContext } from '../../../features/messages/hooks/conversations.context'
 
 const member = (username, role = 'MEMBER') => ({ username, fullName: username, profilePictureUrl: null, role })
 const details = (myRole, extra = {}) => ({
@@ -32,6 +35,22 @@ function renderPanel(props = {}) {
 
 describe('GroupInfoPanel (T12, T29r)', () => {
   beforeEach(() => vi.clearAllMocks())
+
+  it('any member mutes and unmutes the chat with one switch (T55c, D-049)', async () => {
+    service.getGroupDetailsRequest.mockResolvedValue(details('MEMBER'))
+    service.muteChatRequest.mockResolvedValue({ muted: true, forever: true, mutedUntil: null })
+    const setChatMute = vi.fn()
+    render(
+      <ConversationsContext.Provider value={{ chats: [{ id: 'g1', name: 'Trail', mute: null }], setChatMute }}>
+        <GroupInfoPanel chat={{ id: 'g1', name: 'Trail' }} currentUsername="bea" onClose={vi.fn()} onGroupChanged={vi.fn()} onLeft={vi.fn()} />
+      </ConversationsContext.Provider>,
+    )
+    const toggle = await screen.findByRole('checkbox', { name: 'Silenciar el chat' })
+    expect(toggle).not.toBeChecked()
+    fireEvent.click(toggle)
+    await waitFor(() => expect(service.muteChatRequest).toHaveBeenCalledWith('g1'))
+    expect(setChatMute).toHaveBeenCalledWith('g1', expect.objectContaining({ muted: true }))
+  })
 
   it('shows the header, the participants and no admin controls to a plain member', async () => {
     service.getGroupDetailsRequest.mockResolvedValue(details('MEMBER'))

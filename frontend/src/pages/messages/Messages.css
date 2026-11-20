@@ -374,16 +374,6 @@ body.chat-open .bottom-nav {
   color: var(--text-muted);
 }
 
-.contact-item {
-  -webkit-touch-callout: none;
-}
-
-.contacts-error {
-  margin: var(--space-2) var(--space-4);
-  font-size: var(--text-sm);
-  color: var(--error-text);
-}
-
 .contact-preview {
   font-size: var(--text-sm);
   color: var(--text-muted);
