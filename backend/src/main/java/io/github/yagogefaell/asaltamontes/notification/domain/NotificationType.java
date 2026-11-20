@@ -17,13 +17,17 @@ public enum NotificationType {
     COMMUNITY_JOIN_REJECTED,
     POST_COMMENT,
     FOLLOW_REQUEST,
-    FOLLOW_REQUEST_APPROVED;
+    FOLLOW_REQUEST_APPROVED,
+    // T55e (D-050): likes on her post or on her comment, grouped while unread
+    POST_LIKED,
+    COMMENT_LIKED;
 
     /**
      * T40c: while unread, one row per (recipient, type, target) that counts the people who did it. The list must match
      * the predicate of {@code uk_notifications_group_unread} and the {@code ON CONFLICT} of the service.
      */
     public boolean isGrouped() {
-        return this == EVENT_JOINED || this == POST_COMMENT || this == COMMUNITY_JOIN_REQUEST || this == NEW_FOLLOWER;
+        return this == EVENT_JOINED || this == POST_COMMENT || this == COMMUNITY_JOIN_REQUEST || this == NEW_FOLLOWER
+                || this == POST_LIKED || this == COMMENT_LIKED;
     }
 }

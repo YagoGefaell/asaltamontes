@@ -255,6 +255,8 @@ public class PostService {
         for (int attempt = 0; ; attempt++) {
             if (postRepository.insertLike(row.postId(), user.getId()) == 1) {
                 postRepository.addToLikeCount(row.postId(), 1);
+                // T55e: only a like really added notifies (a repeated one is idempotent and silent)
+                events.publishEvent(new PostLiked(row.publicId(), row.authorId(), user.getId()));
                 break;
             }
             if (postRepository.isLikedBy(row.postId(), user.getId())) {
@@ -283,8 +285,8 @@ public class PostService {
 
     /**
      * Likes a comment of a post she can interact with (same rules as liking the post: visible, member of its community
-     * if it has one). Never across a block with the author of the comment (D-022). Idempotent. No notification (T50,
-     * question 1 open).
+     * if it has one). Never across a block with the author of the comment (D-022). Idempotent; only a like really added
+     * notifies the author of the comment (T55e, D-050).
      */
     @Transactional
     public LikeStateDto likeComment(UserAccount user, UUID postPublicId, UUID commentPublicId) {
@@ -292,7 +294,10 @@ public class PostService {
         PostRow row = interactable(user, postPublicId);
         requireMember(row, user, false);
         PostComment comment = likableComment(user, row, commentPublicId);
-        if (commentRepository.insertLike(comment.getId(), user.getId()) == 0 && !commentRepository.isLikedBy(comment.getId(), user.getId())) {
+        if (commentRepository.insertLike(comment.getId(), user.getId()) == 1) {
+            events.publishEvent(new CommentLiked(comment.getPublicId(), row.publicId(), comment.getAuthorId(), user.getId(),
+                    excerpt(comment.getBody())));
+        } else if (!commentRepository.isLikedBy(comment.getId(), user.getId())) {
             // Not a duplicate: the comment or the post was deleted a moment ago
             throw new NotFoundException(COMMENT_NOT_FOUND);
         }
@@ -308,6 +313,11 @@ public class PostService {
                 .orElseThrow(() -> new NotFoundException(COMMENT_NOT_FOUND));
         commentRepository.deleteLike(comment.getId(), user.getId());
         return new LikeStateDto(false, commentRepository.likeCountOf(comment.getId()));
+    }
+
+    /** The first 80 characters of a comment, for its notifications. */
+    private static String excerpt(String text) {
+        return text.length() > 80 ? text.substring(0, 80) + "…" : text;
     }
 
     /** The comment must be of this post and alive, and not across a block with its author. */
@@ -360,8 +370,7 @@ public class PostService {
         requireMember(row, user, true);
         PostComment saved = commentRepository.saveAndFlush(new PostComment(row.postId(), user.getId(), text));
         postRepository.addToCommentCount(row.postId(), 1);
-        events.publishEvent(new PostCommented(row.publicId(), row.authorId(), user.getId(),
-                text.length() > 80 ? text.substring(0, 80) + "…" : text));
+        events.publishEvent(new PostCommented(row.publicId(), row.authorId(), user.getId(), excerpt(text)));
         return toDto(queries.comment(saved.getPublicId(), user.getId(), false, isProfileOwner(row, user)));
     }
 
