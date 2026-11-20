@@ -30,7 +30,7 @@ const CONNECTION_NOTICES = {
 };
 
 // One message bubble: long press, right click or Enter opens its menu (T29ac)
-const MessageBubble = ({ message, isSent, active, onOpenMenu }) => {
+const MessageBubble = ({ message, isSent, active, onOpenMenu, time }) => {
   const open = useCallback((point) => onOpenMenu(message, point), [message, onOpenMenu]);
   const pressHandlers = useLongPress(open);
 
@@ -50,7 +50,11 @@ const MessageBubble = ({ message, isSent, active, onOpenMenu }) => {
       onKeyDown={onKeyDown}
       {...pressHandlers}
     >
-      {message.content}
+      <span className="message-text">{message.content}</span>
+      {time && (
+        // T54 (D-047): the last bubble of a run carries its time, small, at the bottom right
+        <time className="message-time" dateTime={message.sentAt}>{time}</time>
+      )}
     </div>
   );
 };
@@ -244,17 +248,8 @@ const ChatPane = ({
     return current.getTime() - before.getTime() >= BLOCK_GAP_MS;
   };
 
-  const shouldRenderTimeMarker = (messages, index) => {
-    if (index === 0) return true;
-
-    const currentDate = parseMessageDate(messages[index]?.sentAt);
-    const previousDate = parseMessageDate(messages[index - 1]?.sentAt);
-
-    if (!currentDate || !previousDate) return false;
-
-    const oneHourMs = 60 * 60 * 1000;
-    return (currentDate.getTime() - previousDate.getTime()) > oneHourMs;
-  };
+  // T54: last message of a run (same author, under 5 minutes apart, same day): the next one starts a new block
+  const endsRun = (messages, index) => index === messages.length - 1 || startsBlock(messages, index + 1);
 
   // A new calendar day starts here (also the very first message)
   const dayLabelFor = (messages, index) => {
@@ -341,8 +336,7 @@ const ChatPane = ({
         {currentMessages.map((message, index) => {
           const isSystem = message.type === "SYSTEM";
           const isSent = message.senderUsername === currentUsername;
-          const showTimeMarker = shouldRenderTimeMarker(currentMessages, index);
-          const markerLabel = formatMessageTime(message.sentAt);
+          const runTime = !isSystem && !message.deleted && endsRun(currentMessages, index) ? formatMessageTime(message.sentAt) : "";
           const dayLabel = dayLabelFor(currentMessages, index);
 
           const showAuthor = isGroup && !isSent && !isSystem && !message.deleted && Boolean(message.senderUsername);
@@ -355,9 +349,6 @@ const ChatPane = ({
                 <div className="message-day-separator" role="separator" aria-label={dayLabel}>
                   <span>{dayLabel}</span>
                 </div>
-              )}
-              {showTimeMarker && markerLabel && (
-                <div className="message-time-marker">{markerLabel}</div>
               )}
 
               {isSystem ? (
@@ -390,7 +381,7 @@ const ChatPane = ({
                       // Who wrote the block, once above its first bubble (Yago, 2026-11-13)
                       <span className="message-author">{message.senderUsername}</span>
                     )}
-                    <MessageBubble message={message} isSent={isSent} active={menuMessage?.id === message.id} onOpenMenu={openMessageMenu} />
+                    <MessageBubble message={message} isSent={isSent} active={menuMessage?.id === message.id} onOpenMenu={openMessageMenu} time={runTime} />
                   </div>
                 </div>
               )}

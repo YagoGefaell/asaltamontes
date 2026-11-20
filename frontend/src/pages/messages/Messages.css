@@ -409,12 +409,14 @@ body.chat-open .bottom-nav {
   flex-direction: column;
 }
 
-.message-time-marker {
-  align-self: center;
+/* T54 (D-047): time inside the last bubble of a run, floating at the bottom right like WhatsApp */
+.message-time {
+  float: right;
+  margin: 0.35rem 0 -0.15rem 0.5rem;
   font-size: var(--text-xs);
-  color: var(--text-muted);
-  margin: 0.35rem 0 0.25rem;
-  padding: 0 0.35rem;
+  line-height: 1;
+  opacity: 0.75;
+  white-space: nowrap;
 }
 
 .message.sent {
@@ -627,7 +629,11 @@ body.chat-open .bottom-nav {
   margin: var(--space-3) 0 var(--space-1);
   color: var(--text-muted);
   font-size: var(--text-xs);
-  text-transform: capitalize;
+}
+
+/* Only the first letter: «Martes, 27 de octubre», not «Martes, 27 De Octubre» (T54) */
+.message-day-separator span::first-letter {
+  text-transform: uppercase;
 }
 
 .message-day-separator::before,
