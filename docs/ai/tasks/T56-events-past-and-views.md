@@ -28,7 +28,7 @@ Lo que ha visto Yago:
 
 ### T56b — Vistas y filtro
 - Fuera la vista de lista: quedan **Calendario** (por defecto) y **Mapa**. `groupEventsByDay` y la sección de «pasadas recientes» se borran si nadie más las usa.
-- **Filtro «Mías» (D-047):** un solo chip «Mías» (como los chips de filtro de DESIGN §4), al lado del cambio Calendario/Mapa y sin pestañas. Marcado, el calendario y el mapa solo muestran las suyas; sin marcar, todas. Se recuerda durante la sesión, como hoy.
+- **Filtro (D-047, cambiado al revisar #387):** ningún botón; todas las quedadas y las suyas destacadas en turquesa. La primera idea fue un solo chip «Mías» (como los chips de filtro de DESIGN §4), al lado del cambio Calendario/Mapa y sin pestañas. Marcado, el calendario y el mapa solo muestran las suyas; sin marcar, todas. Se recuerda durante la sesión, como hoy.
 - Calendario:
   - números de día y círculos centrados en su celda (`display: grid; place-items: center`, círculo de tamaño fijo y `aspect-ratio: 1`);
   - el punto o contador de quedadas centrado bajo el número;
