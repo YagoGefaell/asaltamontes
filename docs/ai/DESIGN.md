@@ -5,13 +5,13 @@
 > ## ⚠️ Cambios por el brief de quedadas (D-052, 2026-11-30)
 > El [brief](BRIEF-2026-11-30-quedadas.md) cambia la tesis: **la app no compite con Instagram en fotos, sino con el grupo de WhatsApp del club en organizar salidas, y la quedada es el objeto central** (brief §3 y §6.13, con el mismo peso que lo funcional). La guía se reescribe en T58a junto con el sistema de diseño (UX-13). Hasta entonces, **donde esta guía choque con el brief, manda el brief**. Reglas que ya quedan sustituidas:
 > - **«La referencia general es Instagram»** (§1): sustituida por la regla del brief: *se entiende en 3 segundos, se hace con una mano, da ganas de ir*. Lo de Instagram que no choca (listas, menús ⋯, hojas inferiores, chat) sigue valiendo.
-> - **Barra inferior solo con iconos** (§3): lleva **texto bajo cada icono** (UX-19). En Q1: Inicio · Quedadas · + Crear · Comunidades · Perfil (D-052.10), con la búsqueda en la barra superior. En Q2, Explorar sustituye a Buscar y a Quedadas.
+> - **Barra inferior** (§3): **sigue solo con iconos** (Yago, D-053.1; no se aplica UX-19). En Q1: Inicio · Quedadas · + · Comunidades · Perfil (D-052.10), con la búsqueda en la barra superior. En Q2, Explorar sustituye a Buscar y a Quedadas.
 > - **`+` en las cabeceras de Inicio y Quedadas** (§3): se sustituye por el «+ Crear» central de la barra (Q-1, T63). Comunidades conserva el suyo hasta Q2.
 > - **Elegir entre 4 o más opciones con desplegable** (§4 Formularios): nivel, terreno, ritmo y plazas van con **chips, selectores y deslizadores** (UX-7).
 > - **Opcionales plegados en «Más opciones»** (§4 Formularios): sección secundaria **visible** (Q-2).
 > - **Éxito: sin aviso** (§4 Diálogos): se mantiene «ningún pop-up», pero «Voy» confirma en el propio botón con una animación breve (UX-12) y, al publicar una quedada, se entra en ella con la tarjeta final y «Compartir por WhatsApp» (UX-8). Ver D-052, «Interpretaciones».
 > - **Perfil con contadores Quedadas · Seguidoras · Siguiendo** (§4 Perfil): en Q2 pasan a quedadas asistidas, comunidades y logros (P-2).
-> - **Perfil de comunidad con Publicaciones · Quedadas · Miembros + Chat** (§4): **Quedadas · Muro · Miembros**, la próxima quedada primero y sin chat de comunidad (C-1, C-2, T65).
+> - **Perfil de comunidad con Publicaciones · Quedadas · Miembros + Chat** (§4): **sin pestañas**, próximas quedadas y muro en una sola lista, miembros desde la cabecera y sin chat de comunidad (D-053.5, T65).
 > - **Tarjeta de quedada**: una sola, igual en todas partes, con chips de distancia · nivel · terreno · ritmo y la fecha en lenguaje natural con año si no es el actual (UX-1 a UX-4, T58b). **Sin sesión, sin caras ni nombres** (D-052.4).
 > - **Nivel fuera** (D-045): el nivel vuelve en la quedada (obligatorio) y en el perfil (opcional), D-052.2.
 
@@ -44,7 +44,7 @@ Principios, por orden:
   - Jerarquía de la marca (Yago, 2026-10-28): **turquesa → naranja → amarillo**, que coincide con los nombres de los tokens (`--primary`, `--secondary`, `--accent`).
   - Iconos de interfaz: los de la **cabecera** en `--text-color` (blanco en oscuro, como Instagram: Yago, 2026-11-18, T29at), los de la **barra inferior** en gris medio (`--text-muted`), todos iguales entre sí, nunca en turquesa ni en negro. El turquesa en un icono indica estado activo (barra inferior) o que es un botón principal. Los títulos de la cabecera, en `--text-color`.
   - **Cabeceras sin línea y con el fondo de la página** (Yago, 2026-11-18, T29at): `PageHeader` y las cabeceras propias (Buscar) van sobre `--background` (negro en oscuro), sin `border-bottom`; opacas porque son sticky. El `theme-color` de `index.html` coincide con `--background` (hay test). **Barra inferior:** también sobre `--background` y sin línea (Yago eligió esta opción, 2026-11-19). Lo mismo para los bloques de perfil y de comunidad (cabecera, acciones, pestañas): sobre `--background`, nunca un gris de fondo.
-  - **Contadores de la cabecera** (Yago, 2026-11-18, T29aw): pequeños para el tamaño del icono, siempre con el componente `shared/ui/CountBadge` (nunca un globo a mano), en `--secondary`. **Punto** (8 px visibles) cuando solo importa que hay algo nuevo (Notificaciones) y **número pequeño** (16 px, texto de 10 px, «9+» como máximo) cuando la cantidad aporta (Mensajes). Es decorativo (`aria-hidden`): el número va siempre en el `aria-label` del enlace («Notificaciones, 3 sin leer»). Anillo del color de la cabecera para separarlo del icono.
+  - **Contadores de la cabecera** (Yago, 2026-11-18, T29aw): pequeños para el tamaño del icono, siempre con el componente `shared/ui/CountBadge` (nunca un globo a mano), en `--secondary`. **Punto** (8 px visibles) en **Notificaciones y Mensajes**: solo importa que hay algo nuevo (Yago, 2026-11-30, D-053.6; antes Mensajes llevaba número). Los chats silenciados no lo encienden (D-049). El punto va **un poco hacia dentro**, tapando algo más la esquina del icono (unos 2 px más que hoy; Yago, 2026-11-30). Es decorativo (`aria-hidden`): el número va siempre en el `aria-label` del enlace («Mensajes, 3 sin leer»). El globo del icono de la app (D-046.4) no cambia. Anillo del color de la cabecera para separarlo del icono.
   - **Publicaciones sin caja** (T29av): las de comunidad y las de perfil van sobre el fondo de la página, nunca sobre `--surface`.
   - Proporción orientativa: 85 % neutros, 10 % turquesa, ~4 % naranja, ~1 % amarillo. Si una pantalla parece "toda turquesa", sobra color (p. ej. avatares de iniciales grandes y botones rellenos repetidos).
   - Texto sobre `--primary` → `--on-primary`. Modo oscuro por `prefers-color-scheme`: todo con tokens y se revisa en la captura oscura.
@@ -52,6 +52,60 @@ Principios, por orden:
 - **Tipografía**: Inter / system-ui. Escala de `tokens.css` (`--text-xs` … `--text-2xl`). Títulos de pantalla `--text-xl` o `--text-2xl` en negrita; cuerpo `--text-base`; metadatos `--text-sm` en `--text-muted`. Nada de MAYÚSCULAS en botones o etiquetas (hoy "GUARDAR CAMBIOS", "PRINCIPIANTE": a corregir).
 - **Iconos**: los de **cabecera y acciones** (atrás, `+`, campana, chat, filtros, mapa/lista, ⋯, ajustes) son de **trazo fino**, `react-icons/fi` (Feather), todos del mismo set (Yago, T29au, 2026-11-18); `react-icons/fa` queda para la barra inferior y los iconos rellenos de contenido. Ajustes = icono de menú de tres líneas (`FiMenu`), como Instagram. No mezclar con emojis como iconos de interfaz (el feed de `Home` usa 🤍💬📤: a sustituir).
 - **Espaciado y radios**: solo tokens (`--space-*`, `--radius-sm|md|lg|pill`). Margen lateral de página `--space-4` (16 px).
+
+## 2 bis. Sistema de diseño de la Fase Q1 (UX-13, T58a)
+
+**Fuente de verdad:** [`design/q1/q1.css`](design/q1/q1.css) y las maquetas de [`design/q1/`](design/q1/README.md). T58b y T70 llevan estos tokens a `frontend/src/styles`. Donde esta sección choque con §2, manda esta.
+
+**Regla resumen (brief §6.13):** se entiende en 3 segundos, se hace con una mano, da ganas de ir.
+
+### Color: tres papeles, del logo
+| Papel | Token propuesto | Valor | Para qué |
+|---|---|---|---|
+| Acción | `--action` | `#137A8C` | Botones rellenos («Voy», «Publicar», «Unirme»), pestaña activa. Es un turquesa algo más oscuro que el de la marca porque **`#178B9F` con texto blanco da 4,0:1 y no pasa AA** (UX-20); `#137A8C` da 5,0:1 |
+| Marca | `--brand-turquoise` | `#178B9F` | Iconos, mapa, avatar de la comunidad, todo lo que no lleva texto blanco encima |
+| Acción suave | `--action-soft` / `--action-text` | `#E3F2F4` / `#0F6574` | «Ya vas», chip de nivel, opción elegida en un formulario |
+| Tiempo | `--time` | `#FFA61A` | **Fecha y tiempo**: bloque de fecha, etiqueta «Mañana», contadores de avisos. Texto encima `#222` |
+| Tiempo en texto | `--time-text` | `#8A4B00` (oscuro: `#FFB547`) | «Mañana 19:30», «En 3 días» |
+| Destacado | `--highlight` | `#FFDA58` | Muy poco: «Nadie se queda atrás», «Primera quedada» (siempre en su versión suave) |
+| Peligro | `--danger` | `#C62828` | Cancelada, borrar. Único color de estado además de los anteriores |
+
+### Texto: 4 tamaños (UX-14)
+24 px (título de pantalla, número del día) · 16 px (cuerpo, título de tarjeta, botones, campos; nunca menos en un campo, por iOS) · 14 px (metadatos, chips) · 12 px (bloque de fecha y etiquetas pequeñas). Pesos 400, 600 y 700. Se retiran `--text-lg` y `--text-xl`.
+
+### Espacio, radios y sombras
+Múltiplos de 4; margen lateral 16 px. Radios: 8 (campos), 14 (tarjetas y bloque de fecha), 22 (hojas), píldora (chips y botones). Sombra **solo en lo que flota**: tarjetas de la franja de Inicio, hojas inferiores y barra de acción.
+
+### Tarjeta de quedada (UX-1 a UX-4)
+- **Una sola**, en dos tamaños: completa (listas, feed, comunidad, perfil) y compacta (franja de Inicio, 272 px, dos chips).
+- **Bloque de fecha** naranja: mes en mayúsculas arriba, día grande y día de la semana en minúsculas abajo, como una hoja de calendario («DIC / 2 / mar»). Así «mar» (martes) no se confunde con marzo. Con año si no es el actual. En curso: bloque turquesa «Ahora».
+- Al lado: **cuándo** en naranja y en lenguaje natural («Mañana 19:30 · Castrelos»), **título** (2 líneas como mucho) y **quién organiza** («Quedada de Asaltamontes Vigo ✓» / «Quedada de Irene»).
+- **Chips**: distancia · nivel · terreno · ritmo, siempre con icono y texto. Nivel con tres barras (1, 2, 3 rellenas; «Todos», las tres en contorno) y fondo de acción suave; terreno con su icono (asfalto, pista, trail, mixto); «Nadie se queda atrás» en amarillo suave.
+- **Pie**: caras y «Lucía y 5 más van · 6 de 12» (sin límite de plazas, sin el número); a la derecha, una acción: «Voy» · «Ya vas» · «Puede que sí» · «Lista de espera» · «En espera · 3.ª» · «Organizas» · «Borrador» · «Cancelada».
+- **Sin sesión**: solo «3 de 6 van», sin caras ni nombres (D-052.4).
+
+### Botones y acción principal
+- Una acción principal por pantalla, rellena en `--action` (UX-5). En las fichas va en una **barra fija abajo** (UX-18; los formularios siguen con el botón al final, §4).
+- Al pulsar «Voy», el propio botón se transforma en «¡Te esperamos el jueves!» con un pequeño rebote, que se quita con reducir movimiento (UX-12). Sin pop-ups.
+
+### Formularios (sustituye en Q1 a lo que diga §4)
+- Elegir con **chips grandes** (44 px, icono + texto), **pasos +/−** (distancia, plazas) y **deslizador doble** (ritmo), nunca con desplegables ni texto libre (UX-7).
+- Crear quedada en **3 pasos con barra de progreso** y la **vista previa de la tarjeta** arriba en cada paso (UX-6). **Sin botón «Guardar borrador»**: al salir con algo escrito se guarda sola como borrador, y una línea discreta lo dice («Si sales, se guarda como borrador»; D-053.4).
+- Lo opcional en una sección **visible** «Más detalles · opcional», nunca plegada (Q-2).
+- **Lo que falta para publicar** se dice encima del botón, en naranja («Falta elegir el terreno»), y el botón lleva a ello (Q-4).
+
+### Estados vacíos y carga (UX-10, UX-11)
+- **Solo texto, corto y pequeño** (14 px, gris), con un enlace como acción si hace falta: «Aún no hay quedadas. Organiza la primera». **Sin ilustraciones ni iconos** (Yago, D-053.2).
+- Solo donde hace falta: comunidad, quedadas, perfil y mensajes. **En Inicio no hay estado vacío**: sin quedadas cerca, la franja no sale; sin zona, una línea «Ve las quedadas de tu zona · Usar mi ubicación».
+- Para lo que pida una imagen (retos, logros), **emojis**, no dibujos propios (D-053.3).
+- Carga con esqueletos con la forma de la tarjeta.
+
+### Barra inferior (D-052.10, D-053.1)
+Inicio · Quedadas · **+** · Comunidades · Perfil, **solo iconos** (con `aria-label`), 52 px. El «+» central es un botón turquesa relleno, sin flotar. La búsqueda, en la cabecera.
+
+### Ficha de comunidad (D-053.5)
+- **Sin pestañas ni filtros.** Cabecera breve: foto, nombre con sello, «Vigo · 48 miembros ›» (tocarlo abre la lista de miembros), una línea con días habituales y niveles, otra con «N quedadas en los últimos 30 días» y las capitanas, y «Unirme».
+- Debajo, **una sola lista**: primero las próximas quedadas por fecha (V-4) y después el muro (avisos de las capitanas y quedadas pasadas) por recencia.
 
 ## 3. Estructura y navegación
 

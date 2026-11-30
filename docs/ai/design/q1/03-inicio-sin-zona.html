@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q1 · Inicio sin zona</title>
+<link rel="stylesheet" href="q1.css">
+<style>
+  .hint { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); font-size: var(--fs-small); color: var(--text-muted); }
+  .hint a { color: var(--action-text); font-weight: var(--fw-semibold); text-decoration: none; white-space: nowrap; }
+</style>
+</head>
+<body>
+<!-- Revisión de Yago (D-053): en Inicio nada de bloques vacíos. Sin zona, una línea; sin quedadas cerca, la franja no sale y empieza el feed. -->
+<main class="screen">
+  <header class="topbar">
+    <h1 class="topbar__title">Inicio</h1>
+    <button class="icon-btn" aria-label="Buscar"><svg class="ico ico--l"><use href="icons.svg#search"/></svg></button>
+    <button class="icon-btn" aria-label="Notificaciones"><svg class="ico ico--l"><use href="icons.svg#bell"/></svg></button>
+    <button class="icon-btn" aria-label="Mensajes"><svg class="ico ico--l"><use href="icons.svg#chat"/></svg></button>
+  </header>
+
+  <p class="hint"><svg class="ico ico--s"><use href="icons.svg#pin"/></svg><span style="flex:1">Ve las quedadas de tu zona</span><a href="#">Usar mi ubicación</a></p>
+
+  <section aria-label="Lo que ha pasado">
+    <article class="post">
+      <div class="post__head"><span class="av av--lg brand">AV</span><div><p class="semibold">Asaltamontes Vigo<svg class="verified"><use href="icons.svg#verified"/></svg></p><p class="small muted">Aviso · ayer</p></div></div>
+      <p class="post__body">Este mes estrenamos entreno fijo los martes en Castrelos. ¡Traed frontal, que anochece pronto!</p>
+    </article>
+    <article class="feed-item">
+      <div class="feed-item__head"><span class="av c5" style="width:24px;height:24px">AV</span><span><b>Asaltamontes Vigo</b> publicó una quedada</span><span class="muted">2 h</span></div>
+      <div id="feed1"></div>
+    </article>
+  </section>
+
+  <section class="section">
+    <div class="section__head"><h2 class="section__title">Cargando (esqueleto)</h2></div>
+    <div class="strip">
+      <div class="ecard ecard--compact" aria-hidden="true">
+        <div class="skel" style="width:48px;height:60px;border-radius:12px;grid-row:span 2"></div>
+        <div><div class="skel" style="height:12px;width:60%"></div><div class="skel" style="height:16px;width:90%;margin-top:8px"></div><div class="skel" style="height:12px;width:70%;margin-top:8px"></div></div>
+        <div class="skel" style="grid-column:1/-1;height:28px;border-radius:999px;width:80%"></div>
+      </div>
+      <div class="ecard ecard--compact" aria-hidden="true">
+        <div class="skel" style="width:48px;height:60px;border-radius:12px;grid-row:span 2"></div>
+        <div><div class="skel" style="height:12px;width:60%"></div><div class="skel" style="height:16px;width:90%;margin-top:8px"></div><div class="skel" style="height:12px;width:70%;margin-top:8px"></div></div>
+        <div class="skel" style="grid-column:1/-1;height:28px;border-radius:999px;width:80%"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="q1.js"></script>
+<script>
+  feed1.innerHTML = card(EV.domingo)
+  document.body.insertAdjacentHTML('beforeend', navBar('home'))
+</script>
+</body>
+</html>

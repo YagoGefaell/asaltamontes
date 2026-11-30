@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q1 · Sistema de diseño</title>
+<link rel="stylesheet" href="q1.css">
+<style>
+  .sw { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+  .sw div { border-radius: var(--r-sm); padding: var(--s3); font-size: var(--fs-small); min-height: 64px; display: flex; flex-direction: column; justify-content: space-between; }
+  .sw b { font-weight: var(--fw-bold); }
+  .h { padding: var(--s6) var(--s4) var(--s3); font-size: var(--fs-small); font-weight: var(--fw-bold); color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+  .ty p + p { margin-top: var(--s3); }
+</style>
+</head>
+<body>
+<main class="screen screen--no-nav">
+  <header class="topbar"><h1 class="topbar__title">Sistema de diseño</h1></header>
+  <p class="pad small muted">Se entiende en 3 segundos, se hace con una mano, da ganas de ir.</p>
+
+  <h2 class="h">Color · del logo</h2>
+  <div class="pad sw">
+    <div style="background:var(--action);color:var(--on-action)"><b>Acción</b>#137A8C · botones · 5,0:1</div>
+    <div style="background:var(--brand-turquoise);color:#fff"><b>Turquesa marca</b>#178B9F · iconos, mapa</div>
+    <div style="background:var(--time);color:var(--on-time)"><b>Tiempo</b>#FFA61A · fecha, «Mañana»</div>
+    <div style="background:var(--highlight);color:#3D3000"><b>Destacado</b>#FFDA58 · muy poco</div>
+    <div style="background:var(--action-soft);color:var(--action-text)"><b>Acción suave</b>«Ya vas», nivel</div>
+    <div style="background:var(--time-soft);color:var(--time-text)"><b>Tiempo suave</b>lista de espera</div>
+    <div style="background:var(--surface);color:var(--text);border:1px solid var(--border)"><b>Superficie</b>tarjetas</div>
+    <div style="background:var(--danger-soft);color:var(--danger)"><b>Peligro</b>cancelada, borrar</div>
+  </div>
+
+  <h2 class="h">Texto · 4 tamaños</h2>
+  <div class="pad ty">
+    <p style="font-size:var(--fs-title);font-weight:700">24 · Título de pantalla</p>
+    <p style="font-weight:700">16 · Título de tarjeta y cuerpo</p>
+    <p class="small">14 · Metadatos, chips, texto secundario</p>
+    <p class="caption">12 · Etiquetas de la barra y del bloque de fecha</p>
+  </div>
+
+  <h2 class="h">Chips · icono + texto</h2>
+  <div class="pad stack" id="chipsbox"></div>
+
+  <h2 class="h">Botones</h2>
+  <div class="pad stack">
+    <a class="btn btn--primary btn--block btn--lg" href="#">Voy</a>
+    <div class="row" style="gap:var(--s2);flex-wrap:wrap">
+      <span class="btn btn--sm btn--primary">Voy</span>
+      <span class="btn btn--sm btn--going">Ya vas</span>
+      <span class="btn btn--sm btn--secondary">Puede que sí</span>
+      <span class="btn btn--sm btn--wait">Lista de espera</span>
+      <span class="btn btn--sm btn--ghost">Ver todas</span>
+    </div>
+  </div>
+
+  <h2 class="h">Selección en formularios</h2>
+  <div class="pad chips" style="gap:8px">
+    <span class="choice"><span class="lvl lvl--1"><i></i><i></i><i></i></span>Principiante</span>
+    <span class="choice is-on"><span class="lvl lvl--all"><i></i><i></i><i></i></span>Todos</span>
+    <span class="choice"><svg class="ico"><use href="icons.svg#mountain"/></svg>Trail</span>
+  </div>
+
+  <h2 class="h">Radios · espacio · sombras</h2>
+  <p class="pad small">Radios 8 (campos), 14 (tarjetas), 22 (hojas), píldora (chips y botones). Espaciado en múltiplos de 4; margen lateral 16. Sombra solo en lo que flota: franja de Inicio, hojas y barra de acción.</p>
+</main>
+<script src="q1.js"></script>
+<script>
+  chipsbox.innerHTML = chips({ km: 12, elev: 280, level: 'INTERMEDIATE', terrain: 'TRAIL', pace: '6:00–6:30' }) +
+    chips({ level: 'BEGINNER', terrain: 'ROAD' }) + chips({ level: 'ADVANCED', terrain: 'TRACK' }) + chips({ level: 'ALL', terrain: 'MIXED' }) +
+    `<div class="chips"><span class="chip chip--nobody">${I('heart')}Nadie se queda atrás</span><span class="chip chip--first">Primera quedada</span><span class="chip chip--draft">Borrador</span><span class="chip chip--cancel">Cancelada</span></div>`
+</script>
+</body>
+</html>

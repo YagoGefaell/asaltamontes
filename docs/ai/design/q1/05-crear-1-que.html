@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q1 · Crear quedada · 1 Qué y cuándo</title>
+<link rel="stylesheet" href="q1.css">
+</head>
+<body>
+<main class="screen screen--no-nav">
+  <header class="topbar">
+    <button class="icon-btn" aria-label="Cerrar"><svg class="ico ico--l"><use href="icons.svg#close"/></svg></button>
+    <h1 class="topbar__title topbar__title--detail">Nueva quedada</h1>
+  </header>
+  <div class="steps" aria-hidden="true"><span class="is-on"></span><span></span><span></span></div>
+  <p class="steps-label">Paso 1 de 3 · <b>Qué y cuándo</b></p>
+
+  <!-- UX-6: vista previa en vivo de la tarjeta -->
+  <div class="preview"><p class="preview__label">Así la verán</p><div id="pv"></div></div>
+
+  <form class="pad" style="margin-top:var(--s5)">
+    <label class="field"><span class="field__label">Título</span><span class="input is-focus">Escaleras + trote 25 min</span></label>
+
+    <div class="field"><span class="field__label">Organiza</span>
+      <div class="chips" style="gap:8px">
+        <span class="choice">Yo</span>
+        <span class="choice is-on"><svg class="ico"><use href="icons.svg#check"/></svg>Asaltamontes Vigo</span>
+      </div>
+      <span class="field__hint">Se verá como «Quedada de Asaltamontes Vigo ✓».</span>
+    </div>
+
+    <div class="field"><span class="field__label">Tipo</span>
+      <div class="type-opt"><span class="radio"></span><div><p class="semibold">Salida abierta</p><p class="small muted">Cualquiera puede apuntarse</p></div></div>
+      <div class="type-opt is-on"><span class="radio"></span><div><p class="semibold">Entreno de comunidad</p><p class="small muted">El entreno de tu grupo, abierto a quien quiera probar</p></div></div>
+      <div class="type-opt"><span class="radio"></span><div><p class="semibold">Carrera</p><p class="small muted">Vamos juntas a una carrera: con enlace de inscripción</p></div></div>
+      <div class="type-opt"><span class="radio"></span><div><p class="semibold">Evento</p><p class="small muted">Charla, viaje, foto de grupo… algo que no es correr</p></div></div>
+    </div>
+
+    <div class="field two">
+      <label><span class="field__label">Día</span><span class="input">mar, 2 dic</span></label>
+      <label><span class="field__label">Hora</span><span class="input">19:30</span></label>
+    </div>
+    <p class="field__hint">Tu última quedada fue un martes a las 19:30.</p>
+
+    <div class="field"><span class="field__label">Duración aproximada</span>
+      <div class="chips" style="gap:8px"><span class="choice">45 min</span><span class="choice is-on">1 h</span><span class="choice">1 h 30</span><span class="choice">2 h</span><span class="choice">Otra</span></div>
+    </div>
+
+    <div class="field"><span class="field__label">Quién puede verla</span>
+      <div class="chips" style="gap:8px"><span class="choice is-on">Todas</span><span class="choice">Mi comunidad</span><span class="choice"><svg class="ico"><use href="icons.svg#lock"/></svg>Solo con enlace</span></div>
+    </div>
+
+    <div style="margin-top:var(--s6)"><a class="btn btn--primary btn--block btn--lg" href="#">Siguiente: dónde<svg class="ico"><use href="icons.svg#arrow-right"/></svg></a><p class="small muted" style="text-align:center;margin-top:var(--s2)">Si sales, se guarda como borrador.</p></div>
+  </form>
+</main>
+<script src="q1.js"></script>
+<script>pv.innerHTML = card({ ...EV.escaleras, going: 1, people: ['Tú'], my: 'ORG', km: null, level: null, terrain: null, pace: null, place: null, nobody: false })</script>
+</body>
+</html>

@@ -390,3 +390,15 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - **«Privada»** es una visibilidad (`PRIVATE`: solo por enlace o invitación), no un tipo: la visibilidad ya es un eje propio en el modelo (`PUBLIC`/`COMMUNITY`).
   - **«Puede que sí»** no ocupa plaza ni entra en el chat de la quedada.
 - **Consecuencias:** modifica D-037 (D-051), D-045 (punto 2), D-047.2 (Explorar en la Fase 2), D-038.2 (punto 11), D-032 (punto 7), D-024 (punto 12) y las reglas de `DESIGN.md` que se marcan allí. El plan está en `ROADMAP.md` («Fase Q1») y en las fichas T57–T70.
+
+## D-053 · Revisión de Yago de la propuesta visual de Q1 (2026-11-30)
+- **Contexto:** comentarios de Yago a la PR de T58a (maquetas de la Fase Q1).
+- **Decisión (Yago):**
+  1. **Barra inferior solo con iconos**, sin texto debajo: los iconos se entienden. **No se aplica UX-19** y se corrige D-052.10 en ese punto; el orden de la barra sigue igual.
+  2. **Estados vacíos con texto corto y pequeño**, sin ilustraciones, y solo donde hace falta (comunidad, quedadas, perfil). **En Inicio, ninguno**: es intrusivo. Sustituye a D-052.15 y matiza UX-10 e I-3.
+  3. **Nada de ilustraciones inventadas**: para lo que pida una imagen (retos, logros), **emojis**. En «aún no tienes comunidades o quedadas», ni eso. Los iconos de la interfaz (chips de terreno, barras de nivel) se quedan (Yago lo aclaró en la PR).
+  4. **Sin botón «Guardar borrador».** *Propuesta de Claude, a confirmar:* el borrador se guarda solo al salir del formulario con algo escrito.
+  5. **Ficha de comunidad sin pestañas ni filtros**: las próximas quedadas y el muro en una sola lista, y las miembros tocando su número en la cabecera. Sustituye a C-2 («Quedadas · Muro · Miembros»).
+  6. **El icono de Mensajes de la cabecera lleva un punto, no el número** de no leídos, igual que Notificaciones: más simple y limpio. El número sigue en el `aria-label`; el globo del icono de la app (D-046.4) no cambia.
+  7. Se sigue diciendo **«miembros»**, como en el resto de la app.
+- **Consecuencias:** `DESIGN.md` §2 bis y «Contadores de la cabecera»; fichas T57c, T59b, T63 (incluye el punto de Mensajes), T64, T65 y T70.

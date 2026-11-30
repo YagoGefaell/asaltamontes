@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q1 · Crear quedada · 3 Cómo</title>
+<link rel="stylesheet" href="q1.css">
+</head>
+<body>
+<main class="screen screen--no-nav">
+  <header class="topbar">
+    <button class="icon-btn" aria-label="Atrás"><svg class="ico ico--l"><use href="icons.svg#back"/></svg></button>
+    <h1 class="topbar__title topbar__title--detail">Nueva quedada</h1>
+  </header>
+  <div class="steps" aria-hidden="true"><span class="is-on"></span><span class="is-on"></span><span class="is-on"></span></div>
+  <p class="steps-label">Paso 3 de 3 · <b>Cómo</b></p>
+
+  <div class="preview"><p class="preview__label">Así la verán</p><div id="pv"></div></div>
+
+  <form class="pad" style="margin-top:var(--s5)">
+    <div class="field"><span class="field__label">Distancia</span>
+      <div class="stepper"><b>5 km</b><span class="stepper__btns"><span aria-label="Menos">−</span><span aria-label="Más">+</span></span></div>
+    </div>
+
+    <div class="field"><span class="field__label">Nivel</span>
+      <div class="chips" style="gap:8px">
+        <span class="choice"><span class="lvl lvl--1"><i></i><i></i><i></i></span>Principiante</span>
+        <span class="choice"><span class="lvl lvl--2"><i></i><i></i><i></i></span>Medio</span>
+        <span class="choice"><span class="lvl lvl--3"><i></i><i></i><i></i></span>Avanzado</span>
+        <span class="choice is-on"><span class="lvl lvl--all"><i></i><i></i><i></i></span>Todos</span>
+      </div>
+    </div>
+
+    <div class="field"><span class="field__label">Terreno</span>
+      <div class="chips" style="gap:8px">
+        <span class="choice"><svg class="ico"><use href="icons.svg#road"/></svg>Asfalto</span>
+        <span class="choice"><svg class="ico"><use href="icons.svg#track"/></svg>Pista</span>
+        <span class="choice"><svg class="ico"><use href="icons.svg#mountain"/></svg>Trail</span>
+        <span class="choice"><svg class="ico"><use href="icons.svg#mixed"/></svg>Mixto</span>
+      </div>
+    </div>
+
+    <div class="field"><span class="field__label">Ritmo <span class="muted" style="font-weight:400">(opcional)</span> · <b>6:30–7:00 min/km</b></span>
+      <div class="range" aria-hidden="true"><span class="range__track"></span><span class="range__fill" style="left:45%;right:35%"></span><span class="range__knob" style="left:calc(45% - 12px)"></span><span class="range__knob" style="left:calc(65% - 12px)"></span></div>
+      <div class="row small muted" style="justify-content:space-between;margin-top:0"><span>5:00</span><span>8:30</span></div>
+    </div>
+
+    <div class="field"><span class="field__label">Plazas</span>
+      <div class="stepper"><b>12</b><span class="stepper__btns"><span aria-label="Menos">−</span><span aria-label="Más">+</span></span></div>
+      <span class="field__hint">Si se llenan, las siguientes entran en lista de espera.</span>
+    </div>
+
+    <div class="field switch-row panel" style="background:var(--highlight-soft);border-color:transparent">
+      <div><p class="semibold">Nadie se queda atrás</p><p class="small" style="color:var(--on-highlight)">El grupo va al ritmo de la más lenta y se espera en los cruces.</p></div>
+      <span class="switch is-on" role="switch" aria-checked="true"></span>
+    </div>
+
+    <!-- Q-2: sección secundaria visible, no un «Más opciones» plegado -->
+    <div class="subsection">
+      <h2 class="subsection__title">Más detalles <span class="muted small" style="font-weight:400">· opcional</span></h2>
+      <div class="field" style="margin-top:var(--s4)"><span class="field__label">Desnivel</span><span class="input"><span class="ph">p. ej. 150 m+</span></span></div>
+      <div class="field"><span class="field__label">Ruta</span><span class="input"><svg class="ico muted"><use href="icons.svg#link"/></svg><span class="ph">Enlace de Strava, Komoot o Wikiloc</span></span></div>
+      <div class="field"><span class="field__label">Descripción</span><span class="input" style="min-height:88px;align-items:flex-start;padding-top:12px"><span class="ph">Trae frontal: a las 20:00 ya es de noche.</span></span></div>
+    </div>
+
+    <!-- Q-4: el botón dice qué falta y lleva a ello -->
+    <div style="margin-top:var(--s6)">
+      <p class="missing"><svg class="ico ico--s"><use href="icons.svg#info"/></svg>Falta elegir el terreno</p>
+      <a class="btn btn--primary btn--block btn--lg" href="#">Publicar</a><p class="small muted" style="text-align:center;margin-top:var(--s2)">Si sales, se guarda como borrador.</p>
+    </div>
+  </form>
+</main>
+<script src="q1.js"></script>
+<script>pv.innerHTML = card({ ...EV.escaleras, going: 1, people: ['Tú'], my: 'ORG', terrain: null })</script>
+</body>
+</html>

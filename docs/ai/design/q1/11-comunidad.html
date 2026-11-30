@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q1 · Ficha de comunidad</title>
+<link rel="stylesheet" href="q1.css">
+<style>
+  .ch { display: flex; gap: var(--s4); align-items: center; }
+  .ch a { color: var(--text); text-decoration: none; }
+  .meta { margin-top: var(--s3); font-size: var(--fs-small); color: var(--text-muted); }
+  .meta p + p { margin-top: 2px; }
+  .meta b { color: var(--text); font-weight: var(--fw-semibold); }
+  .label { padding: 0 var(--s4); font-size: var(--fs-small); color: var(--text-muted); margin-bottom: var(--s2); }
+</style>
+</head>
+<body>
+<!-- Revisión de Yago (D-053): sin pestañas ni filtros. Cabecera breve; debajo, en una sola lista, las próximas quedadas
+     y el muro. Las miembros, tocando «48 miembros». -->
+<main class="screen">
+  <header class="topbar">
+    <button class="icon-btn" aria-label="Atrás"><svg class="ico ico--l"><use href="icons.svg#back"/></svg></button>
+    <h1 class="topbar__title topbar__title--detail">Asaltamontes Vigo</h1>
+    <button class="icon-btn" aria-label="Más opciones"><svg class="ico ico--l"><use href="icons.svg#more"/></svg></button>
+  </header>
+
+  <section class="pad">
+    <div class="ch">
+      <span class="av av--xl brand">AV</span>
+      <div style="flex:1;min-width:0">
+        <p style="font-size:var(--fs-title);font-weight:var(--fw-bold);line-height:1.15">Asaltamontes Vigo<svg class="verified" style="width:18px;height:18px"><use href="icons.svg#verified"/></svg></p>
+        <p class="small" style="margin-top:2px"><span class="muted">Vigo ·</span> <a href="#" class="semibold">48 miembros ›</a></p>
+      </div>
+    </div>
+    <div class="meta">
+      <p><b>Martes 19:30 y domingos 9:00</b> · todos los niveles</p>
+      <p>6 quedadas en los últimos 30 días · capitanas Ana y Bea</p>
+    </div>
+    <a class="btn btn--secondary btn--block" style="margin-top:var(--s4)" href="#">Unirme</a>
+  </section>
+
+  <!-- Una sola lista: primero las próximas quedadas por fecha, después el muro por recencia -->
+  <section class="section">
+    <div class="pad stack" id="next"></div>
+  </section>
+
+  <article class="post" style="margin-top:var(--s2)">
+    <div class="post__head"><span class="av av--lg brand">AV</span><div><p class="semibold">Asaltamontes Vigo<svg class="verified"><use href="icons.svg#verified"/></svg></p><p class="small muted">Aviso de las capitanas · ayer</p></div></div>
+    <p class="post__body">Este mes estrenamos entreno fijo los martes en Castrelos. ¡Traed frontal, que anochece pronto!</p>
+  </article>
+
+  <article class="post">
+    <div class="post__head"><span class="av av--lg brand">AV</span><div><p class="semibold">Asaltamontes Vigo<svg class="verified"><use href="icons.svg#verified"/></svg></p><p class="small muted">Aviso de las capitanas · hace 5 días</p></div></div>
+    <p class="post__body">Gracias a las 11 que vinisteis el domingo. Las fotos, en el chat de la quedada.</p>
+  </article>
+</main>
+<script src="q1.js"></script>
+<script>
+  next.innerHTML = card(EV.escaleras) + card(EV.domingo)
+  document.body.insertAdjacentHTML('beforeend', navBar('communities'))
+</script>
+</body>
+</html>

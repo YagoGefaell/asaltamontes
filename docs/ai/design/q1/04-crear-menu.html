@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q1 · Menú Crear</title>
+<link rel="stylesheet" href="q1.css">
+</head>
+<body>
+<main class="screen" aria-hidden="true">
+  <header class="topbar"><h1 class="topbar__title">Inicio</h1></header>
+  <div class="strip" id="strip"></div>
+</main>
+<div class="sheet-scrim"></div>
+<section class="sheet" role="dialog" aria-labelledby="t">
+  <div class="sheet__grab"></div>
+  <h2 class="sheet__title" id="t">Crear</h2>
+  <a class="opt opt--main" href="#">
+    <span class="opt__ico"><svg class="ico ico--l"><use href="icons.svg#calendar"/></svg></span>
+    <span style="flex:1"><span class="opt__t">Quedada</span><br><span class="opt__d">Organiza una salida y que se apunten</span></span>
+    <svg class="ico muted"><use href="icons.svg#chev"/></svg>
+  </a>
+  <a class="opt" href="#">
+    <span class="opt__ico"><svg class="ico ico--l"><use href="icons.svg#repeat"/></svg></span>
+    <span style="flex:1;min-width:0"><span class="opt__t">Repetir la última</span><br><span class="opt__d">Escaleras + trote · martes 19:30</span></span>
+  </a>
+  <a class="opt" href="#">
+    <span class="opt__ico"><svg class="ico ico--l"><use href="icons.svg#image"/></svg></span>
+    <span style="flex:1"><span class="opt__t">Publicación</span><br><span class="opt__d">Comparte una foto o cuenta algo</span></span>
+  </a>
+</section>
+<script src="q1.js"></script>
+<script>
+  strip.innerHTML = card(EV.escaleras, 'compact') + card(EV.playa, 'compact')
+  document.body.insertAdjacentHTML('beforeend', navBar('home'))
+</script>
+</body>
+</html>

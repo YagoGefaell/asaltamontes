@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q1 · Enlace público sin sesión</title>
+<link rel="stylesheet" href="q1.css">
+</head>
+<body>
+<!-- V-5 sin sesión: ficha en modo lectura, sin caras ni nombres (D-052.4) y con la zona aproximada (S-2) -->
+<main class="screen screen--action">
+  <div class="promo">
+    <img src="../../../../frontend/src/assets/logo01.png" alt="">
+    <div style="flex:1"><p class="semibold">Asaltamontes</p><p class="small muted">Encuentra con quién salir a correr esta semana.</p></div>
+    <a class="btn btn--ghost btn--sm" href="#">Entrar</a>
+  </div>
+
+  <section class="pad" style="margin-top:var(--s4)" id="cardbox"></section>
+
+  <section class="pad section">
+    <h2 class="section__title" style="margin-bottom:var(--s3)">Dónde</h2>
+    <div id="mapbox"></div>
+    <p class="small muted" style="margin-top:var(--s2);display:flex;gap:6px"><svg class="ico ico--s" style="margin-top:2px"><use href="icons.svg#lock"/></svg>Zona de Samil. El punto exacto se ve al apuntarte.</p>
+  </section>
+
+  <section class="pad section">
+    <h2 class="section__title">Sobre la quedada</h2>
+    <p style="margin-top:var(--s2)">Rodaje suave por el paseo hasta Samil y vuelta. Ideal si estás empezando o vuelves de una lesión.</p>
+  </section>
+
+  <section class="pad section">
+    <div class="panel panel--time">
+      <p class="semibold">Mujeres de tu zona, a tu ritmo</p>
+      <p class="small" style="margin-top:var(--s1)">Asaltamontes es la app del club para organizar salidas. Crea tu cuenta en un minuto y quedas apuntada.</p>
+    </div>
+  </section>
+</main>
+<div class="actionbar">
+  <a class="btn btn--primary btn--lg" href="#">Voy · crear mi cuenta</a>
+</div>
+<script src="q1.js"></script>
+<script>
+  cardbox.innerHTML = card({ ...EV.playa, my: 'NONE' }, 'full', { anon: true }).replace(/<span class="btn btn--sm btn--primary">Voy<\/span>/, '')
+  mapbox.innerHTML = map('zone', null, 160)
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=1200, initial-scale=1">
+<title>Q1 · Imagen de vista previa (og:image, 1200×630)</title>
+<link rel="stylesheet" href="q1.css">
+<style>
+  /* La imagen siempre en claro: WhatsApp la muestra igual en cualquier tema */
+  body { background: #fff; color: #1F1F1F; }
+  .og { width: 1200px; height: 630px; padding: 64px 72px; display: grid; grid-template-columns: 220px 1fr; gap: 56px; background: #FAFAFA; position: relative; overflow: hidden; font-family: var(--font); }
+  .og::after { content: ''; position: absolute; right: -120px; bottom: -160px; width: 520px; height: 520px; border-radius: 50%; background: #FFDA58; opacity: .35; }
+  .og__date { width: 220px; height: 260px; border-radius: 36px; background: #FFA61A; color: #222; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+  .og__date .wd { font-size: 40px; font-weight: 600; }
+  .og__date .d { font-size: 128px; font-weight: 800; }
+  .og__date .m { font-size: 40px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+  .og__when { font-size: 40px; font-weight: 700; color: #8A4B00; }
+  .og__title { font-size: 64px; font-weight: 800; line-height: 1.1; margin-top: 12px; letter-spacing: -.01em; }
+  .og__by { font-size: 32px; color: #5C5C5C; margin-top: 16px; }
+  .og__chips { display: flex; gap: 14px; margin-top: 36px; flex-wrap: wrap; position: relative; z-index: 1; }
+  .og__chip { font-size: 30px; font-weight: 600; padding: 10px 24px; border-radius: 999px; background: #EDEDED; }
+  .og__chip--lvl { background: #E3F2F4; color: #0F6574; }
+  .og__foot { position: absolute; left: 72px; right: 72px; bottom: 48px; display: flex; align-items: center; justify-content: space-between; z-index: 1; }
+  .og__going { font-size: 34px; font-weight: 700; }
+  .og__brand { display: flex; align-items: center; gap: 16px; font-size: 30px; font-weight: 700; }
+  .og__brand img { width: 64px; height: 64px; }
+</style>
+</head>
+<body>
+<!-- V-5 / S-2: sin caras ni nombres de asistentes; en una quedada personal, la zona y no el punto -->
+<div class="og">
+  <div class="og__date"><span class="m">dic</span><span class="d">4</span><span class="wd">jue</span></div>
+  <div>
+    <p class="og__when">Jueves 8:00 · Zona de Samil, Vigo</p>
+    <p class="og__title">Rodaje suave por la playa</p>
+    <p class="og__by">Quedada de Irene · Nadie se queda atrás</p>
+    <div class="og__chips"><span class="og__chip">7 km</span><span class="og__chip og__chip--lvl">Principiante</span><span class="og__chip">Asfalto</span><span class="og__chip">7:00–7:30 min/km</span></div>
+  </div>
+  <div class="og__foot">
+    <span class="og__going">3 de 6 van · ¿te apuntas?</span>
+    <span class="og__brand"><img src="../../../../frontend/src/assets/logo01.png" alt="">Asaltamontes</span>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q1 · Crear quedada · 2 Dónde</title>
+<link rel="stylesheet" href="q1.css">
+</head>
+<body>
+<main class="screen screen--no-nav">
+  <header class="topbar">
+    <button class="icon-btn" aria-label="Atrás"><svg class="ico ico--l"><use href="icons.svg#back"/></svg></button>
+    <h1 class="topbar__title topbar__title--detail">Nueva quedada</h1>
+  </header>
+  <div class="steps" aria-hidden="true"><span class="is-on"></span><span class="is-on"></span><span></span></div>
+  <p class="steps-label">Paso 2 de 3 · <b>Dónde</b></p>
+
+  <div class="preview"><p class="preview__label">Así la verán</p><div id="pv"></div></div>
+
+  <form class="pad" style="margin-top:var(--s5)">
+    <label class="field"><span class="field__label">Punto de encuentro</span>
+      <span class="input"><svg class="ico muted"><use href="icons.svg#search"/></svg>Fuente de Castrelos</span>
+    </label>
+    <div class="chips" style="gap:8px;margin-top:var(--s2)">
+      <span class="choice"><svg class="ico"><use href="icons.svg#locate"/></svg>Usar mi ubicación</span>
+      <span class="choice"><svg class="ico"><use href="icons.svg#repeat"/></svg>Último: Castrelos</span>
+    </div>
+
+    <!-- Q-3: centrado en la zona de la comunidad elegida, nunca en todo el país -->
+    <div style="margin-top:var(--s4)" id="mapbox"></div>
+    <p class="field__hint">Arrastra el pin para afinar. La ciudad se rellena sola: Vigo.</p>
+
+    <div class="subsection" style="margin-top:var(--s5)">
+      <div class="switch-row">
+        <div><p class="semibold">Punto exacto visible para todas</p><p class="small muted">Es una quedada de una comunidad verificada, así que se ve el punto exacto. En las personales, hasta apuntarse solo se ve la zona.</p></div>
+        <span class="switch is-on" role="switch" aria-checked="true"></span>
+      </div>
+    </div>
+
+    <div style="margin-top:var(--s6)"><a class="btn btn--primary btn--block btn--lg" href="#">Siguiente: cómo<svg class="ico"><use href="icons.svg#arrow-right"/></svg></a><p class="small muted" style="text-align:center;margin-top:var(--s2)">Si sales, se guarda como borrador.</p></div>
+  </form>
+</main>
+<script src="q1.js"></script>
+<script>
+  pv.innerHTML = card({ ...EV.escaleras, going: 1, people: ['Tú'], my: 'ORG', km: null, level: null, terrain: null, pace: null, nobody: false })
+  mapbox.innerHTML = map('pin', 'Asaltamontes Vigo · zona', 200)
+</script>
+</body>
+</html>
