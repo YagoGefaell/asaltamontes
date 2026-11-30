@@ -396,7 +396,9 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Decisión (Yago):**
   1. **Barra inferior solo con iconos**, sin texto debajo: los iconos se entienden. **No se aplica UX-19** y se corrige D-052.10 en ese punto; el orden de la barra sigue igual.
   2. **Estados vacíos con texto corto y pequeño**, sin ilustraciones, y solo donde hace falta (comunidad, quedadas, perfil). **En Inicio, ninguno**: es intrusivo. Sustituye a D-052.15 y matiza UX-10 e I-3.
-  3. **Nada de iconos o dibujos inventados**: para lo que pida una imagen (retos, logros), **emojis**. En «aún no tienes comunidades o quedadas», ni eso.
+  3. **Nada de ilustraciones inventadas**: para lo que pida una imagen (retos, logros), **emojis**. En «aún no tienes comunidades o quedadas», ni eso. Los iconos de la interfaz (chips de terreno, barras de nivel) se quedan (Yago lo aclaró en la PR).
   4. **Sin botón «Guardar borrador».** *Propuesta de Claude, a confirmar:* el borrador se guarda solo al salir del formulario con algo escrito.
   5. **Ficha de comunidad sin pestañas ni filtros**: las próximas quedadas y el muro en una sola lista, y las miembros tocando su número en la cabecera. Sustituye a C-2 («Quedadas · Muro · Miembros»).
-- **Consecuencias:** `DESIGN.md` §2 bis; fichas T57c, T59b, T63, T64, T65 y T70.
+  6. **El icono de Mensajes de la cabecera lleva un punto, no el número** de no leídos, igual que Notificaciones: más simple y limpio. El número sigue en el `aria-label`; el globo del icono de la app (D-046.4) no cambia.
+  7. Se sigue diciendo **«miembros»**, como en el resto de la app.
+- **Consecuencias:** `DESIGN.md` §2 bis y «Contadores de la cabecera»; fichas T57c, T59b, T63 (incluye el punto de Mensajes), T64, T65 y T70.

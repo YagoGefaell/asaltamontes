@@ -138,7 +138,7 @@ button { font: inherit; color: inherit; }
 .topbar__title { font-size: var(--fs-title); font-weight: var(--fw-bold); flex: 1; letter-spacing: -.01em; }
 .topbar__title--detail { font-size: var(--fs-body); font-weight: var(--fw-semibold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .icon-btn { width: var(--touch); height: var(--touch); display: inline-grid; place-items: center; border: 0; background: none; border-radius: var(--r-pill); position: relative; color: var(--text); }
-.dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--time); box-shadow: 0 0 0 2px var(--bg); }
+.dot { position: absolute; top: 11px; right: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--time); box-shadow: 0 0 0 2px var(--bg); }
 .count { position: absolute; top: 5px; right: 3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--time); color: var(--on-time); font-size: 11px; font-weight: var(--fw-bold); display: grid; place-items: center; box-shadow: 0 0 0 2px var(--bg); }
 
 /* ---------- Barra inferior (UX-19, D-052.10) ---------- */
