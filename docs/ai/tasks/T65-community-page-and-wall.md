@@ -19,10 +19,10 @@ Que la ficha de una comunidad diga de un vistazo cuándo quedan y lleve a la pr�
 - Comprobar que `events_30d` cuenta solo quedadas publicadas, no borradores ni canceladas.
 - Sin próxima quedada: estado vacío con acción («¿Organizas la próxima?», solo si es miembro).
 - En la interfaz, la propietaria y las moderadoras se llaman **capitanas**. El código no se renombra.
-### T65b — Pestañas Quedadas · Muro · Miembros (C-2)
+### T65b — Una sola lista: próximas quedadas y muro, sin pestañas (D-053.5, sustituye a C-2)
 - **Muro**: avisos firmados por la comunidad, que **solo publican las capitanas** (D-052.7; el backend lo exige), más las tarjetas de sus quedadas publicadas, en orden cronológico. Los álbumes llegan en la Fase 2 (D-3).
 - Las publicaciones de comunidad que ya existen se quedan en el Muro (no se migra nada). Las escritas por miembros que no son capitanas siguen visibles; solo se cierra la creación de nuevas.
-- Fuera la pestaña Publicaciones separada.
+- **Sin pestañas ni filtros**: debajo de la cabecera, las próximas quedadas por fecha y después el muro por recencia, en la misma lista. Las miembros se abren tocando «N miembros» en la cabecera. Fuera las pestañas actuales (Publicaciones · Quedadas · Miembros).
 ### T65c — Chat de comunidad archivado en solo lectura (D-052.6)
 - Migración: todos los chats `COMMUNITY` pasan a archivados (`conversations.archived_at`). Se pueden leer, nadie escribe y no salen en la bandeja ni cuentan en no leídos ni push.
 - Fuera el botón de chat de la ficha y el ajuste `chat_enabled`; el mensaje histórico sigue accesible desde Ajustes de la comunidad → «Chat archivado».
@@ -34,7 +34,7 @@ Zona en mapa, días habituales, niveles y formulario de creación (C-4, C-5, Fas
 
 ## Criterios de aceptación
 - [ ] La ficha muestra la próxima quedada como primer elemento (V-4) y el orden de C-1.
-- [ ] Pestañas Quedadas · Muro · Miembros; solo las capitanas publican avisos (comprobado en el backend).
+- [ ] Sin pestañas: próximas quedadas y muro en una lista; miembros desde la cabecera; solo las capitanas publican avisos (comprobado en el backend).
 - [ ] Ningún chat de comunidad admite mensajes nuevos ni aparece en la bandeja; su historial se puede leer.
 - [ ] La migración se prueba sobre una BD con chats de comunidad con mensajes.
 

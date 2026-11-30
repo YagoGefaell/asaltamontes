@@ -69,7 +69,7 @@
   --shadow-sheet: 0 -8px 28px rgba(0, 0, 0, .18);
 
   --touch: 44px;
-  --nav-h: 60px;
+  --nav-h: 52px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -317,10 +317,8 @@ button { font: inherit; color: inherit; }
 .tabs a.is-on { color: var(--text); border-color: var(--text); }
 
 /* ---------- Estado vacío (UX-10) ---------- */
-.empty { text-align: center; padding: var(--s6) var(--s6) var(--s4); }
-.empty svg { width: 168px; height: 120px; }
-.empty__t { font-weight: var(--fw-bold); margin-top: var(--s3); }
-.empty__d { font-size: var(--fs-small); color: var(--text-muted); margin: var(--s1) auto var(--s4); max-width: 280px; }
+.empty { text-align: center; padding: var(--s6) var(--s4); font-size: var(--fs-small); color: var(--text-muted); }
+.empty a { color: var(--action-text); font-weight: var(--fw-semibold); text-decoration: none; }
 
 /* ---------- Esqueleto (UX-11) ---------- */
 .skel { background: linear-gradient(90deg, var(--surface-2) 0%, var(--border) 50%, var(--surface-2) 100%); background-size: 200% 100%; animation: shimmer 1.4s infinite linear; border-radius: 6px; }

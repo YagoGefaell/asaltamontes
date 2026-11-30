@@ -82,11 +82,11 @@ function card(e, variant = 'full', opts = {}) {
 }
 
 function navBar(active) {
-  const item = (id, ico, t) => `<a href="#" class="${active === id ? 'is-active' : ''}" ${active === id ? 'aria-current="page"' : ''}>${I(ico, 'ico ico--l')}<span>${t}</span></a>`
+  const item = (id, ico, t) => `<a href="#" aria-label="${t}" class="${active === id ? 'is-active' : ''}" ${active === id ? 'aria-current="page"' : ''}>${I(ico, 'ico ico--l')}</a>`
   return `<nav class="nav" aria-label="Navegación principal">
     ${item('home', 'home', 'Inicio')}
     ${item('events', 'calendar', 'Quedadas')}
-    <a href="#" class="nav__create"><span class="plus">${I('plus', 'ico ico--l')}</span><span>Crear</span></a>
+    <a href="#" class="nav__create" aria-label="Crear"><span class="plus">${I('plus', 'ico ico--l')}</span></a>
     ${item('communities', 'users', 'Comunidades')}
     ${item('me', 'user', 'Perfil')}
   </nav>`
@@ -107,13 +107,6 @@ function map(kind, note, h = 180) {
     ? `<span class="map__zone" aria-hidden="true"></span>`
     : `<svg class="map__pin" viewBox="0 0 32 40" aria-hidden="true"><path d="M16 39s13-12 13-23A13 13 0 0 0 3 16c0 11 13 23 13 23z" fill="#FFA61A" stroke="#fff" stroke-width="2"/><circle cx="16" cy="16" r="5" fill="#fff"/></svg>`
   return `<div class="map" style="height:${h}px" role="img" aria-label="${kind === 'zone' ? 'Mapa con la zona aproximada' : 'Mapa con el punto de encuentro'}">${streets}${mark}${note ? `<span class="map__note">${note}</span>` : ''}<span class="map__attr">© OpenStreetMap</span></div>`
-}
-
-// Ilustraciones de los estados vacíos (D-052.15): círculo de sol, montañas triangulares y un detalle por pantalla.
-const ILLU = {
-  events: `<svg viewBox="0 0 168 120" aria-hidden="true"><circle cx="96" cy="54" r="40" fill="#FFDA58"/><path d="M14 110 56 46l26 38 16-22 34 48z" fill="#178B9F"/><path d="M56 46 66 61 56 56 46 62z" fill="#fff" opacity=".7"/><path d="M118 104c-6-12 8-20 2-32" stroke="#FFA61A" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round" fill="none"/><path d="M120 60c6 0 10 4 10 10 0 7-10 16-10 16s-10-9-10-16c0-6 4-10 10-10z" fill="#FFA61A"/><circle cx="120" cy="70" r="3.5" fill="#fff"/></svg>`,
-  community: `<svg viewBox="0 0 168 120" aria-hidden="true"><circle cx="84" cy="50" r="40" fill="#FFDA58"/><path d="M8 112 60 52l24 30 22-26 54 56z" fill="#178B9F"/><g fill="#FFA61A"><circle cx="62" cy="88" r="7"/><circle cx="84" cy="84" r="7"/><circle cx="106" cy="88" r="7"/></g><g fill="#FFA61A"><path d="M52 112c0-8 4-14 10-14s10 6 10 14z"/><path d="M74 112c0-10 4-17 10-17s10 7 10 17z"/><path d="M96 112c0-8 4-14 10-14s10 6 10 14z"/></g></svg>`,
-  chat: `<svg viewBox="0 0 168 120" aria-hidden="true"><circle cx="84" cy="58" r="40" fill="#FFDA58"/><path d="M20 112 64 60l20 26 18-20 46 46z" fill="#178B9F"/><rect x="40" y="16" width="56" height="30" rx="15" fill="#FFA61A"/><path d="M52 44l-4 10 12-8z" fill="#FFA61A"/><rect x="82" y="36" width="50" height="26" rx="13" fill="#fff" stroke="#178B9F" stroke-width="2"/><g fill="#178B9F"><circle cx="97" cy="49" r="2.5"/><circle cx="107" cy="49" r="2.5"/><circle cx="117" cy="49" r="2.5"/></g></svg>`,
 }
 
 // Datos de ejemplo

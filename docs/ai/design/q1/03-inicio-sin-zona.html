@@ -2,10 +2,15 @@
 <html lang="es">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Q1 · Inicio sin zona y sin quedadas</title>
+<title>Q1 · Inicio sin zona</title>
 <link rel="stylesheet" href="q1.css">
+<style>
+  .hint { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s4); font-size: var(--fs-small); color: var(--text-muted); }
+  .hint a { color: var(--action-text); font-weight: var(--fw-semibold); text-decoration: none; white-space: nowrap; }
+</style>
 </head>
 <body>
+<!-- Revisión de Yago (D-053): en Inicio nada de bloques vacíos. Sin zona, una línea; sin quedadas cerca, la franja no sale y empieza el feed. -->
 <main class="screen">
   <header class="topbar">
     <h1 class="topbar__title">Inicio</h1>
@@ -14,34 +19,17 @@
     <button class="icon-btn" aria-label="Mensajes"><svg class="ico ico--l"><use href="icons.svg#chat"/></svg></button>
   </header>
 
-  <!-- Sin zona: una tarjeta que la pide sin buscador; el GPS solo al pulsar (D-052.12) -->
-  <section class="pad" style="margin-top:var(--s2)">
-    <div class="panel panel--soft">
-      <h2 class="section__title">¿Dónde corres?</h2>
-      <p class="small" style="margin-top:var(--s1)">Te enseñamos las quedadas de tu zona.</p>
-      <div class="stack" style="margin-top:var(--s4)">
-        <a class="btn btn--primary btn--block" href="#"><svg class="ico"><use href="icons.svg#locate"/></svg>Usar mi ubicación</a>
-        <a class="btn btn--ghost btn--block" href="#">Escribir mi ciudad</a>
-      </div>
-      <p class="small muted" style="margin-top:var(--s3); display:flex; gap:6px"><svg class="ico ico--s" style="margin-top:2px"><use href="icons.svg#lock"/></svg>Nunca guardamos dónde estás: solo tu ciudad.</p>
-    </div>
-  </section>
+  <p class="hint"><svg class="ico ico--s"><use href="icons.svg#pin"/></svg><span style="flex:1">Ve las quedadas de tu zona</span><a href="#">Usar mi ubicación</a></p>
 
-  <!-- Con zona pero sin quedadas: nunca vacío (I-3, UX-10) -->
-  <section class="section">
-    <div class="section__head"><h2 class="section__title">Próximas cerca de ti</h2></div>
-    <div class="pad"><div class="panel empty" id="empty"></div></div>
-  </section>
-
-  <section class="section">
-    <div class="section__head"><h2 class="section__title">La comunidad más cercana</h2></div>
-    <div class="pad">
-      <div class="panel row">
-        <span class="av av--lg brand">AV</span>
-        <div style="flex:1;min-width:0"><p class="semibold">Asaltamontes Vigo<svg class="verified"><use href="icons.svg#verified"/></svg></p><p class="small muted">A 4 km · 48 miembros · 6 quedadas este mes</p></div>
-        <a class="btn btn--sm btn--primary" href="#">Unirme</a>
-      </div>
-    </div>
+  <section aria-label="Lo que ha pasado">
+    <article class="post">
+      <div class="post__head"><span class="av av--lg brand">AV</span><div><p class="semibold">Asaltamontes Vigo<svg class="verified"><use href="icons.svg#verified"/></svg></p><p class="small muted">Aviso · ayer</p></div></div>
+      <p class="post__body">Este mes estrenamos entreno fijo los martes en Castrelos. ¡Traed frontal, que anochece pronto!</p>
+    </article>
+    <article class="feed-item">
+      <div class="feed-item__head"><span class="av c5" style="width:24px;height:24px">AV</span><span><b>Asaltamontes Vigo</b> publicó una quedada</span><span class="muted">2 h</span></div>
+      <div id="feed1"></div>
+    </article>
   </section>
 
   <section class="section">
@@ -62,7 +50,7 @@
 </main>
 <script src="q1.js"></script>
 <script>
-  empty.innerHTML = ILLU.events + `<p class="empty__t">Aún no hay quedadas cerca</p><p class="empty__d">Organiza la primera y te ayudamos a que se enteren.</p><a class="btn btn--primary" href="#">Crear una quedada</a>`
+  feed1.innerHTML = card(EV.domingo)
   document.body.insertAdjacentHTML('beforeend', navBar('home'))
 </script>
 </body>

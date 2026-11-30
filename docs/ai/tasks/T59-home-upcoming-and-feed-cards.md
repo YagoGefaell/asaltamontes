@@ -29,7 +29,7 @@ Que una usuaria vea las quedadas próximas sin buscarlas y que la organizadora n
 
 ### T59b — Frontend: franja «Próximas cerca de ti» en Inicio
 - Primera sección de Inicio: franja horizontal de `EventCard` compactas, con «Voy» en cada una.
-- Sin zona: una tarjeta «¿Dónde corres?» con «Usar mi ubicación» y «Escribir mi ciudad». Sin quedadas: estado vacío con ilustración y «Crea la primera quedada de tu zona» (UX-10, I-3 adelantado en lo mínimo).
+- Sin zona: **una sola línea** «Ve las quedadas de tu zona · Usar mi ubicación» (la ciudad se escribe en Editar perfil). Sin quedadas cerca: **la franja no sale** y empieza el feed. Nada de bloques vacíos en Inicio (D-053.2).
 - `PushPermissionCard` deja de salir al abrir Inicio por primera vez (I-4 queda para la Fase 2; aquí solo no empeorarlo: no se añade nada que pida permisos al abrir).
 
 ### T59c — Tarjetas de quedada en el feed y «Mañana»
@@ -51,7 +51,7 @@ Que una usuaria vea las quedadas próximas sin buscarlas y que la organizadora n
 - [ ] Al unirse a una comunidad, sus quedadas aparecen en la franja (C-3).
 - [ ] Una quedada recién publicada sale en el feed de miembros y seguidoras como tarjeta, y el día antes con «Mañana» (V-2).
 - [ ] Las miembros reciben el aviso V-3 respetando su preferencia.
-- [ ] Inicio nunca queda en blanco: con poco contenido muestra una acción.
+- [ ] Sin quedadas cerca, Inicio no muestra ningún estado vacío: la franja desaparece (D-053.2).
 
 ## Tests requeridos
 - Integración: radio y ampliación; sin zona; privadas, borradores y bloqueadas fuera; redondeo de coordenadas; paginación mezclada; aviso a miembros con y sin preferencia.

@@ -5,13 +5,13 @@
 > ## ⚠️ Cambios por el brief de quedadas (D-052, 2026-11-30)
 > El [brief](BRIEF-2026-11-30-quedadas.md) cambia la tesis: **la app no compite con Instagram en fotos, sino con el grupo de WhatsApp del club en organizar salidas, y la quedada es el objeto central** (brief §3 y §6.13, con el mismo peso que lo funcional). La guía se reescribe en T58a junto con el sistema de diseño (UX-13). Hasta entonces, **donde esta guía choque con el brief, manda el brief**. Reglas que ya quedan sustituidas:
 > - **«La referencia general es Instagram»** (§1): sustituida por la regla del brief: *se entiende en 3 segundos, se hace con una mano, da ganas de ir*. Lo de Instagram que no choca (listas, menús ⋯, hojas inferiores, chat) sigue valiendo.
-> - **Barra inferior solo con iconos** (§3): lleva **texto bajo cada icono** (UX-19). En Q1: Inicio · Quedadas · + Crear · Comunidades · Perfil (D-052.10), con la búsqueda en la barra superior. En Q2, Explorar sustituye a Buscar y a Quedadas.
+> - **Barra inferior** (§3): **sigue solo con iconos** (Yago, D-053.1; no se aplica UX-19). En Q1: Inicio · Quedadas · + · Comunidades · Perfil (D-052.10), con la búsqueda en la barra superior. En Q2, Explorar sustituye a Buscar y a Quedadas.
 > - **`+` en las cabeceras de Inicio y Quedadas** (§3): se sustituye por el «+ Crear» central de la barra (Q-1, T63). Comunidades conserva el suyo hasta Q2.
 > - **Elegir entre 4 o más opciones con desplegable** (§4 Formularios): nivel, terreno, ritmo y plazas van con **chips, selectores y deslizadores** (UX-7).
 > - **Opcionales plegados en «Más opciones»** (§4 Formularios): sección secundaria **visible** (Q-2).
 > - **Éxito: sin aviso** (§4 Diálogos): se mantiene «ningún pop-up», pero «Voy» confirma en el propio botón con una animación breve (UX-12) y, al publicar una quedada, se entra en ella con la tarjeta final y «Compartir por WhatsApp» (UX-8). Ver D-052, «Interpretaciones».
 > - **Perfil con contadores Quedadas · Seguidoras · Siguiendo** (§4 Perfil): en Q2 pasan a quedadas asistidas, comunidades y logros (P-2).
-> - **Perfil de comunidad con Publicaciones · Quedadas · Miembros + Chat** (§4): **Quedadas · Muro · Miembros**, la próxima quedada primero y sin chat de comunidad (C-1, C-2, T65).
+> - **Perfil de comunidad con Publicaciones · Quedadas · Miembros + Chat** (§4): **sin pestañas**, próximas quedadas y muro en una sola lista, miembros desde la cabecera y sin chat de comunidad (D-053.5, T65).
 > - **Tarjeta de quedada**: una sola, igual en todas partes, con chips de distancia · nivel · terreno · ritmo y la fecha en lenguaje natural con año si no es el actual (UX-1 a UX-4, T58b). **Sin sesión, sin caras ni nombres** (D-052.4).
 > - **Nivel fuera** (D-045): el nivel vuelve en la quedada (obligatorio) y en el perfil (opcional), D-052.2.
 
@@ -71,7 +71,7 @@ Principios, por orden:
 | Peligro | `--danger` | `#C62828` | Cancelada, borrar. Único color de estado además de los anteriores |
 
 ### Texto: 4 tamaños (UX-14)
-24 px (título de pantalla, número del día) · 16 px (cuerpo, título de tarjeta, botones, campos; nunca menos en un campo, por iOS) · 14 px (metadatos, chips) · 12 px (etiquetas de la barra y del bloque de fecha). Pesos 400, 600 y 700. Se retiran `--text-lg` y `--text-xl`.
+24 px (título de pantalla, número del día) · 16 px (cuerpo, título de tarjeta, botones, campos; nunca menos en un campo, por iOS) · 14 px (metadatos, chips) · 12 px (bloque de fecha y etiquetas pequeñas). Pesos 400, 600 y 700. Se retiran `--text-lg` y `--text-xl`.
 
 ### Espacio, radios y sombras
 Múltiplos de 4; margen lateral 16 px. Radios: 8 (campos), 14 (tarjetas y bloque de fecha), 22 (hojas), píldora (chips y botones). Sombra **solo en lo que flota**: tarjetas de la franja de Inicio, hojas inferiores y barra de acción.
@@ -90,15 +90,22 @@ Múltiplos de 4; margen lateral 16 px. Radios: 8 (campos), 14 (tarjetas y bloque
 
 ### Formularios (sustituye en Q1 a lo que diga §4)
 - Elegir con **chips grandes** (44 px, icono + texto), **pasos +/−** (distancia, plazas) y **deslizador doble** (ritmo), nunca con desplegables ni texto libre (UX-7).
-- Crear quedada en **3 pasos con barra de progreso** y la **vista previa de la tarjeta** arriba en cada paso (UX-6). «Guardar borrador» en la cabecera de todos los pasos.
+- Crear quedada en **3 pasos con barra de progreso** y la **vista previa de la tarjeta** arriba en cada paso (UX-6). **Sin botón «Guardar borrador»**: al salir con algo escrito se guarda sola como borrador, y una línea discreta lo dice («Si sales, se guarda como borrador»; D-053.4).
 - Lo opcional en una sección **visible** «Más detalles · opcional», nunca plegada (Q-2).
 - **Lo que falta para publicar** se dice encima del botón, en naranja («Falta elegir el terreno»), y el botón lleva a ello (Q-4).
 
 ### Estados vacíos y carga (UX-10, UX-11)
-Ilustración SVG propia con las formas del logo (sol, montañas triangulares) y un detalle por pantalla, una frase cálida y **una** acción. Carga con esqueletos con la forma de la tarjeta.
+- **Solo texto, corto y pequeño** (14 px, gris), con un enlace como acción si hace falta: «Aún no hay quedadas. Organiza la primera». **Sin ilustraciones ni iconos** (Yago, D-053.2).
+- Solo donde hace falta: comunidad, quedadas, perfil y mensajes. **En Inicio no hay estado vacío**: sin quedadas cerca, la franja no sale; sin zona, una línea «Ve las quedadas de tu zona · Usar mi ubicación».
+- Para lo que pida una imagen (retos, logros), **emojis**, no dibujos propios (D-053.3).
+- Carga con esqueletos con la forma de la tarjeta.
 
-### Barra inferior (UX-19, D-052.10)
-Inicio · Quedadas · **Crear** · Comunidades · Perfil, con texto de 12 px bajo cada icono. «Crear» es un botón turquesa relleno en el centro, sin flotar. La búsqueda, en la cabecera.
+### Barra inferior (D-052.10, D-053.1)
+Inicio · Quedadas · **+** · Comunidades · Perfil, **solo iconos** (con `aria-label`), 52 px. El «+» central es un botón turquesa relleno, sin flotar. La búsqueda, en la cabecera.
+
+### Ficha de comunidad (D-053.5)
+- **Sin pestañas ni filtros.** Cabecera breve: foto, nombre con sello, «Vigo · 48 miembros ›» (tocarlo abre la lista de miembros), una línea con días habituales y niveles, otra con «N quedadas en los últimos 30 días» y las capitanas, y «Unirme».
+- Debajo, **una sola lista**: primero las próximas quedadas por fecha (V-4) y después el muro (avisos de las capitanas y quedadas pasadas) por recencia.
 
 ## 3. Estructura y navegación
 

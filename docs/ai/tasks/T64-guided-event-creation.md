@@ -19,7 +19,7 @@ Que una capitana cree una quedada completa en menos de 30 segundos y la comparta
 - **Vista previa en vivo** de la `EventCard` tal como la verán las demás, siempre visible (UX-6).
 - Selección con chips, selectores y deslizadores, no texto libre (UX-7). Valores por defecto: su comunidad (la única o la última usada), la franja horaria de su última quedada y el último punto usado.
 - El mapa se centra en su zona (T59a) o en la de la comunidad elegida (Q-3); nunca en todo el país.
-- «Publicar» dice qué falta (Q-4) y salta al paso correspondiente; «Guardar borrador» en cualquier paso.
+- «Publicar» dice qué falta (Q-4) y salta al paso correspondiente. Sin botón de borrador: al salir con algo escrito se guarda sola (D-053.4).
 - Al publicar se entra en la quedada, que la primera vez muestra arriba la tarjeta final y **«Compartir por WhatsApp»** destacado (UX-8; sin pop-up, D-052 interpretaciones).
 - La edición usa el mismo formulario (todos los pasos navegables).
 ### T64b — «Repetir la última» y «Duplicar»

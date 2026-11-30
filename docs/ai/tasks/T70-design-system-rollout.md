@@ -12,14 +12,14 @@ Que toda la app use los tokens y la escala del sistema de diseño de T58a, no so
 
 ## Alcance
 - **T70a** Escala tipográfica de 4 tamaños como máximo (UX-14): sustituir los tamaños sueltos.
-- **T70b** Estados vacíos con ilustración SVG propia, frase cálida y una acción en Inicio, Quedadas, comunidad, perfil y Mensajes (UX-10, D-052.15).
+- **T70b** Estados vacíos con texto corto y pequeño, sin ilustraciones, solo en Quedadas, comunidad, perfil y Mensajes; ninguno en Inicio (D-053.2).
 - **T70c** Esqueletos con la forma de las tarjetas en todas las listas que aún muestren «Cargando…» (UX-11).
 - **T70d** Auditoría de contraste AA, texto que respeta el tamaño de letra del sistema, `aria-label` en iconos y zonas táctiles de 44 px (UX-18, UX-20). Lo que falle, arreglado o registrado como bug.
 - Actualizar `DESIGN.md` según se aplique.
 
 ## Criterios de aceptación
 - [ ] Ninguna pantalla de la Fase 1 usa tamaños de texto fuera de la escala.
-- [ ] Ningún estado vacío sin acción ni pantalla con solo «Cargando…».
+- [ ] Estados vacíos de texto donde hacen falta y ninguna pantalla con solo «Cargando…».
 - [ ] Auditoría AA hecha y sus hallazgos cerrados o registrados.
 
 ## Tests requeridos

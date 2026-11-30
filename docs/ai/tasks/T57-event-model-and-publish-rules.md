@@ -43,7 +43,7 @@ Que una quedada dé la información para decidir si ir (nivel, ritmo, terreno, �
 - Paso intermedio hasta el flujo de 3 pasos (T64): el formulario de hoy gana nivel, terreno, ritmo, «Nadie se queda atrás», duración (en lugar de «Termina»), ruta y enlace de inscripción (este último solo en Carrera).
 - Nivel y terreno con chips (UX-7; sustituye a la regla de `DESIGN.md` de desplegable a partir de 4 opciones). Ritmo con dos selectores min:seg.
 - Tipos con su línea de explicación (Q-7).
-- Dos botones: «Publicar» (principal) y «Guardar borrador». Con campos que faltan, «Publicar» no se desactiva: dice qué falta («Falta: punto en el mapa, terreno») y lleva al primero.
+- Un solo botón, «Publicar». **Sin botón «Guardar borrador»** (D-053.4): al salir del formulario con algo escrito se guarda sola como borrador, y una línea lo dice. Con campos que faltan, «Publicar» no se desactiva: dice qué falta («Falta: punto en el mapa, terreno») y lleva al primero.
 - Los borradores salen en «Mis quedadas» del perfil con la etiqueta «Borrador».
 - Fuera «Más opciones» plegado: sección secundaria visible (Q-2, D-052.1).
 
