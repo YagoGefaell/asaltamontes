@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q1 · Tarjeta de quedada</title>
+<link rel="stylesheet" href="q1.css">
+<style>
+  .sheet-title { padding: var(--s5) var(--s4) var(--s2); font-size: var(--fs-small); font-weight: var(--fw-bold); color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+  .note { padding: 0 var(--s4) var(--s3); font-size: var(--fs-small); color: var(--text-muted); }
+</style>
+</head>
+<body>
+<main class="screen screen--no-nav">
+  <header class="topbar"><h1 class="topbar__title">Tarjeta de quedada</h1></header>
+  <p class="note">La misma tarjeta en Inicio, feed, comunidad, perfil, mapa y vista previa (UX-1). Se decide si ir sin abrirla.</p>
+
+  <h2 class="sheet-title">Completa · con sesión</h2>
+  <div class="pad stack" id="full"></div>
+
+  <h2 class="sheet-title">Compacta · franja de Inicio</h2>
+  <div class="strip" id="compact"></div>
+
+  <h2 class="sheet-title">Sin sesión · enlace público</h2>
+  <p class="note">Solo el número de asistentes, sin caras ni nombres; en una quedada personal, solo la zona (D-052.4, S-2).</p>
+  <div class="pad" id="anon"></div>
+
+  <h2 class="sheet-title">Estados del botón</h2>
+  <div class="pad stack" id="states"></div>
+
+  <h2 class="sheet-title">Otro año · en curso · borrador · cancelada</h2>
+  <div class="pad stack" id="other"></div>
+</main>
+<script src="q1.js"></script>
+<script>
+  full.innerHTML = card(EV.escaleras) + card(EV.playa)
+  compact.innerHTML = card(EV.escaleras, 'compact') + card(EV.domingo, 'compact')
+  anon.innerHTML = card({ ...EV.playa }, 'full', { anon: true })
+  states.innerHTML = [
+    card({ ...EV.domingo, my: 'GOING' }),
+    card({ ...EV.domingo, my: 'MAYBE' }),
+    card({ ...EV.playa, going: 6, capacity: 6, my: 'FULL' }),
+    card({ ...EV.playa, going: 6, capacity: 6, my: 'WAIT' }),
+    card({ ...EV.escaleras, my: 'ORG' }),
+  ].join('')
+  other.innerHTML = [
+    card(EV.marzo),
+    card({ ...EV.escaleras, live: true, when: 'Ahora · desde las 19:30', my: 'GOING' }),
+    card({ ...EV.domingo, terrain: null, my: 'DRAFT', going: 0, people: [], when: 'Domingo 9:00', place: 'Falta: terreno' }),
+    card({ ...EV.playa, my: 'CANCEL' }),
+  ].join('')
+</script>
+</body>
+</html>

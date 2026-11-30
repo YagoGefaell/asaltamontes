@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q1 · Ficha de quedada</title>
+<link rel="stylesheet" href="q1.css">
+<style>
+  .hero { display: flex; gap: var(--s4); align-items: center; }
+  .hero .ecard__date { width: 72px; padding: 10px 0; grid-row: auto; }
+  .hero .ecard__date .d { font-size: 2rem; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+  .fact { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: var(--s3); display: flex; gap: var(--s2); align-items: center; font-size: var(--fs-small); }
+  .fact .ico { color: var(--text-muted); }
+  .fact b { display: block; font-size: var(--fs-body); }
+  .actions4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); }
+  .actions4 a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: var(--s2) 0; border-radius: var(--r-sm); text-decoration: none; color: var(--text); font-size: var(--fs-caption); font-weight: var(--fw-semibold); }
+  .actions4 .ico { width: 24px; height: 24px; }
+  .attendee { display: flex; align-items: center; gap: var(--s3); }
+  .attendee + .attendee { margin-top: var(--s3); }
+</style>
+</head>
+<body>
+<main class="screen screen--action">
+  <header class="topbar">
+    <button class="icon-btn" aria-label="Atrás"><svg class="ico ico--l"><use href="icons.svg#back"/></svg></button>
+    <h1 class="topbar__title topbar__title--detail">Rodaje suave por la playa</h1>
+    <button class="icon-btn" aria-label="Más opciones: añadir al calendario, compartir, denunciar"><svg class="ico ico--l"><use href="icons.svg#more"/></svg></button>
+  </header>
+
+  <!-- A-1: tipo, fecha con día de la semana (y año si no es el actual), hora -->
+  <section class="pad">
+    <div class="hero">
+      <div class="ecard__date" aria-hidden="true"><span class="m">dic</span><span class="d">4</span><span class="wd">jue</span></div>
+      <div>
+        <p class="small semibold" style="color:var(--time-text)">En 3 días</p>
+        <p class="semibold" style="font-size:var(--fs-body)">Jueves 4 de diciembre · 8:00</p>
+        <p class="small muted">Salida abierta · unos 50 min</p>
+      </div>
+    </div>
+    <!-- A-2 -->
+    <p class="small" style="margin-top:var(--s3)">Quedada de <b>Irene</b></p>
+  </section>
+
+  <section class="pad" style="margin-top:var(--s4)">
+    <div class="facts">
+      <div class="fact"><svg class="ico"><use href="icons.svg#route"/></svg><div><b>7 km</b>distancia</div></div>
+      <div class="fact"><span class="lvl lvl--1" style="color:var(--action-text)"><i></i><i></i><i></i></span><div><b>Principiante</b>nivel</div></div>
+      <div class="fact"><svg class="ico"><use href="icons.svg#road"/></svg><div><b>Asfalto</b>terreno</div></div>
+      <div class="fact"><svg class="ico"><use href="icons.svg#clock"/></svg><div><b>7:00–7:30</b>min/km</div></div>
+    </div>
+    <div class="panel" style="margin-top:var(--s2);background:var(--highlight-soft);border-color:transparent;display:flex;gap:var(--s3);align-items:center">
+      <svg class="ico ico--l" style="color:var(--on-highlight)"><use href="icons.svg#heart"/></svg>
+      <div><p class="semibold" style="color:var(--on-highlight)">Nadie se queda atrás</p><p class="small" style="color:var(--on-highlight)">El grupo va al ritmo de la más lenta.</p></div>
+    </div>
+  </section>
+
+  <!-- A-3: zona aproximada hasta apuntarse (quedada personal) -->
+  <section class="pad section">
+    <h2 class="section__title" style="margin-bottom:var(--s3)">Dónde</h2>
+    <div id="mapbox"></div>
+    <p class="small muted" id="where" style="margin-top:var(--s2);display:flex;gap:6px"><svg class="ico ico--s" style="margin-top:2px"><use href="icons.svg#lock"/></svg>Zona de Samil. El punto exacto se ve al apuntarte.</p>
+  </section>
+
+  <!-- UX-4 / A-7 (Q2): personas antes que números -->
+  <section class="pad section">
+    <div class="row" style="justify-content:space-between"><h2 class="section__title" id="count">Van 3 de 6</h2><span class="small muted">2 puede que sí</span></div>
+    <div style="margin-top:var(--s3)" id="people">
+      <div class="attendee"><span class="av av--lg c1">I</span><div style="flex:1"><p class="semibold">Irene</p><p class="small muted">Organiza</p></div></div>
+      <div class="attendee"><span class="av av--lg c2">P</span><div style="flex:1"><p class="semibold">Paula</p></div><span class="chip chip--first">Primera quedada</span></div>
+      <div class="attendee"><span class="av av--lg c3">N</span><div style="flex:1"><p class="semibold">Noa</p></div></div>
+    </div>
+  </section>
+
+  <section class="pad section">
+    <h2 class="section__title">Sobre la quedada</h2>
+    <p style="margin-top:var(--s2)">Rodaje suave por el paseo hasta Samil y vuelta. Ideal si estás empezando o vuelves de una lesión.</p>
+  </section>
+
+  <!-- A-8 -->
+  <section class="pad section">
+    <div class="actions4" id="acts">
+      <a href="#"><svg class="ico"><use href="icons.svg#cal-plus"/></svg>Calendario</a>
+      <a href="#"><svg class="ico"><use href="icons.svg#share"/></svg>Compartir</a>
+    </div>
+  </section>
+</main>
+
+<!-- A-4 + UX-18: acción principal abajo, al alcance del pulgar -->
+<div class="actionbar" id="bar">
+  <a class="btn btn--secondary btn--lg" href="#">Puede que sí</a>
+  <a class="btn btn--primary btn--lg" href="#">Voy</a>
+</div>
+<script src="q1.js"></script>
+<script>
+  // ?voy: el mismo instante tras pulsar «Voy» (UX-12): el botón confirma, se revela el punto exacto (A-3) y llega el chat (A-5)
+  const going = location.search.includes('voy')
+  mapbox.innerHTML = going ? map('pin', 'Paseo de Samil, junto al skatepark', 170) : map('zone', null, 170)
+  if (going) {
+    where.innerHTML = '<svg class="ico ico--s" style="margin-top:2px"><use href="icons.svg#pin"/></svg>Paseo de Samil, junto al skatepark. Te lo recordamos 2 h antes.'
+    count.textContent = 'Van 4 de 6'
+    people.insertAdjacentHTML('beforeend', '<div class="attendee"><span class="av av--lg c4">T</span><div style="flex:1"><p class="semibold">Tú</p></div></div>')
+    acts.innerHTML = `<a href="#"><svg class="ico"><use href="icons.svg#chat"/></svg>Chat</a><a href="#"><svg class="ico"><use href="icons.svg#cal-plus"/></svg>Calendario</a><a href="#"><svg class="ico"><use href="icons.svg#share"/></svg>Compartir</a><a href="#"><svg class="ico"><use href="icons.svg#navigate"/></svg>Cómo llegar</a>`
+    bar.innerHTML = `<span class="cheer" role="status"><svg class="ico"><use href="icons.svg#check"/></svg>¡Te esperamos el jueves!</span>`
+  }
+</script>
+</body>
+</html>

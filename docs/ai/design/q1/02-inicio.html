@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q1 · Inicio</title>
+<link rel="stylesheet" href="q1.css">
+</head>
+<body>
+<main class="screen">
+  <header class="topbar">
+    <h1 class="topbar__title">Inicio</h1>
+    <button class="icon-btn" aria-label="Buscar"><svg class="ico ico--l"><use href="icons.svg#search"/></svg></button>
+    <button class="icon-btn" aria-label="Notificaciones, hay nuevas"><svg class="ico ico--l"><use href="icons.svg#bell"/></svg><span class="dot"></span></button>
+    <button class="icon-btn" aria-label="Mensajes, 2 sin leer"><svg class="ico ico--l"><use href="icons.svg#chat"/></svg><span class="count">2</span></button>
+  </header>
+
+  <!-- V-1: primera sección, ordenada por fecha -->
+  <section aria-labelledby="near">
+    <div class="section__head" style="margin-top:var(--s2)">
+      <h2 class="section__title" id="near">Próximas cerca de ti</h2>
+      <a class="section__more" href="#">Vigo · ver todas</a>
+    </div>
+    <div class="strip" id="strip"></div>
+  </section>
+
+  <!-- V-2: el feed intercala tarjetas de quedada -->
+  <section class="section" aria-label="Lo que ha pasado">
+    <article class="feed-item">
+      <div class="feed-item__head"><span class="av c5" style="width:24px;height:24px">AV</span><span><b>Asaltamontes Vigo</b> publicó una quedada</span><span class="muted">2 h</span></div>
+      <div id="feed1"></div>
+    </article>
+
+    <article class="post">
+      <div class="post__head"><span class="av av--lg brand">AV</span><div><p class="semibold">Asaltamontes Vigo<svg class="verified"><use href="icons.svg#verified"/></svg></p><p class="small muted">Aviso · ayer</p></div></div>
+      <p class="post__body">Este mes estrenamos entreno fijo los martes en Castrelos. ¡Traed frontal, que anochece pronto!</p>
+      <div class="post__photo">Foto de grupo · Castrelos</div>
+      <div class="post__actions"><span class="row" style="gap:4px"><svg class="ico"><use href="icons.svg#heart"/></svg>14</span><span class="row" style="gap:4px;margin:0"><svg class="ico"><use href="icons.svg#chat"/></svg>3</span></div>
+    </article>
+
+    <article class="feed-item">
+      <div class="feed-item__head"><span class="label-time">Mañana</span><span class="muted" style="margin-left:0">Te quedan plazas</span></div>
+      <div id="feed2"></div>
+    </article>
+  </section>
+</main>
+<script src="q1.js"></script>
+<script>
+  strip.innerHTML = card({ ...EV.escaleras, my: 'GOING' }, 'compact') + card(EV.playa, 'compact') + card(EV.domingo, 'compact')
+  feed1.innerHTML = card(EV.domingo)
+  feed2.innerHTML = card(EV.escaleras)
+  document.body.insertAdjacentHTML('beforeend', navBar('home'))
+</script>
+</body>
+</html>

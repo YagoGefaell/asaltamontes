@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q1 · Quedada publicada</title>
+<link rel="stylesheet" href="q1.css">
+</head>
+<body>
+<!-- UX-8 sin pop-up (D-052, interpretaciones): al publicar se entra en la quedada; la primera vez, arriba, la tarjeta final y compartir -->
+<main class="screen screen--no-nav">
+  <header class="topbar">
+    <button class="icon-btn" aria-label="Atrás"><svg class="ico ico--l"><use href="icons.svg#back"/></svg></button>
+    <h1 class="topbar__title topbar__title--detail">Escaleras + trote 25 min</h1>
+    <button class="icon-btn" aria-label="Más opciones"><svg class="ico ico--l"><use href="icons.svg#more"/></svg></button>
+  </header>
+
+  <section class="pad">
+    <div class="panel panel--soft" style="text-align:center">
+      <p class="semibold" style="color:var(--action-text)"><svg class="ico" style="vertical-align:-4px"><use href="icons.svg#check"/></svg> Publicada</p>
+      <p class="small" style="margin-top:var(--s1)">Ya la ven las 48 miembros de Asaltamontes Vigo.<br>Compártela con quien aún no está en la app.</p>
+      <div style="margin-top:var(--s4);text-align:left" id="pv"></div>
+      <a class="btn btn--primary btn--block btn--lg" style="margin-top:var(--s4)" href="#"><svg class="ico ico--l"><use href="icons.svg#whatsapp"/></svg>Compartir por WhatsApp</a>
+      <a class="btn btn--ghost btn--block" style="margin-top:var(--s1)" href="#"><svg class="ico"><use href="icons.svg#link"/></svg>Copiar enlace</a>
+    </div>
+  </section>
+
+  <section class="section pad">
+    <p class="small muted">Debajo sigue la ficha de la quedada (pantalla 09).</p>
+  </section>
+</main>
+<script src="q1.js"></script>
+<script>pv.innerHTML = card({ ...EV.escaleras, going: 1, people: ['Tú'], my: 'ORG' })</script>
+</body>
+</html>

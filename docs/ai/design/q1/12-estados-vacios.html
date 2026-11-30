@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q1 · Estados vacíos</title>
+<link rel="stylesheet" href="q1.css">
+</head>
+<body>
+<main class="screen screen--no-nav">
+  <header class="topbar"><h1 class="topbar__title">Estados vacíos</h1></header>
+  <p class="pad small muted">Ilustración propia (sol, montañas y un detalle), frase cálida y una sola acción (UX-10, D-052.15).</p>
+  <div class="pad stack" style="margin-top:var(--s4)">
+    <div class="panel empty" id="e1"></div>
+    <div class="panel empty" id="e2"></div>
+    <div class="panel empty" id="e3"></div>
+  </div>
+</main>
+<script src="q1.js"></script>
+<script>
+  e1.innerHTML = ILLU.events + `<p class="empty__t">Aún no hay quedadas cerca</p><p class="empty__d">Organiza la primera y te ayudamos a que se enteren.</p><a class="btn btn--primary" href="#">Crear una quedada</a>`
+  e2.innerHTML = ILLU.community + `<p class="empty__t">Esta comunidad aún no ha quedado</p><p class="empty__d">¿Te animas a proponer la primera salida?</p><a class="btn btn--primary" href="#">Organizar la próxima</a>`
+  e3.innerHTML = ILLU.chat + `<p class="empty__t">Aquí llegarán tus chats</p><p class="empty__d">Al apuntarte a una quedada entras en su chat para quedar en el punto exacto.</p><a class="btn btn--primary" href="#">Ver quedadas cerca</a>`
+</script>
+</body>
+</html>

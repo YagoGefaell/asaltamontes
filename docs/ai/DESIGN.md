@@ -53,6 +53,53 @@ Principios, por orden:
 - **Iconos**: los de **cabecera y acciones** (atrás, `+`, campana, chat, filtros, mapa/lista, ⋯, ajustes) son de **trazo fino**, `react-icons/fi` (Feather), todos del mismo set (Yago, T29au, 2026-11-18); `react-icons/fa` queda para la barra inferior y los iconos rellenos de contenido. Ajustes = icono de menú de tres líneas (`FiMenu`), como Instagram. No mezclar con emojis como iconos de interfaz (el feed de `Home` usa 🤍💬📤: a sustituir).
 - **Espaciado y radios**: solo tokens (`--space-*`, `--radius-sm|md|lg|pill`). Margen lateral de página `--space-4` (16 px).
 
+## 2 bis. Sistema de diseño de la Fase Q1 (UX-13, T58a)
+
+**Fuente de verdad:** [`design/q1/q1.css`](design/q1/q1.css) y las maquetas de [`design/q1/`](design/q1/README.md). T58b y T70 llevan estos tokens a `frontend/src/styles`. Donde esta sección choque con §2, manda esta.
+
+**Regla resumen (brief §6.13):** se entiende en 3 segundos, se hace con una mano, da ganas de ir.
+
+### Color: tres papeles, del logo
+| Papel | Token propuesto | Valor | Para qué |
+|---|---|---|---|
+| Acción | `--action` | `#137A8C` | Botones rellenos («Voy», «Publicar», «Unirme»), pestaña activa. Es un turquesa algo más oscuro que el de la marca porque **`#178B9F` con texto blanco da 4,0:1 y no pasa AA** (UX-20); `#137A8C` da 5,0:1 |
+| Marca | `--brand-turquoise` | `#178B9F` | Iconos, mapa, avatar de la comunidad, todo lo que no lleva texto blanco encima |
+| Acción suave | `--action-soft` / `--action-text` | `#E3F2F4` / `#0F6574` | «Ya vas», chip de nivel, opción elegida en un formulario |
+| Tiempo | `--time` | `#FFA61A` | **Fecha y tiempo**: bloque de fecha, etiqueta «Mañana», contadores de avisos. Texto encima `#222` |
+| Tiempo en texto | `--time-text` | `#8A4B00` (oscuro: `#FFB547`) | «Mañana 19:30», «En 3 días» |
+| Destacado | `--highlight` | `#FFDA58` | Muy poco: «Nadie se queda atrás», «Primera quedada» (siempre en su versión suave) |
+| Peligro | `--danger` | `#C62828` | Cancelada, borrar. Único color de estado además de los anteriores |
+
+### Texto: 4 tamaños (UX-14)
+24 px (título de pantalla, número del día) · 16 px (cuerpo, título de tarjeta, botones, campos; nunca menos en un campo, por iOS) · 14 px (metadatos, chips) · 12 px (etiquetas de la barra y del bloque de fecha). Pesos 400, 600 y 700. Se retiran `--text-lg` y `--text-xl`.
+
+### Espacio, radios y sombras
+Múltiplos de 4; margen lateral 16 px. Radios: 8 (campos), 14 (tarjetas y bloque de fecha), 22 (hojas), píldora (chips y botones). Sombra **solo en lo que flota**: tarjetas de la franja de Inicio, hojas inferiores y barra de acción.
+
+### Tarjeta de quedada (UX-1 a UX-4)
+- **Una sola**, en dos tamaños: completa (listas, feed, comunidad, perfil) y compacta (franja de Inicio, 272 px, dos chips).
+- **Bloque de fecha** naranja: mes en mayúsculas arriba, día grande y día de la semana en minúsculas abajo, como una hoja de calendario («DIC / 2 / mar»). Así «mar» (martes) no se confunde con marzo. Con año si no es el actual. En curso: bloque turquesa «Ahora».
+- Al lado: **cuándo** en naranja y en lenguaje natural («Mañana 19:30 · Castrelos»), **título** (2 líneas como mucho) y **quién organiza** («Quedada de Asaltamontes Vigo ✓» / «Quedada de Irene»).
+- **Chips**: distancia · nivel · terreno · ritmo, siempre con icono y texto. Nivel con tres barras (1, 2, 3 rellenas; «Todos», las tres en contorno) y fondo de acción suave; terreno con su icono (asfalto, pista, trail, mixto); «Nadie se queda atrás» en amarillo suave.
+- **Pie**: caras y «Lucía y 5 más van · 6 de 12» (sin límite de plazas, sin el número); a la derecha, una acción: «Voy» · «Ya vas» · «Puede que sí» · «Lista de espera» · «En espera · 3.ª» · «Organizas» · «Borrador» · «Cancelada».
+- **Sin sesión**: solo «3 de 6 van», sin caras ni nombres (D-052.4).
+
+### Botones y acción principal
+- Una acción principal por pantalla, rellena en `--action` (UX-5). En las fichas va en una **barra fija abajo** (UX-18; los formularios siguen con el botón al final, §4).
+- Al pulsar «Voy», el propio botón se transforma en «¡Te esperamos el jueves!» con un pequeño rebote, que se quita con reducir movimiento (UX-12). Sin pop-ups.
+
+### Formularios (sustituye en Q1 a lo que diga §4)
+- Elegir con **chips grandes** (44 px, icono + texto), **pasos +/−** (distancia, plazas) y **deslizador doble** (ritmo), nunca con desplegables ni texto libre (UX-7).
+- Crear quedada en **3 pasos con barra de progreso** y la **vista previa de la tarjeta** arriba en cada paso (UX-6). «Guardar borrador» en la cabecera de todos los pasos.
+- Lo opcional en una sección **visible** «Más detalles · opcional», nunca plegada (Q-2).
+- **Lo que falta para publicar** se dice encima del botón, en naranja («Falta elegir el terreno»), y el botón lleva a ello (Q-4).
+
+### Estados vacíos y carga (UX-10, UX-11)
+Ilustración SVG propia con las formas del logo (sol, montañas triangulares) y un detalle por pantalla, una frase cálida y **una** acción. Carga con esqueletos con la forma de la tarjeta.
+
+### Barra inferior (UX-19, D-052.10)
+Inicio · Quedadas · **Crear** · Comunidades · Perfil, con texto de 12 px bajo cada icono. «Crear» es un botón turquesa relleno en el centro, sin flotar. La búsqueda, en la cabecera.
+
 ## 3. Estructura y navegación
 
 - **Barra inferior**: máximo **5 destinos** (como Instagram). Antes tenía 7 iconos; desde T29g (aprobada por Yago): **Inicio · Buscar · Quedadas · Comunidades · Perfil**, con **Notificaciones y Mensajes como iconos en la cabecera de Inicio** (arriba a la derecha, con su contador), igual que Instagram.
