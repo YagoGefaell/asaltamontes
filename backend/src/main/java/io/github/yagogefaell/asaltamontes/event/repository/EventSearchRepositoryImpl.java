@@ -57,18 +57,8 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
 
         CriteriaQuery<EventSummaryDto> query = cb.createQuery(EventSummaryDto.class);
         Root<Event> e = query.from(Event.class);
-        Join<Object, Object> organizer = e.join("organizer");
         Join<Object, Object> community = e.join("community", JoinType.LEFT);
-        query.select(cb.construct(EventSummaryDto.class,
-                e.get("publicId"), e.get("title"), e.get("type"), e.get("startsAt"), e.get("timezone"),
-                e.get("meetingPointName"), e.get("city"), e.get("distanceKm"), e.get("elevationGainM"),
-                e.get("capacity"), e.get("attendeeCount"),
-                community.get("slug"), community.get("name"),
-                cb.<Boolean>selectCase().when(cb.isNotNull(community.get("verifiedAt")), true).otherwise(false),
-                organizer.get("username"), e.get("imageUrl"),
-                e.get("latitude"), e.get("longitude"), inProgress(cb, e, Instant.now()),
-                e.get("level"), e.get("terrain"), e.get("paceMinSPerKm"), e.get("paceMaxSPerKm"),
-                e.get("noOneLeftBehind"), e.get("hostedByCommunity")));
+        selectSummary(cb, query, e, community);
         query.where(predicates(cb, query, e, community, userId, from, filter).toArray(Predicate[]::new));
         query.orderBy(cb.asc(e.get("startsAt")), cb.asc(e.get("id")));
         TypedQuery<EventSummaryDto> typed = entityManager.createQuery(query)
@@ -84,6 +74,46 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
             count.where(predicates(cb, count, ce, cc, userId, from, filter).toArray(Predicate[]::new));
             return entityManager.createQuery(count).getSingleResult();
         });
+    }
+
+    @Override
+    public Page<EventSummaryDto> drafts(Long userId, Pageable pageable) {
+        if (pageable.getOffset() > Integer.MAX_VALUE) {
+            return Page.empty(pageable);
+        }
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<EventSummaryDto> query = cb.createQuery(EventSummaryDto.class);
+        Root<Event> e = query.from(Event.class);
+        Join<Object, Object> community = e.join("community", JoinType.LEFT);
+        selectSummary(cb, query, e, community);
+        query.where(cb.equal(e.get("organizer").get("id"), userId), cb.equal(e.get("status"), EventStatus.DRAFT));
+        query.orderBy(cb.asc(e.get("startsAt")), cb.asc(e.get("id")));
+        List<EventSummaryDto> content = entityManager.createQuery(query)
+                .setFirstResult((int) pageable.getOffset())
+                .setMaxResults(pageable.getPageSize())
+                .getResultList();
+        return PageableExecutionUtils.getPage(content, pageable, () -> {
+            CriteriaQuery<Long> count = cb.createQuery(Long.class);
+            Root<Event> ce = count.from(Event.class);
+            count.select(cb.count(ce));
+            count.where(cb.equal(ce.get("organizer").get("id"), userId), cb.equal(ce.get("status"), EventStatus.DRAFT));
+            return entityManager.createQuery(count).getSingleResult();
+        });
+    }
+
+    private static void selectSummary(CriteriaBuilder cb, CriteriaQuery<EventSummaryDto> query, Root<Event> e,
+            Join<Object, Object> community) {
+        Join<Object, Object> organizer = e.join("organizer");
+        query.select(cb.construct(EventSummaryDto.class,
+                e.get("publicId"), e.get("title"), e.get("type"), e.get("startsAt"), e.get("timezone"),
+                e.get("meetingPointName"), e.get("city"), e.get("distanceKm"), e.get("elevationGainM"),
+                e.get("capacity"), e.get("attendeeCount"),
+                community.get("slug"), community.get("name"),
+                cb.<Boolean>selectCase().when(cb.isNotNull(community.get("verifiedAt")), true).otherwise(false),
+                organizer.get("username"), e.get("imageUrl"),
+                e.get("latitude"), e.get("longitude"), inProgress(cb, e, Instant.now()),
+                e.get("level"), e.get("terrain"), e.get("paceMinSPerKm"), e.get("paceMaxSPerKm"),
+                e.get("noOneLeftBehind"), e.get("hostedByCommunity")));
     }
 
     /**

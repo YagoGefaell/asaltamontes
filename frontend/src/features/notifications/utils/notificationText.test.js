@@ -56,6 +56,11 @@ describe('notificationText', () => {
     expect(result.detail).not.toContain('en tu zona')
   })
 
+  it('event moved back to draft (T57b)', () => {
+    expect(notificationText({ type: 'EVENT_MOVED_TO_DRAFT', payload: { title: 'Trail' } }))
+      .toEqual({ text: '«Trail» ha vuelto a borrador', detail: 'Para publicarla, añade el punto en el mapa, la distancia, el nivel y el terreno' })
+  })
+
   it('cancelled event shows the reason', () => {
     expect(notificationText({ type: 'EVENT_CANCELLED', payload: { title: 'Trail', reason: 'Viento' } }))
       .toEqual({ text: '«Trail» se ha cancelado', detail: 'Viento' })

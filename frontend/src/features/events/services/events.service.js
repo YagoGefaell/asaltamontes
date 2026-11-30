@@ -127,6 +127,17 @@ export async function cancelEventRequest(eventId, reason) {
   }
 }
 
+// -------- PUBLISH (T57b) --------
+// Publishes a draft. Without meeting point, distance, level or terrain the backend answers 422 and its message says
+// what is missing («Falta: punto en el mapa, terreno»).
+export async function publishEventRequest(eventId) {
+  try {
+    return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/publish`, {})
+  } catch (error) {
+    throw new Error(error.message || 'No se ha podido publicar la quedada')
+  }
+}
+
 // -------- ATTENDEES --------
 export async function getEventAttendeesRequest(eventId, { status = 'GOING', page = 0, size = EVENTS_PAGE_SIZE } = {}) {
   try {

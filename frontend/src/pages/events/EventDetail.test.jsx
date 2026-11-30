@@ -10,6 +10,7 @@ vi.mock('../../features/events/hooks/useEventAttendance.js', () => ({
 vi.mock('../../features/events/services/events.service.js', () => ({
   getEventAttendeesRequest: vi.fn(),
   cancelEventRequest: vi.fn(),
+  publishEventRequest: vi.fn(),
   getEventChatRequest: vi.fn(),
   getEventCalendarRequest: vi.fn(),
 }))
@@ -17,7 +18,7 @@ vi.mock('../../features/events/components/EventMap.jsx', () => ({ default: () =>
 
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
-import { cancelEventRequest, getEventAttendeesRequest } from '../../features/events/services/events.service.js'
+import { cancelEventRequest, getEventAttendeesRequest, publishEventRequest } from '../../features/events/services/events.service.js'
 import EventDetail from './EventDetail.jsx'
 
 const event = {
@@ -120,6 +121,34 @@ describe('EventDetail (T29m)', () => {
   it('lists the attendees as stacked avatars with "Ver todas"', async () => {
     renderPage()
     expect(await screen.findByRole('button', { name: /Ver todas las asistentes/ })).toBeInTheDocument()
+  })
+
+  describe('draft (T57b)', () => {
+    const draft = { organizerUsername: 'ana', canEdit: true, status: 'DRAFT' }
+
+    it('says it is a draft and publishes it', async () => {
+      const published = { ...event, ...draft, status: 'SCHEDULED' }
+      publishEventRequest.mockResolvedValue(published)
+      renderPage(draft)
+      expect(screen.getByText(/Borrador: solo tú la ves/)).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+      await waitFor(() => expect(publishEventRequest).toHaveBeenCalledWith('e-1'))
+      await waitFor(() => expect(setEvent).toHaveBeenCalledWith(published))
+    })
+
+    it('shows what is missing when it cannot be published yet', async () => {
+      publishEventRequest.mockRejectedValue(new Error('Falta: punto en el mapa, terreno'))
+      renderPage(draft)
+      fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+      expect(await screen.findByText('Falta: punto en el mapa, terreno')).toBeInTheDocument()
+      expect(setEvent).not.toHaveBeenCalled()
+    })
+
+    it('shows nothing of the kind on a published event', () => {
+      renderPage({ organizerUsername: 'ana', canEdit: true, status: 'SCHEDULED' })
+      expect(screen.queryByText(/Borrador/)).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Publicar' })).not.toBeInTheDocument()
+    })
   })
 
   describe('cancel (BUG-123)', () => {

@@ -96,7 +96,15 @@ public class GlobalExceptionHandler {
 
     // ----- Domain exceptions: each base class covers its subclasses (e.g. AlreadyFollowingException -> 409) -----
 
-    @ExceptionHandler(BadRequestException.class)
+    @ExceptionHandler(IncompleteEventException.class)
+    public ProblemDetail handleIncompleteEvent(IncompleteEventException ex, HttpServletRequest req) {
+        ProblemDetail problem = buildProblem(HttpStatus.UNPROCESSABLE_ENTITY, "Unprocessable Entity", ex.getMessage(), req, ex.getMessages());
+        problem.setProperty("code", "EVENT_INCOMPLETE");
+        problem.setProperty("missing", ex.getCodes());
+        return problem;
+    }
+
+        @ExceptionHandler(BadRequestException.class)
     public ProblemDetail handleBadRequest(BadRequestException ex, HttpServletRequest req) {
         return buildProblem(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage(), req, null);
     }

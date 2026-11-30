@@ -20,7 +20,9 @@ public enum NotificationType {
     FOLLOW_REQUEST_APPROVED,
     // T55e (D-050): likes on her post or on her comment, grouped while unread
     POST_LIKED,
-    COMMENT_LIKED;
+    COMMENT_LIKED,
+    // T57b (D-052.8): her published event lacked a real meeting point and went back to draft
+    EVENT_MOVED_TO_DRAFT;
 
     /**
      * T40c: while unread, one row per (recipient, type, target) that counts the people who did it. The list must match

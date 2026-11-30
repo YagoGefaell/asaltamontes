@@ -21,7 +21,9 @@ import jakarta.validation.constraints.Size;
  * New event (T15a). Without visibility it is PUBLIC; COMMUNITY needs communityId. The timezone (IANA id) is required: the
  * time belongs to the place (D-019). T57a: level, terrain, pace (seconds per km), «nadie se queda atrás», duration (endsAt
  * is derived from it; an endsAt alone still works for old clients), route and registration links, and hostedByCommunity
- * (signed by the community: needs communityId and being its staff).
+ * (signed by the community: needs communityId and being its staff). T57b: {@code publish} false keeps it as a draft; true
+ * publishes it and needs a real meeting point, distance, level and terrain (422 otherwise). Absent: the behaviour before
+ * T57b (published, nothing required), for the form of the current app; it goes away with the new form (T64).
  */
 public record CreateEventDto(
     @NotBlank(message = "El título es obligatorio")
@@ -92,7 +94,9 @@ public record CreateEventDto(
     @Pattern(regexp = EventLinks.HTTPS, message = "El enlace de inscripción debe empezar por https://")
     String externalUrl,
 
-    Boolean hostedByCommunity
+    Boolean hostedByCommunity,
+
+    Boolean publish
 ) {
 
     /** The fields before T57a; the new ones stay empty. */
@@ -101,6 +105,6 @@ public record CreateEventDto(
             BigDecimal distanceKm, Integer elevationGainM, Integer capacity, EventVisibility visibility, UUID communityId) {
         this(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude, longitude, city,
                 distanceKm, elevationGainM, capacity, visibility, communityId, null, null, null, null, null, null, null,
-                null, null);
+                null, null, null);
     }
 }

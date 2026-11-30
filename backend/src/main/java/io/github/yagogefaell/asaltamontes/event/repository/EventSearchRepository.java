@@ -16,4 +16,7 @@ public interface EventSearchRepository {
      * visibility rule is always part of the query, whatever the filters are.
      */
     Page<EventSummaryDto> search(Long userId, Instant from, EventFilter filter, Pageable pageable);
+
+    /** Her drafts (T57b), soonest first. Only the ones she organizes. */
+    Page<EventSummaryDto> drafts(Long userId, Pageable pageable);
 }

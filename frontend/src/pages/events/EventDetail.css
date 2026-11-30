@@ -28,6 +28,22 @@
   color: var(--error-text);
 }
 
+/* T57b: draft notice with the publish button */
+.event-detail__draft {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+
+.event-detail__draft p {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
 .event-detail__when {
   margin: 0;
   font-weight: 600;

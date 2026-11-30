@@ -4,7 +4,7 @@ import { FaRegMap } from 'react-icons/fa'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
 import { useEventAttendance } from '../../features/events/hooks/useEventAttendance.js'
-import { cancelEventRequest, getEventAttendeesRequest } from '../../features/events/services/events.service.js'
+import { cancelEventRequest, getEventAttendeesRequest, publishEventRequest } from '../../features/events/services/events.service.js'
 import AttendButton from '../../features/events/components/AttendButton.jsx'
 import AddToCalendarButton from '../../features/events/components/AddToCalendarButton.jsx'
 import EventChatButton from '../../features/events/components/EventChatButton.jsx'
@@ -115,6 +115,8 @@ export default function EventDetail() {
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const [cancelReason, setCancelReason] = useState('')
   const [cancelling, setCancelling] = useState(false)
+  const [publishing, setPublishing] = useState(false)
+  const [publishError, setPublishError] = useState('')
   const [cancelError, setCancelError] = useState('')
   const username = currentUser?.username
   const myStatus = event?.myStatus
@@ -172,6 +174,19 @@ export default function EventDetail() {
     }
   }
 
+  // T57b: a draft only its organizer sees; publishing says what is missing (422)
+  const publish = async () => {
+    setPublishing(true)
+    setPublishError('')
+    try {
+      setEvent(await publishEventRequest(event.id))
+    } catch (err) {
+      setPublishError(err.message)
+    } finally {
+      setPublishing(false)
+    }
+  }
+
   const hasPoint = event.latitude != null && event.longitude != null
   const viewerTime = formatViewerDateTime(event.startsAt, event.timezone)
   const distance = formatDistance(event.distanceKm, event.elevationGainM)
@@ -208,6 +223,16 @@ export default function EventDetail() {
       {event.imageUrl && <img className="event-detail__cover" src={event.imageUrl} alt="" />}
 
       <div className="event-detail__content">
+        {event.status === 'DRAFT' && (
+          <div className="event-detail__draft" role="status">
+            <p>Borrador: solo tú la ves. Se publica con punto en el mapa, distancia, nivel y terreno.</p>
+            {event.canEdit && (
+              <Button onClick={publish} loading={publishing} disabled={publishing}>Publicar</Button>
+            )}
+            <FormError message={publishError} />
+          </div>
+        )}
+
         {event.status === 'CANCELLED' && (
           <p className="event-detail__cancelled" role="status">
             Quedada cancelada{event.cancelReason ? `: ${event.cancelReason}` : '.'}

@@ -75,7 +75,8 @@ class EventFieldsIT extends AbstractIntegrationTest {
     @Test
     void update_movesTheEndWithTheStart_whenThereIsADuration_andClearsOptionalFields() throws Exception {
         UserAccount ana = testData.createUser();
-        UUID id = idOf(create(ana, event("Rodaje", Map.of("durationMin", 45, "level", "BEGINNER", "terrain", "ROAD",
+        // A draft, so the terrain can be cleared (T57b)
+        UUID id = idOf(create(ana, event("Rodaje", Map.of("publish", false, "durationMin", 45, "level", "BEGINNER", "terrain", "ROAD",
                 "externalUrl", "https://inscripciones.example.org/carrera"))));
         Instant later = NEXT_WEEK.plus(2, ChronoUnit.HOURS);
 
