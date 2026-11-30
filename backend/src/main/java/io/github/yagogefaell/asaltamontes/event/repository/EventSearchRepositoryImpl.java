@@ -66,7 +66,9 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 community.get("slug"), community.get("name"),
                 cb.<Boolean>selectCase().when(cb.isNotNull(community.get("verifiedAt")), true).otherwise(false),
                 organizer.get("username"), e.get("imageUrl"),
-                e.get("latitude"), e.get("longitude"), inProgress(cb, e, Instant.now())));
+                e.get("latitude"), e.get("longitude"), inProgress(cb, e, Instant.now()),
+                e.get("level"), e.get("terrain"), e.get("paceMinSPerKm"), e.get("paceMaxSPerKm"),
+                e.get("noOneLeftBehind"), e.get("hostedByCommunity")));
         query.where(predicates(cb, query, e, community, userId, from, filter).toArray(Predicate[]::new));
         query.orderBy(cb.asc(e.get("startsAt")), cb.asc(e.get("id")));
         TypedQuery<EventSummaryDto> typed = entityManager.createQuery(query)

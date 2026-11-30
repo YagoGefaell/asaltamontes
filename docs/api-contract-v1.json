@@ -1486,7 +1486,7 @@
         "parameters": [
           { "name": "from", "in": "query", "description": "ISO-8601 instant; default: now", "schema": { "type": "string", "format": "date-time" } },
           { "name": "to", "in": "query", "description": "ISO-8601 instant; must not be before from", "schema": { "type": "string", "format": "date-time" } },
-          { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["MEETUP", "TRAINING", "RACE", "TRIP"] } },
+          { "name": "type", "in": "query", "schema": { "type": "string", "enum": ["MEETUP", "TRAINING", "RACE", "EVENT"] } },
           { "name": "communityId", "in": "query", "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID) of the community" },
           { "name": "city", "in": "query", "description": "Case-insensitive exact match", "schema": { "type": "string" } },
           { "name": "minDistance", "in": "query", "description": "km", "schema": { "type": "number" } },
@@ -3434,12 +3434,12 @@
     },
     "CreateEvent": {
         "type": "object",
-        "description": "A legacy 'level' property (removed in D-045) is ignored if a cached client still sends it: no error, never stored.",
+        "description": "T57a: level, terrain, pace, noOneLeftBehind, durationMin, links and hostedByCommunity. type TRIP (before V46) is still read as EVENT.",
         "required": ["title", "type", "startsAt", "timezone"],
         "properties": {
           "title": { "type": "string", "maxLength": 120 },
           "description": { "type": "string", "maxLength": 4000 },
-          "type": { "type": "string", "enum": ["MEETUP", "TRAINING", "RACE", "TRIP"] },
+          "type": { "type": "string", "enum": ["MEETUP", "TRAINING", "RACE", "EVENT"] },
           "startsAt": { "type": "string", "format": "date-time" },
           "endsAt": { "type": "string", "format": "date-time" },
           "timezone": { "type": "string", "maxLength": 40, "example": "Europe/Madrid", "description": "Required. IANA region id from ZoneId.getAvailableZoneIds() (Europe/Madrid, America/Argentina/Buenos_Aires) or UTC. Rejected with 400: fixed offsets (+02:00, UTC+2, GMT+2, Etc/GMT-2) and legacy abbreviations (CET, EST, GMT...). No default: the client sends the browser zone unless the user picks another." },
@@ -3451,16 +3451,25 @@
           "elevationGainM": { "type": "integer" },
           "capacity": { "type": "integer", "minimum": 1, "maximum": 500, "nullable": true },
           "visibility": { "type": "string", "enum": ["PUBLIC", "COMMUNITY"] },
-          "communityId": { "type": "string", "format": "uuid", "description": "Public id of the community (the id of GET /api/communities)" }
+          "communityId": { "type": "string", "format": "uuid", "description": "Public id of the community (the id of GET /api/communities). Any ACTIVE member may set it (T57a); not a member, muted or banned: 403" },
+          "level": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED", "ALL"], "description": "D-052.2 (reverts D-045 for events). Required to publish from T57b on" },
+          "terrain": { "type": "string", "enum": ["ROAD", "TRACK", "TRAIL", "MIXED"] },
+          "paceMinSPerKm": { "type": "integer", "minimum": 120, "maximum": 1200, "description": "Fastest pace, seconds per km (390 = 6:30 min/km). Not greater than paceMaxSPerKm" },
+          "paceMaxSPerKm": { "type": "integer", "minimum": 120, "maximum": 1200, "description": "Slowest pace, seconds per km" },
+          "noOneLeftBehind": { "type": "boolean", "default": false, "description": "«Nadie se queda atrás»: the group goes at the pace of the slowest" },
+          "durationMin": { "type": "integer", "minimum": 1, "maximum": 10080, "description": "Estimated duration; endsAt is derived from it (startsAt + durationMin). Without it, an endsAt alone still works and becomes the duration" },
+          "routeUrl": { "type": "string", "maxLength": 500, "pattern": "^https://[^\\s]+$", "description": "Strava, Komoot, Wikiloc… link. Only https" },
+          "externalUrl": { "type": "string", "maxLength": 500, "pattern": "^https://[^\\s]+$", "description": "Registration page of a race. Only https" },
+          "hostedByCommunity": { "type": "boolean", "default": false, "description": "Signed by the community («Quedada de <comunidad> ✓»). Needs communityId and being its owner or a moderator (403 otherwise); 400 without communityId. Cannot change later" }
         }
       },
       "UpdateEvent": {
         "type": "object",
-        "description": "PATCH body (D-020). Every property is optional: absent = unchanged; explicit null clears it if the field is optional (400 if it is title, type, startsAt or timezone). Same constraints as CreateEvent; visibility and communityId are ignored, and so is the legacy 'level' (D-045).",
+        "description": "PATCH body (D-020). Every property is optional: absent = unchanged; explicit null clears it if the field is optional (400 if it is title, type, startsAt or timezone). Same constraints as CreateEvent; visibility, communityId and hostedByCommunity are ignored. noOneLeftBehind cannot be null.",
         "properties": {
           "title": { "type": "string", "maxLength": 120, "nullable": false },
           "description": { "type": "string", "maxLength": 4000, "nullable": true },
-          "type": { "type": "string", "enum": ["MEETUP", "TRAINING", "RACE", "TRIP"], "nullable": false },
+          "type": { "type": "string", "enum": ["MEETUP", "TRAINING", "RACE", "EVENT"], "nullable": false },
           "startsAt": { "type": "string", "format": "date-time", "nullable": false },
           "endsAt": { "type": "string", "format": "date-time", "nullable": true },
           "timezone": { "type": "string", "maxLength": 40, "nullable": false, "example": "Europe/Madrid" },
@@ -3470,12 +3479,20 @@
           "city": { "type": "string", "maxLength": 80, "nullable": true },
           "distanceKm": { "type": "number", "nullable": true },
           "elevationGainM": { "type": "integer", "nullable": true },
-          "capacity": { "type": "integer", "minimum": 1, "maximum": 500, "nullable": true }
+          "capacity": { "type": "integer", "minimum": 1, "maximum": 500, "nullable": true },
+          "level": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED", "ALL"], "nullable": true },
+          "terrain": { "type": "string", "enum": ["ROAD", "TRACK", "TRAIL", "MIXED"], "nullable": true },
+          "paceMinSPerKm": { "type": "integer", "minimum": 120, "maximum": 1200, "nullable": true },
+          "paceMaxSPerKm": { "type": "integer", "minimum": 120, "maximum": 1200, "nullable": true },
+          "noOneLeftBehind": { "type": "boolean", "nullable": false },
+          "durationMin": { "type": "integer", "minimum": 1, "maximum": 10080, "nullable": true, "description": "Wins over endsAt. Without either in the body, a change of startsAt moves the end with it" },
+          "routeUrl": { "type": "string", "maxLength": 500, "nullable": true },
+          "externalUrl": { "type": "string", "maxLength": 500, "nullable": true }
         }
       },
       "EventDetails": {
         "type": "object",
-        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (SCHEDULED, CANCELLED, FINISHED), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled)"
+        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (SCHEDULED, CANCELLED, FINISHED), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled). T57a: level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity. Listing items (EventSummary) also carry level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind and hostedByCommunity for the card"
       },
       "ChatResponse": {
         "type": "object",

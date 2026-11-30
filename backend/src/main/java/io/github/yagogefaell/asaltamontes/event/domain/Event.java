@@ -24,7 +24,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** A meetup, training, race or trip (T15). Times are instants; {@code timezone} is the one shown to users. */
+/** An event of any {@link EventType} (T15, T57a). Times are instants; {@code timezone} is the one shown to users. */
 @Entity
 @Getter
 @Setter
@@ -74,6 +74,40 @@ public class Event extends PublicIdEntity {
 
     @Column(name = "elevation_gain_m")
     private Integer elevationGainM;
+
+    // D-052.2: required to publish from T57b on
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private EventLevel level;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private EventTerrain terrain;
+
+    // Pace range in seconds per km (SI, D-019): 390-420 is 6:30-7:00 min/km
+    @Column(name = "pace_min_s_per_km")
+    private Integer paceMinSPerKm;
+
+    @Column(name = "pace_max_s_per_km")
+    private Integer paceMaxSPerKm;
+
+    @Column(name = "no_one_left_behind", nullable = false)
+    private boolean noOneLeftBehind;
+
+    // Estimated duration; endsAt is derived from it (T57a)
+    @Column(name = "duration_min")
+    private Integer durationMin;
+
+    @Column(name = "route_url", length = 500)
+    private String routeUrl;
+
+    // Registration page of a race
+    @Column(name = "external_url", length = 500)
+    private String externalUrl;
+
+    // Signed by the community («Quedada de Asaltamontes Vigo ✓»): only its staff can set it (Yago, 2026-11-30)
+    @Column(name = "hosted_by_community", nullable = false, updatable = false)
+    private boolean hostedByCommunity;
 
     // null = no limit
     private Integer capacity;

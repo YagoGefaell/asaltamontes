@@ -6,6 +6,8 @@ import java.util.Set;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import io.github.yagogefaell.asaltamontes.event.domain.EventLevel;
+import io.github.yagogefaell.asaltamontes.event.domain.EventTerrain;
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -17,7 +19,8 @@ import jakarta.validation.constraints.Size;
 /**
  * Changes to an event (PATCH, D-020): an absent field stays as it is; an explicit {@code null} clears it if it is
  * optional (and is a 400 if it is required: title, type, startsAt, timezone). {@code present} holds the names of the
- * fields sent, which a record alone cannot tell from null. Visibility and community cannot change.
+ * fields sent, which a record alone cannot tell from null. Visibility, community and hostedByCommunity cannot change.
+ * {@code noOneLeftBehind} cannot be cleared: null is a 400 like the required fields.
  */
 public record UpdateEventDto(
     @Size(min = 1, max = 120, message = "El título debe tener entre 1 y 120 caracteres")
@@ -58,6 +61,29 @@ public record UpdateEventDto(
     @Min(value = 1, message = "Debe haber al menos una plaza") @Max(value = 500, message = "Como máximo 500 plazas")
     Integer capacity,
 
+    EventLevel level,
+
+    EventTerrain terrain,
+
+    @Min(value = 120, message = "Ritmo no válido") @Max(value = 1200, message = "Ritmo no válido")
+    Integer paceMinSPerKm,
+
+    @Min(value = 120, message = "Ritmo no válido") @Max(value = 1200, message = "Ritmo no válido")
+    Integer paceMaxSPerKm,
+
+    Boolean noOneLeftBehind,
+
+    @Min(value = 1, message = "La duración debe ser de al menos un minuto") @Max(value = 10080, message = "Como máximo una semana")
+    Integer durationMin,
+
+    @Size(max = 500, message = "El enlace de la ruta no puede superar los 500 caracteres")
+    @Pattern(regexp = EventLinks.HTTPS, message = "El enlace de la ruta debe empezar por https://")
+    String routeUrl,
+
+    @Size(max = 500, message = "El enlace de inscripción no puede superar los 500 caracteres")
+    @Pattern(regexp = EventLinks.HTTPS, message = "El enlace de inscripción debe empezar por https://")
+    String externalUrl,
+
     @JsonIgnore
     Set<String> present
 ) {
@@ -67,6 +93,7 @@ public record UpdateEventDto(
 
     public UpdateEventDto withPresent(Set<String> fields) {
         return new UpdateEventDto(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude,
-                longitude, city, distanceKm, elevationGainM, capacity, Set.copyOf(fields));
+                longitude, city, distanceKm, elevationGainM, capacity, level, terrain, paceMinSPerKm, paceMaxSPerKm,
+                noOneLeftBehind, durationMin, routeUrl, externalUrl, Set.copyOf(fields));
     }
 }

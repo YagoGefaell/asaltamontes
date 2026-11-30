@@ -1,6 +1,6 @@
 # T57 — Quedada: campos para decidir si ir, borradores y validación al publicar
 
-- **Estado:** pendiente
+- **Estado:** T57a hecho (V46); T57b y T57c pendientes
 - **Fase:** Q1 — La quedada en el centro (brief §9)
 - **Depende de:** —
 - **Rama sugerida:** `feat/T57a-event-fields`, `feat/T57b-event-drafts`, `feat/T57c-event-form-fields`
@@ -26,9 +26,9 @@ Que una quedada dé la información para decidir si ir (nivel, ritmo, terreno, �
   - `user_profiles.running_level`: escala nueva `STARTING/FIVE_TEN_K/HALF_PLUS/TRAIL`; `BEGINNER` → `STARTING`, `INTERMEDIATE` → `FIVE_TEN_K`, `ADVANCED` y `EXPERT` → `HALF_PLUS` (D-052.2). Solo datos: la interfaz del perfil llega en la Fase 2 (P-1).
   - `events`: `terrain varchar(10)` (`ROAD/TRACK/TRAIL/MIXED`), `pace_min_s_per_km int`, `pace_max_s_per_km int` (segundos por km, SI; D-019), `no_one_left_behind boolean not null default false`, `duration_min int` (1–1440), `route_url varchar(500)`, `external_url varchar(500)`, `hosted_by_community boolean not null default false`.
   - Tipo `TRIP` → `EVENT` (datos y `CHECK`). `MEETUP` = Salida abierta, `TRAINING` = Entreno de comunidad, `RACE` = Carrera, `EVENT` = Evento.
-  - Visibilidad `PRIVATE` (solo por enlace o invitación). La usa T60; aquí solo el modelo y que no salga en listas, mapa ni búsquedas.
+  - ~~Visibilidad `PRIVATE`~~ **pasa a T60** (decidido al implementar T57a): toca todas las consultas de visibilidad (`canView`, listados, próxima quedada de cada comunidad, recomendaciones) y es donde vive el enlace.
 - `ends_at` pasa a calcularse a partir de `duration_min` al guardar, para no tocar consultas de D-038. Se sigue aceptando `endsAt` en el API durante una versión (clientes con caché) y se convierte en duración.
-- `hosted_by_community = true` exige ser miembro activa de la comunidad (brief §4). Si no, `403` con excepción de dominio.
+- **Permisos (Yago, 2026-11-30, D-054):** cualquier miembro **activa** (no silenciada ni expulsada) puede asociar su quedada a la comunidad (`communityId`); hasta ahora solo podían la propietaria y las moderadoras. **Firmarla como la comunidad** (`hosted_by_community = true`) sigue siendo solo de la propietaria y las moderadoras. Si no, `403`. `hostedByCommunity` no se puede cambiar después. Las quedadas de comunidad que ya existían quedan firmadas por la comunidad (las crearon sus capitanas).
 - `route_url` y `external_url`: solo `https://`, longitud máxima y sin `javascript:`.
 - DTOs (`CreateEventDto`, `UpdateEventDto` con la semántica PATCH de D-020, `EventDetailsDto`, `EventSummaryDto`) y `docs/api-contract-v1.json`.
 

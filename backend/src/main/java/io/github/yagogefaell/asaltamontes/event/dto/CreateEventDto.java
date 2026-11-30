@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
+import io.github.yagogefaell.asaltamontes.event.domain.EventLevel;
+import io.github.yagogefaell.asaltamontes.event.domain.EventTerrain;
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
 import jakarta.validation.constraints.DecimalMax;
@@ -12,9 +14,15 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** New event (T15a). Without visibility it is PUBLIC; COMMUNITY needs communityId. The timezone (IANA id) is required: the time belongs to the place (D-019). */
+/**
+ * New event (T15a). Without visibility it is PUBLIC; COMMUNITY needs communityId. The timezone (IANA id) is required: the
+ * time belongs to the place (D-019). T57a: level, terrain, pace (seconds per km), «nadie se queda atrás», duration (endsAt
+ * is derived from it; an endsAt alone still works for old clients), route and registration links, and hostedByCommunity
+ * (signed by the community: needs communityId and being its staff).
+ */
 public record CreateEventDto(
     @NotBlank(message = "El título es obligatorio")
     @Size(max = 120, message = "El título no puede superar los 120 caracteres")
@@ -59,5 +67,40 @@ public record CreateEventDto(
 
     EventVisibility visibility,
 
-    UUID communityId
-) {}
+    UUID communityId,
+
+    EventLevel level,
+
+    EventTerrain terrain,
+
+    @Min(value = 120, message = "Ritmo no válido") @Max(value = 1200, message = "Ritmo no válido")
+    Integer paceMinSPerKm,
+
+    @Min(value = 120, message = "Ritmo no válido") @Max(value = 1200, message = "Ritmo no válido")
+    Integer paceMaxSPerKm,
+
+    Boolean noOneLeftBehind,
+
+    @Min(value = 1, message = "La duración debe ser de al menos un minuto") @Max(value = 10080, message = "Como máximo una semana")
+    Integer durationMin,
+
+    @Size(max = 500, message = "El enlace de la ruta no puede superar los 500 caracteres")
+    @Pattern(regexp = EventLinks.HTTPS, message = "El enlace de la ruta debe empezar por https://")
+    String routeUrl,
+
+    @Size(max = 500, message = "El enlace de inscripción no puede superar los 500 caracteres")
+    @Pattern(regexp = EventLinks.HTTPS, message = "El enlace de inscripción debe empezar por https://")
+    String externalUrl,
+
+    Boolean hostedByCommunity
+) {
+
+    /** The fields before T57a; the new ones stay empty. */
+    public CreateEventDto(String title, String description, EventType type, Instant startsAt, Instant endsAt,
+            String timezone, String meetingPointName, Double latitude, Double longitude, String city,
+            BigDecimal distanceKm, Integer elevationGainM, Integer capacity, EventVisibility visibility, UUID communityId) {
+        this(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude, longitude, city,
+                distanceKm, elevationGainM, capacity, visibility, communityId, null, null, null, null, null, null, null,
+                null, null);
+    }
+}

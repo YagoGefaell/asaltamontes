@@ -87,19 +87,20 @@ class EventControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.startsAt").value(NEXT_WEEK.toString()));
     }
 
-    /** D-045: the level is gone, but a client with a cached form may still send it: ignored, no error, never stored or returned. */
+    /** D-052.2 (reverts D-045 for events): the level is stored, returned and can be cleared; an unknown one is a 400. */
     @Test
-    void levelInTheBody_isIgnoredOnCreateAndPatch_andNeverReturned() throws Exception {
+    void level_isStoredReturnedAndCleared() throws Exception {
         UserAccount ana = testData.createUser();
 
         UUID id = idOf(create(ana, event("Con nivel", Map.of("level", "ADVANCED")))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.level").doesNotExist()));
-        update(ana, id, Map.of("level", "BEGINNER", "title", "Con nivel 2")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.title").value("Con nivel 2"))
-                .andExpect(jsonPath("$.level").doesNotExist());
-        // Not even an invalid value is an error any more
-        create(ana, event("Nivel raro", Map.of("level", "GOD"))).andExpect(status().isCreated());
+                .andExpect(jsonPath("$.level").value("ADVANCED")));
+        update(ana, id, Map.of("level", "BEGINNER")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.level").value("BEGINNER"));
+        Map<String, Object> clear = new LinkedHashMap<>();
+        clear.put("level", null);
+        update(ana, id, clear).andExpect(status().isOk()).andExpect(jsonPath("$.level").doesNotExist());
+        create(ana, event("Nivel raro", Map.of("level", "GOD"))).andExpect(status().isBadRequest());
 
         String stored = jdbcTemplate.queryForObject("SELECT level FROM events WHERE public_id = ?", String.class, id);
         assertThat(stored).isNull();
@@ -127,7 +128,7 @@ class EventControllerIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void communityEvents_onlyStaffCreateThem_andMembersOnlyEventsAreHiddenFromOthers() throws Exception {
+    void communityEvents_membersCreateTheirOwn_onlyStaffSignThem_andMembersOnlyEventsAreHiddenFromOthers() throws Exception {
         UserAccount owner = testData.createUser();
         UserAccount member = testData.createUser();
         UserAccount outsider = testData.createUser();
@@ -137,7 +138,15 @@ class EventControllerIT extends AbstractIntegrationTest {
         communityService.joinCommunity(community.getPublicId(), banned);
         jdbcTemplate.update("UPDATE community_members SET status = 'BANNED' WHERE user_account_id = ?", banned.getId());
 
+        // T57a (Yago, 2026-11-30): a member puts her own event in the community, but cannot sign it as the community
         create(member, event("Quedada de socia", Map.of("communityId", community.getPublicId())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.hostedByCommunity").value(false));
+        create(member, event("En nombre de todas", Map.of("communityId", community.getPublicId(), "hostedByCommunity", true)))
+                .andExpect(status().isForbidden());
+        create(outsider, event("Quedada de fuera", Map.of("communityId", community.getPublicId())))
+                .andExpect(status().isForbidden());
+        create(banned, event("Quedada de expulsada", Map.of("communityId", community.getPublicId())))
                 .andExpect(status().isForbidden());
 
         String title = testData.uniqueName("Solo socias");

@@ -63,6 +63,7 @@ public class EventService {
     private static final int MAX_PAGE = 50;
     private static final int Q_MIN = 2;
     private static final int Q_MAX = 80;
+    private static final int MAX_DURATION_MIN = 10080;
 
     private final EventRepository eventRepository;
     private final EventAttendeeRepository attendeeRepository;
@@ -81,23 +82,36 @@ public class EventService {
     @Transactional
     public EventDetailsDto create(CreateEventDto request, UserAccount organizer) {
         verifiedGuard.require(organizer);
+        limiter.eventCreate(organizer.getId());
         Instant now = Instant.now();
         if (!request.startsAt().isAfter(now)) {
             throw new BadRequestException("El evento tiene que empezar en el futuro");
         }
-        validateEnd(request.startsAt(), request.endsAt());
+        Instant endsAt = endFrom(request.startsAt(), request.durationMin(), request.endsAt());
+        validateEnd(request.startsAt(), endsAt);
         validateCoordinates(request.latitude(), request.longitude());
+        validatePace(request.paceMinSPerKm(), request.paceMaxSPerKm());
+        validateLink(request.routeUrl());
+        validateLink(request.externalUrl());
 
         EventVisibility visibility = request.visibility() == null ? EventVisibility.PUBLIC : request.visibility();
+        boolean hosted = Boolean.TRUE.equals(request.hostedByCommunity());
         Community community = null;
         if (request.communityId() != null) {
             community = communityRepository.findByPublicId(request.communityId())
                     .orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
-            if (!isCommunityStaff(community.getId(), organizer.getId())) {
-                throw new ForbiddenException("Solo la propietaria o la moderación pueden crear eventos de la comunidad");
+            // Yago, 2026-11-30: any active member can put her event in the community; only its staff can sign it as the community
+            boolean allowed = isActiveMember(community.getId(), organizer.getId())
+                    && (!hosted || isCommunityStaff(community.getId(), organizer.getId()));
+            if (!allowed) {
+                throw new ForbiddenException(hosted
+                        ? "Solo las capitanas pueden crear quedadas en nombre de la comunidad"
+                        : "Tienes que ser miembro de la comunidad para crear quedadas en ella");
             }
         } else if (visibility == EventVisibility.COMMUNITY) {
             throw new BadRequestException("Un evento solo para miembros necesita una comunidad");
+        } else if (hosted) {
+            throw new BadRequestException("Una quedada en nombre de una comunidad necesita la comunidad");
         }
 
         Event event = new Event();
@@ -105,7 +119,8 @@ public class EventService {
         event.setDescription(request.description());
         event.setType(request.type());
         event.setStartsAt(request.startsAt());
-        event.setEndsAt(request.endsAt());
+        event.setEndsAt(endsAt);
+        event.setDurationMin(durationFrom(request.startsAt(), request.durationMin(), endsAt));
         event.setTimezone(EventTimezones.require(request.timezone()));
         event.setMeetingPointName(request.meetingPointName());
         event.setLatitude(request.latitude());
@@ -114,6 +129,14 @@ public class EventService {
         event.setDistanceKm(request.distanceKm());
         event.setElevationGainM(request.elevationGainM());
         event.setCapacity(request.capacity());
+        event.setLevel(request.level());
+        event.setTerrain(request.terrain());
+        event.setPaceMinSPerKm(request.paceMinSPerKm());
+        event.setPaceMaxSPerKm(request.paceMaxSPerKm());
+        event.setNoOneLeftBehind(Boolean.TRUE.equals(request.noOneLeftBehind()));
+        event.setRouteUrl(request.routeUrl());
+        event.setExternalUrl(request.externalUrl());
+        event.setHostedByCommunity(hosted);
         event.setVisibility(visibility);
         event.setCommunity(community);
         // The principal comes from another persistence context: use a managed reference (lazy profile, T15a)
@@ -217,8 +240,28 @@ public class EventService {
         Event event = findEditable(eventPublicId, user);
         Long eventId = event.getId();
 
+        if (changes.has("noOneLeftBehind") && changes.noOneLeftBehind() == null) {
+            throw new BadRequestException("El campo noOneLeftBehind no puede quedar vacío");
+        }
         Instant startsAt = changes.has("startsAt") ? changes.startsAt() : event.getStartsAt();
-        Instant endsAt = changes.has("endsAt") ? changes.endsAt() : event.getEndsAt();
+        // T57a: the duration wins; an endsAt alone (old clients) still sets the end; with neither, the end follows the start
+        Integer durationMin;
+        Instant endsAt;
+        if (changes.has("durationMin")) {
+            durationMin = changes.durationMin();
+            endsAt = endFrom(startsAt, durationMin, changes.has("endsAt") ? changes.endsAt() : null);
+        } else if (changes.has("endsAt")) {
+            endsAt = changes.endsAt();
+            durationMin = durationFrom(startsAt, null, endsAt);
+        } else {
+            durationMin = event.getDurationMin();
+            endsAt = durationMin != null ? startsAt.plus(Duration.ofMinutes(durationMin)) : event.getEndsAt();
+        }
+        Integer paceMin = changes.has("paceMinSPerKm") ? changes.paceMinSPerKm() : event.getPaceMinSPerKm();
+        Integer paceMax = changes.has("paceMaxSPerKm") ? changes.paceMaxSPerKm() : event.getPaceMaxSPerKm();
+        validatePace(paceMin, paceMax);
+        if (changes.has("routeUrl")) validateLink(changes.routeUrl());
+        if (changes.has("externalUrl")) validateLink(changes.externalUrl());
         if (changes.has("startsAt") && !startsAt.isAfter(Instant.now())) {
             throw new BadRequestException("El evento tiene que empezar en el futuro");
         }
@@ -244,6 +287,7 @@ public class EventService {
         if (changes.has("type")) event.setType(changes.type());
         event.setStartsAt(startsAt);
         event.setEndsAt(endsAt);
+        event.setDurationMin(durationMin);
         event.setTimezone(timezone);
         if (changes.has("meetingPointName")) event.setMeetingPointName(changes.meetingPointName());
         event.setLatitude(latitude);
@@ -252,6 +296,13 @@ public class EventService {
         if (changes.has("distanceKm")) event.setDistanceKm(changes.distanceKm());
         if (changes.has("elevationGainM")) event.setElevationGainM(changes.elevationGainM());
         if (capacityChanges) event.setCapacity(changes.capacity());
+        if (changes.has("level")) event.setLevel(changes.level());
+        if (changes.has("terrain")) event.setTerrain(changes.terrain());
+        event.setPaceMinSPerKm(paceMin);
+        event.setPaceMaxSPerKm(paceMax);
+        if (changes.has("noOneLeftBehind")) event.setNoOneLeftBehind(changes.noOneLeftBehind());
+        if (changes.has("routeUrl")) event.setRouteUrl(changes.routeUrl());
+        if (changes.has("externalUrl")) event.setExternalUrl(changes.externalUrl());
 
         // Flush here so a concurrent edit fails as a 409 inside this request (@Version)
         eventRepository.saveAndFlush(event);
@@ -486,11 +537,18 @@ public class EventService {
     /**
      * She loses her place in every members-only event of the community that has not finished (BUG-074): expelled or
      * out by her own will she must not stay as an attendee, in the chat or in the reminders. The places go to the
-     * waitlist as in {@link #leave}. Events she organizes stay as they are. Runs in the caller's transaction; nothing
-     * re-enrols her if she is readmitted (she joins again by hand).
+     * waitlist as in {@link #leave}. Runs in the caller's transaction; nothing re-enrols her if she is readmitted (she joins
+     * again by hand). T57a: since any member can create events in the community (D-054), the ones she organizes there and
+     * that are hers are cancelled too (the attendees are told): out of the community she could no longer see the members-only
+     * ones, and could keep editing the public ones under its listing. The ones signed by the community stay: they belong to
+     * it, and only its current staff can edit them.
      */
     @Transactional
     public void withdrawFromCommunityEvents(Long communityId, Long userId, String reason) {
+        Instant now = Instant.now();
+        for (Long eventId : eventRepository.findOpenOwnIdsInCommunity(communityId, userId, now, now.minus(DEFAULT_DURATION))) {
+            cancelBySystem(eventId, "La organizadora ya no está en la comunidad");
+        }
         for (Long eventId : attendeeRepository.findOpenCommunityEventIds(communityId, userId)) {
             eventRepository.lockById(eventId);
             Event event = eventRepository.findById(eventId).orElse(null);
@@ -645,8 +703,12 @@ public class EventService {
     }
 
     private boolean canEdit(Event event, UserAccount user) {
-        return event.getOrganizer().getId().equals(user.getId())
-                || (event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), user.getId()));
+        boolean staff = event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), user.getId());
+        // Signed by the community: only its current staff, also when the organizer was demoted or expelled (T57a)
+        if (event.isHostedByCommunity()) {
+            return staff;
+        }
+        return staff || event.getOrganizer().getId().equals(user.getId());
     }
 
     private boolean isCommunityStaff(Long communityId, Long userId) {
@@ -660,6 +722,53 @@ public class EventService {
         if (endsAt != null && !endsAt.isAfter(startsAt)) {
             throw new BadRequestException("El evento tiene que terminar después de empezar");
         }
+    }
+
+    /** The end from the duration; without one, the endsAt sent (old clients) or none. */
+    private static Instant endFrom(Instant startsAt, Integer durationMin, Instant endsAt) {
+        return durationMin != null ? startsAt.plus(Duration.ofMinutes(durationMin)) : endsAt;
+    }
+
+    /** The duration sent or, from an end alone, its whole minutes (up to a week, as the column allows). */
+    private static Integer durationFrom(Instant startsAt, Integer durationMin, Instant endsAt) {
+        if (durationMin != null || endsAt == null || !endsAt.isAfter(startsAt)) {
+            return durationMin;
+        }
+        long minutes = (Duration.between(startsAt, endsAt).getSeconds() + 59) / 60;
+        return minutes <= MAX_DURATION_MIN ? (int) minutes : null;
+    }
+
+    /**
+     * Route and registration links (T57a): besides the https of the DTO, a real host, no user info (https://strava.com@evil.example)
+     * and no control or bidi characters that could disguise where it goes.
+     */
+    private static void validateLink(String url) {
+        if (url == null) {
+            return;
+        }
+        boolean safe;
+        try {
+            java.net.URI uri = new java.net.URI(url);
+            safe = "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && uri.getRawUserInfo() == null
+                    && url.codePoints().noneMatch(c -> Character.getType(c) == Character.CONTROL || Character.getType(c) == Character.FORMAT);
+        } catch (java.net.URISyntaxException e) {
+            safe = false;
+        }
+        if (!safe) {
+            throw new BadRequestException("El enlace no es válido");
+        }
+    }
+
+    private static void validatePace(Integer min, Integer max) {
+        if (min != null && max != null && min > max) {
+            throw new BadRequestException("El ritmo más rápido no puede ser mayor que el más lento");
+        }
+    }
+
+    private boolean isActiveMember(Long communityId, Long userId) {
+        return communityMemberRepository.findByCommunityIdAndUserAccountId(communityId, userId)
+                .filter(m -> m.getStatus() == MemberStatus.ACTIVE)
+                .isPresent();
     }
 
     private static void validateCoordinates(Double latitude, Double longitude) {
@@ -712,7 +821,16 @@ public class EventService {
             canEdit(event, user),
             attendeeRepository.countWaitlist(event.getId()),
             attendeeRepository.findWaitlistPosition(event.getId(), user.getId()).orElse(null),
-            event.getStatus() != EventStatus.CANCELLED && EventSchedule.isInProgress(event.getStartsAt(), event.getEndsAt(), now)
+            event.getStatus() != EventStatus.CANCELLED && EventSchedule.isInProgress(event.getStartsAt(), event.getEndsAt(), now),
+            event.getLevel(),
+            event.getTerrain(),
+            event.getPaceMinSPerKm(),
+            event.getPaceMaxSPerKm(),
+            event.isNoOneLeftBehind(),
+            event.getDurationMin(),
+            event.getRouteUrl(),
+            event.getExternalUrl(),
+            event.isHostedByCommunity()
         );
     }
 }
