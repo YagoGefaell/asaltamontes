@@ -402,3 +402,8 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   6. **El icono de Mensajes de la cabecera lleva un punto, no el número** de no leídos, igual que Notificaciones: más simple y limpio. El número sigue en el `aria-label`; el globo del icono de la app (D-046.4) no cambia.
   7. Se sigue diciendo **«miembros»**, como en el resto de la app.
 - **Consecuencias:** `DESIGN.md` §2 bis y «Contadores de la cabecera»; fichas T57c, T59b, T63 (incluye el punto de Mensajes), T64, T65 y T70.
+
+## D-054 · Quién puede crear quedadas de una comunidad (2026-11-30)
+- **Contexto:** al implementar T57a. Hasta ahora solo la propietaria y las moderadoras podían crear quedadas de una comunidad; el brief (§4) pide que baste con ser miembro para crearla «en nombre de la comunidad».
+- **Decisión (Yago):** cualquier **miembro activa** (no silenciada ni expulsada) puede crear una quedada **suya dentro de la comunidad** («Quedada de Lucía»). **Firmarla como la comunidad** («Quedada de Asaltamontes Vigo ✓», `hostedByCommunity`) es solo de la propietaria y las moderadoras (las capitanas).
+- **Consecuencias:** T57a (V46). Las quedadas de comunidad anteriores quedan firmadas por la comunidad. La moderación de la comunidad sigue pudiendo editar y cancelar cualquier quedada de la comunidad (D-026).
