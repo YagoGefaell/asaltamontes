@@ -14,6 +14,8 @@ import {
 import { mergeMessages } from "../utils/mergeMessages.js";
 import { setPresenceChat } from "../utils/presence.js";
 import { countUnreadChats, mergeChatPages, unreadChatsElsewhere } from "../utils/mergeChats.js";
+import { isMuted } from "../utils/chatMute.js";
+import { dismissMessageBanner, showMessageBanner } from "../utils/messageBanner.js";
 
 const INITIAL_CHATS_PAGING = { hasMore: false, nextBefore: null, loading: false, pages: 0 };
 
@@ -393,6 +395,8 @@ export const ConversationsProvider = ({ children }) => {
       setActiveChatId(null);
       setLoadingChats(false);
       setErrorChats(null);
+      // T55b: a banner of the account that just left must not stay on the login screen
+      dismissMessageBanner();
       return;
     }
 
@@ -537,8 +541,27 @@ export const ConversationsProvider = ({ children }) => {
       refreshChats().catch(() => {});
     }
 
+    // T55b (D-048): with the app visible there is no push; a message of another chat shows as a banner. Not her own,
+    // not the chat she is reading, not a muted one (D-049; the server marks it even if the chat is not loaded), not
+    // from someone with a block either way (the server marks it: the app does not know the blocks of others), not
+    // group events
+    const knownChat = chatsRef.current.find((chat) => String(chat.id) === String(conversationId));
+    if (!isSystem && !isMyOwnMessage && !isCurrentlyReading && !isMuted(knownChat)
+        && !payload.mutedForMe && !payload.fromBlocked
+        && (typeof document === "undefined" || document.visibilityState !== "hidden")) {
+      const sender = payload.senderFullName || payload.senderUsername || "Alguien";
+      const isGroup = knownChat?.type === "GROUP";
+      showMessageBanner({
+        conversationId,
+        title: isGroup && knownChat?.name ? `${sender} · ${knownChat.name}` : sender,
+        name: sender,
+        text: payload.content || "",
+        avatarUrl: isGroup ? payload.senderAvatarUrl ?? null : (knownChat?.avatarUrl ?? payload.senderAvatarUrl ?? null),
+      });
+    }
+
     // A chat that is not loaded (older page, or new): the first page brings its real name and avatar (T10b)
-    if (!chatsRef.current.some((chat) => String(chat.id) === String(conversationId))) {
+    if (!knownChat) {
       refreshChats().catch(() => {});
     }
 

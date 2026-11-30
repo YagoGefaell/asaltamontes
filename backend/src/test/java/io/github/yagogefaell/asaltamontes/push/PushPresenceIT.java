@@ -128,23 +128,30 @@ class PushPresenceIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void aVisibleSessionOnAnotherChatOrScreen_stillGetsTheChatPush() throws Exception {
+    void aVisibleSessionOnAnotherChatOrScreen_getsNoChatPush_onAnyDevice() throws Exception {
+        // D-048: with the app in front of her the message arrives as a banner over the WebSocket (T55b)
         UserAccount ana = testData.createUser();
         UserAccount viewer = testData.createUser();
-        UUID chat = testData.createGroup(ana, viewer);
+        UserAccount control = testData.createUser();
+        UUID chat = testData.createGroup(ana, viewer, control);
         UUID otherChat = testData.createGroup(ana, viewer);
         String viewerDevice = device(viewer);
+        String otherDevice = device(viewer);
+        String controlDevice = device(control);
         Connection connection = connect(viewer);
         try {
             showApp(connection, viewer, otherChat);
             messageService.processIncomingMessage(chat, ana.getId(), "en otro chat");
-            awaitMessages(viewerDevice, 1);
+            awaitMessages(controlDevice, 1);
 
             // Visible on a screen with no chat open
             connection.send("/app/presence", presenceBody(true, null));
             await().atMost(Duration.ofSeconds(5)).until(() -> !presence.isViewingChat(viewer.getId(), otherChat));
             messageService.processIncomingMessage(chat, ana.getId(), "en inicio");
-            awaitMessages(viewerDevice, 2);
+            awaitMessages(controlDevice, 2);
+
+            assertThat(messagesOf(viewerDevice)).isEmpty();
+            assertThat(messagesOf(otherDevice)).isEmpty();
         } finally {
             connection.disconnect();
         }

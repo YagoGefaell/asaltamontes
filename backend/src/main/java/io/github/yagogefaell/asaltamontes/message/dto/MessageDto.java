@@ -4,6 +4,8 @@ import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityRole;
 import io.github.yagogefaell.asaltamontes.message.domain.MessageType;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.UUID;
@@ -33,7 +35,12 @@ public record MessageDto(
     String cursor,
     CommunityRole authorRole,
     String senderAvatarUrl,
-    String senderFullName
+    String senderFullName,
+    // T55b: true only in the copy sent live to a participant with a block either way with the author (D-022.6 keeps
+    // the groups working); her app shows no banner for it. Absent everywhere else
+    @JsonInclude(JsonInclude.Include.NON_NULL) Boolean fromBlocked,
+    // T55b: true only in the live copy for a participant who muted the chat (D-049): no banner. Absent elsewhere
+    @JsonInclude(JsonInclude.Include.NON_NULL) Boolean mutedForMe
 ) {
     /** SYSTEM messages (no sender). */
     public MessageDto(UUID id, UUID conversationId, String senderUsername, String content, LocalDateTime sentAt,
@@ -45,12 +52,21 @@ public record MessageDto(
     public MessageDto(UUID id, UUID conversationId, String senderUsername, String content, LocalDateTime sentAt,
                       MessageType type, Map<String, Object> systemPayload, String senderAvatarUrl, String senderFullName) {
         this(id, conversationId, senderUsername, content, sentAt, type, systemPayload,
-                OpaqueCursor.encode(OpaqueCursor.MESSAGE, sentAt, id), null, senderAvatarUrl, senderFullName);
+                OpaqueCursor.encode(OpaqueCursor.MESSAGE, sentAt, id), null, senderAvatarUrl, senderFullName, null, null);
     }
 
     public MessageDto withAuthorRole(CommunityRole role) {
         return new MessageDto(id, conversationId, senderUsername, content, sentAt, type, systemPayload, cursor, role,
-                senderAvatarUrl, senderFullName);
+                senderAvatarUrl, senderFullName, fromBlocked, mutedForMe);
+    }
+
+    /** T55b: the live copy for one participant: a block either way with the author, and/or the chat muted by her. */
+    public MessageDto forRecipient(boolean blocked, boolean muted) {
+        if (!blocked && !muted) {
+            return this;
+        }
+        return new MessageDto(id, conversationId, senderUsername, content, sentAt, type, systemPayload, cursor, authorRole,
+                senderAvatarUrl, senderFullName, blocked ? Boolean.TRUE : null, muted ? Boolean.TRUE : null);
     }
 
     /** A message of a user. */

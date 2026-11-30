@@ -32,6 +32,7 @@ vi.mock('../services/messages.service.js', () => ({
 }))
 
 import { ConversationsProvider } from './conversations.provider.jsx'
+import { dismissMessageBanner, getMessageBanner } from '../utils/messageBanner.js'
 import { ConversationsContext } from '../hooks/conversations.context'
 import { createGroupConversationRequest, createPrivateConversationRequest, getConversationMessagesRequest, getMyConversationsRequest, getPrivateConversationRequest, markConversationReadRequest } from '../services/messages.service.js'
 
@@ -341,3 +342,64 @@ describe('createGroupConversation refresh failure (BUG-056)', () => {
     expect(chat).toMatchObject({ id: 'g1', type: 'GROUP', name: 'Trail' })
   })
 })
+
+describe('ConversationsProvider in-app banner (T55b, D-048)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    listener.onMessage = null
+    dismissMessageBanner()
+  })
+
+  const loadChats = async (items) => {
+    getMyConversationsRequest.mockResolvedValue({ items, hasMore: false })
+    const ctx = renderProvider()
+    await waitFor(() => expect(ctx.current?.chats?.length).toBe(items.length))
+    return ctx
+  }
+
+  it('shows a message of another chat as a banner, with the group name', async () => {
+    await loadChats([{ conversationId: 'g1', displayName: 'Trail Vigo', type: 'GROUP', unreadCount: 0 }])
+    act(() => {
+      listener.onMessage({ id: 1, conversationId: 'g1', content: 'salimos a las 8', senderUsername: 'bea', senderFullName: 'Bea', sentAt: '2026-11-20T10:00:00Z' })
+    })
+    expect(getMessageBanner()).toMatchObject({ conversationId: 'g1', title: 'Bea · Trail Vigo', text: 'salimos a las 8' })
+  })
+
+  it('no banner for her own messages, the open chat, a muted chat or group events', async () => {
+    const ctx = await loadChats([
+      { conversationId: 'open', displayName: 'bea', type: 'INDIVIDUAL', unreadCount: 0 },
+      { conversationId: 'muted', displayName: 'eva', type: 'INDIVIDUAL', unreadCount: 0, mute: { muted: true, forever: true, mutedUntil: null } },
+      { conversationId: 'g1', displayName: 'Trail Vigo', type: 'GROUP', unreadCount: 0 },
+    ])
+    act(() => ctx.current.setActiveChatId('open'))
+    act(() => {
+      listener.onMessage({ id: 1, conversationId: 'open', content: 'hola', senderUsername: 'bea', sentAt: '2026-11-20T10:00:00Z' })
+      listener.onMessage({ id: 2, conversationId: 'muted', content: 'hola', senderUsername: 'eva', sentAt: '2026-11-20T10:00:00Z' })
+      listener.onMessage({ id: 3, conversationId: 'g1', content: 'mío', senderUsername: 'ana', sentAt: '2026-11-20T10:00:00Z' })
+      listener.onMessage({ id: 4, conversationId: 'g1', type: 'SYSTEM', systemPayload: { action: 'MEMBER_ADDED', actor: 'bea' }, sentAt: '2026-11-20T10:00:00Z' })
+    })
+    expect(getMessageBanner()).toBeNull()
+  })
+
+  it('no banner when the server marks the message as from someone with a block, or as muted by her', async () => {
+    await loadChats([{ conversationId: 'g1', displayName: 'Trail Vigo', type: 'GROUP', unreadCount: 0 }])
+    act(() => {
+      listener.onMessage({ id: 1, conversationId: 'g1', content: 'hola', senderUsername: 'bea', fromBlocked: true, sentAt: '2026-11-20T10:00:00Z' })
+      // A muted chat that is not in the loaded page of the list
+      listener.onMessage({ id: 2, conversationId: 'older', content: 'hola', senderUsername: 'eva', mutedForMe: true, sentAt: '2026-11-20T10:00:00Z' })
+    })
+    expect(getMessageBanner()).toBeNull()
+  })
+
+  it('clears the banner on logout', async () => {
+    const ctx = await loadChats([{ conversationId: 'g1', displayName: 'Trail Vigo', type: 'GROUP', unreadCount: 0 }])
+    act(() => {
+      listener.onMessage({ id: 1, conversationId: 'g1', content: 'hola', senderUsername: 'bea', sentAt: '2026-11-20T10:00:00Z' })
+    })
+    expect(getMessageBanner()).not.toBeNull()
+    auth.isAuthenticated = false
+    act(() => ctx.rerender())
+    expect(getMessageBanner()).toBeNull()
+  })
+})
+
