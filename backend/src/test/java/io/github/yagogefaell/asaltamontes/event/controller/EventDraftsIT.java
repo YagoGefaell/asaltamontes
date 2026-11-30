@@ -21,13 +21,20 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 
+import io.github.yagogefaell.asaltamontes.community.domain.Community;
+import io.github.yagogefaell.asaltamontes.community.service.CommunityModerationService;
+import io.github.yagogefaell.asaltamontes.community.service.CommunityService;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
+import io.github.yagogefaell.asaltamontes.user.service.BlockService;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 
 /** T57b (Q-4): drafts only their organizer sees, and nothing is published without what a runner needs to decide. */
 class EventDraftsIT extends AbstractIntegrationTest {
 
     @Autowired private JdbcTemplate jdbcTemplate;
+    @Autowired private CommunityService communityService;
+    @Autowired private CommunityModerationService moderationService;
+    @Autowired private BlockService blockService;
 
     private static final Instant NEXT_WEEK = Instant.now().plus(7, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
 
@@ -119,6 +126,84 @@ class EventDraftsIT extends AbstractIntegrationTest {
         // Published before T57a/T57b, without terrain: other changes still go through
         UUID old = idOf(create(ana, body("De antes", Map.of())));
         update(ana, old, Map.of("title", "De antes, retocada")).andExpect(status().isOk());
+    }
+
+    @Test
+    void anExpelledMember_losesHerCommunityDrafts() throws Exception {
+        UserAccount owner = testData.createUser();
+        UserAccount lucia = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        communityService.joinCommunity(community.getPublicId(), lucia);
+        UUID id = idOf(create(lucia, body("Borrador de socia", Map.of("publish", false, "communityId", community.getPublicId(),
+                "visibility", "COMMUNITY"))));
+        String title = jdbcTemplate.queryForObject("SELECT title FROM events WHERE public_id = ?", String.class, id);
+
+        moderationService.ban(community.getPublicId(), lucia.getUsername(), "spam", owner);
+
+        publish(lucia, id).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(lucia))).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/events/drafts").with(auth.bearer(lucia)))
+                .andExpect(jsonPath("$.content[*].title").value(not(hasItem(title))));
+        org.assertj.core.api.Assertions.assertThat(jdbcTemplate.queryForObject(
+                "SELECT status FROM events WHERE public_id = ?", String.class, id)).isEqualTo("CANCELLED");
+    }
+
+    @Test
+    void theStaffSeesAMembersDraft_butOnlyShePublishesIt() throws Exception {
+        UserAccount owner = testData.createUser();
+        UserAccount lucia = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        communityService.joinCommunity(community.getPublicId(), lucia);
+        UUID id = idOf(create(lucia, body("Suya", complete(Map.of("publish", false, "communityId", community.getPublicId())))));
+
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(owner))).andExpect(status().isOk());
+        publish(owner, id).andExpect(status().isForbidden());
+        publish(lucia, id).andExpect(status().isOk());
+    }
+
+    @Test
+    void peopleAlreadyInAnEventThatWentBackToDraft_seeItAndCanLeave_butNobodyMovesUpUntilItIsPublished() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UserAccount cris = testData.createUser();
+        UUID id = idOf(create(ana, body("Migrada", complete(Map.of("publish", true, "capacity", 2)))));
+        mockMvc.perform(post("/api/events/" + id + "/join").with(auth.bearer(bea))).andExpect(status().isOk());
+        mockMvc.perform(post("/api/events/" + id + "/join").with(auth.bearer(cris)))
+                .andExpect(jsonPath("$.myStatus").value("WAITLIST"));
+        // What V47 does to an event without a real meeting point
+        jdbcTemplate.update("UPDATE events SET status = 'DRAFT' WHERE public_id = ?", id);
+
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(bea))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andExpect(jsonPath("$.canEdit").value(false));
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(testData.createUser()))).andExpect(status().isNotFound());
+        publish(bea, id).andExpect(status().isForbidden());
+
+        // More places in a draft: nobody moves up yet
+        update(ana, id, Map.of("capacity", 3)).andExpect(status().isOk());
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(cris))).andExpect(jsonPath("$.myStatus").value("WAITLIST"));
+        // Published: now she does
+        publish(ana, id).andExpect(status().isOk());
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(cris))).andExpect(jsonPath("$.myStatus").value("GOING"));
+
+        jdbcTemplate.update("UPDATE events SET status = 'DRAFT' WHERE public_id = ?", id);
+        mockMvc.perform(post("/api/events/" + id + "/leave").with(auth.bearer(bea))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.myStatus").value("CANCELLED"));
+    }
+
+    @Test
+    void aBlockWithTheOrganizer_cancelsHerPlaceInADraftToo() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UUID id = idOf(create(ana, body("Bloqueo", complete(Map.of("publish", true)))));
+        mockMvc.perform(post("/api/events/" + id + "/join").with(auth.bearer(bea))).andExpect(status().isOk());
+        jdbcTemplate.update("UPDATE events SET status = 'DRAFT' WHERE public_id = ?", id);
+
+        blockService.block(ana.getId(), bea.getUsername());
+
+        org.assertj.core.api.Assertions.assertThat(jdbcTemplate.queryForObject("""
+                SELECT a.status FROM event_attendees a JOIN events e ON e.id = a.event_id
+                WHERE e.public_id = ? AND a.user_id = ?""", String.class, id, bea.getId())).isEqualTo("CANCELLED");
     }
 
     private Map<String, Object> complete(Map<String, Object> extra) {

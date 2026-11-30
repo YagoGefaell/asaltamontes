@@ -169,6 +169,9 @@ public class EventService {
         limiter.eventEdit(user.getId());
         Event event = findEditable(eventPublicId, user);
         if (event.getStatus() == EventStatus.DRAFT) {
+            if (!canPublish(event, user)) {
+                throw new ForbiddenException("Solo su organizadora puede publicar esta quedada");
+            }
             if (!event.getStartsAt().isAfter(Instant.now())) {
                 throw new BadRequestException("El evento tiene que empezar en el futuro");
             }
@@ -176,6 +179,11 @@ public class EventService {
             event.setStatus(EventStatus.SCHEDULED);
             eventRepository.saveAndFlush(event);
             eventChat.ensureChat(event.getId());
+            // Places freed while it was a draft (capacity raised): the waitlist moves up now, not before
+            if (hasFreePlace(event) && attendeeRepository.countWaitlist(event.getId()) > 0) {
+                promoteFromWaitlist(event);
+                entityManager.refresh(event);
+            }
             if (event.getAttendeeCount() > 1 || attendeeRepository.countWaitlist(event.getId()) > 0) {
                 eventPublisher.publishEvent(new EventUpdated(event.getId(), user.getId(), List.of("meetingPoint")));
             }
@@ -365,7 +373,7 @@ public class EventService {
             eventChat.syncProfile(event);
         }
         // More places, or no limit any more: the waitlist moves up
-        if (capacityChanges && previousCapacity != null
+        if (!draft && capacityChanges && previousCapacity != null
                 && (changes.capacity() == null || changes.capacity() > previousCapacity)) {
             promoteFromWaitlist(event);
             entityManager.refresh(event);
@@ -407,12 +415,15 @@ public class EventService {
             throw new ConflictException("La quedada ya ha terminado");
         }
         if (event.getStatus() != EventStatus.CANCELLED) {
+            boolean emptyDraft = isEmptyDraft(event);
             event.setStatus(EventStatus.CANCELLED);
             event.setCancelledAt(Instant.now());
             event.setCancelReason(reason == null || reason.isBlank() ? null : reason.strip());
             eventRepository.saveAndFlush(event);
             eventPublisher.publishEvent(new EventCancelled(event.getId(), event.getCancelReason(), user.getId()));
-            eventChat.eventCancelled(event, user.getId());
+            if (!emptyDraft) {
+                eventChat.eventCancelled(event, user.getId());
+            }
         }
         return toDetails(event, user, attendeeRepository.findStatus(eventId, user.getId()).orElse(null));
     }
@@ -447,7 +458,7 @@ public class EventService {
             entityManager.refresh(event);
             EventAttendee attendee = attendeeRepository.findByEventIdAndUserId(eventId, userId)
                     .filter(a -> a.getStatus() != AttendeeStatus.CANCELLED).orElse(null);
-            if (attendee != null && statusAt(event, Instant.now()) == EventStatus.SCHEDULED) {
+            if (attendee != null && isOpen(statusAt(event, Instant.now()))) {
                 cancelAttendance(event, attendee, "LEFT");
             }
         }
@@ -479,7 +490,7 @@ public class EventService {
             if (attendee == null || staff) {
                 continue;
             }
-            if (statusAt(event, now) == EventStatus.SCHEDULED) {
+            if (isOpen(statusAt(event, now))) {
                 cancelAttendance(event, attendee, "LEFT");
             } else {
                 eventChat.removeAttendee(eventId, attendeeId, "LEFT");
@@ -492,6 +503,7 @@ public class EventService {
         if (event == null || event.getStatus() == EventStatus.CANCELLED) {
             return false;
         }
+        boolean emptyDraft = isEmptyDraft(event);
         event.setStatus(EventStatus.CANCELLED);
         event.setCancelledAt(Instant.now());
         event.setCancelReason(reason);
@@ -499,7 +511,9 @@ public class EventService {
         // The organizer figures as the actor: the identity of the moderation never reaches the attendees
         Long organizerId = event.getOrganizer().getId();
         eventPublisher.publishEvent(new EventCancelled(event.getId(), event.getCancelReason(), organizerId));
-        eventChat.eventCancelled(event, organizerId);
+        if (!emptyDraft) {
+            eventChat.eventCancelled(event, organizerId);
+        }
         return true;
     }
 
@@ -605,7 +619,7 @@ public class EventService {
             entityManager.refresh(event);
             EventAttendee attendee = attendeeRepository.findByEventIdAndUserId(eventId, userId)
                     .filter(a -> a.getStatus() != AttendeeStatus.CANCELLED).orElse(null);
-            if (attendee != null && statusAt(event, Instant.now()) == EventStatus.SCHEDULED) {
+            if (attendee != null && isOpen(statusAt(event, Instant.now()))) {
                 cancelAttendance(event, attendee, reason);
             }
         }
@@ -744,7 +758,7 @@ public class EventService {
             return false; // T24c: her organizer asked to delete the account
         }
         if (event.getStatus() == EventStatus.DRAFT) {
-            return canEdit(event, user); // T57b: a draft is only for whoever can publish it
+            return canSeeDraft(event, user);
         }
         if (event.getVisibility() == EventVisibility.PUBLIC
                 || (event.getCommunity() == null && event.getOrganizer().getId().equals(user.getId()))) {
@@ -753,6 +767,41 @@ public class EventService {
         return communityMemberRepository.findByCommunityIdAndUserAccountId(event.getCommunity().getId(), user.getId())
                 .filter(member -> member.getStatus() != MemberStatus.BANNED)
                 .isPresent();
+    }
+
+    /**
+     * A draft (T57b): whoever can edit it, as long as she is still allowed in (an expelled member does not keep her
+     * community drafts), and the people already in it when it went back to draft (V47), who can read it and leave.
+     */
+    private boolean canSeeDraft(Event event, UserAccount user) {
+        if (canPublish(event, user)) {
+            return true;
+        }
+        if (event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), user.getId())) {
+            return true; // moderation sees everything of its community (D-026)
+        }
+        return attendeeRepository.findStatus(event.getId(), user.getId())
+                .filter(status -> status != AttendeeStatus.CANCELLED).isPresent();
+    }
+
+    /** Who publishes a draft: its organizer (still an active member if it is in a community), or the staff if it is signed by it. */
+    private boolean canPublish(Event event, UserAccount user) {
+        Community community = event.getCommunity();
+        if (event.isHostedByCommunity()) {
+            return community != null && isCommunityStaff(community.getId(), user.getId());
+        }
+        return event.getOrganizer().getId().equals(user.getId())
+                && (community == null || isActiveMember(community.getId(), user.getId()));
+    }
+
+    // A draft nobody else is in has no chat (T57b): cancelling it must not create one just to say so
+    private boolean isEmptyDraft(Event event) {
+        return event.getStatus() == EventStatus.DRAFT && event.getAttendeeCount() <= 1
+                && attendeeRepository.countWaitlist(event.getId()) == 0;
+    }
+
+    private static boolean isOpen(EventStatus status) {
+        return status == EventStatus.SCHEDULED || status == EventStatus.DRAFT;
     }
 
     private boolean canEdit(Event event, UserAccount user) {

@@ -225,8 +225,8 @@ export default function EventDetail() {
       <div className="event-detail__content">
         {event.status === 'DRAFT' && (
           <div className="event-detail__draft" role="status">
-            <p>Borrador: solo tú la ves. Se publica con punto en el mapa, distancia, nivel y terreno.</p>
-            {event.canEdit && (
+            <p>Borrador: aún no está publicada. Se publica con punto en el mapa, distancia, nivel y terreno.</p>
+            {event.canEdit && isOrganizer && (
               <Button onClick={publish} loading={publishing} disabled={publishing}>Publicar</Button>
             )}
             <FormError message={publishError} />

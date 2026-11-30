@@ -130,7 +130,7 @@ describe('EventDetail (T29m)', () => {
       const published = { ...event, ...draft, status: 'SCHEDULED' }
       publishEventRequest.mockResolvedValue(published)
       renderPage(draft)
-      expect(screen.getByText(/Borrador: solo tú la ves/)).toBeInTheDocument()
+      expect(screen.getByText(/Borrador: aún no está publicada/)).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
       await waitFor(() => expect(publishEventRequest).toHaveBeenCalledWith('e-1'))
       await waitFor(() => expect(setEvent).toHaveBeenCalledWith(published))

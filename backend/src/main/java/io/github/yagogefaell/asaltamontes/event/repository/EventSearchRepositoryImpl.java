@@ -14,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.support.PageableExecutionUtils;
 
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityMember;
+import io.github.yagogefaell.asaltamontes.community.domain.CommunityRole;
 import io.github.yagogefaell.asaltamontes.community.domain.MemberStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.Event;
@@ -86,7 +87,7 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         Root<Event> e = query.from(Event.class);
         Join<Object, Object> community = e.join("community", JoinType.LEFT);
         selectSummary(cb, query, e, community);
-        query.where(cb.equal(e.get("organizer").get("id"), userId), cb.equal(e.get("status"), EventStatus.DRAFT));
+        query.where(draftsOf(cb, query, e, community, userId).toArray(Predicate[]::new));
         query.orderBy(cb.asc(e.get("startsAt")), cb.asc(e.get("id")));
         List<EventSummaryDto> content = entityManager.createQuery(query)
                 .setFirstResult((int) pageable.getOffset())
@@ -95,10 +96,38 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         return PageableExecutionUtils.getPage(content, pageable, () -> {
             CriteriaQuery<Long> count = cb.createQuery(Long.class);
             Root<Event> ce = count.from(Event.class);
+            Join<Object, Object> cc = ce.join("community", JoinType.LEFT);
             count.select(cb.count(ce));
-            count.where(cb.equal(ce.get("organizer").get("id"), userId), cb.equal(ce.get("status"), EventStatus.DRAFT));
+            count.where(draftsOf(cb, count, ce, cc, userId).toArray(Predicate[]::new));
             return entityManager.createQuery(count).getSingleResult();
         });
+    }
+
+    /**
+     * Her drafts that she can still publish (security review of T57b): the ones signed by a community only while she is
+     * its staff; the ones in a community only while she is an active member (expelled, they are cancelled anyway).
+     */
+    private static List<Predicate> draftsOf(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e,
+            Join<Object, Object> community, Long userId) {
+        Subquery<Integer> staff = query.subquery(Integer.class);
+        Root<CommunityMember> s = staff.from(CommunityMember.class);
+        staff.select(cb.literal(1)).where(
+                cb.equal(s.get("community"), community),
+                cb.equal(s.get("userAccount").get("id"), userId),
+                cb.notEqual(s.get("status"), MemberStatus.BANNED),
+                s.get("role").in(CommunityRole.OWNER, CommunityRole.MODERATOR));
+        Subquery<Integer> active = query.subquery(Integer.class);
+        Root<CommunityMember> a = active.from(CommunityMember.class);
+        active.select(cb.literal(1)).where(
+                cb.equal(a.get("community"), community),
+                cb.equal(a.get("userAccount").get("id"), userId),
+                cb.equal(a.get("status"), MemberStatus.ACTIVE));
+        return List.of(
+                cb.equal(e.get("organizer").get("id"), userId),
+                cb.equal(e.get("status"), EventStatus.DRAFT),
+                cb.or(
+                        cb.and(cb.isTrue(e.get("hostedByCommunity")), cb.exists(staff)),
+                        cb.and(cb.isFalse(e.get("hostedByCommunity")), cb.or(cb.isNull(e.get("community")), cb.exists(active)))));
     }
 
     private static void selectSummary(CriteriaBuilder cb, CriteriaQuery<EventSummaryDto> query, Root<Event> e,

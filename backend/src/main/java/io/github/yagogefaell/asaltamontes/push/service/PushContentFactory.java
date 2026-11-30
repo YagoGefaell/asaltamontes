@@ -97,7 +97,7 @@ public class PushContentFactory {
                 title = eventTitle;
                 body = "Ha vuelto a borrador: añade lo que falta para publicarla";
             }
-                        case WAITLIST_PROMOTED -> {
+            case WAITLIST_PROMOTED -> {
                 title = eventTitle;
                 body = "¡Tienes plaza!";
                 urgency = Urgency.HIGH;
