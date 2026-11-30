@@ -1,6 +1,6 @@
 # T52 — Fuera el «nivel» (de usuaria y de quedada) y repaso de datos de relleno
 
-- **Estado:** T52a hecho (#358); T52b hecho (tabla abajo, esperando la decisión de Yago fila a fila)
+- **Estado:** **Obsoleta (D-052.2, 2026-11-30)**: el nivel vuelve, obligatorio en la quedada y opcional en el perfil (T57a). La tabla de T52b sirve de referencia para el perfil de corredora (Q2, P-1). Antes: T52a hecho (#358); T52b hecho (tabla abajo, esperando la decisión de Yago fila a fila)
 - **Fase:** Octava ronda (2026-11-18)
 - **Depende de:** —. Va antes de T51, que rehace los filtros de Quedadas
 - **Rama sugerida:** `refactor/T52a-remove-level-ui`, `docs/T52b-filler-audit`

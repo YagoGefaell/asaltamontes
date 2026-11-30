@@ -1,6 +1,6 @@
 # T29 — Sistema de diseño y pulido de la interfaz
 
-- **Estado:** pendiente (T29a y T29b-chat hechas; T29c–T29h hechas salvo lo que indique cada fila)
+- **Estado:** **Se reformula (D-052, 2026-11-30)**: el sistema de diseño pasa a T58a (definición, UX-13) y T70 (aplicación). Lo pendiente de aquí se revisa contra el brief antes de hacerlo. Antes: pendiente (T29a y T29b-chat hechas; T29c–T29h hechas salvo lo que indique cada fila)
 - **Fase:** Transversal (UI)
 - **Depende de:** T01 (tests de frontend)
 - **Rama sugerida:** `refactor/T29a-design-tokens`, `feat/T29b-ui-polish-<pantalla>`…

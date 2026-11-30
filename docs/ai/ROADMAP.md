@@ -1,6 +1,6 @@
 # Roadmap — orden de implementación
 
-> Prioridades de producto acordadas (2026-10-21): **Chat → Quedadas/eventos → Comunidades**.
+> Prioridades de producto acordadas (2026-10-21): **Chat → Quedadas/eventos → Comunidades**. **Desde el 2026-11-30 manda el brief de quedadas** (D-052): ver «Fase Q1».
 > Entorno objetivo actual: **servidor privado de Yago** (docker compose). El hosting gestionado se planificará después de la demo.
 > El estado de cada tarea está en su archivo (`tasks/Txx-*.md`); este documento solo define **orden y dependencias**.
 
@@ -9,6 +9,47 @@
 - Las tareas se ejecutan **en el orden de la tabla** salvo que las dependencias permitan paralelizar.
 - "Paralelizable con" indica qué puede ir en PRs simultáneas sin pisarse.
 - Las tareas marcadas con 🔍 tienen spec de alto nivel: **el primer paso es refinarla** (completar alcance, archivos y criterios) y esa spec refinada va en la propia PR, o en una PR `docs/` previa si cambia el alcance.
+
+## Fase Q1 — La quedada en el centro (brief del 2026-11-30, prioridad actual)
+
+> **Referencia:** [`BRIEF-2026-11-30-quedadas.md`](BRIEF-2026-11-30-quedadas.md) y D-051/D-052. Análisis de diferencias y reconciliación de tareas: [`BRIEF-GAP-ANALYSIS.md`](BRIEF-GAP-ANALYSIS.md). **Este bloque va antes que todo lo demás**, salvo bugs críticos y feedback de PRs. Las fases del brief se llaman aquí **Q1–Q5** para no confundirlas con las fases antiguas de este roadmap.
+> **Orden (D-052.18):** primero lo que valida el ciclo cuanto antes: validación al publicar, tarjeta única, franja de próximas y enlace público. Los refactors grandes, después. Las tareas con maqueta (UX-23) esperan a que Yago valide T58a.
+
+| # | Tarea | Depende de | Paralelizable con | Cierra bugs |
+|---|---|---|---|---|
+| T58a | [Propuesta visual y sistema de diseño](tasks/T58-design-proposal-and-event-card.md) (docs, maquetas) | — | T57a, T57b | — |
+| T57a | [Quedada: campos nuevos y nivel de vuelta](tasks/T57-event-model-and-publish-rules.md) | — | T58a | — |
+| T57b | [Borradores y validación al publicar](tasks/T57-event-model-and-publish-rules.md) + migración de futuras sin punto (`security-reviewer`) | T57a | T58a | BUG-151 |
+| T57c | [Formulario actual con los campos nuevos y «qué falta»](tasks/T57-event-model-and-publish-rules.md) | T57b | BUG-150 | — |
+| BUG-150 | [Calendario que abre lejos de las quedadas](bugs/BUG-150-calendar-opens-far-from-events.md) | — | T57c | BUG-150 |
+| T58b | [Tarjeta de quedada única y fechas con año](tasks/T58-design-proposal-and-event-card.md) | T58a validada, T57a | T59a | BUG-149 |
+| T59a | [Zona de la usuaria y quedadas próximas (backend)](tasks/T59-home-upcoming-and-feed-cards.md) (`security-reviewer`) | T57b | T58b | — |
+| T59b | [Franja «Próximas cerca de ti» en Inicio](tasks/T59-home-upcoming-and-feed-cards.md) | T58b, T59a | T61 | — |
+| T61 | [Punto exacto o zona aproximada](tasks/T61-approximate-meeting-point.md) (`security-reviewer`) | T57a | T59b | — |
+| T60a | [Lectura pública y Open Graph](tasks/T60-public-event-link.md) (`security-reviewer`) | T61, T58b | T62a | — |
+| T60b | [Ficha pública sin sesión](tasks/T60-public-event-link.md) | T60a | T62a | — |
+| T60c | [Registro desde el enlace](tasks/T60-public-event-link.md) — **toca la autenticación: OK de Yago a la spec antes de programar** (D-012) | T60b | — | — |
+| T62a | [«Puede que sí»](tasks/T62-event-detail-and-attending.md) | T57b | T60a | — |
+| T62b | [Ficha de quedada](tasks/T62-event-detail-and-attending.md) | T58b, T61, T62a | T59c | — |
+| T59c | [Tarjetas de quedada en el feed y «Mañana»](tasks/T59-home-upcoming-and-feed-cards.md) | T59a | T62b | — |
+| T59d | [Aviso V-3 a las miembros](tasks/T59-home-upcoming-and-feed-cards.md) | T57b | T59c | — |
+| T69a | [Eventos de producto](tasks/T69-product-analytics.md) (`security-reviewer`) | T57b, T62a | T69b | — |
+| T69b | [Política de privacidad](tasks/T69-product-analytics.md) (docs, la valida Yago) | — | T69a | — |
+| T63 | [Barra con texto y menú «+ Crear»](tasks/T63-nav-and-create-menu.md) | T58a validada | T69a | — |
+| T64a | [Crear quedada en 3 pasos](tasks/T64-guided-event-creation.md) | T57c, T58b, T61, T63 | T65a | — |
+| T64b | [«Repetir la última» y «Duplicar»](tasks/T64-guided-event-creation.md) | T64a | T65a | — |
+| T65a | [Ficha de comunidad](tasks/T65-community-page-and-wall.md) | T58b | T64 | — |
+| T65b | [Muro](tasks/T65-community-page-and-wall.md) (`security-reviewer`) | T65a | T66 | — |
+| T65c | [Chat de comunidad archivado](tasks/T65-community-page-and-wall.md) (`security-reviewer`) | — | T65a | — |
+| T66 | [Fusionar comunidades](tasks/T66-merge-communities.md) (`security-reviewer`; la fusión de Vigo la ejecuta Yago) | T65c | T65b | — |
+| T67 | [Mensajes: «Quedadas · Privados»](tasks/T67-messages-inbox-filter.md) | T65c | T68 | — |
+| T68 | [Denunciar en todas partes](tasks/T68-report-everywhere.md) | T62b | T67 | — |
+| T69c | [Métricas en el panel y marca V-6](tasks/T69-product-analytics.md) (`security-reviewer`) | T69a | T70 | — |
+| T70 | [Aplicar el sistema de diseño](tasks/T70-design-system-rollout.md) (varias PRs) | T58a, pantallas anteriores | T69c | — |
+
+**Criterio de salida de Q1** (brief §9): una quedada semanal fija en Vigo durante 4 semanas seguidas, con 3 o más asistentes cada vez y sin ningún post de texto que la duplique, y la prueba UX-24 superada (3–5 usuarias de la beta, al menos una principiante; la organiza Yago). **No se empieza Q2 sin el OK de Yago** (y al cerrar Q1 se decide si se retoma React Native, D-051).
+
+**Q2–Q5** (sin fichas todavía): Explorar con mapa vectorial, onboarding, Inicio completo, después de la quedada, comunidades por zona, perfil de corredora, solicitudes de mensaje, recurrencia (Q2) · logros, retos y carreras (Q3) · Strava (Q4) · app nativa (Q5). Ver el brief §9.
 
 ## Paso 0 — Hotfix crítico (antes que nada)
 
@@ -118,6 +159,8 @@ Acordado con Yago el 2026-11-16 (D-040, D-041, D-042). Va por delante de la app 
 **Orden sugerido:** T45a → T42a → T42b → T45b → T42c → T46a → T46b → T46c → T42d → T47a → T47b. Respetar el límite WIP (WORKFLOW §4): si hay 4 PRs sin revisar, refinar specs o hacer bug hunting.
 
 ## App móvil nativa y beta (después de lanzar la demo, D-037)
+
+> **En pausa (D-051, 2026-11-30):** la PWA vuelve a ser la plataforma activa hasta cerrar la Fase Q1. T43 y T44 no se empiezan; al cerrar Q1 se decide si se retoman.
 
 La demo sale con la PWA. Desde entonces la PWA solo recibe arreglos, y el trabajo nuevo va a la app de React Native (Expo). **Excepciones (2026-11-16):** los avisos por Web Push (T42, D-040) y el panel de administración (T45b, T46c) se hacen en la PWA; T42 se ha movido al «Siguiente bloque».
 

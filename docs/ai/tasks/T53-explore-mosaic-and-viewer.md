@@ -1,6 +1,6 @@
 # T53 — Buscar: mosaico según la forma de cada foto y visor con scroll
 
-- **Estado:** T53a hecha (dimensiones en `MediaUrlsDto`); T53b y T53c pendientes (spec 2026-11-18, revisión de Yago en iPhone)
+- **Estado:** **Obsoleta en la Fase Q2 (D-052, 2026-11-30)**: Explorar (mapa + lista) sustituirá a Buscar y a su mosaico. Lo hecho se queda hasta entonces; no se invierte más. Antes: T53a hecha (dimensiones en `MediaUrlsDto`); T53b y T53c pendientes (spec 2026-11-18, revisión de Yago en iPhone)
 - **Fase:** Octava ronda (2026-11-18)
 - **Depende de:** T29d (Buscar y Explorar, hecha), T39 (scroll infinito)
 - **Rama sugerida:** `feat/T53a-media-dimensions`, `feat/T53b-explore-mosaic`, `feat/T53c-explore-viewer`
