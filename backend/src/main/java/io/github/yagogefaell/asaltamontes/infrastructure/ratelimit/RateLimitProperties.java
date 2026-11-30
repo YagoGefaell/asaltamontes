@@ -30,6 +30,8 @@ public class RateLimitProperties {
     private int pushTestsPerMinute = 3;
     /** Per user: PATCH of events (T18). */
     private int eventEditsPerHour = 30;
+    /** Per user: events created (T57a: any member can now fill a community's listing). */
+    private int eventsCreatedPerDay = 20;
     /** Per user: groups created (T18). */
     private int groupsCreatedPerDay = 10;
     /** Per user: calls that add members to a manual group, each one notifying the new members (BUG-071). */

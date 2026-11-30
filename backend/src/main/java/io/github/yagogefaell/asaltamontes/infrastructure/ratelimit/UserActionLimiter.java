@@ -29,6 +29,10 @@ public class UserActionLimiter {
         check("event-edit", userId, properties.getEventEditsPerHour(), HOUR);
     }
 
+    public void eventCreate(Long userId) {
+        check("event-create", userId, properties.getEventsCreatedPerDay(), DAY);
+    }
+
     public void groupCreate(Long userId) {
         check("group-create", userId, properties.getGroupsCreatedPerDay(), DAY);
     }

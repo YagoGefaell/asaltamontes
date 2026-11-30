@@ -82,6 +82,7 @@ public class EventService {
     @Transactional
     public EventDetailsDto create(CreateEventDto request, UserAccount organizer) {
         verifiedGuard.require(organizer);
+        limiter.eventCreate(organizer.getId());
         Instant now = Instant.now();
         if (!request.startsAt().isAfter(now)) {
             throw new BadRequestException("El evento tiene que empezar en el futuro");
@@ -90,6 +91,8 @@ public class EventService {
         validateEnd(request.startsAt(), endsAt);
         validateCoordinates(request.latitude(), request.longitude());
         validatePace(request.paceMinSPerKm(), request.paceMaxSPerKm());
+        validateLink(request.routeUrl());
+        validateLink(request.externalUrl());
 
         EventVisibility visibility = request.visibility() == null ? EventVisibility.PUBLIC : request.visibility();
         boolean hosted = Boolean.TRUE.equals(request.hostedByCommunity());
@@ -98,7 +101,9 @@ public class EventService {
             community = communityRepository.findByPublicId(request.communityId())
                     .orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
             // Yago, 2026-11-30: any active member can put her event in the community; only its staff can sign it as the community
-            if (hosted ? !isCommunityStaff(community.getId(), organizer.getId()) : !isActiveMember(community.getId(), organizer.getId())) {
+            boolean allowed = isActiveMember(community.getId(), organizer.getId())
+                    && (!hosted || isCommunityStaff(community.getId(), organizer.getId()));
+            if (!allowed) {
                 throw new ForbiddenException(hosted
                         ? "Solo las capitanas pueden crear quedadas en nombre de la comunidad"
                         : "Tienes que ser miembro de la comunidad para crear quedadas en ella");
@@ -255,6 +260,8 @@ public class EventService {
         Integer paceMin = changes.has("paceMinSPerKm") ? changes.paceMinSPerKm() : event.getPaceMinSPerKm();
         Integer paceMax = changes.has("paceMaxSPerKm") ? changes.paceMaxSPerKm() : event.getPaceMaxSPerKm();
         validatePace(paceMin, paceMax);
+        if (changes.has("routeUrl")) validateLink(changes.routeUrl());
+        if (changes.has("externalUrl")) validateLink(changes.externalUrl());
         if (changes.has("startsAt") && !startsAt.isAfter(Instant.now())) {
             throw new BadRequestException("El evento tiene que empezar en el futuro");
         }
@@ -530,11 +537,18 @@ public class EventService {
     /**
      * She loses her place in every members-only event of the community that has not finished (BUG-074): expelled or
      * out by her own will she must not stay as an attendee, in the chat or in the reminders. The places go to the
-     * waitlist as in {@link #leave}. Events she organizes stay as they are. Runs in the caller's transaction; nothing
-     * re-enrols her if she is readmitted (she joins again by hand).
+     * waitlist as in {@link #leave}. Runs in the caller's transaction; nothing re-enrols her if she is readmitted (she joins
+     * again by hand). T57a: since any member can create events in the community (D-054), the ones she organizes there and
+     * that are hers are cancelled too (the attendees are told): out of the community she could no longer see the members-only
+     * ones, and could keep editing the public ones under its listing. The ones signed by the community stay: they belong to
+     * it, and only its current staff can edit them.
      */
     @Transactional
     public void withdrawFromCommunityEvents(Long communityId, Long userId, String reason) {
+        Instant now = Instant.now();
+        for (Long eventId : eventRepository.findOpenOwnIdsInCommunity(communityId, userId, now, now.minus(DEFAULT_DURATION))) {
+            cancelBySystem(eventId, "La organizadora ya no está en la comunidad");
+        }
         for (Long eventId : attendeeRepository.findOpenCommunityEventIds(communityId, userId)) {
             eventRepository.lockById(eventId);
             Event event = eventRepository.findById(eventId).orElse(null);
@@ -689,8 +703,12 @@ public class EventService {
     }
 
     private boolean canEdit(Event event, UserAccount user) {
-        return event.getOrganizer().getId().equals(user.getId())
-                || (event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), user.getId()));
+        boolean staff = event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), user.getId());
+        // Signed by the community: only its current staff, also when the organizer was demoted or expelled (T57a)
+        if (event.isHostedByCommunity()) {
+            return staff;
+        }
+        return staff || event.getOrganizer().getId().equals(user.getId());
     }
 
     private boolean isCommunityStaff(Long communityId, Long userId) {
@@ -718,6 +736,27 @@ public class EventService {
         }
         long minutes = (Duration.between(startsAt, endsAt).getSeconds() + 59) / 60;
         return minutes <= MAX_DURATION_MIN ? (int) minutes : null;
+    }
+
+    /**
+     * Route and registration links (T57a): besides the https of the DTO, a real host, no user info (https://strava.com@evil.example)
+     * and no control or bidi characters that could disguise where it goes.
+     */
+    private static void validateLink(String url) {
+        if (url == null) {
+            return;
+        }
+        boolean safe;
+        try {
+            java.net.URI uri = new java.net.URI(url);
+            safe = "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null && uri.getRawUserInfo() == null
+                    && url.codePoints().noneMatch(c -> Character.getType(c) == Character.CONTROL || Character.getType(c) == Character.FORMAT);
+        } catch (java.net.URISyntaxException e) {
+            safe = false;
+        }
+        if (!safe) {
+            throw new BadRequestException("El enlace no es válido");
+        }
     }
 
     private static void validatePace(Integer min, Integer max) {

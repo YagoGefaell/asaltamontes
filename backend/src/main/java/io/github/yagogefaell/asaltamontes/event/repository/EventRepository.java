@@ -21,6 +21,21 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
     @Query(value = "SELECT id FROM events WHERE id = :id FOR UPDATE", nativeQuery = true)
     Optional<Long> lockById(@Param("id") Long id);
 
+    /**
+     * Events she organizes in a community that are not over and are hers, not signed by the community (T57a): what is
+     * cancelled when she is expelled or leaves. Same date rule as {@link #findOpenIdsOrganizedBy}.
+     */
+    @Query("""
+        SELECT e.id FROM Event e
+        WHERE e.organizer.id = :userId AND e.community.id = :communityId AND e.hostedByCommunity = false
+          AND e.status = io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED
+          AND ((e.endsAt IS NOT NULL AND e.endsAt >= :now) OR (e.endsAt IS NULL AND e.startsAt >= :defaultEndCutoff))
+        ORDER BY e.id
+        """)
+    List<Long> findOpenOwnIdsInCommunity(@Param("communityId") Long communityId, @Param("userId") Long userId,
+                                         @Param("now") java.time.Instant now,
+                                         @Param("defaultEndCutoff") java.time.Instant defaultEndCutoff);
+
     /** Events she organizes that are not over: scheduled, and ending (or, without an end, starting) after the given instants (T24c). */
     @Query("""
         SELECT e.id FROM Event e
