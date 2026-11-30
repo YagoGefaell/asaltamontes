@@ -82,7 +82,7 @@ class EventSearchIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.content[*].title").value(contains(t(city, "sin-distancia"))))
                 .andExpect(jsonPath("$.totalElements").value(4));
         // no match
-        titles(ana, "city", city, "type", "TRIP").andExpect(jsonPath("$.content").value(empty()));
+        titles(ana, "city", city, "type", "EVENT").andExpect(jsonPath("$.content").value(empty()));
     }
 
     @Test
@@ -201,7 +201,7 @@ class EventSearchIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.content[*].title").value(contains(t(city, "publico"))));
         mockMvc.perform(get(url).with(auth.bearer(banned)))
                 .andExpect(jsonPath("$.content[*].title").value(contains(t(city, "publico"))));
-        mockMvc.perform(get(url).param("type", "TRIP").with(auth.bearer(member)))
+        mockMvc.perform(get(url).param("type", "EVENT").with(auth.bearer(member)))
                 .andExpect(jsonPath("$.content").value(empty()));
         mockMvc.perform(get("/api/communities/no-such-community/events").with(auth.bearer(member)))
                 .andExpect(status().isNotFound());
@@ -267,7 +267,7 @@ class EventSearchIT extends AbstractIntegrationTest {
     void startedButNotFinishedEvents_stayListedAsInProgress_untilTheirEnd() throws Exception {
         UserAccount ana = testData.createUser();
         String city = testData.uniqueName("EnCurso");
-        UUID tripId = idOf(create(ana, ev("excursion", city, 1, Map.of("type", "TRIP"))));        // started, ends tomorrow
+        UUID tripId = idOf(create(ana, ev("excursion", city, 1, Map.of("type", "EVENT"))));        // started, ends tomorrow
         UUID noEndId = idOf(create(ana, ev("sin-fin", city, 1, Map.of())));                         // started 2 h ago, default 12 h
         UUID overEndId = idOf(create(ana, ev("acabada-con-fin", city, 1, Map.of())));              // ended 1 h ago
         UUID overDefaultId = idOf(create(ana, ev("acabada-sin-fin", city, 1, Map.of())));          // started 13 h ago, no end

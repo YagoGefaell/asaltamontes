@@ -5,7 +5,9 @@ import java.time.Instant;
 import java.util.UUID;
 
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
+import io.github.yagogefaell.asaltamontes.event.domain.EventLevel;
 import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
+import io.github.yagogefaell.asaltamontes.event.domain.EventTerrain;
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
 
@@ -47,5 +49,16 @@ public record EventDetailsDto(
     int waitlistCount,
     Integer myWaitlistPosition,
     // Started and not over yet (BUG-128): shown as «En curso»
-    boolean inProgress
+    boolean inProgress,
+    // T57a: what a runner needs to decide whether to go
+    EventLevel level,
+    EventTerrain terrain,
+    Integer paceMinSPerKm,
+    Integer paceMaxSPerKm,
+    boolean noOneLeftBehind,
+    Integer durationMin,
+    String routeUrl,
+    String externalUrl,
+    // Signed by the community: «Quedada de <comunidad> ✓»; otherwise «Quedada de <organizadora>»
+    boolean hostedByCommunity
 ) {}

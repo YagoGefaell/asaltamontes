@@ -2,7 +2,7 @@ export const EVENT_TYPES = {
   MEETUP: 'Quedada',
   TRAINING: 'Entrenamiento',
   RACE: 'Carrera',
-  TRIP: 'Excursión',
+  EVENT: 'Evento',
 }
 
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone

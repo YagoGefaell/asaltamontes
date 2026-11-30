@@ -5,6 +5,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+import io.github.yagogefaell.asaltamontes.event.domain.EventLevel;
+import io.github.yagogefaell.asaltamontes.event.domain.EventTerrain;
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
 
 /** An event in a listing (T15a). */
@@ -33,27 +35,39 @@ public record EventSummaryDto(
     // Started and not over yet (BUG-128): shown as «En curso»
     boolean inProgress,
     // Her own place in it (T56b): GOING or WAITLIST, null when she is not in. The app highlights hers
-    String myStatus
+    String myStatus,
+    // T57a: the chips of the card (UX-1) and who signs it
+    EventLevel level,
+    EventTerrain terrain,
+    Integer paceMinSPerKm,
+    Integer paceMaxSPerKm,
+    boolean noOneLeftBehind,
+    boolean hostedByCommunity
 ) {
 
     /** Without preview: the projection of the listing query, which adds it afterwards in one extra query. */
     public EventSummaryDto(UUID id, String title, EventType type, Instant startsAt, String timezone,
             String meetingPointName, String city, BigDecimal distanceKm, Integer elevationGainM,
             Integer capacity, int attendeeCount, String communitySlug, String communityName, boolean communityVerified,
-            String organizerUsername, String imageUrl, Double latitude, Double longitude, boolean inProgress) {
+            String organizerUsername, String imageUrl, Double latitude, Double longitude, boolean inProgress,
+            EventLevel level, EventTerrain terrain, Integer paceMinSPerKm, Integer paceMaxSPerKm, boolean noOneLeftBehind,
+            boolean hostedByCommunity) {
         this(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm, elevationGainM, capacity,
-                attendeeCount, communitySlug, communityName, communityVerified, organizerUsername, imageUrl, latitude, longitude, List.of(), inProgress, null);
+                attendeeCount, communitySlug, communityName, communityVerified, organizerUsername, imageUrl, latitude, longitude,
+                List.of(), inProgress, null, level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, hostedByCommunity);
     }
 
     public EventSummaryDto withAttendeePreview(List<EventAttendeePreviewDto> preview) {
         return new EventSummaryDto(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm,
                 elevationGainM, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
-                imageUrl, latitude, longitude, preview, inProgress, myStatus);
+                imageUrl, latitude, longitude, preview, inProgress, myStatus, level, terrain, paceMinSPerKm, paceMaxSPerKm,
+                noOneLeftBehind, hostedByCommunity);
     }
 
     public EventSummaryDto withMyStatus(String status) {
         return new EventSummaryDto(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm,
                 elevationGainM, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
-                imageUrl, latitude, longitude, attendeePreview, inProgress, status);
+                imageUrl, latitude, longitude, attendeePreview, inProgress, status, level, terrain, paceMinSPerKm, paceMaxSPerKm,
+                noOneLeftBehind, hostedByCommunity);
     }
 }

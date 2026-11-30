@@ -56,7 +56,7 @@ class CommunityRecommendationBehaviourIT extends AbstractIntegrationTest {
     @Test
     void theLevelNoLongerCounts_D045() throws Exception {
         UserAccount me = testData.createUser();
-        jdbc.update("UPDATE user_profiles SET running_level = 'ADVANCED' WHERE user_id = ?", me.getId());
+        jdbc.update("UPDATE user_profiles SET running_level = 'HALF_PLUS' WHERE user_id = ?", me.getId());
         UserAccount owner = testData.createUser();
         Community advanced = testData.createCommunity(owner);
         Community other = testData.createCommunity(testData.createUser());
