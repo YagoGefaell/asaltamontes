@@ -1,6 +1,6 @@
 # T43 — App móvil con React Native (Expo)
 
-- **Estado:** pendiente (empieza cuando la demo esté lanzada con la PWA, D-037)
+- **Estado:** **En pausa (D-051, 2026-11-30)**: la PWA vuelve a ser la plataforma activa hasta cerrar la Fase Q1; al cerrarla se decide si se retoma. Antes: pendiente (empieza cuando la demo esté lanzada con la PWA, D-037)
 - **Fase:** App móvil nativa y beta
 - **Depende de:** T44 (autenticación para clientes móviles) para el acceso; T42a–b (dispositivos y envío de push) para los avisos
 - **Rama sugerida:** `feat/T43a-mobile-scaffold`, `feat/T43b-mobile-auth`… (una PR por pantalla o flujo; a definir al refinar 🔍)

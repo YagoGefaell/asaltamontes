@@ -15,6 +15,7 @@ Objetivo a largo plazo: producción con miles de usuarias concurrentes y monetiz
 
 | Archivo | Qué es | Versionado |
 |---|---|---|
+| `docs/ai/BRIEF-2026-11-30-quedadas.md` | **Brief de producto: referencia de qué se construye** (la quedada en el centro, fases Q1–Q5). Manda sobre lo anterior salvo lo que matiza D-052. Análisis de diferencias en `BRIEF-GAP-ANALYSIS.md` | sí |
 | `docs/ai/WORKFLOW.md` | Flujo de ramas, PRs, commits, revisión y Definition of Done. **Obligatorio leerlo.** | sí |
 | `docs/ai/ROADMAP.md` | Orden de implementación, fases y dependencias entre tareas | sí |
 | `docs/ai/tasks/Txx-*.md` | Especificación detallada de cada tarea (+ su `Estado`) | sí |

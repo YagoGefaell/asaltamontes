@@ -1,6 +1,6 @@
 # T44 — Autenticación para clientes móviles
 
-- **Estado:** propuesta, **esperando el OK de Yago antes de programar** (toca la autenticación, D-012)
+- **Estado:** **En pausa (D-051, 2026-11-30)**, junto con T43. Antes: propuesta, **esperando el OK de Yago antes de programar** (toca la autenticación, D-012)
 - **Fase:** App móvil nativa y beta (D-037)
 - **Depende de:** —
 - **Rama sugerida:** `feat/T44a-mobile-refresh-token`, `feat/T44b-native-google-login`

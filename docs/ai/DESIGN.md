@@ -2,6 +2,19 @@
 
 **Lectura obligatoria antes de tocar cualquier pantalla** (`frontend/src/pages`, `features/*/components`, `shared/ui`, CSS). Complementa a T29 (tokens y componentes) y a D-015 (libertad para mejorar la UI). Antes de abrir una PR con cambios visibles: **`/ui-review`**.
 
+> ## ⚠️ Cambios por el brief de quedadas (D-052, 2026-11-30)
+> El [brief](BRIEF-2026-11-30-quedadas.md) cambia la tesis: **la app no compite con Instagram en fotos, sino con el grupo de WhatsApp del club en organizar salidas, y la quedada es el objeto central** (brief §3 y §6.13, con el mismo peso que lo funcional). La guía se reescribe en T58a junto con el sistema de diseño (UX-13). Hasta entonces, **donde esta guía choque con el brief, manda el brief**. Reglas que ya quedan sustituidas:
+> - **«La referencia general es Instagram»** (§1): sustituida por la regla del brief: *se entiende en 3 segundos, se hace con una mano, da ganas de ir*. Lo de Instagram que no choca (listas, menús ⋯, hojas inferiores, chat) sigue valiendo.
+> - **Barra inferior solo con iconos** (§3): lleva **texto bajo cada icono** (UX-19). En Q1: Inicio · Quedadas · + Crear · Comunidades · Perfil (D-052.10), con la búsqueda en la barra superior. En Q2, Explorar sustituye a Buscar y a Quedadas.
+> - **`+` en las cabeceras de Inicio y Quedadas** (§3): se sustituye por el «+ Crear» central de la barra (Q-1, T63). Comunidades conserva el suyo hasta Q2.
+> - **Elegir entre 4 o más opciones con desplegable** (§4 Formularios): nivel, terreno, ritmo y plazas van con **chips, selectores y deslizadores** (UX-7).
+> - **Opcionales plegados en «Más opciones»** (§4 Formularios): sección secundaria **visible** (Q-2).
+> - **Éxito: sin aviso** (§4 Diálogos): se mantiene «ningún pop-up», pero «Voy» confirma en el propio botón con una animación breve (UX-12) y, al publicar una quedada, se entra en ella con la tarjeta final y «Compartir por WhatsApp» (UX-8). Ver D-052, «Interpretaciones».
+> - **Perfil con contadores Quedadas · Seguidoras · Siguiendo** (§4 Perfil): en Q2 pasan a quedadas asistidas, comunidades y logros (P-2).
+> - **Perfil de comunidad con Publicaciones · Quedadas · Miembros + Chat** (§4): **Quedadas · Muro · Miembros**, la próxima quedada primero y sin chat de comunidad (C-1, C-2, T65).
+> - **Tarjeta de quedada**: una sola, igual en todas partes, con chips de distancia · nivel · terreno · ritmo y la fecha en lenguaje natural con año si no es el actual (UX-1 a UX-4, T58b). **Sin sesión, sin caras ni nombres** (D-052.4).
+> - **Nivel fuera** (D-045): el nivel vuelve en la quedada (obligatorio) y en el perfil (opcional), D-052.2.
+
 ## 1. Qué app estamos haciendo
 
 Una **red social para mujeres que corren por montaña**, en el móvil. La referencia general es **Instagram**: contenido a pantalla completa, interfaz mínima, un único buscador, perfil con cuadrícula, navegación inferior con 5 destinos. Lo que nos diferencia son las **quedadas** (eventos para correr juntas) y las **comunidades**: son lo que tiene que destacar, lo que no tiene Instagram.

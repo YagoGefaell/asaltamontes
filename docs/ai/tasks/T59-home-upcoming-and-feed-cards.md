@@ -1,0 +1,61 @@
+# T59 — Inicio: «Próximas cerca de ti», tarjetas de quedada en el feed y aviso a la comunidad
+
+- **Estado:** pendiente
+- **Fase:** Q1 — La quedada en el centro
+- **Depende de:** T57b (solo publicadas), T58b (tarjeta). T59c y T59d dependen de T59a
+- **Rama sugerida:** `feat/T59a-upcoming-near`, `feat/T59b-home-upcoming-strip`, `feat/T59c-feed-event-cards`, `feat/T59d-community-event-notice`
+- **Tamaño:** L (4 PRs)
+- **Brief:** V-1, V-2, V-3, C-3 («al unirse, sus quedadas aparecen en Inicio»). Decisiones: D-052.12, .14
+
+## Objetivo
+Que una usuaria vea las quedadas próximas sin buscarlas y que la organizadora no tenga que anunciarlas con un post (P1).
+
+## Contexto
+- `pages/home/Home.jsx`: feed de publicaciones (`getFeedRequest`) con filas de sugerencias (`suggestionRows.js`) y `PushPermissionCard`.
+- El perfil guarda la ciudad como texto (`user_profiles.city`). La búsqueda de lugares usa Photon desde el navegador (D-024, `places.service.js`).
+- Notificaciones: tipos `EVENT_*` en el dominio `notification`, con preferencias (V42) y push (T42).
+
+## Alcance
+
+### T59a — Backend: zona de la usuaria y quedadas próximas
+- `user_profiles`: `home_lat`, `home_lng` (centro de la ciudad, redondeado) y `home_city`. **Nunca la posición real** (D-052.12).
+- Al guardar la ciudad desde Editar perfil, el frontend la geocodifica con Photon y manda el centro. El botón «Usar mi ubicación» pide el GPS **solo al pulsarlo**, hace geocodificación inversa a la ciudad (Photon `reverse`) y manda **la ciudad y su centro**, no las coordenadas del GPS. El backend redondea a 2 decimales igualmente (defensa en profundidad).
+- `GET /api/events/upcoming-near?limit=` devuelve las quedadas publicadas, futuras o en curso, visibles para ella:
+  1. de sus comunidades;
+  2. públicas en un radio de **25 km** de su zona (propuesta, configurable). Pregunta abierta del brief §10: el radio por defecto se confirma en la PR.
+  - Orden por fecha. Si hay menos de 3 en 7 días, amplía a 14 días y a **50 km** (V-1). Sin zona, solo las de sus comunidades.
+  - Sin borradores ni privadas, respetando bloqueos (D-022) y visibilidad de comunidad.
+- Distancia con fórmula de haversine sobre un rectángulo previo indexado (D-005: sin PostGIS). Medir la consulta.
+
+### T59b — Frontend: franja «Próximas cerca de ti» en Inicio
+- Primera sección de Inicio: franja horizontal de `EventCard` compactas, con «Voy» en cada una.
+- Sin zona: una tarjeta «¿Dónde corres?» con «Usar mi ubicación» y «Escribir mi ciudad». Sin quedadas: estado vacío con ilustración y «Crea la primera quedada de tu zona» (UX-10, I-3 adelantado en lo mínimo).
+- `PushPermissionCard` deja de salir al abrir Inicio por primera vez (I-4 queda para la Fase 2; aquí solo no empeorarlo: no se añade nada que pida permisos al abrir).
+
+### T59c — Tarjetas de quedada en el feed y «Mañana»
+- El feed intercala la tarjeta de una quedada publicada por una de sus comunidades o por alguien a quien sigue (V-2), en orden cronológico de publicación. El día antes vuelve a aparecer con la etiqueta «Mañana».
+- Mismas reglas de visibilidad que la franja; una quedada no sale dos veces seguidas (si está en la franja, el feed la puede repetir solo como «Mañana»).
+- Cursor opaco que mezcla publicaciones y quedadas sin romper la paginación existente.
+
+### T59d — Aviso a las miembros cuando su comunidad publica una quedada (V-3)
+- Notificación nueva `COMMUNITY_EVENT_PUBLISHED` a las miembros activas de la comunidad cuando se publica una quedada en su nombre (`hosted_by_community`), salvo a la autora.
+- Interruptor propio en Ajustes → Notificaciones; push según D-046/D-048; respeta silencios de comunidad (V17) y bloqueos.
+- Agrupada si una comunidad publica varias seguidas (patrón T40c).
+
+## Fuera de alcance
+«Mis próximas quedadas» con cuenta atrás y el orden completo de I-1 (Fase 2), onboarding (Fase 2), recomendaciones (T32).
+
+## Criterios de aceptación
+- [ ] Inicio empieza con la franja, ordenada por fecha; con menos de 3 en 7 días amplía a 14 días y más radio (V-1).
+- [ ] La zona guardada es el centro de la ciudad; el GPS solo se pide al pulsar el botón, y sus coordenadas exactas no llegan al servidor.
+- [ ] Al unirse a una comunidad, sus quedadas aparecen en la franja (C-3).
+- [ ] Una quedada recién publicada sale en el feed de miembros y seguidoras como tarjeta, y el día antes con «Mañana» (V-2).
+- [ ] Las miembros reciben el aviso V-3 respetando su preferencia.
+- [ ] Inicio nunca queda en blanco: con poco contenido muestra una acción.
+
+## Tests requeridos
+- Integración: radio y ampliación; sin zona; privadas, borradores y bloqueadas fuera; redondeo de coordenadas; paginación mezclada; aviso a miembros con y sin preferencia.
+- Frontend: franja, estado sin zona, estado vacío.
+
+## Notas y riesgos
+- La zona es un dato personal (ubicación aproximada): `security-reviewer` en T59a. Añadirla a la exportación de datos (T23) y a la política de privacidad (la actualiza T69b).

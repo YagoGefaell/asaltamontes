@@ -1,0 +1,55 @@
+# T60 — Enlace público de quedada con vista previa y registro desde el enlace
+
+- **Estado:** pendiente
+- **Fase:** Q1 — La quedada en el centro
+- **Depende de:** T61 (punto aproximado, S-2), T58b (tarjeta). T60b depende de T60a; T60c de T60b
+- **Rama sugerida:** `feat/T60a-public-event-og`, `feat/T60b-public-event-page`, `feat/T60c-signup-from-event-link`
+- **Tamaño:** L (3 PRs)
+- **Brief:** V-5, S-2, §8.3. Decisiones: D-052.3, .4, D-023, D-012
+
+## Objetivo
+Que una quedada compartida por WhatsApp se vea bien en la vista previa, se abra sin cuenta y lleve a registrarse y apuntarse de un tirón. Es el bucle de captación del ciclo (paso 5 → paso 1).
+
+## Contexto
+- `ShareEventButton.jsx` comparte `${origin}/events/${publicId}`; la ruta `/events/:id` está dentro de las rutas con sesión (`app/router.jsx`).
+- `frontend/nginx.conf` sirve la SPA; WhatsApp no ejecuta JavaScript, así que los `og:*` tienen que venir en el HTML.
+- Registro solo por invitación (T25a: `INVITE_ONLY`, códigos en V30, `AuthService`/`AuthController`).
+
+## Alcance
+
+### T60a — Backend: lectura pública y HTML con Open Graph
+- `GET /api/public/events/{publicId}` sin autenticación, solo para quedadas **publicadas** con visibilidad `PUBLIC` o `PRIVATE`. Las de comunidad (`COMMUNITY`) y los borradores dan `404`.
+- DTO público reducido: título, tipo, fecha y zona, distancia, nivel, terreno, ritmo, «Nadie se queda atrás», plazas libres, **número** de apuntadas, organizadora («Quedada de Asaltamontes Vigo ✓» o el nombre público de la usuaria) y el punto según T61 (en una quedada personal, siempre la zona aproximada). **Sin caras, nombres de asistentes ni lista de espera** (D-052.4).
+- Ruta HTML `/q/{publicId}` servida por el backend (nginx la redirige con un `location` propio): devuelve el `index.html` de la SPA con los `og:title`, `og:description` («Sáb 7 de marzo · 9:30 · Castrelos · 8 km · Todos los niveles»), `og:image` y `og:url` ya escritos, escapados. Así sirve igual a WhatsApp y a la persona.
+- `og:image`: imagen de 1200×630 generada en el servidor con la tarjeta (bloque de fecha, título, chips), cacheada por versión de la quedada. **Sin punto exacto en las quedadas personales** (S-2). Si se complica, primera versión con una imagen fija de marca y el texto en `og:*`, y la generada en una PR aparte.
+- Límite por IP y caché HTTP corta; sin datos personales en los logs (BUG-146).
+- `ShareEventButton` pasa a compartir `/q/{publicId}`.
+
+### T60b — Frontend: ficha pública sin sesión
+- Ruta `/q/:id` fuera de las rutas con sesión. Con sesión, redirige a `/events/:id`.
+- Sin sesión: la tarjeta y la ficha en modo lectura (variante sin caras), mapa con la zona aproximada y un único botón «Voy» que lleva a registrarse.
+- Banner discreto con la promesa («Encuentra con quién salir a correr esta semana») y «Ya tengo cuenta».
+
+### T60c — Registrarse desde el enlace y completar el apuntado
+- El enlace de una quedada **pública** vale como invitación (D-052.3): el registro (email y Google) acepta, en lugar del código, un `eventInvite` que es el `publicId` de una quedada `PUBLIC` publicada y futura. Los de quedadas `PRIVATE` o `COMMUNITY` no valen.
+- Se **extiende** `AuthService` en el sitio, como el código de invitación (D-012): mismo camino, otra fuente de invitación. Se guarda de dónde vino el alta para la medición (`registro_desde_enlace`, T69).
+- Tras verificar el email (o al volver de Google), se completa el apuntado a esa quedada y se abre su ficha. Si se ha llenado, entra en la lista de espera y se le dice.
+- Límites: los de registro de siempre (3/min por IP) y un máximo de altas por quedada y día (configurable) para que un enlace filtrado no abra el registro sin control.
+
+## Fuera de alcance
+Enlaces de invitación de quedadas privadas para gente ya registrada (siguen funcionando como hoy), onboarding (Fase 2).
+
+## Criterios de aceptación
+- [ ] Al pegar el enlace en WhatsApp sale la vista previa con título, fecha, lugar e imagen (V-5).
+- [ ] Sin sesión, ni el API ni el HTML ni la imagen contienen caras, nombres de asistentes ni el punto exacto de una quedada personal (D-052.4, S-2).
+- [ ] Una quedada de comunidad, un borrador o una cancelada pasada no se pueden ver sin sesión.
+- [ ] Desde el enlace de una quedada pública se puede crear cuenta sin código y queda apuntada (o en lista de espera) al terminar.
+- [ ] El enlace de una quedada privada no sirve como invitación.
+
+## Tests requeridos
+- Integración: DTO público sin campos personales (test que falle si se añade uno); `404` por visibilidad y estado; HTML con `og:*` escapados (título con comillas y `<script>`); registro con `eventInvite` válido, privado, de comunidad, pasado y con límite agotado.
+- Frontend: ruta pública con y sin sesión; flujo de registro hasta el apuntado.
+
+## Notas y riesgos
+- **Toca la autenticación** (T60c) y datos personales (T60a): `security-reviewer` en las dos, y spec de T60c con el OK de Yago antes de programar (D-012).
+- La imagen generada en el servidor añade CPU: medir en la Pi o el VPS y cachear.

@@ -27,6 +27,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** hay que respetar la política de uso de tiles de OSM. Con tráfico real, pasar a un proveedor de tiles (MapTiler…) o servir tiles propios.
 
 ## D-006 · App móvil como PWA (2026-10-21)
+- **Modificada por D-051 (2026-11-30):** la PWA vuelve a ser la plataforma activa hasta cerrar la Fase 1 del brief.
 - **Decisión:** la app se hace instalable como PWA. Una app nativa se valorará después de la demo.
 - **Consecuencias:** diseño mobile first y HTTPS obligatorio en el servidor para el service worker.
 - **Ampliada por D-035 y D-037 (2026-11-09):** la app principal pasa a ser nativa con React Native (Expo); la PWA solo recibe arreglos y la web queda como apoyo.
@@ -191,6 +192,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** dependencia nueva con versión fija. Un mapa de invalidaciones por acción, con test. El WebSocket escribe en la caché. Al cerrar sesión se borra toda la caché.
 
 ## D-032 · Las publicaciones de comunidad las firma la comunidad (2026-11-04)
+- **Matizada por D-052.7 (2026-11-30):** en el Muro, los avisos firmados por la comunidad solo los publican las capitanas (propietaria y moderadoras).
 - **Decisión (Yago):** una publicación en una comunidad se muestra con la foto, el nombre y la verificación de la comunidad, sin la autora. La autora se guarda (`posts.author_id`) y la ven **solo el equipo de esa comunidad** («Publicado por @usuaria») y la moderación de la app en el panel. La API no la envía a nadie más.
 - **Consecuencias:** T38. Cambia el contrato de `PostDto` (`author` puede ser `null`) y `Community` gana `imageUrl`. Tarea de datos personales: pasa por `security-reviewer`.
 - **Bloqueos (Yago, 2026-11-05, revisión de seguridad de T38a):** un bloqueo ya no oculta las publicaciones de comunidad. Si las ocultara, bloquear a una moderadora mostraría cuáles escribió ella. El bloqueo sigue ocultando las publicaciones de perfil, los comentarios, los mensajes y el perfil. Esto acota D-022 y D-026 en lo que toca a las publicaciones.
@@ -225,6 +227,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** cambio aditivo en la autenticación (D-012): `POST /auth/google` no crea cuentas y devuelve un «registro pendiente» con un token firmado de 15 minutos; `POST /auth/google/complete` las crea con las mismas reglas que `/auth/register`. Como el código OAuth de Google es de un solo uso, el token firmado es lo que viaja entre los dos pasos. Pasó por `security-reviewer`.
 
 ## D-037 · App móvil nativa con React Native (Expo); la web queda como apoyo (2026-11-09)
+- **En pausa por D-051 (2026-11-30):** la PWA recibe funcionalidades nuevas hasta cerrar la Fase 1 del brief; T43 y T44, en pausa. Al cerrar la Fase 1 se decide si se retoma.
 - **Modificada por D-040 (2026-11-16):** los avisos llegan primero por Web Push en la PWA; la app de React Native sigue siendo el plan para las tiendas, sin fecha.
 - **Contexto (Yago, 2026-11-09):** Asaltamontes es una app para el móvil; nadie la va a usar de verdad en un navegador. Envolver la web con Capacitor (D-035) mantiene la sensación de web. Si de todos modos hay que pasar por las tiendas, compensa que la app sea nativa de verdad.
 - **Decisión (Yago):**
@@ -242,6 +245,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - La barra ↑ ↓ «Listo» del teclado de iOS desaparece con los campos nativos de la app; sigue sin ser un bug de la PWA.
 
 ## D-038 · Quedadas (reapuntarse, en curso, bloqueos, lista de espera) y arreglos de autenticación y cuentas (2026-11-12)
+- **Matizada por D-052.11 (2026-11-30):** «celebrada» (y la pregunta «¿Fuiste?») usa inicio + duración estimada o 3 h. Las 12 h del punto 2 siguen para la visibilidad «En curso» y el chat.
 - **Contexto (Yago, 2026-11-12):** respuestas a las preguntas abiertas del bug hunt de quedadas (BUG-124, BUG-127, BUG-128, BUG-130) y al lote de bugs de autenticación y cuentas que esperaban su OK (BUG-118, BUG-031, BUG-083, BUG-86, BUG-87).
 - **Decisión (Yago):**
   1. **Reapuntarse cuenta como llegar de nuevo** (BUG-127, #316). Quien se sale y vuelve a apuntarse pasa **al final** del orden de llegada: se reinicia `joinedAt`. No hace falta conservar la antigüedad original ni una columna `status_changed_at`.
@@ -308,6 +312,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** fichas actualizadas; implementación por PRs separadas en este orden: BUG-134, BUG-031, BUG-133, BUG-083, T24g, panel (T46c), vista previa (T42d).
 
 ## D-045 · Fuera el «nivel» de usuaria y de quedada (2026-11-18)
+- **Revertida en parte por D-052.2 (2026-11-30):** el nivel vuelve, obligatorio en la quedada y opcional en el perfil, con escalas nuevas. T52 obsoleta.
 - **Contexto (Yago, 2026-11-18, probando en iPhone):** el nivel (principiante, intermedio, avanzado) no aporta nada y parece relleno. En el perfil ni siquiera se puede editar.
 - **Decisión (Yago):** se quita de toda la interfaz (perfil, formulario, tarjeta y detalle de quedada, filtros) y de las recomendaciones. Las columnas se quedan en la BD sin usarse; borrarlas, más adelante y con su migración. Se hace un repaso de otros datos de relleno, pero **sin quitar nada más hasta que Yago decida con la tabla**.
 - **Consecuencias:** [T52](tasks/T52-remove-running-level.md). Las recomendaciones de comunidades pierden la mitad «nivel» de la afinidad de T32g. El API ignora `level` si llega, por los clientes con caché.
@@ -322,6 +327,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** [T49](tasks/T49-push-delivery-and-badge.md). La presencia es por instancia (D-007), y T48 tendrá que compartirla entre réplicas. Sustituye a la regla «nadie con la app abierta» de T42b.
 
 ## D-047 · Horas del chat y quedadas sin filtro, con las suyas destacadas (2026-11-20)
+- **Modificada por D-052 (2026-11-30):** en la Fase 2 del brief, Explorar (mapa + lista) sustituye a Buscar y a Quedadas, y el calendario pasa a ser un filtro de fecha. El punto 1 (chat) sigue en pie.
 - **Contexto:** preguntas de T54 y T56b (Yago, revisión del 2026-11-19).
 - **Decisión:**
   1. **Chat:** el separador muestra solo el día. El último globo de cada tanda de mensajes seguidos de la misma persona lleva la hora (opción B de [T54](tasks/T54-chat-message-times.md)).
@@ -350,3 +356,36 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - con un push como mucho **cada hora** por publicación o comentario y destinataria. Es la propuesta del límite: avisa del primero sin llenar la bandeja si una publicación se hace popular; la campana sigue al día;
   - (propuesta, se confirma en la PR de T55e) quitar el «me gusta» no borra la notificación ya creada.
 - **Consecuencias:** T55e. Contesta la pregunta 1 de [T50](tasks/T50-comment-likes.md). Toca push y preferencias: pasa `security-reviewer`.
+
+## D-051 · La PWA vuelve a ser la plataforma activa hasta cerrar la Fase 1 del brief (2026-11-30)
+- **Contexto:** el brief de producto del 2026-11-30 ([`BRIEF-2026-11-30-quedadas.md`](BRIEF-2026-11-30-quedadas.md), D-052) pide que las Fases 1–3 funcionen en web móvil. D-037 había dejado la PWA solo para arreglos.
+- **Decisión (Yago):** la PWA vuelve a recibir funcionalidades nuevas **hasta cerrar la Fase 1**. T43 y T44 quedan **en pausa**. Al cerrar la Fase 1 se decide si se retoma React Native.
+- **Motivos:** la beta de 20–30 usuarias usa hoy la PWA, el ciclo se valida antes ahí, y el enlace público de quedada (V-5) necesita web de todas formas.
+- **Consecuencias:** sustituye a D-037 puntos 3 a 5 mientras dure. Lo que se haga debe poder migrarse a nativo: lógica en servicios y hooks, nada de dependencias exclusivas del navegador en el núcleo, y contratos de API que sirvan igual a la app (D-037, «Consecuencias»).
+
+## D-052 · El brief de quedadas es la referencia del producto; respuestas de Yago al análisis de diferencias (2026-11-30)
+- **Contexto:** Yago entregó un brief que pone la quedada en el centro de la app ([`BRIEF-2026-11-30-quedadas.md`](BRIEF-2026-11-30-quedadas.md)). El análisis de diferencias está en [`BRIEF-GAP-ANALYSIS.md`](BRIEF-GAP-ANALYSIS.md).
+- **Decisión (Yago):**
+  1. **El brief manda** sobre decisiones, tareas y `DESIGN.md` anteriores donde los contradiga, salvo lo que matizan los puntos siguientes. Lo que el brief no cubre se decide con sus principios (§3) y, si afecta a lo que ven las usuarias, se pregunta.
+  2. **Nivel** (revierte D-045 en la quedada). En la quedada es **obligatorio**: principiante / medio / avanzado / todos. En el perfil es **opcional**: empezando / 5–10 km / media o más / trail. Migración: `BEGINNER` → principiante / empezando, `INTERMEDIATE` → medio / 5–10 km, `ADVANCED` y `EXPERT` → avanzado / media o más. Trail no tiene equivalente y queda vacío. T52 queda obsoleta.
+  3. **El enlace de una quedada pública vale como invitación** para registrarse (T25 sigue en `INVITE_ONLY`). Los enlaces de quedadas privadas, no.
+  4. **Sin sesión** (ficha pública y vista previa de WhatsApp): solo el número («6 de 12 van»), **sin caras ni nombres**. Las caras, solo con sesión. En las quedadas personales, la vista previa **nunca** muestra el punto exacto (S-2). **D-023 prevalece sobre UX-1/UX-4 para quien no tiene sesión.**
+  5. **Grupos de chat de usuarias**: se quedan dentro de «Privados» como conversación de grupo, sin inversión nueva. Se revisan si las métricas muestran que no se usan.
+  6. **Chat general de comunidad**: se **archiva en solo lectura** (no se migra ni se borra).
+  7. **Avisos del Muro**: solo los publican las **capitanas** (propietaria y moderadoras), firmados por la comunidad (D-032). Las miembros aparecen en el Muro a través de los álbumes y los recuerdos de quedada.
+  8. **Quedadas futuras sin coordenadas o con «Por definir»** pasan a borrador y se avisa a la organizadora. Las pasadas no se tocan.
+  9. **Medición** (eventos del brief §9): **tabla propia en el backend, sin terceros**. Se actualiza la política de privacidad.
+  10. **Barra inferior en la Fase 1** (paso intermedio hasta Explorar): **Inicio · Quedadas · + Crear · Comunidades · Perfil**, con **texto bajo cada icono** (UX-19) y la búsqueda en la barra superior.
+  11. **Duración:** una quedada pasa a «celebrada» en inicio + duración estimada, o a las **3 h** si no la tiene; ahí se preguntará «¿Fuiste?». Las 12 h de D-038 se mantienen para lo que ya cubren (seguir visible «En curso», vida del chat).
+  12. **Zona de la usuaria** (V-1): la **ciudad del perfil**, y un botón «Usar mi ubicación» que pide el GPS **solo al pulsarlo**, para no obligarla a buscar su ciudad. Solo se guarda **el centro de la ciudad** (geocodificación inversa), nunca su posición real (E-8, S-4).
+  13. **Métrica V-6**: **marca manual** «Duplica una quedada» que pone la administración desde el panel; el panel las cuenta por semana.
+  14. **V-3** (aviso a las miembros cuando su comunidad publica una quedada) **entra en la Fase 1**, con su interruptor en Ajustes.
+  15. **Ilustraciones de los estados vacíos**: SVG sencillos hechos por Claude a partir del logo y con los tokens. Podrá sustituirlos más adelante una diseñadora externa.
+  16. **Fusión de Vigo:** se conserva «Vigo y alrededores ESP» (más miembros y contenido) y se renombra a **«Asaltamontes Vigo»**, con el patrón de Asaltamontes Madeira. La herramienta (T66) la ejecuta **Yago** en producción.
+  17. **Punto exacto:** se confirma la regla del brief §4. Quedada de comunidad verificada: exacto para todas. Quedada personal: zona aproximada hasta apuntarse, salvo que la organizadora lo haga público.
+  18. **Orden de la Fase 1:** primero lo que valida el ciclo: validación al publicar (Q-4), tarjeta única, franja de próximas en Inicio y enlace público con vista previa. Los refactors grandes, después.
+- **Interpretaciones de Claude** (se confirman en la PR de cada tarea):
+  - **UX-8 y UX-12 frente a «Éxito: sin aviso» de `DESIGN.md`:** no hay pop-ups. La confirmación de «Voy» la dice el propio botón con una animación breve («¡Te esperamos el domingo!», respetando `prefers-reduced-motion`). Al publicar, se entra en la quedada creada, que la primera vez muestra arriba la tarjeta final y «Compartir por WhatsApp».
+  - **«Privada»** es una visibilidad (`PRIVATE`: solo por enlace o invitación), no un tipo: la visibilidad ya es un eje propio en el modelo (`PUBLIC`/`COMMUNITY`).
+  - **«Puede que sí»** no ocupa plaza ni entra en el chat de la quedada.
+- **Consecuencias:** modifica D-037 (D-051), D-045 (punto 2), D-047.2 (Explorar en la Fase 2), D-038.2 (punto 11), D-032 (punto 7), D-024 (punto 12) y las reglas de `DESIGN.md` que se marcan allí. El plan está en `ROADMAP.md` («Fase Q1») y en las fichas T57–T70.

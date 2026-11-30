@@ -1,0 +1,46 @@
+# T65 — Ficha de comunidad, Muro y chat de comunidad archivado
+
+- **Estado:** pendiente
+- **Fase:** Q1 — La quedada en el centro
+- **Depende de:** T58a (maqueta validada), T58b
+- **Rama sugerida:** `feat/T65a-community-page`, `feat/T65b-community-wall`, `feat/T65c-archive-community-chat`
+- **Tamaño:** L (3 PRs)
+- **Brief:** C-1, C-2, V-4, §7.3 (chat de comunidad, pestaña Publicaciones). Decisiones: D-052.6, .7, D-032, D-033
+
+## Objetivo
+Que la ficha de una comunidad diga de un vistazo cuándo quedan y lleve a la próxima quedada, y que deje de haber tres canales vacíos.
+
+## Contexto
+`pages/communities/CommunityProfileDetail.jsx`, `CommunityProfileTabs.jsx` (Publicaciones · Quedadas · Miembros), `features/communities/components/CommunityChatButton.jsx`. Chat de comunidad: `conversations.managed_by = 'COMMUNITY'` (V15), `communities.chat_enabled`, modo de escritura (T37, D-033). Publicaciones firmadas por la comunidad (D-032, T38). `community_activity_stats.events_30d` (V28).
+
+## Alcance
+### T65a — Ficha (C-1, V-4)
+- Orden: **próxima quedada** con «Voy» (tarjeta) → ciudad (la zona en mapa llega con C-5) → días habituales y niveles **si existen** (Fase 2) → capitanas → distintivo de verificada → «N quedadas en los últimos 30 días».
+- Comprobar que `events_30d` cuenta solo quedadas publicadas, no borradores ni canceladas.
+- Sin próxima quedada: estado vacío con acción («¿Organizas la próxima?», solo si es miembro).
+- En la interfaz, la propietaria y las moderadoras se llaman **capitanas**. El código no se renombra.
+### T65b — Pestañas Quedadas · Muro · Miembros (C-2)
+- **Muro**: avisos firmados por la comunidad, que **solo publican las capitanas** (D-052.7; el backend lo exige), más las tarjetas de sus quedadas publicadas, en orden cronológico. Los álbumes llegan en la Fase 2 (D-3).
+- Las publicaciones de comunidad que ya existen se quedan en el Muro (no se migra nada). Las escritas por miembros que no son capitanas siguen visibles; solo se cierra la creación de nuevas.
+- Fuera la pestaña Publicaciones separada.
+### T65c — Chat de comunidad archivado en solo lectura (D-052.6)
+- Migración: todos los chats `COMMUNITY` pasan a archivados (`conversations.archived_at`). Se pueden leer, nadie escribe y no salen en la bandeja ni cuentan en no leídos ni push.
+- Fuera el botón de chat de la ficha y el ajuste `chat_enabled`; el mensaje histórico sigue accesible desde Ajustes de la comunidad → «Chat archivado».
+- El modo de escritura de T37 deja de aplicarse a comunidades (se mantiene en grupo y quedada).
+- Ya no se crean chats de comunidad nuevos ni se añaden participantes al unirse.
+
+## Fuera de alcance
+Zona en mapa, días habituales, niveles y formulario de creación (C-4, C-5, Fase 2), álbumes (Fase 2), fusión (T66).
+
+## Criterios de aceptación
+- [ ] La ficha muestra la próxima quedada como primer elemento (V-4) y el orden de C-1.
+- [ ] Pestañas Quedadas · Muro · Miembros; solo las capitanas publican avisos (comprobado en el backend).
+- [ ] Ningún chat de comunidad admite mensajes nuevos ni aparece en la bandeja; su historial se puede leer.
+- [ ] La migración se prueba sobre una BD con chats de comunidad con mensajes.
+
+## Tests requeridos
+- Integración: publicar aviso como miembro (`403`) y como capitana; escribir en un chat archivado (`403`); bandeja sin chats archivados; `events_30d`.
+- Frontend: ficha, pestañas, estado vacío. `/ui-review`.
+
+## Notas y riesgos
+- Cambia permisos de publicación y de chat: `security-reviewer` en T65b y T65c.
