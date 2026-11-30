@@ -1,6 +1,6 @@
 # T50 — «Me gusta» en los comentarios de las publicaciones
 
-- **Estado:** T50a (backend) y T50b (front) hechas, sin notificación (pregunta 1 contestada: sí, D-050, se hace en T55e). Sin doble toque: el comentario ya tiene el menú ⋯ y el corazón basta
+- **Estado:** T50a (backend) y T50b (front) hechas, la notificación de «me gusta» la añade T55e (D-050). Sin doble toque: el corazón basta y el menú del comentario se abre con una pulsación larga
 - **Fase:** Octava ronda (2026-11-18)
 - **Depende de:** T22a2 (me gusta y comentarios en publicaciones, hecha)
 - **Rama sugerida:** `feat/T50a-comment-likes-backend`, `feat/T50b-comment-likes-front`

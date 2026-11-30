@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatAge, notificationDestination, notificationText } from './notificationText.js'
+import { formatAge, NOTIFICATION_TYPE_LABELS, notificationDestination, notificationText } from './notificationText.js'
 
 const ana = { username: 'ana', fullName: 'Ana Ruiz' }
 const event = { title: 'Trail nocturno', startsAt: '2026-11-01T22:30:00Z', timeZone: 'Asia/Tokyo' }
@@ -161,3 +161,28 @@ describe('formatAge', () => {
     expect(formatAge('2026-10-25T12:00:00Z', now)).toBe('hace 2 d')
   })
 })
+
+describe('like notifications (T55e, D-050)', () => {
+  const like = (type, extra = {}) => ({ type, actor: { username: 'ana', fullName: 'Ana' }, actorCount: 1, payload: {}, ...extra })
+
+  it('says who likes the post or the comment, grouped', () => {
+    expect(notificationText(like('POST_LIKED', { target: { type: 'POST', ref: 'p1' } })).text).toBe('A Ana le gusta tu publicación')
+    expect(notificationText(like('POST_LIKED', { actorCount: 5 })).text).toBe('A Ana y 4 personas más les gusta tu publicación')
+    const comment = notificationText(like('COMMENT_LIKED', { payload: { postId: 'p1', excerpt: '¡Qué buena!' } }))
+    expect(comment.text).toBe('A Ana le gusta tu comentario')
+    expect(comment.detail).toBe('¡Qué buena!')
+  })
+
+  it('opens the post, or the comments of the post of the liked comment', () => {
+    expect(notificationDestination(like('POST_LIKED', { target: { type: 'POST', ref: 'p1' } }))).toEqual({ to: '/posts/p1' })
+    expect(notificationDestination(like('COMMENT_LIKED', { target: { type: 'COMMENT', ref: 'c1' }, payload: { postId: 'p1' } })))
+      .toEqual({ to: '/posts/p1?comments=1' })
+    expect(notificationDestination(like('COMMENT_LIKED', { target: { type: 'COMMENT', ref: 'c1' }, payload: {} }))).toBeNull()
+  })
+
+  it('has a switch label for each type', () => {
+    expect(NOTIFICATION_TYPE_LABELS.POST_LIKED).toBeTruthy()
+    expect(NOTIFICATION_TYPE_LABELS.COMMENT_LIKED).toBeTruthy()
+  })
+})
+

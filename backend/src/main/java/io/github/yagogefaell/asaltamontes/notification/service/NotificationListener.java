@@ -31,7 +31,9 @@ import io.github.yagogefaell.asaltamontes.notification.domain.NotificationTarget
 import io.github.yagogefaell.asaltamontes.notification.domain.NotificationType;
 import io.github.yagogefaell.asaltamontes.notification.service.NotificationService.Delivery;
 import io.github.yagogefaell.asaltamontes.notification.service.NotificationService.NewNotification;
+import io.github.yagogefaell.asaltamontes.post.service.CommentLiked;
 import io.github.yagogefaell.asaltamontes.post.service.PostCommented;
+import io.github.yagogefaell.asaltamontes.post.service.PostLiked;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
 import io.github.yagogefaell.asaltamontes.user.service.FollowRequestApproved;
 import io.github.yagogefaell.asaltamontes.user.service.FollowRequested;
@@ -186,6 +188,30 @@ public class NotificationListener {
             payload.put("excerpt", event.excerpt());
             deliver(new NewNotification(NotificationType.POST_COMMENT, event.commenterId(), NotificationTargetType.POST,
                     event.postPublicId().toString(), payload), List.of(event.postAuthorId()));
+        });
+    }
+
+    /** T55e (D-050): to the author of the post; the liker herself and blocks are filtered in {@link NotificationService#create}. */
+    @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onPostLiked(PostLiked event) {
+        if (event.postAuthorId() == null) {
+            return;
+        }
+        safely("POST_LIKED", () -> deliver(new NewNotification(NotificationType.POST_LIKED, event.likerId(),
+                NotificationTargetType.POST, event.postPublicId().toString(), new LinkedHashMap<>()), List.of(event.postAuthorId())));
+    }
+
+    /** T55e (D-050): to the author of the comment; the payload carries the post (to open it) and a short excerpt. */
+    @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onCommentLiked(CommentLiked event) {
+        safely("COMMENT_LIKED", () -> {
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("postId", event.postPublicId().toString());
+            payload.put("excerpt", event.excerpt());
+            deliver(new NewNotification(NotificationType.COMMENT_LIKED, event.likerId(), NotificationTargetType.COMMENT,
+                    event.commentPublicId().toString(), payload), List.of(event.commentAuthorId()));
         });
     }
 

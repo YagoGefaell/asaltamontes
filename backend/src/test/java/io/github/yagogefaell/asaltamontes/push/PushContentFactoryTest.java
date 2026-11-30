@@ -78,7 +78,8 @@ class PushContentFactoryTest {
                 case NEW_FOLLOWER, FOLLOW_REQUEST, FOLLOW_REQUEST_APPROVED -> new TargetDto(NotificationTargetType.USER, "ana");
                 case ADDED_TO_GROUP -> new TargetDto(NotificationTargetType.CONVERSATION, ref.toString());
                 case COMMUNITY_JOIN_REQUEST, COMMUNITY_JOIN_APPROVED, COMMUNITY_JOIN_REJECTED -> new TargetDto(NotificationTargetType.COMMUNITY, "trail-madrid");
-                case POST_COMMENT -> new TargetDto(NotificationTargetType.POST, ref.toString());
+                case POST_COMMENT, POST_LIKED -> new TargetDto(NotificationTargetType.POST, ref.toString());
+                case COMMENT_LIKED -> new TargetDto(NotificationTargetType.COMMENT, ref.toString());
                 default -> new TargetDto(NotificationTargetType.EVENT, ref.toString());
             };
             PushMessage push = factory.forNotification(notification(type, ANA, 1, target,
@@ -157,4 +158,35 @@ class PushContentFactoryTest {
         // A refused one does not extend the wait
         assertThat(throttle.tryAcquire(1L, chat, t0.plusSeconds(300))).isTrue();
     }
+
+    @Test
+    void likes_sayWhoLikesThePostOrTheComment_andOpenThePostOrItsComments() {
+        UUID post = UUID.randomUUID();
+        UUID comment = UUID.randomUUID();
+
+        PushMessage onPost = factory.forNotification(notification(NotificationType.POST_LIKED, ANA, 3,
+                new TargetDto(NotificationTargetType.POST, post.toString()), Map.of()), true);
+        PushMessage onComment = factory.forNotification(notification(NotificationType.COMMENT_LIKED, ANA, 1,
+                new TargetDto(NotificationTargetType.COMMENT, comment.toString()), Map.of("postId", post.toString())), true);
+
+        assertThat(onPost.title()).isEqualTo("Ana García y 2 más");
+        assertThat(onPost.body()).isEqualTo("les gusta tu publicación");
+        assertThat(onPost.url()).isEqualTo("/posts/" + post);
+        assertThat(onComment.body()).isEqualTo("le gusta tu comentario");
+        assertThat(onComment.url()).isEqualTo("/posts/" + post + "?comments=1");
+        assertThat(onComment.tag()).isEqualTo("n:COMMENT_LIKED:" + comment);
+    }
+
+    @Test
+    void likePushes_atMostOnceAnHourPerUserAndTarget() {
+        PushThrottle throttle = new PushThrottle();
+        Instant now = Instant.parse("2026-11-20T10:00:00Z");
+
+        assertThat(throttle.tryAcquireLike(1L, "POST_LIKED:p1", now)).isTrue();
+        assertThat(throttle.tryAcquireLike(1L, "POST_LIKED:p1", now.plusSeconds(59 * 60))).isFalse();
+        assertThat(throttle.tryAcquireLike(1L, "POST_LIKED:p2", now.plusSeconds(60))).isTrue();
+        assertThat(throttle.tryAcquireLike(2L, "POST_LIKED:p1", now.plusSeconds(60))).isTrue();
+        assertThat(throttle.tryAcquireLike(1L, "POST_LIKED:p1", now.plusSeconds(60 * 60))).isTrue();
+    }
 }
+

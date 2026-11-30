@@ -12,6 +12,8 @@ export const NOTIFICATION_TYPE_LABELS = {
   EVENT_REMINDER: 'Recordatorio de una quedada en la que estoy (24 h y 2 h antes)',
   ADDED_TO_GROUP: 'Me añaden a un grupo',
   POST_COMMENT: 'Comentan una publicación mía',
+  POST_LIKED: 'Les gusta una publicación mía',
+  COMMENT_LIKED: 'Les gusta un comentario mío',
 }
 
 const FALLBACK = 'Tienes una notificación nueva'
@@ -100,6 +102,11 @@ export function notificationText(notification, options = {}) {
       return { text: `${who} te ha añadido al grupo «${payload.groupName || 'sin nombre'}»`, detail: '' }
     case 'POST_COMMENT':
       return { text: `${who} ${plural ? 'han comentado' : 'ha comentado'} tu publicación`, detail: payload.excerpt || '' }
+    // T55e (D-050): «A Ana y 4 más les gusta tu publicación»
+    case 'POST_LIKED':
+      return { text: `A ${who} ${plural ? 'les gusta' : 'le gusta'} tu publicación`, detail: '' }
+    case 'COMMENT_LIKED':
+      return { text: `A ${who} ${plural ? 'les gusta' : 'le gusta'} tu comentario`, detail: payload.excerpt || '' }
     case 'COMMUNITY_JOIN_REQUEST':
       return { text: `${who} ${plural ? 'quieren' : 'quiere'} unirse a «${payload.communityName || 'tu comunidad'}»`, detail: '' }
     case 'COMMUNITY_JOIN_APPROVED':
@@ -129,7 +136,13 @@ export function notificationDestination(notification) {
       if (notification.type === 'COMMUNITY_JOIN_REQUEST') return { to: `/communities/${ref}/settings/requests` }
       return { to: `/communities/${ref}` }
     case 'POST':
-      return { to: `/posts/${ref}?comments=1` }
+      // A like opens the post itself; a comment opens its comments
+      return { to: notification.type === 'POST_LIKED' ? `/posts/${ref}` : `/posts/${ref}?comments=1` }
+    case 'COMMENT': {
+      // T55e: a liked comment opens its post with the comments (the post is in the payload)
+      const post = notification.payload?.postId
+      return post ? { to: `/posts/${encodeURIComponent(post)}?comments=1` } : null
+    }
     case 'USER':
       return { to: `/users/${ref}` }
     case 'CONVERSATION':

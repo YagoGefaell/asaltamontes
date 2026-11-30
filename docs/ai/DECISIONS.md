@@ -354,7 +354,8 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - agrupada como en T40c («A ana y 4 más les gusta tu publicación»);
   - con su interruptor en Ajustes → Notificaciones;
   - con un push como mucho **cada hora** por publicación o comentario y destinataria. Es la propuesta del límite: avisa del primero sin llenar la bandeja si una publicación se hace popular; la campana sigue al día;
-  - (propuesta, se confirma en la PR de T55e) quitar el «me gusta» no borra la notificación ya creada.
+  - quitar el «me gusta» no borra la notificación ya creada (propuesta aplicada en T55e; Yago lo confirma al revisar la PR);
+  - solo notifica un «me gusta» nuevo: repetirlo es idempotente y no avisa, y darse «me gusta» a una misma tampoco.
 - **Consecuencias:** T55e. Contesta la pregunta 1 de [T50](tasks/T50-comment-likes.md). Toca push y preferencias: pasa `security-reviewer`.
 
 ## D-051 · La PWA vuelve a ser la plataforma activa hasta cerrar la Fase 1 del brief (2026-11-30)

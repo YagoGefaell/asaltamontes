@@ -79,14 +79,15 @@ public class NotificationService {
     static final String RECENT_ACTORS = "recentActorIds";
     private static final int RECENT_KEPT = 3;
 
-    /** The predicate and the list of types are those of {@code uk_notifications_group_unread} (V34). */
+    /** The predicate and the list of types are those of {@code uk_notifications_group_unread} (V34, V45). */
     private static final String GROUP_UPSERT = """
             WITH up AS (
             INSERT INTO notifications (public_id, recipient_id, actor_id, type, target_type, target_ref, payload, created_at, actor_count)
             SELECT t.public_id, t.recipient_id, ?, ?, ?, ?, ?::jsonb, ?, 1
             FROM unnest(?::uuid[], ?::bigint[]) AS t(public_id, recipient_id)
             ON CONFLICT (recipient_id, type, target_ref)
-                WHERE read_at IS NULL AND type IN ('EVENT_JOINED', 'POST_COMMENT', 'COMMUNITY_JOIN_REQUEST', 'NEW_FOLLOWER')
+                WHERE read_at IS NULL
+                  AND type IN ('EVENT_JOINED', 'POST_COMMENT', 'COMMUNITY_JOIN_REQUEST', 'NEW_FOLLOWER', 'POST_LIKED', 'COMMENT_LIKED')
             DO UPDATE SET
                 created_at = EXCLUDED.created_at,
                 actor_id = EXCLUDED.actor_id,
@@ -96,7 +97,12 @@ public class NotificationService {
                         SELECT COALESCE(jsonb_agg(e.v ORDER BY e.i), '[]'::jsonb) FROM (
                             SELECT v, i FROM jsonb_array_elements(COALESCE(notifications.payload->'recentActorIds', '[]'::jsonb))
                                 WITH ORDINALITY AS o(v, i) ORDER BY i LIMIT 2) AS e))
+            -- Someone already in the group never counts again while it is unread: checked against every actor of the
+            -- group (notification_actors), not only the latest 3, or a few accounts taking turns at like/unlike would
+            -- inflate the count and push the row up the bell (T55e, security-reviewer)
             WHERE NOT (COALESCE(notifications.payload->'recentActorIds', '[]'::jsonb) @> to_jsonb(EXCLUDED.actor_id))
+              AND NOT EXISTS (SELECT 1 FROM notification_actors na
+                              WHERE na.notification_id = notifications.id AND na.actor_id = EXCLUDED.actor_id)
             RETURNING id, public_id
             ), members AS (
                 INSERT INTO notification_actors (notification_id, actor_id) SELECT id, ? FROM up ON CONFLICT DO NOTHING

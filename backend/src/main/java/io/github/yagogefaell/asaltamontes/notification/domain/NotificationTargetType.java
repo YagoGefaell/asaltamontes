@@ -6,5 +6,7 @@ public enum NotificationTargetType {
     COMMUNITY,
     CONVERSATION,
     USER,
-    POST
+    POST,
+    // T55e: the comment a COMMENT_LIKED groups on (its payload carries the post, to open it)
+    COMMENT
 }
