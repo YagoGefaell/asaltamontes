@@ -149,12 +149,13 @@ class EventMaybeIT extends AbstractIntegrationTest {
         UUID id = newEvent(organizer, null);
         maybe(ana, id);
 
+        // The job is global: events of other tests in the same window are claimed too, so only this one is checked
         jdbc.update("UPDATE events SET starts_at = now() + interval '23 hours 30 minutes' WHERE public_id = ?", id);
-        assertThat(reminderJob.run(Instant.now())).isEqualTo(1);
+        assertThat(reminderJob.run(Instant.now())).isPositive();
         awaitReminders(ana, 1);
 
         jdbc.update("UPDATE events SET starts_at = now() + interval '90 minutes' WHERE public_id = ?", id);
-        assertThat(reminderJob.run(Instant.now())).isEqualTo(1);
+        assertThat(reminderJob.run(Instant.now())).isPositive();
         awaitReminders(organizer, 2);
         Thread.sleep(300);
         assertThat(reminders(ana)).isEqualTo(1);
