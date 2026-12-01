@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FiCalendar, FiMap, FiPlus } from 'react-icons/fi'
+import { FiCalendar, FiMap, FiSearch } from 'react-icons/fi'
 import EventsCalendar from '../../features/events/components/EventsCalendar.jsx'
 import EventsMapSection from '../../features/events/components/EventsMapSection.jsx'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
@@ -35,7 +35,8 @@ export default function Events() {
                 {icon}
               </button>
             ))}
-            <Link to="/events/new" aria-label="Crear quedada" title="Crear quedada"><FiPlus aria-hidden="true" /></Link>
+            {/* T63: creating moved to «+» in the bar; the search lives in the header */}
+            <Link to="/search" aria-label="Buscar" title="Buscar"><FiSearch aria-hidden="true" /></Link>
           </>
         }
       />

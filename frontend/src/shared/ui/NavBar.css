@@ -21,7 +21,8 @@
   z-index: 999;
 }
 
-.bottom-nav a {
+.bottom-nav a,
+.bottom-nav__create {
   color: var(--text-muted);
   display: flex;
   align-items: center;
@@ -37,7 +38,8 @@
   color: var(--primary);
 }
 
-.bottom-nav a:focus-visible {
+.bottom-nav a:focus-visible,
+.bottom-nav__create:focus-visible {
   outline: var(--focus-outline);
   outline-offset: -4px;
   border-radius: var(--radius-md);
@@ -52,4 +54,99 @@
 .bottom-nav svg {
   width: 22px;
   height: 22px;
+}
+
+/* «+ Crear» (T63): a filled turquoise button in the middle of the bar, not floating */
+.bottom-nav__create {
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.bottom-nav__plus {
+  width: 44px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--action);
+  color: var(--on-action);
+  display: grid;
+  place-items: center;
+}
+
+.bottom-nav .bottom-nav__plus svg {
+  width: 18px;
+  height: 18px;
+}
+
+@media (hover: hover) {
+  .bottom-nav__create:hover .bottom-nav__plus {
+    background: var(--action-pressed);
+  }
+}
+
+/* The sheet of «+ Crear» (UX-9): each option with its icon and one line; the event first and highlighted */
+.create-sheet {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.create-sheet__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  padding: var(--space-3);
+  border-radius: 14px;
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+.create-sheet__option--main {
+  background: var(--action-soft);
+}
+
+.create-sheet__icon {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--text-color);
+}
+
+.create-sheet__option--main .create-sheet__icon {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.create-sheet__icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.create-sheet__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.create-sheet__title {
+  font-weight: 600;
+}
+
+.create-sheet__description {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.create-sheet__chevron {
+  color: var(--text-muted);
 }

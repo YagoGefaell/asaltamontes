@@ -11,9 +11,10 @@
   pointer-events: none;
 }
 
+/* D-053.6: a bit further in than before (2 px), covering a little more of the icon's corner */
 .count-badge--dot {
-  top: 8px;
-  right: 8px;
+  top: 10px;
+  right: 10px;
   width: 12px;
   height: 12px;
 }

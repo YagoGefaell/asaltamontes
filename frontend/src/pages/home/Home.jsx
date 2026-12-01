@@ -2,7 +2,7 @@ import "./Home.css";
 import { Fragment, useCallback, useContext } from "react";
 import { Link } from "react-router-dom";
 import { FaPen } from "react-icons/fa";
-import { FiBell, FiMessageCircle, FiPlus } from "react-icons/fi";
+import { FiBell, FiMessageCircle, FiSearch } from "react-icons/fi";
 import PageHeader from "../../shared/ui/PageHeader";
 import CountBadge from "../../shared/ui/CountBadge";
 import EmptyState from "../../shared/ui/EmptyState";
@@ -118,8 +118,9 @@ const Home = () => {
       <PageHeader
         title={<span className="home-header__title">Inicio</span>}
         leadingActions={
-          <HeaderLink to="/posts/new" label="Nueva publicación" count={0}>
-            <FiPlus aria-hidden="true" />
+          // T63: creating moved to «+» in the bar; the search moved here
+          <HeaderLink to="/search" label="Buscar" count={0}>
+            <FiSearch aria-hidden="true" />
           </HeaderLink>
         }
         actions={
@@ -127,7 +128,7 @@ const Home = () => {
             <HeaderLink to="/notifications" label="Notificaciones" count={unreadNotifications} badge="dot">
               <FiBell aria-hidden="true" />
             </HeaderLink>
-            <HeaderLink to="/messages" label="Mensajes" count={totalUnreadCount} badge="number">
+            <HeaderLink to="/messages" label="Mensajes" count={totalUnreadCount} badge="dot">
               <FiMessageCircle aria-hidden="true" />
             </HeaderLink>
           </>

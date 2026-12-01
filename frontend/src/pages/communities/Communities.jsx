@@ -2,7 +2,7 @@ import "./Communities.css";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FaChevronRight } from "react-icons/fa";
-import { FiMessageCircle, FiPlus } from "react-icons/fi";
+import { FiMessageCircle, FiPlus, FiSearch } from "react-icons/fi";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import {
   getCommunitiesRequest,
@@ -193,9 +193,15 @@ const Communities = () => {
       <PageHeader
         title="Comunidades"
         actions={
+          <>
+          {/* T63: the search lives in the header; creating a community keeps its own «+» until C-4/C-5 */}
+          <Link to="/search" aria-label="Buscar" title="Buscar">
+            <FiSearch aria-hidden="true" />
+          </Link>
           <Link to="/communities/new" aria-label="Crear comunidad" title="Crear comunidad">
             <FiPlus aria-hidden="true" />
           </Link>
+          </>
         }
       />
 

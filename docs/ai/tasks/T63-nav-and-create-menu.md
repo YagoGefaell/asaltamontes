@@ -1,6 +1,6 @@
 # T63 — Barra inferior con texto y menú «+ Crear»
 
-- **Estado:** pendiente
+- **Estado:** hecho (`feat/T63-nav-create-menu`)
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T58a (maqueta validada)
 - **Rama sugerida:** `feat/T63-nav-create-menu`

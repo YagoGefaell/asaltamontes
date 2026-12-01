@@ -121,12 +121,13 @@ describe('Communities: tus comunidades (T29i)', () => {
     expect(await screen.findByText('Trail Vigo')).toBeInTheDocument()
   })
 
-  it('has no search shortcut and no filters', async () => {
+  it('has the search in the header (T63) and no filters', async () => {
     getMyCommunitiesRequest.mockResolvedValue(page([community()]))
     renderPage()
     await screen.findByText('Trail Vigo')
     expect(screen.queryByRole('link', { name: /Descubrir/ })).not.toBeInTheDocument()
-    expect(document.querySelector('a[href^="/search"]')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Buscar' })).toHaveAttribute('href', '/search')
+    expect(screen.getByRole('link', { name: 'Crear comunidad' })).toHaveAttribute('href', '/communities/new')
     expect(screen.queryByRole('button', { name: /Filtros/ })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Provincia')).not.toBeInTheDocument()
   })

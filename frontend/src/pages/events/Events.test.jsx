@@ -35,9 +35,9 @@ describe('Events page (T56b)', () => {
     expect(screen.getByTestId('calendar-section')).toBeInTheDocument()
   })
 
-  it('creates an event from the + of the header, with no floating button and no search shortcut', () => {
+  it('has the search in the header and no + of its own: creating is the + of the bar (T63)', () => {
     renderPage()
-    expect(screen.getByRole('link', { name: 'Crear quedada' })).toHaveAttribute('href', '/events/new')
-    expect(screen.queryByRole('link', { name: /buscar/i })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Buscar' })).toHaveAttribute('href', '/search')
+    expect(screen.queryByRole('link', { name: 'Crear quedada' })).toBeNull()
   })
 })
