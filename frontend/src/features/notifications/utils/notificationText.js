@@ -10,6 +10,7 @@ export const NOTIFICATION_TYPE_LABELS = {
   EVENT_CANCELLED: 'Se cancela una quedada en la que estoy',
   WAITLIST_PROMOTED: 'Consigo plaza desde la lista de espera',
   EVENT_REMINDER: 'Recordatorio de una quedada en la que estoy (24 h y 2 h antes)',
+  COMMUNITY_EVENT_PUBLISHED: 'Una comunidad mía publica una quedada',
   ADDED_TO_GROUP: 'Me añaden a un grupo',
   POST_COMMENT: 'Comentan una publicación mía',
   POST_LIKED: 'Les gusta una publicación mía',
@@ -87,6 +88,12 @@ export function notificationText(notification, options = {}) {
       }
     case 'EVENT_UPDATED':
       return { text: `${quoted(payload.title)} ${changedText(payload.changed)}`, detail: eventWhen(payload, options) }
+    // T59d (V-3)
+    case 'COMMUNITY_EVENT_PUBLISHED':
+      return {
+        text: `«${payload.communityName || 'Tu comunidad'}» ha publicado ${quoted(payload.title)}`,
+        detail: eventWhen(payload, options),
+      }
     case 'EVENT_MOVED_TO_DRAFT':
       return {
         text: `${quoted(payload.title)} ha vuelto a borrador`,

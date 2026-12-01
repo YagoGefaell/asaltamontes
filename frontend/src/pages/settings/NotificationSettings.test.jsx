@@ -84,7 +84,7 @@ describe('NotificationSettings', () => {
       'Dispositivos con notificaciones',
     ])
     const quedadas = screen.getByRole('heading', { name: 'Quedadas' }).closest('section')
-    expect(quedadas.querySelectorAll('input[type="checkbox"]')).toHaveLength(5)
+    expect(quedadas.querySelectorAll('input[type="checkbox"]')).toHaveLength(6) // T59d: also «Una comunidad mía publica una quedada»
   })
 
   it('has the chat messages switch next to the types, and saves it without touching them', async () => {

@@ -156,6 +156,7 @@ public class EventService {
         attendeeRepository.save(new EventAttendee(event, event.getOrganizer(), AttendeeStatus.GOING));
         if (!draft) {
             eventChat.ensureChat(event.getId());
+            announceToMembers(event, organizer.getId());
         }
         return toDetails(event, organizer, AttendeeStatus.GOING);
     }
@@ -187,8 +188,18 @@ public class EventService {
             if (event.getAttendeeCount() > 1 || attendeeRepository.countWaitlist(event.getId()) > 0) {
                 eventPublisher.publishEvent(new EventUpdated(event.getId(), user.getId(), List.of("meetingPoint")));
             }
+            announceToMembers(event, user.getId());
         }
         return toDetails(event, user, attendeeRepository.findStatus(event.getId(), user.getId()).orElse(null));
+    }
+
+    /** T59d (V-3): an event signed by its community, just published, is announced to its members. */
+    private void announceToMembers(Event event, Long actorId) {
+        Community community = event.getCommunity();
+        if (event.isHostedByCommunity() && community != null) {
+            eventPublisher.publishEvent(new CommunityEventPublished(event.getId(), actorId, community.getId(),
+                    community.getSlug(), community.getName()));
+        }
     }
 
     /** Her drafts (T57b), soonest first: only the ones she organizes, which nobody else sees. */

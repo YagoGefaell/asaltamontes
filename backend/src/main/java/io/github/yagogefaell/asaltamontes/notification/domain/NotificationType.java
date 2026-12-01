@@ -22,7 +22,9 @@ public enum NotificationType {
     POST_LIKED,
     COMMENT_LIKED,
     // T57b (D-052.8): her published event lacked a real meeting point and went back to draft
-    EVENT_MOVED_TO_DRAFT;
+    EVENT_MOVED_TO_DRAFT,
+    // T59d (V-3): her community published an event in its name. One unread per community: the newest replaces it
+    COMMUNITY_EVENT_PUBLISHED;
 
     /**
      * T40c: while unread, one row per (recipient, type, target) that counts the people who did it. The list must match

@@ -28,6 +28,13 @@ public class EventNotificationSource {
 
     private final EventRepository eventRepository;
     private final EventAttendeeRepository attendeeRepository;
+    private final io.github.yagogefaell.asaltamontes.community.repository.CommunityMemberRepository memberRepository;
+
+    /** T59d: the members of a community who are not banned, to tell them about its new event. */
+    @Transactional(readOnly = true)
+    public List<Long> activeMemberIds(Long communityId) {
+        return memberRepository.findActiveMemberIds(communityId);
+    }
 
     @Transactional(readOnly = true)
     public Optional<EventInfo> find(Long eventId) {

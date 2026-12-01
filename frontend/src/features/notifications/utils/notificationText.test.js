@@ -61,6 +61,15 @@ describe('notificationText', () => {
       .toEqual({ text: '«Trail» ha vuelto a borrador', detail: 'Para publicarla, añade el punto en el mapa, la distancia, el nivel y el terreno' })
   })
 
+  it('her community published an event (T59d, V-3): opens the event', () => {
+    const n = { type: 'COMMUNITY_EVENT_PUBLISHED', target: { type: 'EVENT', ref: 'e-1' },
+      payload: { title: 'Escaleras', communityName: 'Asaltamontes Vigo', startsAt: '2026-12-02T18:30:00Z', timeZone: 'Europe/Madrid' } }
+    expect(notificationText(n).text).toBe('«Asaltamontes Vigo» ha publicado «Escaleras»')
+    expect(notificationText(n).detail).not.toBe('')
+    expect(notificationDestination(n)).toEqual({ to: '/events/e-1' })
+    expect(NOTIFICATION_TYPE_LABELS.COMMUNITY_EVENT_PUBLISHED).toBe('Una comunidad mía publica una quedada')
+  })
+
   it('cancelled event shows the reason', () => {
     expect(notificationText({ type: 'EVENT_CANCELLED', payload: { title: 'Trail', reason: 'Viento' } }))
       .toEqual({ text: '«Trail» se ha cancelado', detail: 'Viento' })
