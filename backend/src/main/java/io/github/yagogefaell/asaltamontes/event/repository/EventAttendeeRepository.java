@@ -78,7 +78,7 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
     @Query("""
         SELECT a.event.id FROM EventAttendee a
         WHERE a.user.id = :userId AND a.status <> io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.CANCELLED
-          AND a.event.status = io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED
+          AND a.event.status IN (io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED, io.github.yagogefaell.asaltamontes.event.domain.EventStatus.DRAFT)
           AND a.event.organizer.id <> :userId
           AND ((a.event.endsAt IS NOT NULL AND a.event.endsAt >= :now) OR (a.event.endsAt IS NULL AND a.event.startsAt >= :defaultEndCutoff))
         ORDER BY a.event.id
@@ -92,7 +92,7 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
         WHERE a.user.id = :userId AND a.status <> io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.CANCELLED
           AND a.event.community.id = :communityId
           AND a.event.visibility = io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.COMMUNITY
-          AND a.event.status = io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED
+          AND a.event.status IN (io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED, io.github.yagogefaell.asaltamontes.event.domain.EventStatus.DRAFT)
           AND a.event.organizer.id <> :userId
         ORDER BY a.event.id
         """)

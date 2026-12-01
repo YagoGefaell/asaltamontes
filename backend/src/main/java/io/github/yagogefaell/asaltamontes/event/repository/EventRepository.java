@@ -28,7 +28,7 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
     @Query("""
         SELECT e.id FROM Event e
         WHERE e.organizer.id = :userId AND e.community.id = :communityId AND e.hostedByCommunity = false
-          AND e.status = io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED
+          AND e.status IN (io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED, io.github.yagogefaell.asaltamontes.event.domain.EventStatus.DRAFT)
           AND ((e.endsAt IS NOT NULL AND e.endsAt >= :now) OR (e.endsAt IS NULL AND e.startsAt >= :defaultEndCutoff))
         ORDER BY e.id
         """)
@@ -39,7 +39,7 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
     /** Events she organizes that are not over: scheduled, and ending (or, without an end, starting) after the given instants (T24c). */
     @Query("""
         SELECT e.id FROM Event e
-        WHERE e.organizer.id = :userId AND e.status = io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED
+        WHERE e.organizer.id = :userId AND e.status IN (io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED, io.github.yagogefaell.asaltamontes.event.domain.EventStatus.DRAFT)
           AND ((e.endsAt IS NOT NULL AND e.endsAt >= :now) OR (e.endsAt IS NULL AND e.startsAt >= :defaultEndCutoff))
         ORDER BY e.id
         """)
@@ -77,7 +77,11 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
     // Same rule as EventService.canView, in one query: public events, her own outside a community, or a community she belongs to unbanned
     @Query("""
         SELECT COUNT(e) > 0 FROM Event e
-        WHERE e.id = :id AND (e.visibility = io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.PUBLIC
+        WHERE e.id = :id
+          AND (e.status <> io.github.yagogefaell.asaltamontes.event.domain.EventStatus.DRAFT OR e.organizer.id = :userId
+               OR EXISTS (SELECT 1 FROM EventAttendee a WHERE a.event.id = e.id AND a.user.id = :userId
+                          AND a.status <> io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.CANCELLED))
+          AND (e.visibility = io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.PUBLIC
             OR (e.organizer.id = :userId AND e.community IS NULL)
             OR EXISTS (SELECT 1 FROM CommunityMember m WHERE m.community.id = e.community.id AND m.userAccount.id = :userId
                        AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED))

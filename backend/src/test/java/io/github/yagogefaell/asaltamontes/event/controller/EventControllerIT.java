@@ -92,7 +92,8 @@ class EventControllerIT extends AbstractIntegrationTest {
     void level_isStoredReturnedAndCleared() throws Exception {
         UserAccount ana = testData.createUser();
 
-        UUID id = idOf(create(ana, event("Con nivel", Map.of("level", "ADVANCED")))
+        // A draft: a published event cannot lose its level (T57b, EventDraftsIT)
+        UUID id = idOf(create(ana, event("Con nivel", Map.of("level", "ADVANCED", "publish", false)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.level").value("ADVANCED")));
         update(ana, id, Map.of("level", "BEGINNER")).andExpect(status().isOk())
@@ -283,6 +284,8 @@ class EventControllerIT extends AbstractIntegrationTest {
         full.putAll(Map.of("description", "Larga", "endsAt", NEXT_WEEK.plus(3, ChronoUnit.HOURS).toString(),
                 "latitude", 42.2, "longitude", -8.7, "city", "Vigo", "distanceKm", 12.5, "elevationGainM", 800,
                 "capacity", 10));
+        // A draft (T57b): in a published event the fields needed to publish cannot be cleared (EventDraftsIT)
+        full.put("publish", false);
         UUID id = idOf(create(ana, full).andExpect(status().isCreated()));
 
         // Absent = no change (also an empty body)

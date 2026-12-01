@@ -14,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.support.PageableExecutionUtils;
 
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityMember;
+import io.github.yagogefaell.asaltamontes.community.domain.CommunityRole;
 import io.github.yagogefaell.asaltamontes.community.domain.MemberStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.Event;
@@ -57,18 +58,8 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
 
         CriteriaQuery<EventSummaryDto> query = cb.createQuery(EventSummaryDto.class);
         Root<Event> e = query.from(Event.class);
-        Join<Object, Object> organizer = e.join("organizer");
         Join<Object, Object> community = e.join("community", JoinType.LEFT);
-        query.select(cb.construct(EventSummaryDto.class,
-                e.get("publicId"), e.get("title"), e.get("type"), e.get("startsAt"), e.get("timezone"),
-                e.get("meetingPointName"), e.get("city"), e.get("distanceKm"), e.get("elevationGainM"),
-                e.get("capacity"), e.get("attendeeCount"),
-                community.get("slug"), community.get("name"),
-                cb.<Boolean>selectCase().when(cb.isNotNull(community.get("verifiedAt")), true).otherwise(false),
-                organizer.get("username"), e.get("imageUrl"),
-                e.get("latitude"), e.get("longitude"), inProgress(cb, e, Instant.now()),
-                e.get("level"), e.get("terrain"), e.get("paceMinSPerKm"), e.get("paceMaxSPerKm"),
-                e.get("noOneLeftBehind"), e.get("hostedByCommunity")));
+        selectSummary(cb, query, e, community);
         query.where(predicates(cb, query, e, community, userId, from, filter).toArray(Predicate[]::new));
         query.orderBy(cb.asc(e.get("startsAt")), cb.asc(e.get("id")));
         TypedQuery<EventSummaryDto> typed = entityManager.createQuery(query)
@@ -84,6 +75,74 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
             count.where(predicates(cb, count, ce, cc, userId, from, filter).toArray(Predicate[]::new));
             return entityManager.createQuery(count).getSingleResult();
         });
+    }
+
+    @Override
+    public Page<EventSummaryDto> drafts(Long userId, Pageable pageable) {
+        if (pageable.getOffset() > Integer.MAX_VALUE) {
+            return Page.empty(pageable);
+        }
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<EventSummaryDto> query = cb.createQuery(EventSummaryDto.class);
+        Root<Event> e = query.from(Event.class);
+        Join<Object, Object> community = e.join("community", JoinType.LEFT);
+        selectSummary(cb, query, e, community);
+        query.where(draftsOf(cb, query, e, community, userId).toArray(Predicate[]::new));
+        query.orderBy(cb.asc(e.get("startsAt")), cb.asc(e.get("id")));
+        List<EventSummaryDto> content = entityManager.createQuery(query)
+                .setFirstResult((int) pageable.getOffset())
+                .setMaxResults(pageable.getPageSize())
+                .getResultList();
+        return PageableExecutionUtils.getPage(content, pageable, () -> {
+            CriteriaQuery<Long> count = cb.createQuery(Long.class);
+            Root<Event> ce = count.from(Event.class);
+            Join<Object, Object> cc = ce.join("community", JoinType.LEFT);
+            count.select(cb.count(ce));
+            count.where(draftsOf(cb, count, ce, cc, userId).toArray(Predicate[]::new));
+            return entityManager.createQuery(count).getSingleResult();
+        });
+    }
+
+    /**
+     * Her drafts that she can still publish (security review of T57b): the ones signed by a community only while she is
+     * its staff; the ones in a community only while she is an active member (expelled, they are cancelled anyway).
+     */
+    private static List<Predicate> draftsOf(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e,
+            Join<Object, Object> community, Long userId) {
+        Subquery<Integer> staff = query.subquery(Integer.class);
+        Root<CommunityMember> s = staff.from(CommunityMember.class);
+        staff.select(cb.literal(1)).where(
+                cb.equal(s.get("community"), community),
+                cb.equal(s.get("userAccount").get("id"), userId),
+                cb.notEqual(s.get("status"), MemberStatus.BANNED),
+                s.get("role").in(CommunityRole.OWNER, CommunityRole.MODERATOR));
+        Subquery<Integer> active = query.subquery(Integer.class);
+        Root<CommunityMember> a = active.from(CommunityMember.class);
+        active.select(cb.literal(1)).where(
+                cb.equal(a.get("community"), community),
+                cb.equal(a.get("userAccount").get("id"), userId),
+                cb.equal(a.get("status"), MemberStatus.ACTIVE));
+        return List.of(
+                cb.equal(e.get("organizer").get("id"), userId),
+                cb.equal(e.get("status"), EventStatus.DRAFT),
+                cb.or(
+                        cb.and(cb.isTrue(e.get("hostedByCommunity")), cb.exists(staff)),
+                        cb.and(cb.isFalse(e.get("hostedByCommunity")), cb.or(cb.isNull(e.get("community")), cb.exists(active)))));
+    }
+
+    private static void selectSummary(CriteriaBuilder cb, CriteriaQuery<EventSummaryDto> query, Root<Event> e,
+            Join<Object, Object> community) {
+        Join<Object, Object> organizer = e.join("organizer");
+        query.select(cb.construct(EventSummaryDto.class,
+                e.get("publicId"), e.get("title"), e.get("type"), e.get("startsAt"), e.get("timezone"),
+                e.get("meetingPointName"), e.get("city"), e.get("distanceKm"), e.get("elevationGainM"),
+                e.get("capacity"), e.get("attendeeCount"),
+                community.get("slug"), community.get("name"),
+                cb.<Boolean>selectCase().when(cb.isNotNull(community.get("verifiedAt")), true).otherwise(false),
+                organizer.get("username"), e.get("imageUrl"),
+                e.get("latitude"), e.get("longitude"), inProgress(cb, e, Instant.now()),
+                e.get("level"), e.get("terrain"), e.get("paceMinSPerKm"), e.get("paceMaxSPerKm"),
+                e.get("noOneLeftBehind"), e.get("hostedByCommunity")));
     }
 
     /**

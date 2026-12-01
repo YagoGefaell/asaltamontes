@@ -79,6 +79,22 @@ public class EventController {
         return ResponseEntity.ok(eventService.search(currentUser, filter, pageable));
     }
 
+    /** Her drafts (T57b): only the ones she organizes, soonest first. */
+    @GetMapping("/drafts")
+    public ResponseEntity<Page<EventSummaryDto>> getMyDrafts(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(eventService.drafts(currentUser, pageable));
+    }
+
+    /** Publishes a draft (T57b, Q-4): 422 with {@code missing} when it lacks meeting point, distance, level or terrain. */
+    @PostMapping("/{eventId}/publish")
+    public ResponseEntity<EventDetailsDto> publishEvent(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable UUID eventId) {
+        return ResponseEntity.ok(eventService.publish(eventId, currentUser));
+    }
+
     @GetMapping("/{eventId}")
     public ResponseEntity<EventDetailsDto> getEvent(
             @AuthenticationPrincipal UserAccount currentUser,

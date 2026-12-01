@@ -2301,6 +2301,31 @@
         }
       }
     },
+    "/api/events/drafts": {
+      "get": {
+        "summary": "Her drafts (T57b): only the ones she organizes, soonest first. Drafts never appear in GET /api/events or any other listing",
+        "tags": ["Events"],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 0 } },
+          { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+        ],
+        "responses": { "200": { "description": "Page of EventSummary" } }
+      }
+    },
+    "/api/events/{eventId}/publish": {
+      "post": {
+        "summary": "Publish a draft (T57b, Q-4). Organizer or community staff; already published: 200 as it is",
+        "description": "422 EVENT_INCOMPLETE when it lacks a real meeting point, distance, level or terrain: `missing` lists the codes in the order of the form (meetingPoint, meetingPointName, distanceKm, level, terrain) and `errors` a text per code. People already in it (moved back to draft by V47) get EVENT_UPDATED. Editing a published event cannot clear those fields either (422, only for the fields the PATCH touches).",
+        "tags": ["Events"],
+        "parameters": [ { "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } } ],
+        "responses": {
+          "200": { "description": "Published", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EventDetails" } } } },
+          "404": { "description": "Not found, or not someone who can edit it" },
+          "409": { "description": "Cancelled or finished" },
+          "422": { "description": "EVENT_INCOMPLETE" }
+        }
+      }
+    },
     "/api/events/{eventId}/cancel": {
       "post": {
         "summary": "Cancel an event (idempotent). Optional body { \"reason\": string ≤ 500 }",
@@ -3460,7 +3485,8 @@
           "durationMin": { "type": "integer", "minimum": 1, "maximum": 10080, "description": "Estimated duration; endsAt is derived from it (startsAt + durationMin). Without it, an endsAt alone still works and becomes the duration" },
           "routeUrl": { "type": "string", "maxLength": 500, "pattern": "^https://[^\\s]+$", "description": "Strava, Komoot, Wikiloc… link. Only https" },
           "externalUrl": { "type": "string", "maxLength": 500, "pattern": "^https://[^\\s]+$", "description": "Registration page of a race. Only https" },
-          "hostedByCommunity": { "type": "boolean", "default": false, "description": "Signed by the community («Quedada de <comunidad> ✓»). Needs communityId and being its owner or a moderator (403 otherwise); 400 without communityId. Cannot change later" }
+          "hostedByCommunity": { "type": "boolean", "default": false, "description": "Signed by the community («Quedada de <comunidad> ✓»). Needs communityId and being its owner or a moderator (403 otherwise); 400 without communityId. Cannot change later" },
+          "publish": { "type": "boolean", "description": "T57b. false: saved as a DRAFT only its organizer sees. true: published, and it needs latitude+longitude, a meetingPointName that is not «Por definir», distanceKm, level and terrain (422 EVENT_INCOMPLETE with `missing` otherwise). Absent: published with nothing required, as before T57b (the current form); removed in T64" }
         }
       },
       "UpdateEvent": {
@@ -3492,7 +3518,7 @@
       },
       "EventDetails": {
         "type": "object",
-        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (SCHEDULED, CANCELLED, FINISHED), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled). T57a: level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity. Listing items (EventSummary) also carry level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind and hostedByCommunity for the card"
+        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (DRAFT, SCHEDULED, CANCELLED, FINISHED; a DRAFT is only returned to whoever can edit it), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled). T57a: level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity. Listing items (EventSummary) also carry level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind and hostedByCommunity for the card"
       },
       "ChatResponse": {
         "type": "object",

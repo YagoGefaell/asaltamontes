@@ -3,7 +3,9 @@ package io.github.yagogefaell.asaltamontes.event.service;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,6 +23,7 @@ import io.github.yagogefaell.asaltamontes.auth.service.VerifiedGuard;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
+import io.github.yagogefaell.asaltamontes.common.exceptions.IncompleteEventException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.UserNotFoundException;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
@@ -139,14 +142,60 @@ public class EventService {
         event.setHostedByCommunity(hosted);
         event.setVisibility(visibility);
         event.setCommunity(community);
+        // T57b: false keeps a draft; true needs everything (Q-4); absent is the current app, published as before
+        boolean draft = Boolean.FALSE.equals(request.publish());
+        event.setStatus(draft ? EventStatus.DRAFT : EventStatus.SCHEDULED);
+        if (Boolean.TRUE.equals(request.publish())) {
+            requireComplete(event);
+        }
         // The principal comes from another persistence context: use a managed reference (lazy profile, T15a)
         event.setOrganizer(userAccountRepository.getReferenceById(organizer.getId()));
         event.setAttendeeCount(1);
         event = eventRepository.save(event);
 
         attendeeRepository.save(new EventAttendee(event, event.getOrganizer(), AttendeeStatus.GOING));
-        eventChat.ensureChat(event.getId());
+        if (!draft) {
+            eventChat.ensureChat(event.getId());
+        }
         return toDetails(event, organizer, AttendeeStatus.GOING);
+    }
+
+    /**
+     * Publishes a draft (T57b, Q-4): only with a real meeting point, distance, level and terrain (422 with what is missing).
+     * Already published: returned as it is. The attendees it had before going back to draft (D-052.8) are told it is on.
+     */
+    @Transactional
+    public EventDetailsDto publish(UUID eventPublicId, UserAccount user) {
+        limiter.eventEdit(user.getId());
+        Event event = findEditable(eventPublicId, user);
+        if (event.getStatus() == EventStatus.DRAFT) {
+            if (!canPublish(event, user)) {
+                throw new ForbiddenException("Solo su organizadora puede publicar esta quedada");
+            }
+            if (!event.getStartsAt().isAfter(Instant.now())) {
+                throw new BadRequestException("El evento tiene que empezar en el futuro");
+            }
+            requireComplete(event);
+            event.setStatus(EventStatus.SCHEDULED);
+            eventRepository.saveAndFlush(event);
+            eventChat.ensureChat(event.getId());
+            // Places freed while it was a draft (capacity raised): the waitlist moves up now, not before
+            if (hasFreePlace(event) && attendeeRepository.countWaitlist(event.getId()) > 0) {
+                promoteFromWaitlist(event);
+                entityManager.refresh(event);
+            }
+            if (event.getAttendeeCount() > 1 || attendeeRepository.countWaitlist(event.getId()) > 0) {
+                eventPublisher.publishEvent(new EventUpdated(event.getId(), user.getId(), List.of("meetingPoint")));
+            }
+        }
+        return toDetails(event, user, attendeeRepository.findStatus(event.getId(), user.getId()).orElse(null));
+    }
+
+    /** Her drafts (T57b), soonest first: only the ones she organizes, which nobody else sees. */
+    @Transactional(readOnly = true)
+    public Page<EventSummaryDto> drafts(UserAccount user, Pageable pageable) {
+        Pageable page = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE));
+        return eventRepository.drafts(user.getId(), page);
     }
 
     /** 404 also when the user may not see it (COMMUNITY events for non-members), so it cannot be guessed. */
@@ -304,9 +353,15 @@ public class EventService {
         if (changes.has("routeUrl")) event.setRouteUrl(changes.routeUrl());
         if (changes.has("externalUrl")) event.setExternalUrl(changes.externalUrl());
 
+        boolean draft = event.getStatus() == EventStatus.DRAFT;
+        if (!draft) {
+            // T57b: a published event keeps what it needs; only what this change touches is checked, so the ones published
+            // before T57a (without terrain, say) can still be edited
+            requireNotCleared(event, changes);
+        }
         // Flush here so a concurrent edit fails as a 409 inside this request (@Version)
         eventRepository.saveAndFlush(event);
-        if (!changedFields.isEmpty()) {
+        if (!draft && !changedFields.isEmpty()) {
             eventPublisher.publishEvent(new EventUpdated(eventId, user.getId(), changedFields));
             eventChat.eventUpdated(event, user.getId(), changedFields);
         }
@@ -314,11 +369,11 @@ public class EventService {
             // The reminders of the new date are still to be sent
             eventRepository.resetReminders(eventId);
         }
-        if (changes.has("title")) {
+        if (changes.has("title") && !draft) {
             eventChat.syncProfile(event);
         }
         // More places, or no limit any more: the waitlist moves up
-        if (capacityChanges && previousCapacity != null
+        if (!draft && capacityChanges && previousCapacity != null
                 && (changes.capacity() == null || changes.capacity() > previousCapacity)) {
             promoteFromWaitlist(event);
             entityManager.refresh(event);
@@ -360,12 +415,15 @@ public class EventService {
             throw new ConflictException("La quedada ya ha terminado");
         }
         if (event.getStatus() != EventStatus.CANCELLED) {
+            boolean emptyDraft = isEmptyDraft(event);
             event.setStatus(EventStatus.CANCELLED);
             event.setCancelledAt(Instant.now());
             event.setCancelReason(reason == null || reason.isBlank() ? null : reason.strip());
             eventRepository.saveAndFlush(event);
             eventPublisher.publishEvent(new EventCancelled(event.getId(), event.getCancelReason(), user.getId()));
-            eventChat.eventCancelled(event, user.getId());
+            if (!emptyDraft) {
+                eventChat.eventCancelled(event, user.getId());
+            }
         }
         return toDetails(event, user, attendeeRepository.findStatus(eventId, user.getId()).orElse(null));
     }
@@ -400,7 +458,7 @@ public class EventService {
             entityManager.refresh(event);
             EventAttendee attendee = attendeeRepository.findByEventIdAndUserId(eventId, userId)
                     .filter(a -> a.getStatus() != AttendeeStatus.CANCELLED).orElse(null);
-            if (attendee != null && statusAt(event, Instant.now()) == EventStatus.SCHEDULED) {
+            if (attendee != null && isOpen(statusAt(event, Instant.now()))) {
                 cancelAttendance(event, attendee, "LEFT");
             }
         }
@@ -432,7 +490,7 @@ public class EventService {
             if (attendee == null || staff) {
                 continue;
             }
-            if (statusAt(event, now) == EventStatus.SCHEDULED) {
+            if (isOpen(statusAt(event, now))) {
                 cancelAttendance(event, attendee, "LEFT");
             } else {
                 eventChat.removeAttendee(eventId, attendeeId, "LEFT");
@@ -445,6 +503,7 @@ public class EventService {
         if (event == null || event.getStatus() == EventStatus.CANCELLED) {
             return false;
         }
+        boolean emptyDraft = isEmptyDraft(event);
         event.setStatus(EventStatus.CANCELLED);
         event.setCancelledAt(Instant.now());
         event.setCancelReason(reason);
@@ -452,7 +511,9 @@ public class EventService {
         // The organizer figures as the actor: the identity of the moderation never reaches the attendees
         Long organizerId = event.getOrganizer().getId();
         eventPublisher.publishEvent(new EventCancelled(event.getId(), event.getCancelReason(), organizerId));
-        eventChat.eventCancelled(event, organizerId);
+        if (!emptyDraft) {
+            eventChat.eventCancelled(event, organizerId);
+        }
         return true;
     }
 
@@ -558,7 +619,7 @@ public class EventService {
             entityManager.refresh(event);
             EventAttendee attendee = attendeeRepository.findByEventIdAndUserId(eventId, userId)
                     .filter(a -> a.getStatus() != AttendeeStatus.CANCELLED).orElse(null);
-            if (attendee != null && statusAt(event, Instant.now()) == EventStatus.SCHEDULED) {
+            if (attendee != null && isOpen(statusAt(event, Instant.now()))) {
                 cancelAttendance(event, attendee, reason);
             }
         }
@@ -636,6 +697,9 @@ public class EventService {
 
     private static void requireOpen(Event event) {
         EventStatus status = statusAt(event, Instant.now());
+        if (status == EventStatus.DRAFT) {
+            throw new ConflictException("La quedada aún no está publicada");
+        }
         if (status == EventStatus.CANCELLED) {
             throw new ConflictException("El evento está cancelado");
         }
@@ -693,6 +757,9 @@ public class EventService {
         if (event.getOrganizer().getDeletionRequestedAt() != null) {
             return false; // T24c: her organizer asked to delete the account
         }
+        if (event.getStatus() == EventStatus.DRAFT) {
+            return canSeeDraft(event, user);
+        }
         if (event.getVisibility() == EventVisibility.PUBLIC
                 || (event.getCommunity() == null && event.getOrganizer().getId().equals(user.getId()))) {
             return true;
@@ -700,6 +767,41 @@ public class EventService {
         return communityMemberRepository.findByCommunityIdAndUserAccountId(event.getCommunity().getId(), user.getId())
                 .filter(member -> member.getStatus() != MemberStatus.BANNED)
                 .isPresent();
+    }
+
+    /**
+     * A draft (T57b): whoever can edit it, as long as she is still allowed in (an expelled member does not keep her
+     * community drafts), and the people already in it when it went back to draft (V47), who can read it and leave.
+     */
+    private boolean canSeeDraft(Event event, UserAccount user) {
+        if (canPublish(event, user)) {
+            return true;
+        }
+        if (event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), user.getId())) {
+            return true; // moderation sees everything of its community (D-026)
+        }
+        return attendeeRepository.findStatus(event.getId(), user.getId())
+                .filter(status -> status != AttendeeStatus.CANCELLED).isPresent();
+    }
+
+    /** Who publishes a draft: its organizer (still an active member if it is in a community), or the staff if it is signed by it. */
+    private boolean canPublish(Event event, UserAccount user) {
+        Community community = event.getCommunity();
+        if (event.isHostedByCommunity()) {
+            return community != null && isCommunityStaff(community.getId(), user.getId());
+        }
+        return event.getOrganizer().getId().equals(user.getId())
+                && (community == null || isActiveMember(community.getId(), user.getId()));
+    }
+
+    // A draft nobody else is in has no chat (T57b): cancelling it must not create one just to say so
+    private boolean isEmptyDraft(Event event) {
+        return event.getStatus() == EventStatus.DRAFT && event.getAttendeeCount() <= 1
+                && attendeeRepository.countWaitlist(event.getId()) == 0;
+    }
+
+    private static boolean isOpen(EventStatus status) {
+        return status == EventStatus.SCHEDULED || status == EventStatus.DRAFT;
     }
 
     private boolean canEdit(Event event, UserAccount user) {
@@ -721,6 +823,59 @@ public class EventService {
     private static void validateEnd(Instant startsAt, Instant endsAt) {
         if (endsAt != null && !endsAt.isAfter(startsAt)) {
             throw new BadRequestException("El evento tiene que terminar después de empezar");
+        }
+    }
+
+    /** What a published event needs (T57b, Q-4), in the order of the form: code and what the button says is missing. */
+    private static Map<String, String> missingToPublish(Event event) {
+        Map<String, String> missing = new LinkedHashMap<>();
+        if (event.getLatitude() == null || event.getLongitude() == null) {
+            missing.put("meetingPoint", "punto en el mapa");
+        }
+        if (isUndefinedPlace(event.getMeetingPointName())) {
+            missing.put("meetingPointName", "nombre del punto de encuentro");
+        }
+        if (event.getDistanceKm() == null) {
+            missing.put("distanceKm", "distancia");
+        }
+        if (event.getLevel() == null) {
+            missing.put("level", "nivel");
+        }
+        if (event.getTerrain() == null) {
+            missing.put("terrain", "terreno");
+        }
+        return missing;
+    }
+
+    // «Por definir» is not a place (brief §5): blank, or that text with any case and accents
+    private static boolean isUndefinedPlace(String name) {
+        if (name == null || name.isBlank()) {
+            return true;
+        }
+        String plain = java.text.Normalizer.normalize(name.strip().toLowerCase(java.util.Locale.ROOT), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+        return plain.equals("por definir");
+    }
+
+    private static void requireComplete(Event event) {
+        Map<String, String> missing = missingToPublish(event);
+        if (!missing.isEmpty()) {
+            throw new IncompleteEventException(missing);
+        }
+    }
+
+    /** Edit of a published event: 422 when the change leaves without value something it needs and that this change touched. */
+    private static void requireNotCleared(Event event, UpdateEventDto changes) {
+        Map<String, String> missing = missingToPublish(event);
+        Map<String, Boolean> touched = Map.of(
+                "meetingPoint", changes.has("latitude") || changes.has("longitude"),
+                "meetingPointName", changes.has("meetingPointName"),
+                "distanceKm", changes.has("distanceKm"),
+                "level", changes.has("level"),
+                "terrain", changes.has("terrain"));
+        missing.keySet().removeIf(code -> !touched.get(code));
+        if (!missing.isEmpty()) {
+            throw new IncompleteEventException(missing);
         }
     }
 
@@ -778,8 +933,8 @@ public class EventService {
     }
 
     static EventStatus statusAt(Event event, Instant now) {
-        if (event.getStatus() == EventStatus.CANCELLED) {
-            return EventStatus.CANCELLED;
+        if (event.getStatus() == EventStatus.CANCELLED || event.getStatus() == EventStatus.DRAFT) {
+            return event.getStatus();
         }
         return EventSchedule.isOver(event.getStartsAt(), event.getEndsAt(), now) ? EventStatus.FINISHED : EventStatus.SCHEDULED;
     }

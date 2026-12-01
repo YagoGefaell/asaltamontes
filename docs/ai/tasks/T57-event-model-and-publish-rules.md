@@ -1,6 +1,6 @@
 # T57 — Quedada: campos para decidir si ir, borradores y validación al publicar
 
-- **Estado:** T57a hecho (V46); T57b y T57c pendientes
+- **Estado:** T57a hecho (V46); T57b hecho (V47); T57c pendiente
 - **Fase:** Q1 — La quedada en el centro (brief §9)
 - **Depende de:** —
 - **Rama sugerida:** `feat/T57a-event-fields`, `feat/T57b-event-drafts`, `feat/T57c-event-form-fields`
@@ -33,6 +33,12 @@ Que una quedada dé la información para decidir si ir (nivel, ritmo, terreno, �
 - DTOs (`CreateEventDto`, `UpdateEventDto` con la semántica PATCH de D-020, `EventDetailsDto`, `EventSummaryDto`) y `docs/api-contract-v1.json`.
 
 ### T57b — Backend: borradores y reglas de publicación
+- **Hecho así (2026-11-30):**
+  - `publish` en el alta: `false` guarda un borrador y `true` publica exigiendo todo. **Si no llega, se publica como antes y sin exigir nada**, para que la app actual siga creando quedadas hasta T57c. Esa compatibilidad se quita en T64.
+  - `GET /api/events/drafts` devuelve sus borradores.
+  - En la ficha, una línea «Borrador» y el botón «Publicar», para que las organizadoras de V47 puedan publicar antes de T57c.
+  - Las quedadas futuras que siguen publicadas pero no tienen nivel pasan a «Todos los niveles».
+  - Las publicadas antes de T57a sin terreno ni distancia no se pasan a borrador: solo da 422 vaciar un campo obligatorio que la edición toca.
 - `EventStatus.DRAFT`. Crear sin `publish: true` deja un borrador. `POST /api/events/{id}/publish` publica.
 - **Para publicar** hace falta: `latitude` + `longitude`, `meeting_point_name` no vacío y distinto de «Por definir» (comparación sin mayúsculas ni acentos), `distance_km > 0`, `level` y `terrain`. Si falta algo: `422` con la **lista de campos que faltan** (código por campo), para que el botón diga qué falta (Q-4).
 - Un borrador solo lo ve su organizadora: fuera de listas, mapa, búsqueda, perfil, comunidad, `.ics`, recomendaciones y chat. No se puede apuntar nadie. No genera notificaciones.

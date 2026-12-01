@@ -87,6 +87,11 @@ export function notificationText(notification, options = {}) {
       }
     case 'EVENT_UPDATED':
       return { text: `${quoted(payload.title)} ${changedText(payload.changed)}`, detail: eventWhen(payload, options) }
+    case 'EVENT_MOVED_TO_DRAFT':
+      return {
+        text: `${quoted(payload.title)} ha vuelto a borrador`,
+        detail: 'Para publicarla, añade el punto en el mapa, la distancia, el nivel y el terreno',
+      }
     case 'EVENT_CANCELLED':
       return { text: `${quoted(payload.title)} se ha cancelado`, detail: payload.reason || '' }
     case 'WAITLIST_PROMOTED':
