@@ -16,7 +16,7 @@
 | `duracion_estimada_min` | `ends_at` opcional | 🔧 | `duration_min` sustituye a «Termina»; `ends_at` se deriva. Las 12 h de D-038 siguen para visibilidad y chat; «celebrada» usa duración o 3 h (D-052.11). T57a |
 | `recurrencia` | — | 🆕 | Fase 2 (Q-6) |
 | `punto` obligatorio para publicar | `meeting_point_name`, `latitude`, `longitude`, `city`, opcionales | 🔧 | Obligatorio para publicar. T57b |
-| `punto_visibilidad` | — | 🆕 | T61 |
+| `punto_visibilidad` | — | ❌ descartado (D-056) | T61 (reescrita) |
 | `distancia_km` (lista en carrera) | `distance_km` único | 🔧 | Obligatoria para publicar (T57b). La lista de distancias, en Fase 3 (R-1) |
 | `nivel` | `level` en la BD, sin usar desde D-045 | 🔧 | Vuelve con `ALL` y migración de valores (D-052.2). T57a |
 | `ritmo_min_km`, `terreno`, `nadie_se_queda_atras`, `ruta`, `enlace_externo` | — | 🆕 | T57a |
@@ -69,7 +69,7 @@
 |---|---|---|
 | A-1 | 🔧 | Sin año (BUG-149), sin nivel, ritmo ni terreno. T58, T62 |
 | A-2 | 🔧 | La organizadora sale, pero sin la fórmula «Quedada de…». T62 |
-| A-3 | 🆕 | T61 |
+| A-3 | ❌ zona aproximada descartada (D-056): punto exacto para quien puede ver la quedada | T61 |
 | A-4 | 🔧 | Apuntarme / Apuntada / lista de espera existen; falta «Puede que sí». T62 |
 | A-5 | ✅ | V16: al apuntarse entra en el chat de la quedada |
 | A-6 | ✅ | Recordatorios a 24 h y 2 h (V16). En la Fase 2, revisar que lleven el punto exacto y el enlace a mapas |
@@ -104,7 +104,7 @@ M-1 🔧 (T67) · M-2 🔧 (T67) · M-3 🆕 Fase 2 (hoy, `dm_policy`, D-018) ·
 R-1 🔧 (`RACE` existe) · R-2, R-3, L-1…L-6 🆕.
 
 ### 6.12 Seguridad
-S-1 🔧 (T68) · S-2 🆕 (T61) · S-3 🔧 Fase 2 (la suspensión existe, T23c2; falta cancelar sus quedadas futuras) · S-4 🆕 Fase 2.
+S-1 🔧 (T68) · S-2 🔧 sin sesión solo la ciudad (D-056.3, T60a) · S-3 🔧 Fase 2 (la suspensión existe, T23c2; falta cancelar sus quedadas futuras) · S-4 🆕 Fase 2.
 
 ### 6.13 Experiencia visual (Fase 1: UX-1…13, UX-18…20, UX-23)
 | Código | Estado | Nota |

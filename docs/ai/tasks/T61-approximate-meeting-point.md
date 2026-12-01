@@ -1,36 +1,34 @@
-# T61 — Punto exacto o zona aproximada según quién organiza
+# T61 — El punto exacto y quién lo ve
 
-- **Estado:** pendiente
+- **Estado:** pendiente (reescrita el 2026-12-01 por D-056; la versión anterior, «zona aproximada hasta apuntarse», queda descartada)
 - **Fase:** Q1 — La quedada en el centro
-- **Depende de:** T57a (`hosted_by_community`)
-- **Rama sugerida:** `feat/T61-approximate-meeting-point`
-- **Tamaño:** M
-- **Brief:** §4 (punto exacto), A-3, S-2, E-4. Decisiones: D-052.4, .17
+- **Depende de:** nada
+- **Rama sugerida:** `feat/T61-who-sees-the-point`
+- **Tamaño:** S
+- **Brief:** §4 (punto exacto), A-3, S-2, matizados por D-056
 
 ## Objetivo
-Proteger a las organizadoras de quedadas personales sin verificación de identidad: hasta apuntarse solo se ve una zona aproximada.
+Que la organizadora sepa, antes de publicar, quién va a ver el punto exacto de su quedada y cómo limitarlo. Ocultar el punto no protege (D-056): la protección está en quién puede ver la quedada.
+
+## Contexto
+- `EventForm.jsx`: con comunidad, «Quién puede verla» ofrece «Todas» o «Solo miembros de la comunidad» (`visibility`). Sin comunidad, la quedada es siempre pública.
+- `EventRepository.canView` y `EventService.canView` ya aplican la visibilidad en todas las salidas.
 
 ## Alcance
-### Backend
-- `events.point_visibility` (`EXACT`/`APPROXIMATE`). Por defecto: `EXACT` si la organiza una comunidad **verificada** (`hosted_by_community` y `verified_at`); `APPROXIMATE` en el resto. La organizadora de una quedada personal puede ponerla en `EXACT`.
-- Con `APPROXIMATE`, quien **no** está apuntada (`GOING`) ni es la organizadora o el equipo de la comunidad recibe:
-  - en lugar de `latitude/longitude`, un centro desplazado de forma **estable** (derivado del `publicId`, no aleatorio en cada petición, para que no se pueda promediar) y un `approxRadiusM` (500 m propuesto);
-  - en lugar de `meetingPointName`, solo la ciudad o el barrio (`city`).
-- Se aplica en **todas** las salidas: detalle, listas, búsqueda y mapa, franja de Inicio, feed, perfil, comunidad, `.ics`, recordatorios de quien no va, API pública y `og:*` de T60 (S-2). En lista de espera o «Puede que sí» tampoco se revela.
-- Al apuntarse (`GOING`), la respuesta ya trae el punto exacto.
-### Frontend
-- Ficha y mapa dibujan un círculo para la zona aproximada, no un pin (A-3, E-4). Texto: «El punto exacto se ve al apuntarte».
-- En el formulario, interruptor «Mostrar el punto exacto a todas» en quedadas personales.
+- **Formulario** (crear y editar, y después el paso «Dónde» de T64):
+  - Pública: una línea bajo «Quién puede verla» o bajo el punto: «Cualquiera con cuenta verá la quedada y el punto exacto».
+  - Sin comunidad: «Es pública: cualquiera con cuenta la verá, con el punto exacto. Para que solo la vean las de tu comunidad, organízala en ella».
+  - «Solo miembros de la comunidad»: «Solo las miembros de {comunidad} verán la quedada y el punto».
+  - Texto corto, gris, 14 px (DESIGN §2 bis). Nada de pop-ups.
+- **Ficha:** sin cambios en el punto (se ve exacto a quien puede verla). Si es «Solo miembros», una etiqueta discreta «Solo miembros de {comunidad}».
+- **Sin sesión** (T60): nunca el punto exacto ni su nombre, solo la ciudad. Lo implementa T60a en su DTO público; aquí solo se deja documentado.
+
+## Fuera de alcance
+Zona aproximada y desplazamiento del centro (descartados, D-056). «Con aprobación» (Q2, D-056.4). Visibilidad «solo mis seguidoras» para quedadas personales (no la pide nadie todavía).
 
 ## Criterios de aceptación
-- [ ] Ningún endpoint devuelve las coordenadas exactas ni el nombre del punto de una quedada aproximada a quien no va.
-- [ ] El centro aproximado es el mismo en todas las peticiones de una quedada.
-- [ ] Las quedadas de comunidad verificada muestran el punto exacto a todas.
-- [ ] Al apuntarse se ve el punto exacto sin recargar.
+- [ ] Antes de publicar, el formulario dice quién verá la quedada y el punto, según la visibilidad elegida.
+- [ ] Una quedada «Solo miembros» lo indica en la ficha.
 
 ## Tests requeridos
-- Integración por cada endpoint de la lista (parametrizado), con usuaria apuntada, en espera, organizadora y ajena; estabilidad del desplazamiento.
-
-## Notas y riesgos
-- Datos personales y permisos: `security-reviewer`.
-- Al cambiar el punto de una quedada aproximada, el desplazamiento se recalcula y se avisa solo a las apuntadas.
+- Componente: el texto cambia con la visibilidad y con o sin comunidad. `/ui-review` del formulario y de la ficha.

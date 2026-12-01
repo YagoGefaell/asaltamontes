@@ -2,7 +2,7 @@
 
 - **Estado:** pendiente
 - **Fase:** Q1 — La quedada en el centro
-- **Depende de:** T61 (punto aproximado, S-2), T58b (tarjeta). T60b depende de T60a; T60c de T60b
+- **Depende de:** T58b (tarjeta). Sin sesión nunca se ve el punto exacto ni su nombre, solo la ciudad (D-056.3, sustituye a la dependencia de T61). T60b depende de T60a; T60c de T60b
 - **Rama sugerida:** `feat/T60a-public-event-og`, `feat/T60b-public-event-page`, `feat/T60c-signup-from-event-link`
 - **Tamaño:** L (3 PRs)
 - **Brief:** V-5, S-2, §8.3. Decisiones: D-052.3, .4, D-023, D-012

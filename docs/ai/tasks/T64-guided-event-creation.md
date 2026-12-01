@@ -2,7 +2,7 @@
 
 - **Estado:** pendiente
 - **Fase:** Q1 — La quedada en el centro
-- **Depende de:** T57c, T58a (maqueta validada), T58b, T61, T63
+- **Depende de:** T57c, T58a (maqueta validada), T58b, T63; los textos de «quién ve el punto» de T61 (D-056)
 - **Rama sugerida:** `feat/T64a-guided-event-form`, `feat/T64b-repeat-duplicate`
 - **Tamaño:** L (2 PRs)
 - **Brief:** Q-2, Q-3, Q-5, UX-6, UX-7, UX-8. Historia: crear «Escaleras + trote 25 min» en menos de 30 s
