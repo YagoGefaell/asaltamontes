@@ -24,18 +24,18 @@
 | T58b | [Tarjeta de quedada única y fechas con año](tasks/T58-design-proposal-and-event-card.md) | T58a validada, T57a | T59a | BUG-149 |
 | T59a | [Zona de la usuaria y quedadas próximas (backend)](tasks/T59-home-upcoming-and-feed-cards.md) (`security-reviewer`) | T57b | T58b | — |
 | T59b | [Franja «Próximas cerca de ti» en Inicio](tasks/T59-home-upcoming-and-feed-cards.md) | T58b, T59a | T61 | — |
-| T61 | [Punto exacto o zona aproximada](tasks/T61-approximate-meeting-point.md) (`security-reviewer`) | T57a | T59b | — |
-| T60a | [Lectura pública y Open Graph](tasks/T60-public-event-link.md) (`security-reviewer`) | T61, T58b | T62a | — |
+| T61 | [El punto exacto y quién lo ve](tasks/T61-approximate-meeting-point.md) (D-056: sin zona aproximada) | — | T59b | — |
+| T60a | [Lectura pública y Open Graph](tasks/T60-public-event-link.md) (`security-reviewer`; sin sesión nunca el punto exacto, D-056.3) | T58b | T62a | — |
 | T60b | [Ficha pública sin sesión](tasks/T60-public-event-link.md) | T60a | T62a | — |
 | T60c | [Registro desde el enlace](tasks/T60-public-event-link.md) — **toca la autenticación: OK de Yago a la spec antes de programar** (D-012) | T60b | — | — |
 | T62a | [«Puede que sí»](tasks/T62-event-detail-and-attending.md) | T57b | T60a | — |
-| T62b | [Ficha de quedada](tasks/T62-event-detail-and-attending.md) | T58b, T61, T62a | T59c | — |
+| T62b | [Ficha de quedada](tasks/T62-event-detail-and-attending.md) | T58b, T62a | T59c | — |
 | T59c | [Tarjetas de quedada en el feed y «Mañana»](tasks/T59-home-upcoming-and-feed-cards.md) | T59a | T62b | — |
 | T59d | [Aviso V-3 a las miembros](tasks/T59-home-upcoming-and-feed-cards.md) | T57b | T59c | — |
 | T69a | [Eventos de producto](tasks/T69-product-analytics.md) (`security-reviewer`) | T57b, T62a | T69b | — |
 | T69b | [Política de privacidad](tasks/T69-product-analytics.md) (docs, la valida Yago) | — | T69a | — |
 | T63 | [Barra con texto y menú «+ Crear»](tasks/T63-nav-and-create-menu.md) | T58a validada | T69a | — |
-| T64a | [Crear quedada en 3 pasos](tasks/T64-guided-event-creation.md) | T57c, T58b, T61, T63 | T65a | — |
+| T64a | [Crear quedada en 3 pasos](tasks/T64-guided-event-creation.md) | T57c, T58b, T63 (y los textos de T61) | T65a | — |
 | T64b | [«Repetir la última» y «Duplicar»](tasks/T64-guided-event-creation.md) | T64a | T65a | — |
 | T65a | [Ficha de comunidad](tasks/T65-community-page-and-wall.md) | T58b | T64 | — |
 | T65b | [Muro](tasks/T65-community-page-and-wall.md) (`security-reviewer`) | T65a | T66 | — |

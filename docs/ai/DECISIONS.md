@@ -413,3 +413,12 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Decisión (Yago):** hay **un solo valor**, la ciudad del perfil, con su centro redondeado a ~1 km. Es **privada**: no se muestra a nadie, tampoco en su propio perfil, y no hay opción para enseñarla. Solo se usa por dentro para recomendar quedadas, usuarias y comunidades. Si una usuaria quiere decir de dónde es, lo escribe en su biografía.
 - **Consecuencias:** V48 añade solo `home_lat` y `home_lng`, ligados a `user_profiles.city`. El perfil público devuelve `city` vacío. Escribir la ciudad a mano en Editar perfil borra el centro hasta que la app vuelva a mandar la zona. La política de privacidad lo explica (versión 2026-12-01). Matiza D-052.12.
 
+## D-056 · El punto de encuentro es exacto; la protección es quién puede ver la quedada (2026-12-01)
+- **Contexto:** al preparar T61 (zona aproximada hasta apuntarse, brief §4, A-3, S-2). Yago señala que ocultar el punto no protege: cualquiera con cuenta se apunta, ve el punto exacto y se desapunta. Solo da una falsa sensación de seguridad a la organizadora y molesta a quien va de buena fe.
+- **Decisión (Yago):**
+  1. **No hay zona aproximada.** Quien puede ver una quedada ve su punto exacto. Se descarta `point_visibility` y el desplazamiento del centro.
+  2. **La protección está en quién puede verla:** una quedada dentro de una comunidad puede ser «Solo miembros de la comunidad» (ya existe; en una comunidad privada, entrar exige que la acepten las capitanas). El formulario dice claramente que una quedada pública la ve cualquiera con cuenta, punto incluido, y cómo limitarla.
+  3. **Sin sesión nunca se ve el punto exacto** (enlace público y vista previa de T60): solo la ciudad. Tener cuenta (hoy con invitación, T25) es el filtro mínimo. Sustituye a S-2.
+  4. **«Con aprobación»** (la organizadora acepta a cada persona y solo las aceptadas ven el punto) es la única variante que protegería en quedadas abiertas. Se queda para Q2 si la beta lo pide.
+- **Consecuencias:** T61 se reescribe («El punto exacto y quién lo ve», pequeña, sin migración ni security-reviewer). T60a ya no depende de T61 para el punto: aplica el punto 3. T62b y T64a ya no esperan a T61 por la zona. Sustituye a la regla del brief §4 «Punto exacto» y a A-3 y S-2 en lo que choquen. Responde la pregunta abierta del brief §10 sobre esa regla.
+
