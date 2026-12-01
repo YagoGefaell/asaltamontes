@@ -22,5 +22,7 @@ public record UserSelfDto(
     String dmPolicy,
 
     Long followersCount,
-    Long followingCount
+    Long followingCount,
+    /** T59a: her zone for «Próximas cerca de ti»; null when she has not set one. Only in her own profile. */
+    HomeZoneDto homeZone
 ) {}

@@ -172,7 +172,8 @@ public class AccountPurgeService {
         jdbc.update("""
                 UPDATE user_profiles SET full_name = ?, bio = NULL, city = NULL, profile_picture_url = NULL, avatar_media_id = NULL,
                     running_level = NULL, birth_date = NULL, phone_number = NULL, followers_count = 0, following_count = 0,
-                    is_public_profile = false, dm_policy = 'NOBODY', updated_at = now()
+                    is_public_profile = false, dm_policy = 'NOBODY', home_city = NULL, home_lat = NULL, home_lng = NULL,
+                    updated_at = now()
                 WHERE user_id = ?
                 """, DELETED_NAME, id);
         jdbc.update("""

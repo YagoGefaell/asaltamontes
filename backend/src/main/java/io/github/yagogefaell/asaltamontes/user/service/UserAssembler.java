@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.domain.UserProfile;
+import io.github.yagogefaell.asaltamontes.user.dto.HomeZoneDto;
 import io.github.yagogefaell.asaltamontes.user.dto.UserSelfDto;
 import io.github.yagogefaell.asaltamontes.user.dto.UserProfileDto;
 
@@ -25,7 +26,9 @@ public class UserAssembler {
                 profile.getIsPublicProfile(),
                 profile.getDmPolicy().name(),
                 profile.getFollowersCount(),
-                profile.getFollowingCount()
+                profile.getFollowingCount(),
+                profile.getHomeCity() == null ? null
+                        : new HomeZoneDto(profile.getHomeCity(), profile.getHomeLat(), profile.getHomeLng())
         );
     }
 
