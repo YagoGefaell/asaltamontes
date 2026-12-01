@@ -28,6 +28,8 @@
 }
 
 .upcoming-strip__item {
+  /* Stretched to the tallest card, and the card with it: all the same height */
+  display: flex;
   flex: none;
   scroll-snap-align: start;
 }
