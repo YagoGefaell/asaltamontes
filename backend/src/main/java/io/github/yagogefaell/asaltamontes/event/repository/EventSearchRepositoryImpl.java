@@ -29,6 +29,7 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserBlock;
 import io.github.yagogefaell.asaltamontes.user.domain.UserFollow;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
 import jakarta.persistence.TypedQuery;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -101,6 +102,102 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
             count.where(draftsOf(cb, count, ce, cc, userId).toArray(Predicate[]::new));
             return entityManager.createQuery(count).getSingleResult();
         });
+    }
+
+    /** Mean radius of the Earth; the same number is written in the haversine of {@link #upcomingNear}. */
+    static final double EARTH_RADIUS_KM = 6371.0;
+
+    /**
+     * Two steps (no N+1): the ids in native SQL, then the summaries of only those ids with the usual projection and
+     * previews. The time window (at most 14 days) is what the indexes narrow down; inside it, the distance is a haversine
+     * behind the bounding box of the circle (D-005: no PostGIS), so the trigonometry only runs for events in the box.
+     */
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<EventSummaryDto> upcomingNear(Long userId, Instant now, Instant until, Around around, int limit) {
+        // The window first, materialized, each half on its own index (they cannot overlap: ends_at set or null). Left to
+        // itself, with 14 days the planner walked idx_events_starts_at from the oldest event to get the order: 95 ms with
+        // 300k events, growing with the history. Like this, 3.5 ms (measured in T59a).
+        StringBuilder sql = new StringBuilder("""
+                WITH e AS MATERIALIZED (
+                    SELECT id, starts_at, organizer_id, community_id, visibility, latitude, longitude FROM events
+                    WHERE status = 'SCHEDULED' AND ends_at >= :now AND starts_at <= :until
+                    UNION ALL
+                    SELECT id, starts_at, organizer_id, community_id, visibility, latitude, longitude FROM events
+                    WHERE status = 'SCHEDULED' AND ends_at IS NULL AND starts_at >= :startedSince AND starts_at <= :until
+                )
+                SELECT e.id FROM e
+                JOIN users o ON o.id = e.organizer_id
+                WHERE o.deletion_requested_at IS NULL
+                  AND NOT EXISTS (
+                      SELECT 1 FROM user_blocks b
+                      WHERE (b.blocker_id = :me AND b.blocked_id = e.organizer_id)
+                         OR (b.blocked_id = :me AND b.blocker_id = e.organizer_id))
+                  AND (EXISTS (
+                          SELECT 1 FROM community_members m
+                          WHERE m.community_id = e.community_id AND m.user_account_id = :me AND m.status <> 'BANNED')
+                """);
+        double[] box = around == null ? null : boundingBox(around);
+        if (around != null) {
+            sql.append("""
+                       OR (e.visibility = 'PUBLIC'
+                           AND e.latitude BETWEEN :minLat AND :maxLat AND e.longitude BETWEEN :minLng AND :maxLng
+                           AND 2 * 6371.0 * asin(least(1.0, sqrt(
+                                   power(sin(radians(e.latitude - :lat) / 2), 2)
+                                   + cos(radians(:lat)) * cos(radians(e.latitude))
+                                     * power(sin(radians(e.longitude - :lng) / 2), 2)))) <= :radius)
+                    """);
+        }
+        sql.append("""
+                  )
+                ORDER BY e.starts_at, e.id
+                LIMIT :limit
+                """);
+        Query ids = entityManager.createNativeQuery(sql.toString())
+                .setParameter("now", now)
+                .setParameter("startedSince", now.minus(EventSchedule.DEFAULT_DURATION))
+                .setParameter("until", until)
+                .setParameter("me", userId)
+                .setParameter("limit", limit);
+        if (around != null) {
+            ids.setParameter("minLat", box[0]).setParameter("maxLat", box[1])
+                    .setParameter("minLng", box[2]).setParameter("maxLng", box[3])
+                    .setParameter("lat", around.latitude()).setParameter("lng", around.longitude())
+                    .setParameter("radius", around.radiusKm());
+        }
+        List<Long> found = ((List<Number>) ids.getResultList()).stream().map(Number::longValue).toList();
+        if (found.isEmpty()) {
+            return List.of();
+        }
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<EventSummaryDto> query = cb.createQuery(EventSummaryDto.class);
+        Root<Event> e = query.from(Event.class);
+        Join<Object, Object> community = e.join("community", JoinType.LEFT);
+        selectSummary(cb, query, e, community);
+        query.where(e.get("id").in(found));
+        query.orderBy(cb.asc(e.get("startsAt")), cb.asc(e.get("id")));
+        return withAttendeePreviews(entityManager.createQuery(query).getResultList(), userId);
+    }
+
+    /**
+     * {minLat, maxLat, minLng, maxLng} of the smallest box that holds the circle (on a sphere, like the haversine).
+     * Near a pole or across the antimeridian the longitude is not narrowed: the haversine alone decides there.
+     */
+    static double[] boundingBox(Around around) {
+        double angular = around.radiusKm() / EARTH_RADIUS_KM;
+        double dLat = Math.toDegrees(angular);
+        double minLat = around.latitude() - dLat;
+        double maxLat = around.latitude() + dLat;
+        if (minLat <= -90 || maxLat >= 90) {
+            return new double[] {Math.max(minLat, -90), Math.min(maxLat, 90), -180, 180};
+        }
+        double dLng = Math.toDegrees(Math.asin(Math.sin(angular) / Math.cos(Math.toRadians(around.latitude()))));
+        double minLng = around.longitude() - dLng;
+        double maxLng = around.longitude() + dLng;
+        if (minLng < -180 || maxLng > 180) {
+            return new double[] {minLat, maxLat, -180, 180};
+        }
+        return new double[] {minLat, maxLat, minLng, maxLng};
     }
 
     /**

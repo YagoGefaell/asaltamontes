@@ -1,6 +1,7 @@
 package io.github.yagogefaell.asaltamontes.event.repository;
 
 import java.time.Instant;
+import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,4 +20,14 @@ public interface EventSearchRepository {
 
     /** Her drafts (T57b), soonest first. Only the ones she organizes. */
     Page<EventSummaryDto> drafts(Long userId, Pageable pageable);
+
+    /**
+     * «Próximas cerca de ti» (T59a): published events not over at {@code now} and starting before {@code until}, of her
+     * communities or, with {@code around}, public within its radius. Soonest first, at most {@code limit}. Same blocks
+     * and hidden organizers as {@link #search}.
+     */
+    List<EventSummaryDto> upcomingNear(Long userId, Instant now, Instant until, Around around, int limit);
+
+    /** A circle on the map: the centre of her zone and how far to look from it. */
+    record Around(double latitude, double longitude, double radiusKm) {}
 }
