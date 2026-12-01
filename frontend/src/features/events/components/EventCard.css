@@ -240,14 +240,16 @@
   margin-left: -8px;
 }
 
+/* Up to two lines, so «· 6 de 12» is not lost next to the action on narrow screens */
 .event-card__who {
   flex: 1;
   min-width: 0;
   font-size: var(--text-sm);
   color: var(--text-muted);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .event-card__who b {
@@ -380,6 +382,13 @@
 
 .event-card--compact .event-card__chips {
   grid-column: 1 / -1;
+}
+
+/* Narrow phones: the chips take the whole width under the date block instead of one per line */
+@media (max-width: 380px) {
+  .event-card__chips {
+    grid-column: 1 / -1;
+  }
 }
 
 .event-card__sr {

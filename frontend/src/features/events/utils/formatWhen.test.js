@@ -17,8 +17,8 @@ describe('formatWhen (T58b, UX-3)', () => {
   })
 
   it('gives the date after a week, with the year only when it is not this one (A-1, BUG-149)', () => {
-    expect(at('2026-12-20T09:00:00Z')).toBe('Domingo, 20 de diciembre · 10:00')
-    expect(at('2027-03-07T09:00:00Z')).toBe('Domingo, 7 de marzo de 2027 · 10:00')
+    expect(at('2026-12-20T09:00:00Z')).toBe('Domingo 20 dic · 10:00')
+    expect(at('2027-03-07T09:00:00Z')).toBe('Domingo 7 mar 2027 · 10:00')
   })
 
   it('counts days at the event zone, not the viewer one', () => {

@@ -1,6 +1,6 @@
 # T58 — Propuesta visual y tarjeta de quedada única
 
-- **Estado:** T58a hecho (maquetas y sistema de diseño en `docs/ai/design/q1/` y `DESIGN.md` §2 bis); T58b pendiente
+- **Estado:** T58a hecho (maquetas y sistema de diseño en `docs/ai/design/q1/` y `DESIGN.md` §2 bis); T58b hecho (`feat/T58b-event-card`): `EventCard` única con variante compacta, `formatWhen` y año en tarjeta, ficha, mapa y avisos; tokens de Q1 en `tokens.css`. «Puede que sí» llega con T62a
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T58a → T58b; T58b depende también de T57a (nivel, terreno, ritmo)
 - **Rama sugerida:** `docs/T58a-design-proposal`, `feat/T58b-event-card`

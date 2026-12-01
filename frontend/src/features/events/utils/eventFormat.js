@@ -105,7 +105,7 @@ export function formatDateBadge(iso, timeZone, locale, now = Date.now()) {
 
 /**
  * When, in natural language (UX-3), at the event's zone: «Hoy 19:30», «Mañana 9:30», «Este domingo 9:00» (later this
- * week), «En 5 días · 8:00» (within a week, next week) and after that the date, «Domingo, 7 de marzo de 2027 · 10:00»,
+ * week), «En 5 días · 8:00» (within a week, next week) and after that the short date, «Domingo 7 mar 2027 · 10:00»,
  * with the year only when it is not this year (A-1).
  */
 export function formatWhen(iso, timeZone, locale, now = Date.now()) {
@@ -120,9 +120,15 @@ export function formatWhen(iso, timeZone, locale, now = Date.now()) {
     if (sameWeek) return `Este ${formatIn(date, timeZone, { weekday: 'long' }, locale)} ${time}`
     return `En ${days} días · ${time}`
   }
-  const options = { weekday: 'long', day: 'numeric', month: 'long' }
-  if (otherYear(date, timeZone, today)) options.year = 'numeric'
-  return `${capitalize(formatIn(date, timeZone, options, locale))} · ${time}`
+  // Short so the time still fits in the card's line: «Domingo 7 mar 2027 · 10:00»
+  const parts = [
+    capitalize(formatIn(date, timeZone, { weekday: 'long' }, locale)),
+    formatIn(date, timeZone, { day: 'numeric' }, locale),
+    formatIn(date, timeZone, { month: 'short' }, locale).replace('.', ''),
+  ]
+  const year = otherYear(date, timeZone, today)
+  if (year) parts.push(year)
+  return `${parts.join(' ')} · ${time}`
 }
 
 /** "sábado, 25 de octubre · 09:30" at the event's place (with the year when it is not this year); adds the zone when it differs from the viewer's. */
