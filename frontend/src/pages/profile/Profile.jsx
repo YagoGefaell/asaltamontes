@@ -1,6 +1,6 @@
 import "./Profile.css";
 import { useState, useEffect } from "react";
-import { FaCheckCircle, FaMapMarkerAlt, FaLock } from "react-icons/fa";
+import { FaCheckCircle, FaLock } from "react-icons/fa";
 import { FiMenu } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
@@ -133,7 +133,6 @@ function Profile({
     username = "usuario",
     fullName = "",
     bio = "",
-    city = "",
     profilePictureUrl,
     isVerified = false,
     followersCount = 0,
@@ -214,13 +213,6 @@ function Profile({
           {isVerified && <FaCheckCircle className="pf-verified" aria-label="Cuenta verificada" />}
         </p>
         {bio && <p className="pf-bio">{bio}</p>}
-        <p className="pf-meta">
-          {city && (
-            <span className="pf-city">
-              <FaMapMarkerAlt aria-hidden="true" /> {city}
-            </span>
-          )}
-        </p>
       </div>
 
       {!isOwnProfile && isBlockedByMe && (

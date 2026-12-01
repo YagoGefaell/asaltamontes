@@ -5,8 +5,8 @@
 // It must equal `asaltamontes.legal.terms-version` in backend/src/main/resources/application.properties.
 // Whenever ANY text below changes, raise TERMS_VERSION and UPDATED_AT here and in the backend, in the same PR.
 
-export const TERMS_VERSION = "2026-11-18";
-export const UPDATED_AT = "18 de noviembre de 2026";
+export const TERMS_VERSION = "2026-12-01";
+export const UPDATED_AT = "1 de diciembre de 2026";
 
 // Data controller: the association that runs the app (D-028). Yago develops and hosts it on its behalf (data processor).
 export const CONTACT_EMAIL = "asaltamontesfemaleclub@gmail.com";
@@ -91,7 +91,8 @@ export const LEGAL_DOCUMENTS = {
         title: "Qué datos tratamos y para qué",
         items: [
           "Cuenta: email, nombre de usuaria y contraseña (guardada cifrada, nunca en claro). Con Google, el email, nombre y foto que Google nos envía. Para que puedas entrar y usar la app.",
-          "Perfil: nombre, foto, biografía, ciudad, nivel de carrera y, si los rellenas, fecha de nacimiento y teléfono. Para mostrar tu perfil según la privacidad que elijas.",
+          "Perfil: nombre, foto, biografía, nivel de carrera y, si los rellenas, fecha de nacimiento y teléfono. Para mostrar tu perfil según la privacidad que elijas.",
+          "Tu zona: la ciudad que indiques y su centro aproximado (redondeado a un kilómetro, nunca tu posición exacta). Es privada: nadie más la ve. Solo la usamos para sugerirte quedadas, personas y comunidades cercanas. Si quieres contar de dónde eres, puedes ponerlo en tu biografía.",
           "Contenido: publicaciones, comentarios, «me gusta», imágenes, a quién sigues, comunidades y bloqueos. Para el funcionamiento de la red social.",
           "Quedadas: el punto de encuentro (lugar y coordenadas) que escribe la organizadora y quién se apunta. Solo usamos tu ubicación del dispositivo si pulsas «Usar mi ubicación» y aceptas el permiso del navegador.",
           "Mensajes: chats privados, de grupo y de quedada.",

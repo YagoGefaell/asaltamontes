@@ -1,6 +1,6 @@
 # T59 — Inicio: «Próximas cerca de ti», tarjetas de quedada en el feed y aviso a la comunidad
 
-- **Estado:** pendiente
+- **Estado:** pendiente (T59a hecho, V48)
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T57b (solo publicadas), T58b (tarjeta). T59c y T59d dependen de T59a
 - **Rama sugerida:** `feat/T59a-upcoming-near`, `feat/T59b-home-upcoming-strip`, `feat/T59c-feed-event-cards`, `feat/T59d-community-event-notice`
@@ -18,7 +18,7 @@ Que una usuaria vea las quedadas próximas sin buscarlas y que la organizadora n
 ## Alcance
 
 ### T59a — Backend: zona de la usuaria y quedadas próximas
-- `user_profiles`: `home_lat`, `home_lng` (centro de la ciudad, redondeado) y `home_city`. **Nunca la posición real** (D-052.12).
+- `user_profiles`: `home_lat`, `home_lng` (centro de la ciudad del perfil, redondeado). **Nunca la posición real** (D-052.12). Ciudad y centro son privados (D-055).
 - Al guardar la ciudad desde Editar perfil, el frontend la geocodifica con Photon y manda el centro. El botón «Usar mi ubicación» pide el GPS **solo al pulsarlo**, hace geocodificación inversa a la ciudad (Photon `reverse`) y manda **la ciudad y su centro**, no las coordenadas del GPS. El backend redondea a 2 decimales igualmente (defensa en profundidad).
 - `GET /api/events/upcoming-near?limit=` devuelve las quedadas publicadas, futuras o en curso, visibles para ella:
   1. de sus comunidades;
@@ -26,6 +26,12 @@ Que una usuaria vea las quedadas próximas sin buscarlas y que la organizadora n
   - Orden por fecha. Si hay menos de 3 en 7 días, amplía a 14 días y a **50 km** (V-1). Sin zona, solo las de sus comunidades.
   - Sin borradores ni privadas, respetando bloqueos (D-022) y visibilidad de comunidad.
 - Distancia con fórmula de haversine sobre un rectángulo previo indexado (D-005: sin PostGIS). Medir la consulta.
+
+#### Cómo quedó T59a (V48)
+- La zona es **un solo valor** (D-055): `user_profiles.city` más `home_lat` y `home_lng`. Las columnas son `numeric` con 2 decimales, así que también redondea la BD. **Es privada:** el perfil público devuelve `city` vacío y la app ya no la muestra, ni siquiera en su propio perfil. En Editar perfil el campo se llama «Tu zona» y lleva la nota de privacidad. Escribir otra ciudad a mano borra el centro hasta que la app vuelva a mandar la zona. La política de privacidad sube a la versión 2026-12-01.
+- `PUT /api/users/me/zone` `{city, latitude, longitude}` (devuelve el perfil propio con `homeZone`) y `DELETE /api/users/me/zone`. `homeZone` solo aparece en `GET /api/users/me` y en la exportación; la purga de la cuenta la borra.
+- `GET /api/events/upcoming-near?limit=` (1–20, por defecto 10) → `{events, days, radiusKm}`. Radios, días y mínimo en `asaltamontes.events.upcoming-near.*`.
+- Medida: con 300 000 quedadas (unas 4000 en 14 días), la consulta de ids tarda 3,5 ms. Sin materializar antes la ventana de fechas, el planificador recorría `idx_events_starts_at` desde la más antigua (95 ms, y crecía con el histórico).
 
 ### T59b — Frontend: franja «Próximas cerca de ti» en Inicio
 - Primera sección de Inicio: franja horizontal de `EventCard` compactas, con «Voy» en cada una.

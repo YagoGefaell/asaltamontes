@@ -44,3 +44,10 @@
 .edit-profile-form button[type="submit"] {
   margin-top: 0.4rem;
 }
+
+/* T59a: the zone is private, said under the field */
+.edit-profile__hint {
+  margin: calc(var(--space-2) * -1) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}

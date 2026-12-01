@@ -40,7 +40,8 @@ public class DataExportService {
                    u.last_active_on AS "lastActiveOn", u.terms_version AS "termsVersion", u.terms_accepted_at AS "termsAcceptedAt", p.full_name AS "fullName", p.bio, p.city,
                    p.running_level AS "runningLevel", p.birth_date AS "birthDate", p.phone_number AS "phoneNumber",
                    p.profile_picture_url AS "profilePictureUrl", p.is_public_profile AS "publicProfile",
-                   p.dm_policy AS "dmPolicy", p.followers_count AS "followersCount", p.following_count AS "followingCount"
+                   p.dm_policy AS "dmPolicy", p.followers_count AS "followersCount", p.following_count AS "followingCount",
+                   p.home_lat AS "homeLatitude", p.home_lng AS "homeLongitude"
             FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
             WHERE u.id = ?""";
 

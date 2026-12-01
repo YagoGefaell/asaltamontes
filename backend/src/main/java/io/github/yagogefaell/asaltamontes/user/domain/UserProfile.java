@@ -1,5 +1,6 @@
 package io.github.yagogefaell.asaltamontes.user.domain;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -41,6 +42,16 @@ public class UserProfile {
 
     @Column(name = "city")
     private String city;
+
+    /**
+     * Her zone (T59a, D-052.12): the centre of {@link #city}, rounded to 2 decimals, never her real position. Both or none,
+     * and only with a city. Private, like the city itself (Yago, 2026-12-01).
+     */
+    @Column(name = "home_lat", precision = 4, scale = 2)
+    private BigDecimal homeLat;
+
+    @Column(name = "home_lng", precision = 5, scale = 2)
+    private BigDecimal homeLng;
 
     /** URL of the "medium" variant of {@link #avatarMediaId}, or a legacy external URL when that is null. */
     @Column(name = "profile_picture_url")

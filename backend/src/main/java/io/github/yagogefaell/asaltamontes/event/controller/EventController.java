@@ -29,7 +29,9 @@ import io.github.yagogefaell.asaltamontes.event.dto.EventAttendeeDto;
 import io.github.yagogefaell.asaltamontes.event.dto.CreateEventDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventDetailsDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventSummaryDto;
+import io.github.yagogefaell.asaltamontes.event.dto.UpcomingNearDto;
 import io.github.yagogefaell.asaltamontes.event.service.EventService;
+import io.github.yagogefaell.asaltamontes.event.service.UpcomingNearService;
 import io.github.yagogefaell.asaltamontes.event.service.UpdateEventReader;
 import io.github.yagogefaell.asaltamontes.message.dto.EventChatDto;
 import io.github.yagogefaell.asaltamontes.message.service.EventChatService;
@@ -45,6 +47,7 @@ public class EventController {
     private final EventService eventService;
     private final UpdateEventReader updateEventReader;
     private final EventChatService eventChatService;
+    private final UpcomingNearService upcomingNearService;
 
     @PostMapping
     public ResponseEntity<EventDetailsDto> createEvent(
@@ -77,6 +80,17 @@ public class EventController {
         EventFilter filter = EventFilter.of(from, to, type, communityId, city, minDistance, maxDistance,
                 minLat, maxLat, minLng, maxLng, organizer, attending, q, followedBy);
         return ResponseEntity.ok(eventService.search(currentUser, filter, pageable));
+    }
+
+    /**
+     * «Próximas cerca de ti» (T59a, V-1): published events of her communities and public ones around her zone, soonest
+     * first; 7 days and 25 km, or 14 days and 50 km when there are fewer than 3. Without a zone, only her communities.
+     */
+    @GetMapping("/upcoming-near")
+    public ResponseEntity<UpcomingNearDto> getUpcomingNear(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @RequestParam(required = false) Integer limit) {
+        return ResponseEntity.ok(upcomingNearService.upcomingNear(currentUser, limit));
     }
 
     /** Her drafts (T57b): only the ones she organizes, soonest first. */

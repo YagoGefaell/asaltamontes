@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.domain.UserProfile;
+import io.github.yagogefaell.asaltamontes.user.dto.HomeZoneDto;
 import io.github.yagogefaell.asaltamontes.user.dto.UserSelfDto;
 import io.github.yagogefaell.asaltamontes.user.dto.UserProfileDto;
 
@@ -25,7 +26,9 @@ public class UserAssembler {
                 profile.getIsPublicProfile(),
                 profile.getDmPolicy().name(),
                 profile.getFollowersCount(),
-                profile.getFollowingCount()
+                profile.getFollowingCount(),
+                profile.getHomeLat() == null ? null
+                        : new HomeZoneDto(profile.getCity(), profile.getHomeLat(), profile.getHomeLng())
         );
     }
 
@@ -36,8 +39,9 @@ public class UserAssembler {
                 user.getIsVerified(),
                 safe(profile.getFullName()),
                 safe(profile.getBio()),
-                // D-025: a private profile she cannot view shows only name, picture, bio and counters
-                canViewContent ? safe(profile.getCity()) : "",
+                // T59a (Yago, 2026-12-01): her city is private, only used inside for suggestions; whoever wants to say
+                // where she is from writes it in her bio. Always empty for other people
+                "",
                 safe(profile.getProfilePictureUrl()),
                 profile.getIsPublicProfile(),
                 isFollowing,

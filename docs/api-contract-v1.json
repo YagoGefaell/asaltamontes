@@ -460,7 +460,16 @@
                     "isPublicProfile": { "type": "boolean", "example": true },
                     "dmPolicy": { "type": "string", "enum": ["EVERYONE", "FOLLOWING", "MUTUALS", "NOBODY"], "description": "T13: who can start a NEW private chat with her (existing chats are not affected). Default EVERYONE (D-018)" },
                     "followersCount": { "type": "integer", "example": 150 },
-                    "followingCount": { "type": "integer", "example": 200 }
+                    "followingCount": { "type": "integer", "example": 200 },
+                    "homeZone": {
+                      "type": "object", "nullable": true,
+                      "description": "T59a (D-052.12): her zone for «Próximas cerca de ti», set with PUT /api/users/me/zone; null when she has none. Private: it is never in another user's profile, search or listing",
+                      "properties": {
+                        "city": { "type": "string", "example": "Vigo" },
+                        "latitude": { "type": "number", "example": 42.24, "description": "Centre of the city, 2 decimals (~1 km)" },
+                        "longitude": { "type": "number", "example": -8.72, "description": "Centre of the city, 2 decimals (~1 km)" }
+                      }
+                    }
                   }
                 }
               }
@@ -512,6 +521,43 @@
           "401": {
             "description": "Not authenticated"
           }
+        }
+      }
+    },
+    "/api/users/me/zone": {
+      "put": {
+        "summary": "T59a (D-052.12): sets her zone for «Próximas cerca de ti»: a city and its CENTRE (geocoded by the client with Photon, or reverse-geocoded from the GPS only when she taps «Usar mi ubicación»). Never her real position: the backend rounds the coordinates to 2 decimals (~1 km) whatever it receives. D-055: the city IS the city of her profile (one value) and both are private: nobody else sees them (GET /api/users/{username} returns city as an empty string); they are only used inside for suggestions. PATCH /api/users/me with a different city clears the centre (homeZone null) until the zone is sent again",
+        "tags": ["Users"],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["city", "latitude", "longitude"],
+                "properties": {
+                  "city": { "type": "string", "minLength": 2, "maxLength": 50, "example": "Vigo" },
+                  "latitude": { "type": "number", "minimum": -90, "maximum": 90, "example": 42.2406 },
+                  "longitude": { "type": "number", "minimum": -180, "maximum": 180, "example": -8.7207 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Her profile (same as GET /api/users/me) with the rounded homeZone" },
+          "400": { "description": "Missing city or coordinate, city outside 2-50 characters, or coordinates out of range" },
+          "401": { "description": "Not authenticated" }
+        }
+      },
+      "delete": {
+        "summary": "T59a: forgets her zone, city included (D-055); «Próximas cerca de ti» falls back to the events of her communities. Idempotent",
+        "tags": ["Users"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "204": { "description": "Zone removed (or there was none)" },
+          "401": { "description": "Not authenticated" }
         }
       }
     },
@@ -2298,6 +2344,35 @@
           "403": { "description": "Not the organizer nor community staff" },
           "409": { "description": "Cancelled or finished event, capacity below attendeeCount, or edited by someone else at the same time" },
           "429": { "description": "T18: more than asaltamontes.rate-limit.event-edits-per-hour (30) edits by the caller in an hour. Retry-After in seconds" }
+        }
+      }
+    },
+    "/api/events/upcoming-near": {
+      "get": {
+        "summary": "«Próximas cerca de ti» (T59a, brief V-1): published events not over yet (upcoming or in progress) of her communities (any visibility, not banned) and PUBLIC ones within radiusKm of her zone, soonest first. 7 days and 25 km; when that gives fewer than 3, 14 days and 50 km. Without a zone, only her communities. Never drafts, cancelled ones, events of users blocked in either direction or of accounts pending deletion",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 10, "minimum": 1, "maximum": 20 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "The events and how far it looked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": { "type": "array", "description": "EventSummary items (same shape as GET /api/events content), soonest first. Empty when there is nothing: the app hides the strip (D-053.2)", "items": { "type": "object" } },
+                    "days": { "type": "integer", "enum": [7, 14], "description": "Days ahead it looked" },
+                    "radiusKm": { "type": "integer", "nullable": true, "enum": [25, 50], "description": "Radius around her zone; null when she has no zone" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "limit outside 1-20" },
+          "401": { "description": "Not authenticated" }
         }
       }
     },

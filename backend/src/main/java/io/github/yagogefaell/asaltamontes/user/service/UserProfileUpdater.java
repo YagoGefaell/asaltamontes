@@ -28,10 +28,16 @@ public class UserProfileUpdater {
                 .map(String::trim)
                 .ifPresent(profile::setBio);
 
-        // CITY
+        // CITY. Private, it is her zone (T59a): written by hand, its centre is no longer known, so «Próximas cerca de ti» uses
+        // her communities until the app sends the zone again (PUT /api/users/me/zone)
         Optional.ofNullable(dto.city())
                 .map(String::trim)
-                .ifPresent(profile::setCity);
+                .filter(city -> !city.equals(profile.getCity()))
+                .ifPresent(city -> {
+                    profile.setCity(city);
+                    profile.setHomeLat(null);
+                    profile.setHomeLng(null);
+                });
 
         // The profile picture is linked in UserService (media ownership checks, cleanup of the old one)
 

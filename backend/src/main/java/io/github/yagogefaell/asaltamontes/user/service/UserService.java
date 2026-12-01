@@ -17,6 +17,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.UserNotFoundExceptio
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccountRole;
 import io.github.yagogefaell.asaltamontes.user.domain.UserProfile;
+import io.github.yagogefaell.asaltamontes.user.dto.HomeZoneDto;
 import io.github.yagogefaell.asaltamontes.user.dto.UserUpdateDto;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
 import io.github.yagogefaell.asaltamontes.user.repository.FollowRequestRepository;
@@ -184,6 +185,32 @@ public class UserService implements UserDetailsService {
         if (previous != null && !previous.equals(avatar.mediaId())) {
             mediaCleanup.deleteIfUnreferenced(previous, null);
         }
+    }
+
+    /**
+     * Sets her zone (T59a, D-052.12): the city of her profile and its centre (one value, Yago). The coordinates are rounded to 2 decimals (~1 km) here and
+     * by the column itself, so a precise position sent by mistake (e.g. raw GPS) is never stored.
+     */
+    @Transactional
+    public UserSelfDto setHomeZone(long id, HomeZoneDto zone) {
+        UserAccount user = userAccountRepository.findById(id)
+                .orElseThrow(() -> new UserNotFoundException(id));
+        UserProfile profile = userProfileRepository.findById(id)
+                .orElseThrow(() -> new UserNotFoundException(id));
+        profile.setCity(zone.city());
+        profile.setHomeLat(HomeZone.round(zone.latitude()));
+        profile.setHomeLng(HomeZone.round(zone.longitude()));
+        return assembler.toUserMe(user, profile);
+    }
+
+    /** Forgets her zone, city included (T59a): «Próximas cerca de ti» falls back to the events of her communities. */
+    @Transactional
+    public void clearHomeZone(long id) {
+        UserProfile profile = userProfileRepository.findById(id)
+                .orElseThrow(() -> new UserNotFoundException(id));
+        profile.setCity(null);
+        profile.setHomeLat(null);
+        profile.setHomeLng(null);
     }
 
     @Transactional(readOnly = true)
