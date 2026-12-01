@@ -1,6 +1,7 @@
 package io.github.yagogefaell.asaltamontes.user.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -13,14 +14,17 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 
+import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.deletion.AccountPurgeService;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
+import io.github.yagogefaell.asaltamontes.user.service.HomeZone;
 
 /** T59a (D-052.12): her zone is a city and its centre, rounded to ~1 km, and only she sees it. */
 class HomeZoneIT extends AbstractIntegrationTest {
@@ -96,11 +100,30 @@ class HomeZoneIT extends AbstractIntegrationTest {
         setZone(ana, Map.of("city", "x".repeat(51), "latitude", 42.24, "longitude", -8.72)).andExpect(status().isBadRequest());
         setZone(ana, Map.of("city", "Vigo", "latitude", 90.01, "longitude", -8.72)).andExpect(status().isBadRequest());
         setZone(ana, Map.of("city", "Vigo", "latitude", 42.24, "longitude", -180.5)).andExpect(status().isBadRequest());
+        setZone(ana, Map.of("city", " a ", "latitude", 42.24, "longitude", -8.72)).andExpect(status().isBadRequest());
         mockMvc.perform(put("/api/users/me/zone").contentType(MediaType.APPLICATION_JSON)
                 .content(json(Map.of("city", "Vigo", "latitude", 42.24, "longitude", -8.72)))).andExpect(status().isUnauthorized());
 
         assertThat(jdbc.queryForObject("SELECT home_city FROM user_profiles WHERE user_id = ?", String.class, ana.getId()))
                 .isNull();
+    }
+
+    @Test
+    @Timeout(10)
+    void aCoordinateWithAHugeScale_isRejectedAtOnce_insteadOfBurningTheCpu() throws Exception {
+        // Security review of T59a: rounding 1e-100000000 to 2 decimals takes minutes; it must be a quick 400
+        UserAccount ana = testData.createUser();
+        for (String latitude : new String[] {"1e-100000000", "0.1234567890123456789012", "1e100000000"}) {
+            mockMvc.perform(put("/api/users/me/zone").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"city\":\"Vigo\",\"latitude\":" + latitude + ",\"longitude\":-8.72}"))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void roundingRefusesAHugeScale_whoeverCallsIt() {
+        assertThatThrownBy(() -> HomeZone.round(new BigDecimal("1e-100000000"))).isInstanceOf(BadRequestException.class);
+        assertThat(HomeZone.round(new BigDecimal("42.236871"))).isEqualByComparingTo("42.24");
     }
 
     @Test

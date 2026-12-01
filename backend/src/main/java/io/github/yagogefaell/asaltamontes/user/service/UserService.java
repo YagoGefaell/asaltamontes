@@ -197,7 +197,7 @@ public class UserService implements UserDetailsService {
                 .orElseThrow(() -> new UserNotFoundException(id));
         UserProfile profile = userProfileRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
-        profile.setHomeCity(zone.city().strip());
+        profile.setHomeCity(zone.city());
         profile.setHomeLat(HomeZone.round(zone.latitude()));
         profile.setHomeLng(HomeZone.round(zone.longitude()));
         return assembler.toUserMe(user, profile);
