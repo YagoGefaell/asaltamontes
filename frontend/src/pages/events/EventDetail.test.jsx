@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../features/auth/hooks/useAuth.js', () => ({ useAuth: vi.fn() }))
 vi.mock('../../features/events/hooks/useEvent.js', () => ({ useEvent: vi.fn() }))
 vi.mock('../../features/events/hooks/useEventAttendance.js', () => ({
-  useEventAttendance: () => ({ pending: false, join: vi.fn(), leave: vi.fn() }),
+  useEventAttendance: () => ({ pending: false, join: vi.fn(), leave: vi.fn(), maybe: vi.fn() }),
 }))
 vi.mock('../../features/events/services/events.service.js', () => ({
   getEventAttendeesRequest: vi.fn(),
@@ -49,7 +49,7 @@ beforeEach(() => {
 describe('EventDetail (T29m)', () => {
   it('shows her own waitlist position and the public count, with no waitlist request (D-038.4)', async () => {
     renderPage({ myStatus: 'WAITLIST', myWaitlistPosition: 51, waitlistCount: 60 })
-    expect(await screen.findByText('Eres la 51.ª en la lista de espera')).toBeInTheDocument()
+    expect(await screen.findByText('En espera · 51.ª')).toBeInTheDocument()
     expect(screen.getByText(/60 en lista de espera/)).toBeInTheDocument()
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
     expect(getEventAttendeesRequest).not.toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ status: 'WAITLIST' }))
@@ -57,7 +57,8 @@ describe('EventDetail (T29m)', () => {
 
   it('shows no position to someone who is not waiting', async () => {
     renderPage({ myStatus: 'GOING', waitlistCount: 2 })
-    expect(screen.queryByText(/Eres la .*lista de espera/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/En espera/)).not.toBeInTheDocument()
+    expect(screen.getByText('Ya vas')).toBeInTheDocument()
     expect(screen.getByText(/2 en lista de espera/)).toBeInTheDocument()
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
@@ -74,10 +75,12 @@ describe('EventDetail (T29m)', () => {
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 
-  it('has the title in the header and a single main button', async () => {
+  it('has the title in the header, «Voy» and «Puede que sí» in the bar below (UX-18, A-4)', async () => {
     renderPage()
     expect(screen.getByRole('heading', { level: 1, name: 'Trail nocturno' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Apuntarme' })).toBeInTheDocument()
+    const bar = screen.getByRole('group', { name: 'Apuntarse' })
+    expect(within(bar).getByRole('button', { name: 'Voy' })).toBeInTheDocument()
+    expect(within(bar).getByRole('button', { name: 'Puede que sí' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Chat de la quedada' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Añadir al calendario' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Compartir la quedada' })).toBeInTheDocument()
@@ -85,11 +88,33 @@ describe('EventDetail (T29m)', () => {
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 
-  it('shows chat only when she is going and puts all the metadata in one line', async () => {
-    renderPage({ myStatus: 'GOING' })
+  it('shows chat only when she is going, and who goes with the places', async () => {
+    renderPage({ myStatus: 'GOING', maybeCount: 2 })
     expect(screen.getByRole('button', { name: 'Chat de la quedada' })).toBeInTheDocument()
-    expect(screen.getByText(/·.*3\/10/)).toBeInTheDocument()
-    expect(screen.queryByText(/Intermedio/)).not.toBeInTheDocument() // D-045: a cached API may still send level
+    expect(screen.getByRole('heading', { name: 'Van 3 de 10' })).toBeInTheDocument()
+    expect(screen.getByText('2 puede que sí')).toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
+  it('says what a runner needs at a glance: distance, level, terrain, pace and «Nadie se queda atrás» (A-1)', async () => {
+    renderPage({
+      level: 'BEGINNER', terrain: 'ROAD', distanceKm: 7, paceMinSPerKm: 420, paceMaxSPerKm: 450, noOneLeftBehind: true,
+      durationMin: 50, hostedByCommunity: true, communityName: 'Asaltamontes Vigo', communitySlug: 'vigo', communityVerified: true,
+    })
+    const facts = screen.getByRole('list', { name: 'Cómo es' })
+    expect(within(facts).getByText('7 km')).toBeInTheDocument()
+    expect(within(facts).getByText('Principiante')).toBeInTheDocument()
+    expect(within(facts).getByText('Asfalto')).toBeInTheDocument()
+    expect(within(facts).getByText('7:00–7:30')).toBeInTheDocument()
+    expect(screen.getByText('Nadie se queda atrás')).toBeInTheDocument()
+    expect(screen.getByText(/· unos 50 min/)).toBeInTheDocument()
+    expect(screen.getByText(/Quedada de/)).toHaveTextContent('Quedada de Asaltamontes Vigo')
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
+  it('has no action bar for the organizer', async () => {
+    renderPage({ organizerUsername: 'ana', canEdit: true }, 'ana')
+    expect(screen.queryByRole('group', { name: 'Apuntarse' })).not.toBeInTheDocument()
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 
@@ -109,7 +134,7 @@ describe('EventDetail (T29m)', () => {
     renderPage({ organizerUsername: 'ana', myStatus: 'GOING', canEdit: true }, 'ana')
     expect(screen.getByText('Eres la organizadora')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /organizadora/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Apuntarme' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Voy' })).not.toBeInTheDocument()
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 

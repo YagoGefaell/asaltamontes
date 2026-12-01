@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('../services/events.service.js', () => ({
   joinEventRequest: vi.fn(),
   leaveEventRequest: vi.fn(),
+  maybeEventRequest: vi.fn(),
 }))
 
 import { joinEventRequest, leaveEventRequest } from '../services/events.service.js'
@@ -27,6 +28,14 @@ describe('optimisticEvent', () => {
   it('joining a full event goes to the waitlist without taking a place', () => {
     const full = { ...base, attendeeCount: 3 }
     expect(optimisticEvent(full, 'join')).toMatchObject({ myStatus: 'WAITLIST', attendeeCount: 3 })
+  })
+
+  it('«Puede que sí» takes no place, frees hers if she was going and is counted apart (T62a)', () => {
+    expect(optimisticEvent({ ...base, maybeCount: 0 }, 'maybe')).toMatchObject({ myStatus: 'MAYBE', attendeeCount: 1, maybeCount: 1 })
+    expect(optimisticEvent({ ...base, myStatus: 'GOING', attendeeCount: 2, maybeCount: 0 }, 'maybe'))
+      .toMatchObject({ myStatus: 'MAYBE', attendeeCount: 1, maybeCount: 1 })
+    expect(optimisticEvent({ ...base, myStatus: 'MAYBE', maybeCount: 1 }, 'join')).toMatchObject({ myStatus: 'GOING', attendeeCount: 2, maybeCount: 0 })
+    expect(optimisticEvent({ ...base, myStatus: 'MAYBE', maybeCount: 1 }, 'leave')).toMatchObject({ myStatus: 'CANCELLED', maybeCount: 0 })
   })
 
   it('leaving frees a place only if she was going', () => {
