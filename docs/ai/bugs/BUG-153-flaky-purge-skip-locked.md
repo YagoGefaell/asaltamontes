@@ -1,10 +1,10 @@
 # BUG-153 — `CommentLikeIT` falla a veces: la purga se salta la cuenta si otra transacción tiene bloqueada su fila
 
-- **Estado:** resuelto (#402)
+- **Estado:** abierto
 - **Severidad:** baja (test intermitente; en producción la cuenta se purga en la siguiente pasada del job)
 - **Confianza:** probable (lectura de código; un fallo en la CI de #398 con un cambio que no toca ese test)
 - **Área:** backend/user (borrado de cuenta), tests
-- **Tarea que lo resuelve:** #402 (`fix/BUG-153-flaky-purge-tests`): los tests esperan con `await()` a que la purga devuelva `true`; también `EventMaybeIT`, que contaba quedadas de otros tests en el job de recordatorios
+- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
 - **Detectado:** 2026-12-01, CI de #398 (T59a)
 
 ## Dónde
