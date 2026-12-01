@@ -324,7 +324,7 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         for (Object[] r : (List<Object[]>) entityManager.createNativeQuery("""
                 SELECT e.public_id, a.status FROM event_attendees a
                 JOIN events e ON e.id = a.event_id
-                WHERE e.public_id IN (:ids) AND a.user_id = :me AND a.status IN ('GOING', 'WAITLIST')
+                WHERE e.public_id IN (:ids) AND a.user_id = :me AND a.status IN ('GOING', 'WAITLIST', 'MAYBE')
                 """)
                 .setParameter("ids", page.stream().map(EventSummaryDto::id).toList())
                 .setParameter("me", userId)

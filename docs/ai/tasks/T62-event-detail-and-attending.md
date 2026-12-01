@@ -1,6 +1,6 @@
 # T62 — Ficha de quedada y apuntarse: «Voy», «Puede que sí» y confirmación en el botón
 
-- **Estado:** pendiente
+- **Estado:** T62a hecho (`feat/T62a-maybe-attendance`: `MAYBE`, `POST /api/events/{id}/maybe`, `maybeCount`, V49); T62b pendiente
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T58a (maqueta validada), T58b, T61
 - **Rama sugerida:** `feat/T62a-maybe-attendance`, `feat/T62b-event-detail`

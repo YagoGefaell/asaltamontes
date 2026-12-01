@@ -158,6 +158,14 @@ public class EventController {
         return ResponseEntity.ok(eventService.join(eventId, currentUser));
     }
 
+    // T62a: «Puede que sí»
+    @PostMapping("/{eventId}/maybe")
+    public ResponseEntity<EventDetailsDto> maybeEvent(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable UUID eventId) {
+        return ResponseEntity.ok(eventService.maybe(eventId, currentUser));
+    }
+
     @PostMapping("/{eventId}/leave")
     public ResponseEntity<EventDetailsDto> leaveEvent(
             @AuthenticationPrincipal UserAccount currentUser,

@@ -60,5 +60,7 @@ public record EventDetailsDto(
     String routeUrl,
     String externalUrl,
     // Signed by the community: «Quedada de <comunidad> ✓»; otherwise «Quedada de <organizadora>»
-    boolean hostedByCommunity
+    boolean hostedByCommunity,
+    // T62a: how many said «Puede que sí». Public like attendeeCount; the names follow the rules of those going
+    int maybeCount
 ) {}
