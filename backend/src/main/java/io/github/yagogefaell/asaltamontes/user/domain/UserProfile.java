@@ -43,10 +43,10 @@ public class UserProfile {
     @Column(name = "city")
     private String city;
 
-    /** Her zone (T59a, D-052.12): a city and its centre rounded to 2 decimals, never her real position. All or none. */
-    @Column(name = "home_city", length = 50)
-    private String homeCity;
-
+    /**
+     * Her zone (T59a, D-052.12): the centre of {@link #city}, rounded to 2 decimals, never her real position. Both or none,
+     * and only with a city. Private, like the city itself (Yago, 2026-12-01).
+     */
     @Column(name = "home_lat", precision = 4, scale = 2)
     private BigDecimal homeLat;
 

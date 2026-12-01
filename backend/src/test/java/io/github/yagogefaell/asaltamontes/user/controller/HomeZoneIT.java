@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -42,9 +43,9 @@ class HomeZoneIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.homeZone.latitude").value(42.24))
                 .andExpect(jsonPath("$.homeZone.longitude").value(-8.71));
 
-        Map<String, Object> row = jdbc.queryForMap("SELECT home_city, home_lat, home_lng FROM user_profiles WHERE user_id = ?",
+        Map<String, Object> row = jdbc.queryForMap("SELECT city, home_lat, home_lng FROM user_profiles WHERE user_id = ?",
                 ana.getId());
-        assertThat(row.get("home_city")).isEqualTo("Vigo");
+        assertThat(row.get("city")).isEqualTo("Vigo");
         assertThat((BigDecimal) row.get("home_lat")).isEqualByComparingTo("42.24");
         assertThat((BigDecimal) row.get("home_lng")).isEqualByComparingTo("-8.71");
         mockMvc.perform(get("/api/users/me").with(auth.bearer(ana)))
@@ -54,7 +55,7 @@ class HomeZoneIT extends AbstractIntegrationTest {
     @Test
     void theColumnsRoundToo_whateverWritesThem() {
         UserAccount ana = testData.createUser();
-        jdbc.update("UPDATE user_profiles SET home_city = 'Vigo', home_lat = 42.236871, home_lng = -8.712449 WHERE user_id = ?",
+        jdbc.update("UPDATE user_profiles SET city = 'Vigo', home_lat = 42.236871, home_lng = -8.712449 WHERE user_id = ?",
                 ana.getId());
         assertThat(jdbc.queryForObject("SELECT home_lat::text || ',' || home_lng::text FROM user_profiles WHERE user_id = ?",
                 String.class, ana.getId())).isEqualTo("42.24,-8.71");
@@ -104,7 +105,7 @@ class HomeZoneIT extends AbstractIntegrationTest {
         mockMvc.perform(put("/api/users/me/zone").contentType(MediaType.APPLICATION_JSON)
                 .content(json(Map.of("city", "Vigo", "latitude", 42.24, "longitude", -8.72)))).andExpect(status().isUnauthorized());
 
-        assertThat(jdbc.queryForObject("SELECT home_city FROM user_profiles WHERE user_id = ?", String.class, ana.getId()))
+        assertThat(jdbc.queryForObject("SELECT city FROM user_profiles WHERE user_id = ?", String.class, ana.getId()))
                 .isNull();
     }
 
@@ -146,9 +147,43 @@ class HomeZoneIT extends AbstractIntegrationTest {
 
         assertThat(purgeService.purge(ana.getId())).isTrue();
 
-        Map<String, Object> row = jdbc.queryForMap("SELECT home_city, home_lat, home_lng FROM user_profiles WHERE user_id = ?",
+        Map<String, Object> row = jdbc.queryForMap("SELECT city, home_lat, home_lng FROM user_profiles WHERE user_id = ?",
                 ana.getId());
         assertThat(row.values()).containsOnlyNulls();
+    }
+
+    @Test
+    void theZoneIsTheCityOfHerProfile_andWritingTheCityByHandForgetsTheCentre() throws Exception {
+        UserAccount ana = testData.createUser();
+        setZone(ana, Map.of("city", "Vigo", "latitude", 42.24, "longitude", -8.72))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.city").value("Vigo"));
+
+        // Same text: nothing changes
+        mockMvc.perform(patch("/api/users/me").with(auth.bearer(ana))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(Map.of("city", "Vigo"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.homeZone.latitude").value(42.24));
+        // Another city by hand: its centre is unknown, so the zone goes until the app sends it again
+        mockMvc.perform(patch("/api/users/me").with(auth.bearer(ana))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(Map.of("city", "Ourense"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.city").value("Ourense"))
+                .andExpect(jsonPath("$.homeZone").doesNotExist());
+    }
+
+    @Test
+    void nobodyElseSeesHerCity_evenOnAPublicProfileSheFollows() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        setZone(ana, Map.of("city", "Vigo", "latitude", 42.24, "longitude", -8.72)).andExpect(status().isOk());
+        mockMvc.perform(post("/api/users/" + ana.getUsername() + "/follow").with(auth.bearer(bea)));
+
+        String body = mockMvc.perform(get("/api/users/" + ana.getUsername()).with(auth.bearer(bea)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.city").value(""))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain("Vigo").doesNotContain("42.24");
     }
 
     private ResultActions setZone(UserAccount user, Map<String, Object> body) throws Exception {

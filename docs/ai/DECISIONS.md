@@ -407,3 +407,9 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Contexto:** al implementar T57a. Hasta ahora solo la propietaria y las moderadoras podían crear quedadas de una comunidad; el brief (§4) pide que baste con ser miembro para crearla «en nombre de la comunidad».
 - **Decisión (Yago):** cualquier **miembro activa** (no silenciada ni expulsada) puede crear una quedada **suya dentro de la comunidad** («Quedada de Lucía»). **Firmarla como la comunidad** («Quedada de Asaltamontes Vigo ✓», `hostedByCommunity`) es solo de la propietaria y las moderadoras (las capitanas).
 - **Consecuencias:** T57a (V46). Las quedadas de comunidad anteriores quedan firmadas por la comunidad. La moderación de la comunidad sigue pudiendo editar y cancelar cualquier quedada de la comunidad (D-026).
+
+## D-055 · La zona de la usuaria es una sola y es privada (2026-12-01)
+- **Contexto:** revisión de Yago de #398 (T59a). La primera versión guardaba la zona aparte de la ciudad del perfil, que era pública.
+- **Decisión (Yago):** hay **un solo valor**, la ciudad del perfil, con su centro redondeado a ~1 km. Es **privada**: no se muestra a nadie, tampoco en su propio perfil, y no hay opción para enseñarla. Solo se usa por dentro para recomendar quedadas, usuarias y comunidades. Si una usuaria quiere decir de dónde es, lo escribe en su biografía.
+- **Consecuencias:** V48 añade solo `home_lat` y `home_lng`, ligados a `user_profiles.city`. El perfil público devuelve `city` vacío. Escribir la ciudad a mano en Editar perfil borra el centro hasta que la app vuelva a mandar la zona. La política de privacidad lo explica (versión 2026-12-01). Matiza D-052.12.
+

@@ -139,11 +139,16 @@ export default function EditProfile() {
       />
 
       <Input
-        label="Ciudad"
+        label="Tu zona"
         value={form.city}
         onChange={(e) => handleChange("city", e.target.value)}
         error={cityError}
+        aria-describedby="edit-profile-zone-hint"
       />
+      <p id="edit-profile-zone-hint" className="edit-profile__hint">
+        Privada: solo la usamos para sugerirte quedadas, personas y comunidades cercanas. Nadie más la ve. Si quieres contar
+        de dónde eres, ponlo en tu biografía.
+      </p>
 
       <Button type="submit" disabled={uploadingPicture}>Guardar cambios</Button>
     </form>

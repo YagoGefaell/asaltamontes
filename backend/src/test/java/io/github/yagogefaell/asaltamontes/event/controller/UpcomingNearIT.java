@@ -213,7 +213,7 @@ class UpcomingNearIT extends AbstractIntegrationTest {
 
     private UserAccount withZone(double[] centre) {
         UserAccount user = testData.createUser();
-        jdbc.update("UPDATE user_profiles SET home_city = 'Zona', home_lat = ?, home_lng = ? WHERE user_id = ?",
+        jdbc.update("UPDATE user_profiles SET city = 'Zona', home_lat = ?, home_lng = ? WHERE user_id = ?",
                 centre[0], centre[1], user.getId());
         return user;
     }

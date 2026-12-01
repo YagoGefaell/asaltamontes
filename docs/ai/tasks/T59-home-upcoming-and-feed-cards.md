@@ -18,7 +18,7 @@ Que una usuaria vea las quedadas próximas sin buscarlas y que la organizadora n
 ## Alcance
 
 ### T59a — Backend: zona de la usuaria y quedadas próximas
-- `user_profiles`: `home_lat`, `home_lng` (centro de la ciudad, redondeado) y `home_city`. **Nunca la posición real** (D-052.12).
+- `user_profiles`: `home_lat`, `home_lng` (centro de la ciudad del perfil, redondeado). **Nunca la posición real** (D-052.12). Ciudad y centro son privados (D-055).
 - Al guardar la ciudad desde Editar perfil, el frontend la geocodifica con Photon y manda el centro. El botón «Usar mi ubicación» pide el GPS **solo al pulsarlo**, hace geocodificación inversa a la ciudad (Photon `reverse`) y manda **la ciudad y su centro**, no las coordenadas del GPS. El backend redondea a 2 decimales igualmente (defensa en profundidad).
 - `GET /api/events/upcoming-near?limit=` devuelve las quedadas publicadas, futuras o en curso, visibles para ella:
   1. de sus comunidades;
@@ -28,7 +28,7 @@ Que una usuaria vea las quedadas próximas sin buscarlas y que la organizadora n
 - Distancia con fórmula de haversine sobre un rectángulo previo indexado (D-005: sin PostGIS). Medir la consulta.
 
 #### Cómo quedó T59a (V48)
-- La zona va en `user_profiles.home_city`, `home_lat` y `home_lng`; las columnas son `numeric` con 2 decimales, así que también redondea la BD. Es **independiente de la ciudad pública del perfil**: «Usar mi ubicación» desde Inicio no publica la ciudad en el perfil. Editar perfil puede mandar las dos cosas.
+- La zona es **un solo valor** (D-055): `user_profiles.city` más `home_lat` y `home_lng`. Las columnas son `numeric` con 2 decimales, así que también redondea la BD. **Es privada:** el perfil público devuelve `city` vacío y la app ya no la muestra, ni siquiera en su propio perfil. En Editar perfil el campo se llama «Tu zona» y lleva la nota de privacidad. Escribir otra ciudad a mano borra el centro hasta que la app vuelva a mandar la zona. La política de privacidad sube a la versión 2026-12-01.
 - `PUT /api/users/me/zone` `{city, latitude, longitude}` (devuelve el perfil propio con `homeZone`) y `DELETE /api/users/me/zone`. `homeZone` solo aparece en `GET /api/users/me` y en la exportación; la purga de la cuenta la borra.
 - `GET /api/events/upcoming-near?limit=` (1–20, por defecto 10) → `{events, days, radiusKm}`. Radios, días y mínimo en `asaltamontes.events.upcoming-near.*`.
 - Medida: con 300 000 quedadas (unas 4000 en 14 días), la consulta de ids tarda 3,5 ms. Sin materializar antes la ventana de fechas, el planificador recorría `idx_events_starts_at` desde la más antigua (95 ms, y crecía con el histórico).

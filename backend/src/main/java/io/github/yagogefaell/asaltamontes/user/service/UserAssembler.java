@@ -27,8 +27,8 @@ public class UserAssembler {
                 profile.getDmPolicy().name(),
                 profile.getFollowersCount(),
                 profile.getFollowingCount(),
-                profile.getHomeCity() == null ? null
-                        : new HomeZoneDto(profile.getHomeCity(), profile.getHomeLat(), profile.getHomeLng())
+                profile.getHomeLat() == null ? null
+                        : new HomeZoneDto(profile.getCity(), profile.getHomeLat(), profile.getHomeLng())
         );
     }
 
@@ -39,8 +39,9 @@ public class UserAssembler {
                 user.getIsVerified(),
                 safe(profile.getFullName()),
                 safe(profile.getBio()),
-                // D-025: a private profile she cannot view shows only name, picture, bio and counters
-                canViewContent ? safe(profile.getCity()) : "",
+                // T59a (Yago, 2026-12-01): her city is private, only used inside for suggestions; whoever wants to say
+                // where she is from writes it in her bio. Always empty for other people
+                "",
                 safe(profile.getProfilePictureUrl()),
                 profile.getIsPublicProfile(),
                 isFollowing,

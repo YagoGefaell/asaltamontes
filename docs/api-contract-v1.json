@@ -526,7 +526,7 @@
     },
     "/api/users/me/zone": {
       "put": {
-        "summary": "T59a (D-052.12): sets her zone for «Próximas cerca de ti»: a city and its CENTRE (geocoded by the client with Photon, or reverse-geocoded from the GPS only when she taps «Usar mi ubicación»). Never her real position: the backend rounds the coordinates to 2 decimals (~1 km) whatever it receives. Independent from the public profile city",
+        "summary": "T59a (D-052.12): sets her zone for «Próximas cerca de ti»: a city and its CENTRE (geocoded by the client with Photon, or reverse-geocoded from the GPS only when she taps «Usar mi ubicación»). Never her real position: the backend rounds the coordinates to 2 decimals (~1 km) whatever it receives. D-055: the city IS the city of her profile (one value) and both are private: nobody else sees them (GET /api/users/{username} returns city as an empty string); they are only used inside for suggestions. PATCH /api/users/me with a different city clears the centre (homeZone null) until the zone is sent again",
         "tags": ["Users"],
         "security": [{ "bearerAuth": [] }],
         "requestBody": {
@@ -552,7 +552,7 @@
         }
       },
       "delete": {
-        "summary": "T59a: forgets her zone; «Próximas cerca de ti» falls back to the events of her communities. Idempotent",
+        "summary": "T59a: forgets her zone, city included (D-055); «Próximas cerca de ti» falls back to the events of her communities. Idempotent",
         "tags": ["Users"],
         "security": [{ "bearerAuth": [] }],
         "responses": {

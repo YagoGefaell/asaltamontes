@@ -188,7 +188,7 @@ public class UserService implements UserDetailsService {
     }
 
     /**
-     * Sets her zone (T59a, D-052.12): a city and its centre. The coordinates are rounded to 2 decimals (~1 km) here and
+     * Sets her zone (T59a, D-052.12): the city of her profile and its centre (one value, Yago). The coordinates are rounded to 2 decimals (~1 km) here and
      * by the column itself, so a precise position sent by mistake (e.g. raw GPS) is never stored.
      */
     @Transactional
@@ -197,18 +197,18 @@ public class UserService implements UserDetailsService {
                 .orElseThrow(() -> new UserNotFoundException(id));
         UserProfile profile = userProfileRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
-        profile.setHomeCity(zone.city());
+        profile.setCity(zone.city());
         profile.setHomeLat(HomeZone.round(zone.latitude()));
         profile.setHomeLng(HomeZone.round(zone.longitude()));
         return assembler.toUserMe(user, profile);
     }
 
-    /** Forgets her zone (T59a): «Próximas cerca de ti» falls back to the events of her communities. */
+    /** Forgets her zone, city included (T59a): «Próximas cerca de ti» falls back to the events of her communities. */
     @Transactional
     public void clearHomeZone(long id) {
         UserProfile profile = userProfileRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
-        profile.setHomeCity(null);
+        profile.setCity(null);
         profile.setHomeLat(null);
         profile.setHomeLng(null);
     }

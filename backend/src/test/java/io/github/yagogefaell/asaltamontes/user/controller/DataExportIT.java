@@ -72,10 +72,10 @@ class DataExportIT extends AbstractIntegrationTest {
     @Test
     void exportIncludesHerZone() throws Exception {
         UserAccount ana = testData.createUser();
-        jdbc.update("UPDATE user_profiles SET home_city = 'Vigo', home_lat = 42.24, home_lng = -8.72 WHERE user_id = ?",
+        jdbc.update("UPDATE user_profiles SET city = 'Vigo', home_lat = 42.24, home_lng = -8.72 WHERE user_id = ?",
                 ana.getId());
         JsonNode account = export(ana).get("account");
-        assertThat(account.get("homeCity").asText()).isEqualTo("Vigo");
+        assertThat(account.get("city").asText()).isEqualTo("Vigo");
         assertThat(account.get("homeLatitude").decimalValue()).isEqualByComparingTo("42.24");
         assertThat(account.get("homeLongitude").decimalValue()).isEqualByComparingTo("-8.72");
     }
