@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { memo, useEffect } from 'react'
 import { Circle, MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet'
 import { Link } from 'react-router-dom'
 import 'leaflet/dist/leaflet.css'
@@ -24,6 +24,30 @@ function BoundsReporter({ onBoundsChange }) {
   return null
 }
 
+function EventPopup({ id, title, startsAt, timezone, attendeeCount, capacity }) {
+  return (
+    <Popup>
+      <Link to={`/events/${id}`} className="events-map-popup">
+        <strong>{title}</strong>
+        <span>{formatEventDateTime(startsAt, timezone)}</span>
+        <span>{formatPlaces(attendeeCount, capacity)}</span>
+      </Link>
+    </Popup>
+  )
+}
+
+/**
+ * The zone of an event (T61). Memoized on plain values: a Popup inside a Circle that re-renders on every search of the
+ * visible area (each move of the map) sent react-leaflet into an endless update loop.
+ */
+const Zone = memo(function Zone({ latitude, longitude, radius, ...popup }) {
+  return (
+    <Circle center={[latitude, longitude]} radius={radius} pathOptions={ZONE_STYLE}>
+      <EventPopup {...popup} />
+    </Circle>
+  )
+})
+
 /** Map of the events: one pin per event (`events` all have coordinates), hers in turquoise (T56b). Loaded lazily (React.lazy) with Leaflet. */
 export default function EventsMapView({ events, onBoundsChange }) {
   const { currentUser } = useAuth() ?? {}
@@ -33,21 +57,14 @@ export default function EventsMapView({ events, onBoundsChange }) {
       <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_TILES} />
       <BoundsReporter onBoundsChange={onBoundsChange} />
       {events.map((event) => {
-        const popup = (
-          <Popup>
-            <Link to={`/events/${event.id}`} className="events-map-popup">
-              <strong>{event.title}</strong>
-              <span>{formatEventDateTime(event.startsAt, event.timezone)}</span>
-              <span>{formatPlaces(event.attendeeCount, event.capacity)}</span>
-            </Link>
-          </Popup>
-        )
         // T61: only the zone of an event whose exact point she cannot see yet
         if (event.approxRadiusM) {
           return (
-            <Circle key={event.id} center={[event.latitude, event.longitude]} radius={event.approxRadiusM} pathOptions={ZONE_STYLE}>
-              {popup}
-            </Circle>
+            <Zone
+              key={event.id} id={event.id} latitude={event.latitude} longitude={event.longitude} radius={event.approxRadiusM}
+              title={event.title} startsAt={event.startsAt} timezone={event.timezone}
+              attendeeCount={event.attendeeCount} capacity={event.capacity}
+            />
           )
         }
         return (
@@ -58,7 +75,7 @@ export default function EventsMapView({ events, onBoundsChange }) {
             // Hers on top when pins overlap (T56b)
             zIndexOffset={isMine(event, username) ? 1000 : 0}
           >
-            {popup}
+            <EventPopup {...event} />
           </Marker>
         )
       })}
