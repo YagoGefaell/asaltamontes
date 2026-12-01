@@ -75,6 +75,23 @@ describe('zoneAt (T59b)', () => {
     expect(reverse.searchParams.get('lon')).toBe('-7.56')
   })
 
+  it('found as a city itself, takes its own point; a name too long or odd is no city', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ features: [feature({ type: 'city', name: 'Ourense' }, [-7.86, 42.34])] }) }))
+    expect(await zoneAt({ latitude: 42.341, longitude: -7.862 })).toEqual({ city: 'Ourense', latitude: 42.34, longitude: -7.86 })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ features: [feature({ type: 'city', name: 'x'.repeat(60) })] }) }))
+    expect(await zoneAt({ latitude: 1, longitude: 1 })).toBeNull()
+  })
+
+  it('searches the centre near her, so a name shared with another country is not taken', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ features: [feature({ type: 'street', name: 'Rúa Nova', city: 'Santiago de Compostela' })] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ features: [feature({ type: 'city', name: 'Santiago de Compostela' }, [-8.54, 42.88])] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    await zoneAt({ latitude: 42.8806, longitude: -8.5446 })
+    const search = new URL(fetchMock.mock.calls[1][0]).searchParams
+    expect([search.get('lat'), search.get('lon')]).toEqual(['42.88', '-8.54'])
+  })
+
   it('returns null where there is no city', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ features: [] }) }))
     expect(await zoneAt({ latitude: 0, longitude: 0 })).toBeNull()

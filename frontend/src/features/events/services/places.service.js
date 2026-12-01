@@ -44,25 +44,41 @@ export const PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse'
  * no city there or Photon cannot locate it.
  */
 export async function zoneAt({ latitude, longitude }, { signal } = {}) {
-  const params = new URLSearchParams({ lat: latitude.toFixed(2), lon: longitude.toFixed(2), limit: '1' })
+  const near = { latitude: Number(latitude.toFixed(2)), longitude: Number(longitude.toFixed(2)) }
+  const params = new URLSearchParams({ lat: String(near.latitude), lon: String(near.longitude), limit: '1' })
   const response = await fetch(`${PHOTON_REVERSE_URL}?${params}`, { signal })
   if (!response.ok) throw new Error('No se pudo saber tu ciudad')
   const [feature] = (await response.json()).features || []
   const p = feature?.properties || {}
-  const city = (p.type === 'city' ? p.name : p.city || p.town || p.village || p.county || '').trim()
+  const city = cleanCity(p.type === 'city' ? p.name : p.city || p.town || p.village || p.county)
   if (!city) return null
-  const centre = await locateCity(city, { signal })
+  // Found as a city itself: its own point is its centre
+  const [lng, lat] = feature.geometry?.coordinates || []
+  if (p.type === 'city' && Number.isFinite(lat) && Number.isFinite(lng)) return { city, latitude: lat, longitude: lng }
+  // Otherwise its centre, searched near her (Photon already has the rounded position): «Santiago» is not Chile
+  const centre = await locateCity(city, { signal, near })
   return centre ? { city, ...centre } : null
+}
+
+/** A city name from Photon as the API takes it (2 to 50 characters, no control characters), or null. */
+function cleanCity(name) {
+  // eslint-disable-next-line no-control-regex
+  const city = String(name ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim()
+  return city.length >= 2 && city.length <= 50 ? city : null
 }
 
 // One lookup per city and page load: her profile city doesn't change while she fills the form
 const cityCache = new Map()
 
-/** Centre ({ latitude, longitude }) of the city called `name`, or null if Photon doesn't know it. */
-export async function locateCity(name, { signal } = {}) {
-  const key = name.trim().toLowerCase()
+/** Centre ({ latitude, longitude }) of the city called `name` (ranked near `near` when given), or null if Photon doesn't know it. */
+export async function locateCity(name, { signal, near = null } = {}) {
+  const key = `${name.trim().toLowerCase()}|${near ? `${near.latitude},${near.longitude}` : ''}`
   if (cityCache.has(key)) return cityCache.get(key)
   const params = new URLSearchParams({ q: name.trim(), limit: '1', layer: 'city' })
+  if (near) {
+    params.set('lat', String(near.latitude))
+    params.set('lon', String(near.longitude))
+  }
   const response = await fetch(`${PHOTON_URL}?${params}`, { signal })
   if (!response.ok) throw new Error('No se pudo localizar la ciudad')
   const [feature] = (await response.json()).features || []
