@@ -52,7 +52,13 @@ public class NotificationListener {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationListener.class);
 
-    private static final Set<AttendeeStatus> ACTIVE = Set.of(AttendeeStatus.GOING, AttendeeStatus.WAITLIST);
+    // Told when the event changes or is cancelled. T62a: «Puede que sí» too, she may still go
+    private static final Set<AttendeeStatus> ACTIVE = Set.of(AttendeeStatus.GOING, AttendeeStatus.WAITLIST, AttendeeStatus.MAYBE);
+
+    /** Who gets the reminder N hours before (T62a): «Puede que sí» only the one of the day before. */
+    static Set<AttendeeStatus> reminderAudience(int hoursBefore) {
+        return hoursBefore >= 24 ? Set.of(AttendeeStatus.GOING, AttendeeStatus.MAYBE) : Set.of(AttendeeStatus.GOING);
+    }
 
     private final NotificationService notificationService;
     private final EventNotificationSource eventSource;
@@ -138,7 +144,10 @@ public class NotificationListener {
                         info.publicId().toString(), eventPayload(info)), List.of(event.userId()))));
     }
 
-    /** 24 h or 2 h before the start (T21): to everybody who is going. No actor, so no block applies. */
+    /**
+     * 24 h or 2 h before the start (T21): to everybody who is going. T62a: the 24 h one also to «Puede que sí», so she
+     * decides; the 2 h one, not. No actor, so no block applies.
+     */
     @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onEventReminder(EventReminder event) {
@@ -146,7 +155,7 @@ public class NotificationListener {
             Map<String, Object> payload = eventPayload(info);
             payload.put("hoursBefore", event.hoursBefore());
             deliver(new NewNotification(NotificationType.EVENT_REMINDER, null, NotificationTargetType.EVENT,
-                    info.publicId().toString(), payload), eventSource.attendeeUserIds(event.eventId(), Set.of(AttendeeStatus.GOING)));
+                    info.publicId().toString(), payload), eventSource.attendeeUserIds(event.eventId(), reminderAudience(event.hoursBefore())));
         }));
     }
 

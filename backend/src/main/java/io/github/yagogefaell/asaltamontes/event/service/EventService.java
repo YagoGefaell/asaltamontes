@@ -539,7 +539,9 @@ public class EventService {
         requireOpen(event);
 
         Optional<EventAttendee> current = attendeeRepository.findByEventIdAndUserId(eventId, user.getId());
-        if (current.isPresent() && current.get().getStatus() != AttendeeStatus.CANCELLED) {
+        // T62a: from «Puede que sí» she joins like anybody else, with the same places and waitlist
+        if (current.isPresent() && current.get().getStatus() != AttendeeStatus.CANCELLED
+                && current.get().getStatus() != AttendeeStatus.MAYBE) {
             return toDetails(event, user, current.get().getStatus());
         }
 
@@ -563,6 +565,44 @@ public class EventService {
 
         entityManager.refresh(event);
         return toDetails(event, user, attendee.getStatus());
+    }
+
+    /**
+     * «Puede que sí» (T62a, A-3): she is interested but has not decided. It takes no place and gives no chat; going or waiting
+     * before, she gives her place up (the waitlist moves up) and leaves the chat. Idempotent. The organizer goes to her own
+     * event. Same checks and locks as {@link #join}. The organizer is not told: it is not a commitment.
+     */
+    @Transactional
+    public EventDetailsDto maybe(UUID eventPublicId, UserAccount user) {
+        Event event = findVisible(eventPublicId, user);
+        Long eventId = event.getId();
+        if (event.getOrganizer().getId().equals(user.getId())) {
+            throw new ConflictException("La organizadora va a su quedada; si no se va a hacer, cancélala");
+        }
+        blockService.lockPair(user.getId(), event.getOrganizer().getId());
+        lockAndRefresh(event);
+        if (!eventRepository.canView(eventId, user.getId()) || isBlockedFromEvent(event, user)) {
+            throw new NotFoundException("Evento no encontrado");
+        }
+        requireOpen(event);
+
+        Optional<EventAttendee> current = attendeeRepository.findByEventIdAndUserId(eventId, user.getId());
+        if (current.isPresent() && current.get().getStatus() == AttendeeStatus.MAYBE) {
+            return toDetails(event, user, AttendeeStatus.MAYBE);
+        }
+        EventAttendee attendee = current.orElseGet(() ->
+                new EventAttendee(event, userAccountRepository.getReferenceById(user.getId()), AttendeeStatus.MAYBE));
+        if (current.isPresent() && current.get().getStatus() != AttendeeStatus.CANCELLED) {
+            // Going or waiting: the place goes back first, as when she leaves
+            cancelAttendance(event, attendee, "LEFT");
+        }
+        current.ifPresent(reused -> reused.setJoinedAt(Instant.now()));
+        attendee.setStatus(AttendeeStatus.MAYBE);
+        attendee.setWaitlistPosition(null);
+        attendeeRepository.saveAndFlush(attendee);
+
+        entityManager.refresh(event);
+        return toDetails(event, user, AttendeeStatus.MAYBE);
     }
 
     /**
@@ -625,7 +665,7 @@ public class EventService {
         }
     }
 
-    // Cancels her attendance (GOING or WAITLIST), frees the place and promotes the waitlist. The caller holds the event lock.
+    // Cancels her attendance (GOING, WAITLIST or MAYBE), frees the place and promotes the waitlist. The caller holds the event lock.
     private void cancelAttendance(Event event, EventAttendee attendee, String chatReason) {
         Long eventId = event.getId();
         AttendeeStatus previous = attendee.getStatus();
@@ -634,6 +674,9 @@ public class EventService {
         attendee.setWaitlistPosition(null);
         attendeeRepository.saveAndFlush(attendee);
 
+        if (previous == AttendeeStatus.MAYBE) {
+            return; // no place and no chat to give back
+        }
         if (previous == AttendeeStatus.WAITLIST) {
             attendeeRepository.shiftWaitlistAfter(eventId, position);
         } else {
@@ -648,6 +691,7 @@ public class EventService {
 
     /**
      * Attendees by status (GOING by default): GOING in order of arrival, WAITLIST by position, only for the organizer (D-038.4).
+     * MAYBE (T62a) in order of arrival, with the same visibility of names as GOING.
      * Blocks hide each other (BUG-069).
      */
     @Transactional(readOnly = true)
@@ -655,7 +699,7 @@ public class EventService {
         Long eventId = findVisible(eventPublicId, user).getId();
         if (status == AttendeeStatus.CANCELLED) {
             // Those who left or were removed are not public (BUG-120)
-            throw new BadRequestException("Solo se pueden listar las asistentes confirmadas o en lista de espera");
+            throw new BadRequestException("Solo se pueden listar las asistentes confirmadas, las que puede que vayan o la lista de espera");
         }
         Pageable page = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE));
         if (status == AttendeeStatus.WAITLIST && !eventRepository.findOrganizerId(eventId).map(user.getId()::equals).orElse(false)) {
@@ -985,7 +1029,8 @@ public class EventService {
             event.getDurationMin(),
             event.getRouteUrl(),
             event.getExternalUrl(),
-            event.isHostedByCommunity()
+            event.isHostedByCommunity(),
+            attendeeRepository.countMaybe(event.getId())
         );
     }
 }

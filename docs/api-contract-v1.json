@@ -1002,7 +1002,7 @@
     "/api/notifications": {
       "get": {
         "summary": "One page of the caller's notifications (T18)",
-        "description": "Newest first (createdAt DESC, id DESC). No text: the client composes the message from type + payload. Event payloads carry title, startsAt (UTC instant) and timeZone (the event's IANA zone, D-019). Notifications whose actor was blocked by the caller are hidden when reading (list and unread-count) and come back if she unblocks (T18); nothing is deleted. Types: NEW_FOLLOWER, EVENT_JOINED (waitlisted), EVENT_UPDATED (changed: startsAt | timezone | city | meetingPoint), EVENT_CANCELLED (reason), WAITLIST_PROMOTED, EVENT_REMINDER (hoursBefore: 24 or 2; to the people going, no actor, created by a job every 5 minutes, once per event and kind; moving the start re-arms them), ADDED_TO_GROUP (groupName), COMMUNITY_JOIN_REQUEST / COMMUNITY_JOIN_APPROVED / COMMUNITY_JOIN_REJECTED (communityName; target COMMUNITY with the slug; a rejection carries no actor), POST_COMMENT (excerpt: the first 80 characters of the comment; target POST with the post id; to the author of the post, never to herself). T55e (D-050): POST_LIKED (target POST) and COMMENT_LIKED (target COMMENT with the comment id; payload postId and excerpt), to the author, only for a new like and never to herself; unliking keeps the notification; the push of each goes at most once an hour per recipient and post or comment. T40c: EVENT_JOINED, POST_COMMENT, COMMUNITY_JOIN_REQUEST, NEW_FOLLOWER, POST_LIKED and COMMENT_LIKED are grouped while unread: one notification per recipient, type and target (NEW_FOLLOWER targets the recipient's own username) with `actorCount` and `recentActors`. A new action updates the same notification (same `id`, newer `createdAt`, also over WebSocket); once read, the next one opens a new group. The unread counter counts groups.",
+        "description": "Newest first (createdAt DESC, id DESC). No text: the client composes the message from type + payload. Event payloads carry title, startsAt (UTC instant) and timeZone (the event's IANA zone, D-019). Notifications whose actor was blocked by the caller are hidden when reading (list and unread-count) and come back if she unblocks (T18); nothing is deleted. Types: NEW_FOLLOWER, EVENT_JOINED (waitlisted), EVENT_UPDATED (changed: startsAt | timezone | city | meetingPoint), EVENT_CANCELLED (reason) (T62a: both also to MAYBE), WAITLIST_PROMOTED, EVENT_REMINDER (hoursBefore: 24 or 2; to the people going, T62a: the 24 h one also to MAYBE, no actor, created by a job every 5 minutes, once per event and kind; moving the start re-arms them), ADDED_TO_GROUP (groupName), COMMUNITY_JOIN_REQUEST / COMMUNITY_JOIN_APPROVED / COMMUNITY_JOIN_REJECTED (communityName; target COMMUNITY with the slug; a rejection carries no actor), POST_COMMENT (excerpt: the first 80 characters of the comment; target POST with the post id; to the author of the post, never to herself). T55e (D-050): POST_LIKED (target POST) and COMMENT_LIKED (target COMMENT with the comment id; payload postId and excerpt), to the author, only for a new like and never to herself; unliking keeps the notification; the push of each goes at most once an hour per recipient and post or comment. T40c: EVENT_JOINED, POST_COMMENT, COMMUNITY_JOIN_REQUEST, NEW_FOLLOWER, POST_LIKED and COMMENT_LIKED are grouped while unread: one notification per recipient, type and target (NEW_FOLLOWER targets the recipient's own username) with `actorCount` and `recentActors`. A new action updates the same notification (same `id`, newer `createdAt`, also over WebSocket); once read, the next one opens a new group. The unread counter counts groups.",
         "tags": ["Notifications"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -1503,7 +1503,7 @@
           { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
         ],
         "responses": {
-          "200": { "description": "Spring Page of EventSummary (includes latitude and longitude of the meeting point, null when the event has none). T31: every item has attendeePreview, up to 3 people going (oldest first, blocked users in either direction left out) as {username, fullName, avatar: {thumb} | null}, loaded with one extra query per page. BUG-128: the listing keeps events that started and are not over (end, or start + 12 h without end, not before now) until their end; each item has inProgress, true while it is running. T56b: each item has myStatus, GOING or WAITLIST when the caller is in, null otherwise (one more query per page)" },
+          "200": { "description": "Spring Page of EventSummary (includes latitude and longitude of the meeting point, null when the event has none). T31: every item has attendeePreview, up to 3 people going (oldest first, blocked users in either direction left out) as {username, fullName, avatar: {thumb} | null}, loaded with one extra query per page. BUG-128: the listing keeps events that started and are not over (end, or start + 12 h without end, not before now) until their end; each item has inProgress, true while it is running. T56b: each item has myStatus, GOING or WAITLIST when the caller is in (T62a: or MAYBE), null otherwise (one more query per page)" },
           "400": { "description": "Invalid filter (q shorter than 2 or longer than 80, unknown enum value, to before from, maxDistance below minDistance, incomplete or inverted bounding box, organizer/attending/followedBy other than 'me')" }
         }
       }
@@ -2276,7 +2276,7 @@
     },
     "/api/events/{eventId}": {
       "get": {
-        "summary": "Event detail with myStatus (GOING, WAITLIST, CANCELLED or null) and canEdit",
+        "summary": "Event detail with myStatus (GOING, WAITLIST, MAYBE, CANCELLED or null) and canEdit",
         "tags": ["Events"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }],
@@ -2348,6 +2348,19 @@
         }
       }
     },
+    "/api/events/{eventId}/maybe": {
+      "post": {
+        "summary": "T62a: «Puede que sí». MAYBE takes no place (even when full), gives no chat and gets only the 24 h reminder; going or waiting before, she gives the place up (the waitlist moves up) and leaves the chat. Joining from MAYBE follows the places and the waitlist. The organizer is not notified. Idempotent",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }],
+        "responses": {
+          "200": { "description": "The event, with myStatus MAYBE and maybeCount" },
+          "404": { "description": "Not found or not visible" },
+          "409": { "description": "The organizer (she goes to her own event), or the event is cancelled, finished or a draft" }
+        }
+      }
+    },
     "/api/events/{eventId}/leave": {
       "post": {
         "summary": "Leave an event or its waitlist; the first on the waitlist takes the free place. Idempotent",
@@ -2364,7 +2377,7 @@
         "security": [{ "bearerAuth": [] }],
         "parameters": [
           { "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" },
-          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["GOING", "WAITLIST"] } },
+          { "name": "status", "in": "query", "description": "T62a: MAYBE in order of arrival, with the same visibility of names as GOING", "schema": { "type": "string", "enum": ["GOING", "WAITLIST", "MAYBE"] } },
           { "name": "page", "in": "query", "schema": { "type": "integer", "default": 0 } },
           { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
         ],
@@ -3518,7 +3531,7 @@
       },
       "EventDetails": {
         "type": "object",
-        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (DRAFT, SCHEDULED, CANCELLED, FINISHED; a DRAFT is only returned to whoever can edit it), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled). T57a: level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity. Listing items (EventSummary) also carry level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind and hostedByCommunity for the card"
+        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (DRAFT, SCHEDULED, CANCELLED, FINISHED; a DRAFT is only returned to whoever can edit it), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled). T57a: level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity. T62a: maybeCount (public number of «Puede que sí», active accounts only). Listing items (EventSummary) also carry level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind and hostedByCommunity for the card"
       },
       "ChatResponse": {
         "type": "object",

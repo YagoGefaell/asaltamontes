@@ -126,4 +126,12 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
           AND """ + ActiveAccount.U + """
         """)
     int countWaitlist(@Param("eventId") Long eventId);
+
+    /** How many said «Puede que sí» (T62a): public, counted like the waitlist (active accounts, the same for everybody). */
+    @Query("""
+        SELECT COUNT(a) FROM EventAttendee a JOIN a.user u
+        WHERE a.event.id = :eventId AND a.status = io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.MAYBE
+          AND """ + ActiveAccount.U + """
+        """)
+    int countMaybe(@Param("eventId") Long eventId);
 }
