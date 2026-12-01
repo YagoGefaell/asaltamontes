@@ -361,7 +361,7 @@
 }
 
 /* Compact: the strip of Home (T59b), 272 px and two chips. A column so that, stretched to the tallest card of the
-   strip, the foot stays at the bottom and every card has the same height (Yago, #405) */
+   strip, the foot stays at the bottom and every card has the same height (Yago, PR 405) */
 .event-card--compact {
   display: flex;
   flex-direction: column;
