@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../auth/hooks/useAuth.js', () => ({ useAuth: vi.fn() }))
-vi.mock('../services/events.service.js', () => ({ joinEventRequest: vi.fn(), leaveEventRequest: vi.fn() }))
+vi.mock('../services/events.service.js', () => ({ joinEventRequest: vi.fn(), leaveEventRequest: vi.fn(), maybeEventRequest: vi.fn() }))
 
 import { useAuth } from '../../auth/hooks/useAuth.js'
 import { joinEventRequest } from '../services/events.service.js'

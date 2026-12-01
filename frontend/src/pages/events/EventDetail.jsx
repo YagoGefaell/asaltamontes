@@ -5,12 +5,14 @@ import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
 import { useEventAttendance } from '../../features/events/hooks/useEventAttendance.js'
 import { cancelEventRequest, getEventAttendeesRequest, publishEventRequest } from '../../features/events/services/events.service.js'
-import AttendButton from '../../features/events/components/AttendButton.jsx'
+import EventActionBar from '../../features/events/components/EventActionBar.jsx'
+import { EventIcon, LevelBars } from '../../features/events/components/EventIcons.jsx'
 import AddToCalendarButton from '../../features/events/components/AddToCalendarButton.jsx'
 import EventChatButton from '../../features/events/components/EventChatButton.jsx'
 import ShareEventButton from '../../features/events/components/ShareEventButton.jsx'
 import {
-  EVENT_TYPES, directionsUrl, formatDistance, formatEventDateTime, formatPlaces, formatTime, formatViewerDateTime,
+  EVENT_LEVELS, EVENT_TERRAINS, EVENT_TYPES, directionsUrl, formatDateBadge, formatDistance, formatDuration,
+  formatEventDateTime, formatPaceRange, formatTime, formatViewerDateTime, formatWhen,
 } from '../../features/events/utils/eventFormat.js'
 import Avatar from '../../shared/ui/Avatar.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
@@ -24,8 +26,9 @@ import { OverflowMenu, PopoverMenuItem } from '../../shared/ui/PopoverMenu.jsx'
 import ConfirmSheet from '../../shared/ui/ConfirmSheet.jsx'
 import Input from '../../shared/forms/Input.jsx'
 import { communityPath } from '../../features/communities/utils/communityPath.js'
-import { VerifiedBadge } from '../../shared/ui/VerifiedBadge.jsx'
+import CommunityName, { VerifiedBadge } from '../../shared/ui/VerifiedBadge.jsx'
 import '../../features/events/components/EventActions.css'
+import '../../features/events/components/EventCard.css'
 import './EventDetail.css'
 import LoadMore from '../../shared/ui/LoadMore'
 import useBack from '../../shared/hooks/useBack'
@@ -34,6 +37,25 @@ import useBack from '../../shared/hooks/useBack'
 const EventMap = lazy(() => import('../../features/events/components/EventMap.jsx'))
 
 const ATTENDEES_PREVIEW = 5
+const TERRAIN_ICONS = { ROAD: 'road', TRACK: 'track', TRAIL: 'mountain', MIXED: 'mixed' }
+
+/** What a runner needs to know if she fits (A-1), each with its icon: distance, level, terrain and pace. */
+function eventFacts(event) {
+  const facts = []
+  const distance = formatDistance(event.distanceKm, null)
+  if (distance) {
+    // The elevation in the small line, so «14,5 km» fits in its box at 360 px
+    const label = event.elevationGainM ? `+${event.elevationGainM} m` : 'distancia'
+    facts.push({ key: 'km', icon: <EventIcon name="route" />, value: distance, label })
+  }
+  if (EVENT_LEVELS[event.level]) facts.push({ key: 'level', icon: <LevelBars level={event.level} />, value: EVENT_LEVELS[event.level], label: 'nivel' })
+  if (EVENT_TERRAINS[event.terrain]) {
+    facts.push({ key: 'terrain', icon: <EventIcon name={TERRAIN_ICONS[event.terrain]} />, value: EVENT_TERRAINS[event.terrain], label: 'terreno' })
+  }
+  const pace = formatPaceRange(event.paceMinSPerKm, event.paceMaxSPerKm)
+  if (pace) facts.push({ key: 'pace', icon: <EventIcon name="clock" />, value: pace.replace(/ ?min\/km$/, ''), label: 'min/km' })
+  return facts
+}
 
 function Attendees({ eventId, count, refreshKey }) {
   const [people, setPeople] = useState([])
@@ -120,7 +142,7 @@ export default function EventDetail() {
   const [cancelError, setCancelError] = useState('')
   const username = currentUser?.username
   const myStatus = event?.myStatus
-  const { pending, join, leave } = useEventAttendance(event, setEvent, { onError: setAttendError })
+  const { pending, join, leave, maybe } = useEventAttendance(event, setEvent, { onError: setAttendError })
   const attend = (action) => () => {
     setAttendError('')
     return action()
@@ -191,11 +213,13 @@ export default function EventDetail() {
   // T61: she sees only the zone until she joins: a circle, no «Cómo llegar» to a centre that is not the place
   const zoneOnly = Boolean(event.approxRadiusM)
   const viewerTime = formatViewerDateTime(event.startsAt, event.timezone)
-  const distance = formatDistance(event.distanceKm, event.elevationGainM)
   const isOrganizer = Boolean(username) && event.organizerUsername === username
+  const badge = formatDateBadge(event.startsAt, event.timezone)
+  const barShown = !isOrganizer && !['DRAFT', 'CANCELLED', 'FINISHED'].includes(event.status)
+  const facts = eventFacts(event)
 
   return (
-    <div className="event-detail">
+    <div className={barShown ? 'event-detail event-detail--with-bar' : 'event-detail'}>
       <PageHeader
         onBack={goBack}
         backLabel="Volver a las quedadas"
@@ -247,46 +271,91 @@ export default function EventDetail() {
           </p>
         )}
 
-        <div className="event-detail__title-row">
-          <p className="event-detail__when">{formatEventDateTime(event.startsAt, event.timezone)}</p>
+        {/* A-1: type, date with weekday (and year when it is not this one), time; A-2: who organizes */}
+        <section className="event-hero">
+          <div className="event-hero__date" aria-hidden="true">
+            <span className="event-hero__month">{badge.month}</span>
+            <span className="event-hero__day">{badge.day}</span>
+            <span className="event-hero__weekday">{badge.weekday}</span>
+            {badge.year && <span className="event-hero__year">{badge.year}</span>}
+          </div>
+          <div className="event-hero__text">
+            <p className="event-hero__soon">{formatWhen(event.startsAt, event.timezone)}</p>
+            <p className="event-detail__when">{formatEventDateTime(event.startsAt, event.timezone)}</p>
+            {viewerTime && <p className="event-detail__viewer-time">Tu hora: {viewerTime}</p>}
+            <p className="event-detail__muted">
+              {[EVENT_TYPES[event.type] ?? event.type, formatDuration(event.durationMin)].filter(Boolean).join(' · ')}
+            </p>
+          </div>
+        </section>
+        <p className="event-detail__by">
+          {event.hostedByCommunity && event.communityName ? (
+            <span>Quedada de <Link to={communityPath({ slug: event.communitySlug, name: event.communityName })}><CommunityName name={event.communityName} verified={event.communityVerified} /></Link></span>
+          ) : (
+            <span>Quedada de <Link to={`/users/${event.organizerUsername}`}><b>{event.organizerFullName || event.organizerUsername}</b></Link></span>
+          )}
           {isOrganizer && <span className="event-detail__organizer-label">Eres la organizadora</span>}
-        </div>
-        {viewerTime && <p className="event-detail__viewer-time">Tu hora: {viewerTime}</p>}
-        <p className="event-detail__meta">{[
-          EVENT_TYPES[event.type] ?? event.type,
-          distance,
-          formatPlaces(event.attendeeCount, event.capacity),
-          event.waitlistCount > 0 && `${event.waitlistCount} en lista de espera`,
-        ].filter(Boolean).join(' · ')}</p>
+        </p>
+        {!event.hostedByCommunity && event.communityName && (
+          <p className="event-detail__muted">
+            En <Link to={communityPath({ slug: event.communitySlug, name: event.communityName })}>{event.communityName}</Link>
+            {event.communityVerified && <> <VerifiedBadge /></>}
+          </p>
+        )}
 
-        <FormError message={attendError} />
-        {!isOrganizer && (
-          <div className="event-detail__action">
-            <AttendButton
-              event={event}
-              isOrganizer={isOrganizer}
-              pending={pending}
-              onJoin={attend(join)}
-              onLeave={attend(leave)}
-            />
-            {myStatus === 'WAITLIST' && event.myWaitlistPosition > 0 && (
-              <p className="event-detail__muted">Eres la {event.myWaitlistPosition}.ª en la lista de espera</p>
-            )}
+        {facts.length > 0 && (
+          <ul className="event-facts" aria-label="Cómo es">
+            {facts.map((fact) => (
+              <li key={fact.key} className="event-fact">
+                {fact.icon}
+                <span><b>{fact.value}</b>{fact.label}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {event.noOneLeftBehind && (
+          <div className="event-nobody">
+            <EventIcon name="heart" />
+            <div>
+              <p className="event-nobody__title">Nadie se queda atrás</p>
+              <p>El grupo va al ritmo de la más lenta y se espera en los cruces.</p>
+            </div>
           </div>
         )}
-        {event.description && <p className="event-detail__description">{event.description}</p>}
 
+        {/* A-3: the zone until she joins (T61), the exact point after */}
         <section className="event-detail__section">
-          <h3>Punto de encuentro</h3>
-          <p>{[event.meetingPointName, event.city].filter(Boolean).join(' · ') || 'Por confirmar'}</p>
-          {zoneOnly && <p className="event-detail__muted">El punto exacto se ve al apuntarte</p>}
+          <h2 className="event-detail__section-title">Dónde</h2>
           {hasPoint && (
             <Suspense fallback={<Skeleton height="220px" />}>
               <EventMap latitude={event.latitude} longitude={event.longitude} label={event.meetingPointName} radiusM={event.approxRadiusM} />
             </Suspense>
           )}
+          <p className="event-detail__where">
+            {[event.meetingPointName, event.city].filter(Boolean).join(' · ') || 'Por confirmar'}
+            {zoneOnly && '. El punto exacto se ve al apuntarte'}
+          </p>
         </section>
 
+        <section className="event-detail__section">
+          <div className="event-detail__section-head">
+            <h2 className="event-detail__section-title">
+              {event.capacity != null ? `Van ${event.attendeeCount} de ${event.capacity}` : `Van ${event.attendeeCount}`}
+            </h2>
+            {event.maybeCount > 0 && <span className="event-detail__muted">{event.maybeCount} puede que sí</span>}
+          </div>
+          {event.waitlistCount > 0 && <p className="event-detail__muted">{event.waitlistCount} en lista de espera</p>}
+          <Attendees eventId={event.id} count={event.attendeeCount} refreshKey={`${event.myStatus}-${event.attendeeCount}`} />
+        </section>
+
+        {event.description && (
+          <section className="event-detail__section">
+            <h2 className="event-detail__section-title">Sobre la quedada</h2>
+            <p className="event-detail__description">{event.description}</p>
+          </section>
+        )}
+
+        {/* A-5: the chat as soon as she goes; A-8: calendar and share */}
         <div className="event-detail__actions" role="group" aria-label="Acciones de la quedada">
           {myStatus === 'GOING' && <EventChatButton event={event} onError={setActionError} />}
           <AddToCalendarButton event={event} onError={setActionError} />
@@ -299,27 +368,17 @@ export default function EventDetail() {
           )}
         </div>
         <FormError message={actionError} />
-
-        <section className="event-detail__section">
-          <h3>Organiza</h3>
-          <Link to={`/users/${event.organizerUsername}`} className="event-detail__attendee">
-            <Avatar src={event.organizerPictureUrl} name={event.organizerFullName || event.organizerUsername} size="sm" />
-            <span>{event.organizerFullName || event.organizerUsername}</span>
-          </Link>
-          {event.communityName && (
-            <p>
-              Comunidad:{' '}
-              <Link to={communityPath({ slug: event.communitySlug, name: event.communityName })}>{event.communityName}</Link>
-              {event.communityVerified && <> <VerifiedBadge /></>}
-            </p>
-          )}
-        </section>
-
-        <section className="event-detail__section">
-          <h3>Asistentes</h3>
-          <Attendees eventId={event.id} count={event.attendeeCount} refreshKey={`${event.myStatus}-${event.attendeeCount}`} />
-        </section>
+        <FormError message={attendError} />
       </div>
+
+      <EventActionBar
+        event={event}
+        isOrganizer={isOrganizer}
+        pending={pending}
+        onJoin={attend(join)}
+        onMaybe={attend(maybe)}
+        onLeave={attend(leave)}
+      />
 
       <ConfirmSheet
         open={confirmingCancel}

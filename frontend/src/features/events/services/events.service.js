@@ -108,6 +108,15 @@ export async function joinEventRequest(eventId) {
   }
 }
 
+/** «Puede que sí» (T62a): no place, no chat; counted apart in maybeCount. From GOING it frees her place. */
+export async function maybeEventRequest(eventId) {
+  try {
+    return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/maybe`, {})
+  } catch (error) {
+    throw new Error(error.message || 'Error al marcar «Puede que sí»')
+  }
+}
+
 export async function leaveEventRequest(eventId) {
   try {
     return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/leave`, {})
