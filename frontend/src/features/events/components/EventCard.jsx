@@ -1,67 +1,173 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from '../../../shared/ui/Avatar.jsx'
-import Button from '../../../shared/forms/Button.jsx'
+import CommunityName from '../../../shared/ui/VerifiedBadge.jsx'
 import { useAuth } from '../../auth/hooks/useAuth.js'
-import { useState } from 'react'
 import { useEventAttendance } from '../hooks/useEventAttendance.js'
-import { formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatTime, hasStarted, isFull } from '../utils/eventFormat.js'
+import {
+  EVENT_LEVELS, EVENT_TERRAINS, formatDateBadge, formatDistance, formatPaceRange, formatTime, formatWhen, hasStarted, isFull,
+} from '../utils/eventFormat.js'
+import { EventIcon, LevelBars } from './EventIcons.jsx'
 import './EventCard.css'
-import './AttendButton.css'
 
 const MAX_AVATARS = 3
+const TERRAIN_ICONS = { ROAD: 'road', TRACK: 'track', TRAIL: 'mountain', MIXED: 'mixed' }
 
-/** Small join / leave button of the card. Only mounted when the list can update the event (`onChange`). */
-function CardAttend({ event, onChange }) {
-  const { currentUser } = useAuth()
+const firstName = (person) => (person?.fullName || person?.username || '').trim().split(/\s+/)[0]
+
+/** «Quedada de Asaltamontes Vigo ✓» when the community signs it, «Quedada de Irene» otherwise (A-2). */
+function Organizer({ event }) {
+  if (event.hostedByCommunity && event.communityName) {
+    return (
+      <p className="event-card__by">
+        Quedada de <CommunityName name={event.communityName} verified={event.communityVerified} className="event-card__by-name" />
+      </p>
+    )
+  }
+  // The organizer goes to her own event, so the preview (oldest first) usually brings her name
+  const organizer = (event.attendeePreview ?? []).find((p) => p.username === event.organizerUsername)
+  const name = organizer?.fullName || event.organizerUsername
+  if (!name) return null
+  return (
+    <p className="event-card__by">
+      Quedada de <b>{name}</b>
+    </p>
+  )
+}
+
+/** Distance · level · terrain · pace, always icon and text (UX-1, UX-2). The compact card keeps the first two. */
+function Chips({ event, compact }) {
+  const chips = []
+  const distance = formatDistance(event.distanceKm, event.elevationGainM)
+  if (distance) chips.push(<span key="km" className="event-chip"><EventIcon name="route" />{distance}</span>)
+  if (event.level && EVENT_LEVELS[event.level]) {
+    chips.push(<span key="level" className="event-chip event-chip--level"><LevelBars level={event.level} />{EVENT_LEVELS[event.level]}</span>)
+  }
+  if (event.terrain && EVENT_TERRAINS[event.terrain]) {
+    chips.push(<span key="terrain" className="event-chip"><EventIcon name={TERRAIN_ICONS[event.terrain]} />{EVENT_TERRAINS[event.terrain]}</span>)
+  }
+  const pace = formatPaceRange(event.paceMinSPerKm, event.paceMaxSPerKm)
+  if (pace) chips.push(<span key="pace" className="event-chip"><EventIcon name="clock" />{pace}</span>)
+  const shown = compact ? chips.slice(0, 2) : chips
+  if (!compact && event.noOneLeftBehind) {
+    shown.push(<span key="nobody" className="event-chip event-chip--nobody"><EventIcon name="heart" />Nadie se queda atrás</span>)
+  }
+  if (shown.length === 0) return null
+  return <div className={`event-card__chips${compact ? ' event-card__chips--scroll' : ''}`}>{shown}</div>
+}
+
+/**
+ * Who goes (UX-4): faces and «Lucía y 5 más van · 6 de 12»; without a session only «6 de 12 van», no faces or names
+ * (D-052.4). Without a place limit, no «de N».
+ */
+function Who({ event, anon, draft }) {
+  if (draft) return <span className="event-card__who">Solo la ves tú</span>
+  const count = event.attendeeCount ?? 0
+  const of = event.capacity != null ? ` de ${event.capacity}` : ''
+  const full = isFull(event)
+  const preview = anon ? [] : (event.attendeePreview ?? []).slice(0, MAX_AVATARS)
+  let text
+  if (count === 0) {
+    text = <>Aún no va nadie{of && <> · <b>0{of}</b></>}</>
+  } else if (preview.length === 0) {
+    text = <><b>{count}{of}</b> {count === 1 ? 'va' : 'van'}</>
+  } else {
+    const rest = count - 1
+    const lead = event.myStatus === 'GOING' ? 'Vas tú' : firstName(preview[0])
+    const verb = event.myStatus === 'GOING' ? '' : rest > 0 ? ' van' : ' va'
+    text = <><b>{lead}</b>{rest > 0 ? ` y ${rest} más` : ''}{verb}{of && ` · ${count}${of}`}</>
+  }
+  return (
+    <>
+      {preview.length > 0 && (
+        <span className="event-card__avatars" aria-hidden="true">
+          {preview.map((p) => (
+            <Avatar key={p.username} src={p.avatar?.thumb} name={p.fullName || p.username} size="sm" className="event-card__avatar" />
+          ))}
+        </span>
+      )}
+      <span className={`event-card__who${full ? ' event-card__who--full' : ''}`}>
+        {text}
+        {full && ' · completo'}
+      </span>
+    </>
+  )
+}
+
+/** The one action of the card: «Voy» · «Ya vas» · «En espera» · «Lista de espera» · «Organizas», with the detail's join flow. */
+function CardAction({ event, onChange }) {
+  const currentUser = useAuth()?.currentUser
   const [error, setError] = useState('')
   const { pending, join, leave } = useEventAttendance(event, onChange, { onError: setError })
   const attempt = (action) => () => {
     setError('')
     return action()
   }
-  const username = currentUser?.username
-  if (event.status === 'CANCELLED' || event.status === 'FINISHED') return null
-  if (username && event.organizerUsername === username) return <span className="event-card__badge">Organizas</span>
-  const withError = (button) => (
+  if (event.status === 'FINISHED') return null
+  if (currentUser?.username && event.organizerUsername === currentUser.username) {
+    return <span className="event-card__tag"><EventIcon name="flag" />Organizas</span>
+  }
+  let button
+  if (event.myStatus === 'GOING') {
+    button = (
+      <button type="button" className="event-card__btn event-card__btn--going" onClick={attempt(leave)} disabled={pending} aria-label="Ya vas. Pulsa para salir de la quedada">
+        <EventIcon name="check" />Ya vas
+      </button>
+    )
+  } else if (event.myStatus === 'WAITLIST') {
+    button = (
+      <button type="button" className="event-card__btn event-card__btn--wait" onClick={attempt(leave)} disabled={pending} aria-label="En lista de espera. Pulsa para salir">
+        En espera
+      </button>
+    )
+  } else if (hasStarted(event)) {
+    // T56a: started, so no joining (the date block already says «Ahora»)
+    return null
+  } else {
+    const full = isFull(event)
+    button = (
+      <button type="button" className={`event-card__btn ${full ? 'event-card__btn--wait' : 'event-card__btn--primary'}`} onClick={attempt(join)} disabled={pending}>
+        {full ? 'Lista de espera' : 'Voy'}
+      </button>
+    )
+  }
+  return (
     <>
       {button}
       {error && <span className="event-card__error" role="alert">{error}</span>}
     </>
   )
-  if (event.myStatus === 'GOING') {
-    return withError(<Button size="small" variant="outline" className="attend-joined" onClick={attempt(leave)} disabled={pending} aria-label="Apuntada. Pulsa para salir de la quedada">Apuntada</Button>)
-  }
-  if (event.myStatus === 'WAITLIST') {
-    return withError(<Button size="small" variant="outline" onClick={attempt(leave)} disabled={pending}>En lista de espera</Button>)
-  }
-  // T56a: started, so no joining (the date block already says «Ahora»)
-  if (hasStarted(event)) return null
-  return withError(
-    <Button size="small" variant="secondary" className="event-card__join" onClick={attempt(join)} disabled={pending}>
-      {isFull(event) ? 'Lista de espera' : 'Apuntarme'}
-    </Button>,
-  )
 }
 
 /**
- * Card of a listing (T29e): orange date block, title, metadata in two short lines, stacked avatars (when the
- * listing sends `attendeePreview`) and "Apuntarme". With `onChange` the join button works from the list. In progress, the
- * block turns turquoise and says «Ahora». `grouped`: the list already shows the day in a header, so the block gives the time.
- * `draft` (T57c): one of her drafts, labelled «Borrador» instead of the join button.
+ * The one event card (T58b, UX-1, D-053), the same in every list: the date block (month, day, weekday and the year
+ * when it is not this one), when in natural language with the place, title, who organizes, chips, who goes and one
+ * action. `variant`: 'full' (lists) or 'compact' (the strip of Home, two chips). `grouped`: the list already shows the
+ * day in a header, so the block gives the time. `draft` (T57c): one of her drafts. `onChange` gets the event after
+ * joining or leaving; without it the card keeps the change itself. Without a session, only the number of people.
  */
-export default function EventCard({ event, onChange, grouped = false, draft = false }) {
-  const { day, month } = formatDateBadge(event.startsAt, event.timezone)
+export default function EventCard({ event: given, onChange, grouped = false, draft = false, variant = 'full' }) {
+  const currentUser = useAuth()?.currentUser
+  const [own, setOwn] = useState(null)
+  const event = !onChange && own?.id === given.id ? own : given
+  const anon = !currentUser
+  const compact = variant === 'compact'
+  const cancelled = event.status === 'CANCELLED'
+  const badge = formatDateBadge(event.startsAt, event.timezone)
   const time = formatTime(event.startsAt, event.timezone)
-  const distance = formatDistance(event.distanceKm, event.elevationGainM)
   const place = event.meetingPointName || event.city
-  const when = grouped
-    ? [event.inProgress ? `desde las ${time}` : null, place].filter(Boolean).join(' · ')
-    : [formatEventDateTime(event.startsAt, event.timezone), place].filter(Boolean).join(' · ')
-  const full = isFull(event)
-  const preview = (event.attendeePreview ?? []).slice(0, MAX_AVATARS)
+  const when = event.inProgress ? `Ahora · desde las ${time}` : grouped ? null : formatWhen(event.startsAt, event.timezone)
+  const className = ['event-card', compact && 'event-card--compact', draft && 'event-card--draft', cancelled && 'event-card--cancel']
+    .filter(Boolean)
+    .join(' ')
+
+  let action = null
+  if (draft) action = <span className="event-card__state event-card__state--draft">Borrador</span>
+  else if (cancelled) action = <span className="event-card__state event-card__state--cancel">Cancelada</span>
+  else if (!anon) action = <CardAction event={event} onChange={onChange ?? setOwn} />
 
   return (
-    <article className="event-card">
+    <article className={className}>
       <Link to={`/events/${event.id}`} className="event-card__main">
         <div className={`event-card__date${event.inProgress ? ' event-card__date--live' : ''}`} aria-hidden="true">
           {event.inProgress ? (
@@ -70,37 +176,30 @@ export default function EventCard({ event, onChange, grouped = false, draft = fa
             <span className="event-card__time">{time}</span>
           ) : (
             <>
-              <span className="event-card__day">{day}</span>
-              <span className="event-card__month">{month}</span>
+              <span className="event-card__month">{badge.month}</span>
+              <span className="event-card__day">{badge.day}</span>
+              <span className="event-card__weekday">{badge.weekday}</span>
+              {badge.year && <span className="event-card__year">{badge.year}</span>}
             </>
           )}
         </div>
-        <div className="event-card__body">
-          <h3 className="event-card__title">{event.title}</h3>
-          {(when || event.inProgress) && (
-            <p className="event-card__meta">
+        <div className="event-card__head">
+          {(when || place) && (
+            <p className="event-card__when">
               {event.inProgress && <span className="event-card__sr">En curso · </span>}
               {when}
+              {when && place && ' · '}
+              {place && <span className="event-card__place">{place}</span>}
             </p>
           )}
-          {distance && <p className="event-card__meta">{distance}</p>}
+          <h3 className="event-card__title">{event.title}</h3>
+          <Organizer event={event} />
         </div>
+        <Chips event={event} compact={compact} />
       </Link>
-      <div className="event-card__footer">
-        <div className="event-card__people">
-          {preview.length > 0 && (
-            <span className="event-card__avatars" aria-hidden="true">
-              {preview.map((p) => (
-                <Avatar key={p.username} src={p.avatar?.thumb} name={p.fullName || p.username} size="sm" className="event-card__avatar" />
-              ))}
-            </span>
-          )}
-          <span className={`event-card__places${full ? ' event-card__places--full' : ''}`}>
-            {formatPlaces(event.attendeeCount, event.capacity)}
-            {full && ' · completo'}
-          </span>
-        </div>
-        {draft ? <span className="event-card__badge">Borrador</span> : onChange && <CardAttend event={event} onChange={onChange} />}
+      <div className="event-card__foot">
+        <Who event={event} anon={anon} draft={draft} />
+        {action}
       </div>
     </article>
   )

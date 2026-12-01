@@ -1,6 +1,6 @@
 # BUG-149 — Las fechas de las quedadas no llevan año
 
-- **Estado:** abierto
+- **Estado:** resuelto (T58b, `feat/T58b-event-card`)
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código; visto en la grabación del brief del 2026-11-30)
 - **Área:** frontend/events

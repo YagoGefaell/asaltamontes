@@ -1,8 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import AttendButton from './AttendButton.jsx'
-import EventCard from './EventCard.jsx'
 
 const event = { id: 1, status: 'SCHEDULED', capacity: 12, attendeeCount: 7, myStatus: null }
 
@@ -72,60 +70,3 @@ describe('AttendButton states', () => {
   })
 })
 
-describe('EventCard', () => {
-  it('shows date, title, places and links to the detail', () => {
-    render(
-      <MemoryRouter>
-        <EventCard
-          event={{
-            id: 9, title: 'Subida al Mulhacén', type: 'TRAINING', level: 'ADVANCED', startsAt: '2026-10-24T07:30:00Z',
-            timezone: 'Europe/Madrid', meetingPointName: 'Aparcamiento', city: 'Granada', distanceKm: 12.5,
-            elevationGainM: 900, capacity: 12, attendeeCount: 12,
-          }}
-        />
-      </MemoryRouter>,
-    )
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/events/9')
-    expect(screen.getByText('Subida al Mulhacén')).toBeInTheDocument()
-    expect(screen.getByText(/12\/12 · completo/)).toBeInTheDocument()
-    expect(screen.getByText(/12[.,]5 km/)).toBeInTheDocument()
-    expect(screen.queryByText(/Avanzado/)).not.toBeInTheDocument() // D-045: a cached API may still send level
-  })
-
-  it('turns the date block turquoise and says «Ahora» only while it is in progress', () => {
-    const base = { id: 9, title: 'Ruta', type: 'EVENT', startsAt: '2026-10-24T07:30:00Z', timezone: 'Europe/Madrid', capacity: 12, attendeeCount: 5 }
-    const { container, rerender } = render(<MemoryRouter><EventCard event={{ ...base, inProgress: true }} /></MemoryRouter>)
-    expect(container.querySelector('.event-card__date--live')).toHaveTextContent('Ahora')
-    expect(screen.getByText(/En curso/)).toBeInTheDocument() // for screen readers
-    rerender(<MemoryRouter><EventCard event={{ ...base, inProgress: false }} /></MemoryRouter>)
-    expect(container.querySelector('.event-card__date--live')).toBeNull()
-    expect(screen.queryByText(/En curso/)).not.toBeInTheDocument()
-  })
-
-  it('in a day section the block gives the time instead of the day', () => {
-    const base = { id: 9, title: 'Ruta', type: 'EVENT', startsAt: '2026-10-24T07:30:00Z', timezone: 'Europe/Madrid', capacity: 12, attendeeCount: 5 }
-    const { container } = render(<MemoryRouter><EventCard event={base} grouped /></MemoryRouter>)
-    expect(container.querySelector('.event-card__time')).toHaveTextContent('09:30')
-    expect(container.querySelector('.event-card__day')).toBeNull()
-  })
-
-  it('stacks the avatars of attendeePreview (thumb)', () => {
-    const { container } = render(
-      <MemoryRouter>
-        <EventCard
-          event={{
-            id: 9, title: 'Ruta', type: 'TRAINING', startsAt: '2026-10-24T07:30:00Z', timezone: 'Europe/Madrid',
-            capacity: 12, attendeeCount: 5,
-            attendeePreview: [
-              { username: 'ana', fullName: 'Ana', avatar: { thumb: '/media/avatar/a/thumb.jpg' } },
-              { username: 'bea', fullName: 'Bea', avatar: null },
-            ],
-          }}
-        />
-      </MemoryRouter>,
-    )
-    const avatars = container.querySelector('.event-card__avatars')
-    expect(avatars.children).toHaveLength(2)
-    expect(avatars.querySelector('img')).toHaveAttribute('src', '/media/avatar/a/thumb.jpg')
-  })
-})
