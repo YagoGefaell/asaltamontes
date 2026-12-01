@@ -234,7 +234,8 @@ class EventSearchIT extends AbstractIntegrationTest {
         create(ana, ev("Al 100x " + tag, "Santiago", 3, Map.of("type", "MEETUP")));
         create(ana, ev("snake_case " + tag, "Santiago", 4, Map.of("type", "MEETUP")));
         create(ana, ev("snakeXcase " + tag, "Santiago", 5, Map.of("type", "MEETUP")));
-        create(ana, ev("lugar " + tag, "Ourense", 6, Map.of("meetingPointName", "Praza do Ferro")));
+        // T61: the name of the point is searched only when everybody may see it
+        create(ana, ev("lugar " + tag, "Ourense", 6, Map.of("meetingPointName", "Praza do Ferro", "pointVisibility", "EXACT")));
 
         String coruna = "Ruta de A Coruña " + tag + " Santiago";
         titles(ana, "q", "CORUNA " + tag).andExpect(jsonPath("$.content[*].title").value(contains(coruna)));

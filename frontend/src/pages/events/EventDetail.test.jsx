@@ -118,6 +118,19 @@ describe('EventDetail (T29m)', () => {
     expect(map.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('with only the zone (T61) says the point comes when joining and offers no directions', async () => {
+    renderPage({ approxRadiusM: 500, meetingPointName: null, city: 'Vigo' })
+    expect(await screen.findByText('El punto exacto se ve al apuntarte')).toBeInTheDocument()
+    expect(screen.getByTestId('map')).toBeInTheDocument()
+    expect(screen.queryByText('Cómo llegar')).not.toBeInTheDocument()
+  })
+
+  it('with the exact point offers directions and no zone notice', async () => {
+    renderPage({ meetingPointName: 'Fuente', city: 'Vigo' })
+    expect(await screen.findByText('Cómo llegar')).toBeInTheDocument()
+    expect(screen.queryByText('El punto exacto se ve al apuntarte')).not.toBeInTheDocument()
+  })
+
   it('lists the attendees as stacked avatars with "Ver todas"', async () => {
     renderPage()
     expect(await screen.findByRole('button', { name: /Ver todas las asistentes/ })).toBeInTheDocument()

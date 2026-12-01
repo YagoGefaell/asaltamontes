@@ -1,6 +1,6 @@
 # T61 — Punto exacto o zona aproximada según quién organiza
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T57a (`hosted_by_community`)
 - **Rama sugerida:** `feat/T61-approximate-meeting-point`
@@ -23,10 +23,10 @@ Proteger a las organizadoras de quedadas personales sin verificación de identid
 - En el formulario, interruptor «Mostrar el punto exacto a todas» en quedadas personales.
 
 ## Criterios de aceptación
-- [ ] Ningún endpoint devuelve las coordenadas exactas ni el nombre del punto de una quedada aproximada a quien no va.
-- [ ] El centro aproximado es el mismo en todas las peticiones de una quedada.
-- [ ] Las quedadas de comunidad verificada muestran el punto exacto a todas.
-- [ ] Al apuntarse se ve el punto exacto sin recargar.
+- [x] Ningún endpoint devuelve las coordenadas exactas ni el nombre del punto de una quedada aproximada a quien no va.
+- [x] El centro aproximado es el mismo en todas las peticiones de una quedada.
+- [x] Las quedadas de comunidad verificada muestran el punto exacto a todas.
+- [x] Al apuntarse se ve el punto exacto sin recargar.
 
 ## Tests requeridos
 - Integración por cada endpoint de la lista (parametrizado), con usuaria apuntada, en espera, organizadora y ajena; estabilidad del desplazamiento.
@@ -34,3 +34,11 @@ Proteger a las organizadoras de quedadas personales sin verificación de identid
 ## Notas y riesgos
 - Datos personales y permisos: `security-reviewer`.
 - Al cambiar el punto de una quedada aproximada, el desplazamiento se recalcula y se avisa solo a las apuntadas.
+
+## Implementación (PR de T61)
+- **El centro no se deriva del `publicId`**: el `publicId` es público y el código también, así que cualquiera podría deshacer el desplazamiento. Se sortea **una vez** (uniforme en un círculo de 500 m alrededor del punto) y se guarda en `events.public_latitude/public_longitude` (V50). Es estable en todas las peticiones y solo cambia si cambia el punto o `pointVisibility`.
+- Con `EXACT`, `public_latitude/longitude` es el propio punto. El filtro del mapa (`minLat…`) y el círculo de «Próximas cerca de ti» filtran por ese centro público: una caja diminuta no sirve para localizar el punto exacto. La búsqueda `q` no busca en el nombre de un punto aproximado.
+- Los listados proyectan **ya ocultos** (`selectSummary`) y una consulta más por página devuelve el punto a quien puede verlo. Un listado nuevo que olvide ese paso enseña de menos, nunca de más.
+- `.ics` sin derecho: solo la ciudad, sin `GEO`.
+- Mover solo el punto de una quedada aproximada avisa (`EVENT_UPDATED`) solo a las `GOING`.
+- **T60** (ficha pública y `og:*`): debe usar la misma regla; sin sesión nunca hay derecho, así que siempre la zona.

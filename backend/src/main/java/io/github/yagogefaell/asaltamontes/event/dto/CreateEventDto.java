@@ -8,6 +8,7 @@ import io.github.yagogefaell.asaltamontes.event.domain.EventLevel;
 import io.github.yagogefaell.asaltamontes.event.domain.EventTerrain;
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
+import io.github.yagogefaell.asaltamontes.event.domain.PointVisibility;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -96,8 +97,22 @@ public record CreateEventDto(
 
     Boolean hostedByCommunity,
 
-    Boolean publish
+    Boolean publish,
+
+    // T61: EXACT shows the meeting point to everybody. Absent: APPROXIMATE, except signed by a verified community (always EXACT)
+    PointVisibility pointVisibility
 ) {
+
+    /** The fields before T61. */
+    public CreateEventDto(String title, String description, EventType type, Instant startsAt, Instant endsAt,
+            String timezone, String meetingPointName, Double latitude, Double longitude, String city,
+            BigDecimal distanceKm, Integer elevationGainM, Integer capacity, EventVisibility visibility, UUID communityId,
+            EventLevel level, EventTerrain terrain, Integer paceMinSPerKm, Integer paceMaxSPerKm, Boolean noOneLeftBehind,
+            Integer durationMin, String routeUrl, String externalUrl, Boolean hostedByCommunity, Boolean publish) {
+        this(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude, longitude, city,
+                distanceKm, elevationGainM, capacity, visibility, communityId, level, terrain, paceMinSPerKm, paceMaxSPerKm,
+                noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity, publish, null);
+    }
 
     /** The fields before T57a; the new ones stay empty. */
     public CreateEventDto(String title, String description, EventType type, Instant startsAt, Instant endsAt,
@@ -105,6 +120,6 @@ public record CreateEventDto(
             BigDecimal distanceKm, Integer elevationGainM, Integer capacity, EventVisibility visibility, UUID communityId) {
         this(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude, longitude, city,
                 distanceKm, elevationGainM, capacity, visibility, communityId, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null);
     }
 }

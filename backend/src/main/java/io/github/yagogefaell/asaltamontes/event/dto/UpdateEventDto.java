@@ -9,6 +9,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.github.yagogefaell.asaltamontes.event.domain.EventLevel;
 import io.github.yagogefaell.asaltamontes.event.domain.EventTerrain;
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
+import io.github.yagogefaell.asaltamontes.event.domain.PointVisibility;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -20,7 +21,7 @@ import jakarta.validation.constraints.Size;
  * Changes to an event (PATCH, D-020): an absent field stays as it is; an explicit {@code null} clears it if it is
  * optional (and is a 400 if it is required: title, type, startsAt, timezone). {@code present} holds the names of the
  * fields sent, which a record alone cannot tell from null. Visibility, community and hostedByCommunity cannot change.
- * {@code noOneLeftBehind} cannot be cleared: null is a 400 like the required fields.
+ * {@code noOneLeftBehind} and {@code pointVisibility} cannot be cleared: null is a 400 like the required fields.
  */
 public record UpdateEventDto(
     @Size(min = 1, max = 120, message = "El título debe tener entre 1 y 120 caracteres")
@@ -84,6 +85,9 @@ public record UpdateEventDto(
     @Pattern(regexp = EventLinks.HTTPS, message = "El enlace de inscripción debe empezar por https://")
     String externalUrl,
 
+    // T61: null is a 400 like noOneLeftBehind. Ignored on events signed by a verified community, which stay EXACT
+    PointVisibility pointVisibility,
+
     @JsonIgnore
     Set<String> present
 ) {
@@ -94,6 +98,6 @@ public record UpdateEventDto(
     public UpdateEventDto withPresent(Set<String> fields) {
         return new UpdateEventDto(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude,
                 longitude, city, distanceKm, elevationGainM, capacity, level, terrain, paceMinSPerKm, paceMaxSPerKm,
-                noOneLeftBehind, durationMin, routeUrl, externalUrl, Set.copyOf(fields));
+                noOneLeftBehind, durationMin, routeUrl, externalUrl, pointVisibility, Set.copyOf(fields));
     }
 }

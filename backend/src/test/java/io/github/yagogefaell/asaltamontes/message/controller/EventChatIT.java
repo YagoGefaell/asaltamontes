@@ -293,7 +293,8 @@ class EventChatIT extends AbstractIntegrationTest {
         UUID event = eventService.create(new CreateEventDto("Subida; al \"Pico\", con\nsalto", "Trae agua, barritas\r\nY ánimo", EventType.TRAINING,
                 start, start.plus(3, ChronoUnit.HOURS), "Europe/Madrid", "Parking, norte", 42.2406, -8.7207, "Vigo", null, null, null, EventVisibility.PUBLIC, null), organizer).id();
 
-        String ics = mockMvc.perform(get("/api/events/" + event + ".ics").with(auth.bearer(outsider)))
+        // The organizer: the exact point (T61; an outsider sees only the city, below)
+        String ics = mockMvc.perform(get("/api/events/" + event + ".ics").with(auth.bearer(organizer)))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Type", "text/calendar;charset=UTF-8"))
                 .andExpect(header().string("Content-Disposition", "attachment; filename=\"quedada.ics\""))
@@ -307,6 +308,10 @@ class EventChatIT extends AbstractIntegrationTest {
         assertThat(ics).contains("GEO:42.240600;-8.720700\r\n").contains("STATUS:CONFIRMED\r\n");
         // The text cannot add lines of its own
         assertThat(ics.split("\r\n")).noneMatch(line -> line.startsWith("salto") || line.startsWith("Y "));
+
+        String outsiders = mockMvc.perform(get("/api/events/" + event + ".ics").with(auth.bearer(outsider)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(outsiders).contains("LOCATION:Vigo\r\n").doesNotContain("Parking").doesNotContain("GEO:");
 
         mockMvc.perform(get("/api/events/" + UUID.randomUUID() + ".ics").with(auth.bearer(outsider))).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/events/" + event + ".ics")).andExpect(status().isUnauthorized());

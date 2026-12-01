@@ -35,3 +35,10 @@
 .event-pin--other {
   filter: grayscale(1) opacity(0.75);
 }
+
+/* T61: the approximate zone, a circle in the action colour instead of a pin */
+.event-zone {
+  stroke: var(--action);
+  fill: var(--action);
+  fill-opacity: 0.15;
+}

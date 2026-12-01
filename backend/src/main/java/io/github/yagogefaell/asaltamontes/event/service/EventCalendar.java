@@ -24,7 +24,8 @@ final class EventCalendar {
 
     private EventCalendar() {}
 
-    static String ics(Event event, Instant now) {
+    /** {@code exactPoint} false (T61): only the city, no name of the point and no GEO, not even the shifted centre. */
+    static String ics(Event event, Instant now, boolean exactPoint) {
         List<String> lines = new ArrayList<>();
         lines.add("BEGIN:VCALENDAR");
         lines.add("VERSION:2.0");
@@ -43,11 +44,11 @@ final class EventCalendar {
         if (!description.isEmpty()) {
             lines.add("DESCRIPTION:" + escape(description));
         }
-        String location = location(event);
+        String location = location(event, exactPoint);
         if (!location.isEmpty()) {
             lines.add("LOCATION:" + escape(location));
         }
-        if (event.getLatitude() != null && event.getLongitude() != null) {
+        if (exactPoint && event.getLatitude() != null && event.getLongitude() != null) {
             lines.add(String.format(Locale.ROOT, "GEO:%.6f;%.6f", event.getLatitude(), event.getLongitude()));
         }
         lines.add("STATUS:" + (event.getStatus() == EventStatus.CANCELLED ? "CANCELLED" : "CONFIRMED"));
@@ -87,9 +88,9 @@ final class EventCalendar {
         text.append(line);
     }
 
-    private static String location(Event event) {
+    private static String location(Event event, boolean exactPoint) {
         List<String> parts = new ArrayList<>();
-        if (event.getMeetingPointName() != null && !event.getMeetingPointName().isBlank()) {
+        if (exactPoint && event.getMeetingPointName() != null && !event.getMeetingPointName().isBlank()) {
             parts.add(event.getMeetingPointName().strip());
         }
         if (event.getCity() != null && !event.getCity().isBlank()) {

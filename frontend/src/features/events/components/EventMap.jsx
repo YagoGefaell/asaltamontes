@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
+import { Circle, MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
-import { meetingIcon, OSM_ATTRIBUTION, OSM_TILES } from './mapSetup.js'
+import { meetingIcon, OSM_ATTRIBUTION, OSM_TILES, ZONE_STYLE } from './mapSetup.js'
 import './EventMap.css'
 
 /**
@@ -24,14 +24,21 @@ function KeepSize() {
   return null
 }
 
-/** Map with the meeting point. Loaded lazily (React.lazy) so Leaflet stays out of the main bundle. */
-export default function EventMap({ latitude, longitude, label }) {
+/**
+ * Map with the meeting point, or with the zone around it (T61, `radiusM`): a circle and no pin, so it does not look
+ * like the place to go. Loaded lazily (React.lazy) so Leaflet stays out of the main bundle.
+ */
+export default function EventMap({ latitude, longitude, label, radiusM }) {
   return (
     <MapContainer center={[latitude, longitude]} zoom={14} scrollWheelZoom={false} className="event-map">
       <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_TILES} />
-      <Marker position={[latitude, longitude]} icon={meetingIcon}>
-        {label && <Popup>{label}</Popup>}
-      </Marker>
+      {radiusM ? (
+        <Circle center={[latitude, longitude]} radius={radiusM} pathOptions={ZONE_STYLE} />
+      ) : (
+        <Marker position={[latitude, longitude]} icon={meetingIcon}>
+          {label && <Popup>{label}</Popup>}
+        </Marker>
+      )}
       <KeepSize />
     </MapContainer>
   )

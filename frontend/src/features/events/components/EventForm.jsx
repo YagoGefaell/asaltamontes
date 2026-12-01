@@ -254,6 +254,18 @@ export default function EventForm({
           </div>
         )}
         <FormError message={errors.location} />
+        {!values.hostedByCommunity && (
+          <div className="event-form__switch">
+            <div>
+              <p className="event-form__switch-title">Mostrar el punto exacto a todas</p>
+              <p className="event-form__hint">Si no, antes de apuntarse solo se ve la zona, unos 500 m alrededor.</p>
+            </div>
+            <ToggleSwitch
+              as="span" ariaLabel="Mostrar el punto exacto a todas" checked={Boolean(values.exactPoint)}
+              onChange={(e) => set({ exactPoint: e.target.checked })}
+            />
+          </div>
+        )}
       </fieldset>
 
       <div data-field="distanceKm">

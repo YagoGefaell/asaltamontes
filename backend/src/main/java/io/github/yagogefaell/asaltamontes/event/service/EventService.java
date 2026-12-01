@@ -32,12 +32,14 @@ import io.github.yagogefaell.asaltamontes.community.domain.CommunityRole;
 import io.github.yagogefaell.asaltamontes.community.domain.MemberStatus;
 import io.github.yagogefaell.asaltamontes.community.repository.CommunityMemberRepository;
 import io.github.yagogefaell.asaltamontes.community.repository.CommunityRepository;
+import io.github.yagogefaell.asaltamontes.event.domain.ApproximatePoint;
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.Event;
 import io.github.yagogefaell.asaltamontes.event.domain.EventAttendee;
 import io.github.yagogefaell.asaltamontes.event.domain.EventSchedule;
 import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
+import io.github.yagogefaell.asaltamontes.event.domain.PointVisibility;
 import io.github.yagogefaell.asaltamontes.event.dto.CreateEventDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventAttendeeDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventDetailsDto;
@@ -142,6 +144,10 @@ public class EventService {
         event.setHostedByCommunity(hosted);
         event.setVisibility(visibility);
         event.setCommunity(community);
+        // T61 (brief §4): exact for everybody when a verified community signs it; otherwise a zone unless she shows it
+        event.setPointVisibility(signedByVerifiedCommunity(event) || request.pointVisibility() == PointVisibility.EXACT
+                ? PointVisibility.EXACT : PointVisibility.APPROXIMATE);
+        ApproximatePoint.place(event);
         // T57b: false keeps a draft; true needs everything (Q-4); absent is the current app, published as before
         boolean draft = Boolean.FALSE.equals(request.publish());
         event.setStatus(draft ? EventStatus.DRAFT : EventStatus.SCHEDULED);
@@ -219,7 +225,9 @@ public class EventService {
     /** The event as an iCalendar file (T21); 404 also when the user may not see it, as in {@link #get}. */
     @Transactional(readOnly = true)
     public String calendar(UUID eventPublicId, UserAccount user) {
-        return EventCalendar.ics(findVisible(eventPublicId, user), Instant.now());
+        Event event = findVisible(eventPublicId, user);
+        AttendeeStatus myStatus = attendeeRepository.findStatus(event.getId(), user.getId()).orElse(null);
+        return EventCalendar.ics(event, Instant.now(), seesExactPoint(event, user, myStatus));
     }
 
     @Transactional(readOnly = true)
@@ -303,6 +311,9 @@ public class EventService {
         if (changes.has("noOneLeftBehind") && changes.noOneLeftBehind() == null) {
             throw new BadRequestException("El campo noOneLeftBehind no puede quedar vacío");
         }
+        if (changes.has("pointVisibility") && changes.pointVisibility() == null) {
+            throw new BadRequestException("El campo pointVisibility no puede quedar vacío");
+        }
         Instant startsAt = changes.has("startsAt") ? changes.startsAt() : event.getStartsAt();
         // T57a: the duration wins; an endsAt alone (old clients) still sets the end; with neither, the end follows the start
         Integer durationMin;
@@ -350,8 +361,17 @@ public class EventService {
         event.setDurationMin(durationMin);
         event.setTimezone(timezone);
         if (changes.has("meetingPointName")) event.setMeetingPointName(changes.meetingPointName());
+        PointVisibility pointVisibility = signedByVerifiedCommunity(event) ? PointVisibility.EXACT
+                : changes.has("pointVisibility") ? changes.pointVisibility() : event.getPointVisibility();
+        // T61: a new centre only when the point or who sees it change; otherwise it stays the same in every request
+        boolean replace = pointVisibility != event.getPointVisibility()
+                || !Objects.equals(latitude, event.getLatitude()) || !Objects.equals(longitude, event.getLongitude());
         event.setLatitude(latitude);
         event.setLongitude(longitude);
+        event.setPointVisibility(pointVisibility);
+        if (replace) {
+            ApproximatePoint.place(event);
+        }
         if (changes.has("city")) event.setCity(changes.city());
         if (changes.has("distanceKm")) event.setDistanceKm(changes.distanceKm());
         if (changes.has("elevationGainM")) event.setElevationGainM(changes.elevationGainM());
@@ -373,7 +393,10 @@ public class EventService {
         // Flush here so a concurrent edit fails as a 409 inside this request (@Version)
         eventRepository.saveAndFlush(event);
         if (!draft && !changedFields.isEmpty()) {
-            eventPublisher.publishEvent(new EventUpdated(eventId, user.getId(), changedFields));
+            // T61: only the meeting point of an approximate event moved: only those going can see it, only they are told
+            boolean goingOnly = event.getPointVisibility() == PointVisibility.APPROXIMATE
+                    && changedFields.equals(List.of("meetingPoint"));
+            eventPublisher.publishEvent(new EventUpdated(eventId, user.getId(), changedFields, goingOnly));
             eventChat.eventUpdated(event, user.getId(), changedFields);
         }
         if (changedFields.contains("startsAt")) {
@@ -868,6 +891,21 @@ public class EventService {
         return staff || event.getOrganizer().getId().equals(user.getId());
     }
 
+    private static boolean signedByVerifiedCommunity(Event event) {
+        return event.isHostedByCommunity() && event.getCommunity() != null && event.getCommunity().getVerifiedAt() != null;
+    }
+
+    /**
+     * T61 (brief §4, S-2): the exact point of an APPROXIMATE event is for those going, its organizer and the staff of its
+     * community. Not for the waitlist or «Puede que sí».
+     */
+    private boolean seesExactPoint(Event event, UserAccount user, AttendeeStatus myStatus) {
+        return event.getPointVisibility() == PointVisibility.EXACT
+                || myStatus == AttendeeStatus.GOING
+                || event.getOrganizer().getId().equals(user.getId())
+                || (event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), user.getId()));
+    }
+
     private boolean isCommunityStaff(Long communityId, Long userId) {
         Optional<CommunityMember> member = communityMemberRepository.findByCommunityIdAndUserAccountId(communityId, userId);
         return member.filter(m -> m.getStatus() != MemberStatus.BANNED)
@@ -999,6 +1037,8 @@ public class EventService {
         Community community = event.getCommunity();
         UserAccount organizer = event.getOrganizer();
         UserProfile profile = organizer.getProfile();
+        boolean exact = seesExactPoint(event, user, myStatus);
+        boolean zone = !exact && event.getPublicLatitude() != null;
         return new EventDetailsDto(
             event.getPublicId(),
             event.getTitle(),
@@ -1008,9 +1048,9 @@ public class EventService {
             event.getStartsAt(),
             event.getEndsAt(),
             event.getTimezone(),
-            event.getMeetingPointName(),
-            event.getLatitude(),
-            event.getLongitude(),
+            exact ? event.getMeetingPointName() : null,
+            exact ? event.getLatitude() : event.getPublicLatitude(),
+            exact ? event.getLongitude() : event.getPublicLongitude(),
             event.getCity(),
             event.getDistanceKm(),
             event.getElevationGainM(),
@@ -1041,7 +1081,9 @@ public class EventService {
             event.getRouteUrl(),
             event.getExternalUrl(),
             event.isHostedByCommunity(),
-            attendeeRepository.countMaybe(event.getId())
+            attendeeRepository.countMaybe(event.getId()),
+            event.getPointVisibility(),
+            zone ? ApproximatePoint.RADIUS_M : null
         );
     }
 }

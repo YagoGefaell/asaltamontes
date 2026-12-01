@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
-import { MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet'
+import { Circle, MapContainer, TileLayer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet'
 import { Link } from 'react-router-dom'
 import 'leaflet/dist/leaflet.css'
-import { DEFAULT_CENTER, DEFAULT_ZOOM, myEventIcon, OSM_ATTRIBUTION, OSM_TILES, otherEventIcon } from './mapSetup.js'
+import { DEFAULT_CENTER, DEFAULT_ZOOM, myEventIcon, OSM_ATTRIBUTION, OSM_TILES, otherEventIcon, ZONE_STYLE } from './mapSetup.js'
 import { formatEventDateTime, formatPlaces, isMine } from '../utils/eventFormat.js'
 import { useAuth } from '../../auth/hooks/useAuth.js'
 import { toBounds } from '../services/events.service.js'
@@ -32,14 +32,8 @@ export default function EventsMapView({ events, onBoundsChange }) {
     <MapContainer center={DEFAULT_CENTER} zoom={DEFAULT_ZOOM} scrollWheelZoom={false} className="event-map event-map--list">
       <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_TILES} />
       <BoundsReporter onBoundsChange={onBoundsChange} />
-      {events.map((event) => (
-        <Marker
-          key={event.id}
-          position={[event.latitude, event.longitude]}
-          icon={isMine(event, username) ? myEventIcon : otherEventIcon}
-          // Hers on top when pins overlap (T56b)
-          zIndexOffset={isMine(event, username) ? 1000 : 0}
-        >
+      {events.map((event) => {
+        const popup = (
           <Popup>
             <Link to={`/events/${event.id}`} className="events-map-popup">
               <strong>{event.title}</strong>
@@ -47,8 +41,27 @@ export default function EventsMapView({ events, onBoundsChange }) {
               <span>{formatPlaces(event.attendeeCount, event.capacity)}</span>
             </Link>
           </Popup>
-        </Marker>
-      ))}
+        )
+        // T61: only the zone of an event whose exact point she cannot see yet
+        if (event.approxRadiusM) {
+          return (
+            <Circle key={event.id} center={[event.latitude, event.longitude]} radius={event.approxRadiusM} pathOptions={ZONE_STYLE}>
+              {popup}
+            </Circle>
+          )
+        }
+        return (
+          <Marker
+            key={event.id}
+            position={[event.latitude, event.longitude]}
+            icon={isMine(event, username) ? myEventIcon : otherEventIcon}
+            // Hers on top when pins overlap (T56b)
+            zIndexOffset={isMine(event, username) ? 1000 : 0}
+          >
+            {popup}
+          </Marker>
+        )
+      })}
     </MapContainer>
   )
 }

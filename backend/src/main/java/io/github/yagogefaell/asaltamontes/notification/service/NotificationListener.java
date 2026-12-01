@@ -122,7 +122,8 @@ public class NotificationListener {
             Map<String, Object> payload = eventPayload(info);
             payload.put("changed", event.changedFields());
             deliver(new NewNotification(NotificationType.EVENT_UPDATED, liveActor(event.actorId()), NotificationTargetType.EVENT,
-                    info.publicId().toString(), payload), eventSource.attendeeUserIds(event.eventId(), ACTIVE));
+                    info.publicId().toString(), payload),
+                    eventSource.attendeeUserIds(event.eventId(), event.goingOnly() ? Set.of(AttendeeStatus.GOING) : ACTIVE));
         }));
     }
 

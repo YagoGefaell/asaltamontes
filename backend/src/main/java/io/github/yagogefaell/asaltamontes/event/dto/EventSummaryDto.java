@@ -42,7 +42,10 @@ public record EventSummaryDto(
     Integer paceMinSPerKm,
     Integer paceMaxSPerKm,
     boolean noOneLeftBehind,
-    boolean hostedByCommunity
+    boolean hostedByCommunity,
+    // T61: set when she sees only a zone. latitude/longitude are then its centre (shifted once from the point, at most this
+    // far away) and meetingPointName is null; null when she sees the exact point
+    Integer approxRadiusM
 ) {
 
     /** Without preview: the projection of the listing query, which adds it afterwards in one extra query. */
@@ -51,23 +54,32 @@ public record EventSummaryDto(
             Integer capacity, int attendeeCount, String communitySlug, String communityName, boolean communityVerified,
             String organizerUsername, String imageUrl, Double latitude, Double longitude, boolean inProgress,
             EventLevel level, EventTerrain terrain, Integer paceMinSPerKm, Integer paceMaxSPerKm, boolean noOneLeftBehind,
-            boolean hostedByCommunity) {
+            boolean hostedByCommunity, Integer approxRadiusM) {
         this(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm, elevationGainM, capacity,
                 attendeeCount, communitySlug, communityName, communityVerified, organizerUsername, imageUrl, latitude, longitude,
-                List.of(), inProgress, null, level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, hostedByCommunity);
+                List.of(), inProgress, null, level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, hostedByCommunity,
+                approxRadiusM);
     }
 
     public EventSummaryDto withAttendeePreview(List<EventAttendeePreviewDto> preview) {
         return new EventSummaryDto(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm,
                 elevationGainM, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
                 imageUrl, latitude, longitude, preview, inProgress, myStatus, level, terrain, paceMinSPerKm, paceMaxSPerKm,
-                noOneLeftBehind, hostedByCommunity);
+                noOneLeftBehind, hostedByCommunity, approxRadiusM);
     }
 
     public EventSummaryDto withMyStatus(String status) {
         return new EventSummaryDto(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm,
                 elevationGainM, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
                 imageUrl, latitude, longitude, attendeePreview, inProgress, status, level, terrain, paceMinSPerKm, paceMaxSPerKm,
-                noOneLeftBehind, hostedByCommunity);
+                noOneLeftBehind, hostedByCommunity, approxRadiusM);
+    }
+
+    /** T61: the exact point, for whoever may see it (going, organizer, staff of its community). */
+    public EventSummaryDto withExactPoint(String exactName, Double exactLatitude, Double exactLongitude) {
+        return new EventSummaryDto(id, title, type, startsAt, timezone, exactName, city, distanceKm,
+                elevationGainM, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
+                imageUrl, exactLatitude, exactLongitude, attendeePreview, inProgress, myStatus, level, terrain, paceMinSPerKm,
+                paceMaxSPerKm, noOneLeftBehind, hostedByCommunity, null);
     }
 }

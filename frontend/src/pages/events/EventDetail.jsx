@@ -188,6 +188,8 @@ export default function EventDetail() {
   }
 
   const hasPoint = event.latitude != null && event.longitude != null
+  // T61: she sees only the zone until she joins: a circle, no «Cómo llegar» to a centre that is not the place
+  const zoneOnly = Boolean(event.approxRadiusM)
   const viewerTime = formatViewerDateTime(event.startsAt, event.timezone)
   const distance = formatDistance(event.distanceKm, event.elevationGainM)
   const isOrganizer = Boolean(username) && event.organizerUsername === username
@@ -277,9 +279,10 @@ export default function EventDetail() {
         <section className="event-detail__section">
           <h3>Punto de encuentro</h3>
           <p>{[event.meetingPointName, event.city].filter(Boolean).join(' · ') || 'Por confirmar'}</p>
+          {zoneOnly && <p className="event-detail__muted">El punto exacto se ve al apuntarte</p>}
           {hasPoint && (
             <Suspense fallback={<Skeleton height="220px" />}>
-              <EventMap latitude={event.latitude} longitude={event.longitude} label={event.meetingPointName} />
+              <EventMap latitude={event.latitude} longitude={event.longitude} label={event.meetingPointName} radiusM={event.approxRadiusM} />
             </Suspense>
           )}
         </section>
@@ -288,7 +291,7 @@ export default function EventDetail() {
           {myStatus === 'GOING' && <EventChatButton event={event} onError={setActionError} />}
           <AddToCalendarButton event={event} onError={setActionError} />
           <ShareEventButton event={event} onError={setActionError} />
-          {hasPoint && (
+          {hasPoint && !zoneOnly && (
             <a className="event-action" href={directionsUrl(event.latitude, event.longitude)} target="_blank" rel="noopener noreferrer">
               <FaRegMap aria-hidden="true" />
               <span>Cómo llegar</span>

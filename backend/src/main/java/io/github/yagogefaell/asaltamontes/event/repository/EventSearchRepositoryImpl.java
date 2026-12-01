@@ -16,12 +16,14 @@ import org.springframework.data.support.PageableExecutionUtils;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityMember;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityRole;
 import io.github.yagogefaell.asaltamontes.community.domain.MemberStatus;
+import io.github.yagogefaell.asaltamontes.event.domain.ApproximatePoint;
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.Event;
 import io.github.yagogefaell.asaltamontes.event.domain.EventAttendee;
 import io.github.yagogefaell.asaltamontes.event.domain.EventSchedule;
 import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
+import io.github.yagogefaell.asaltamontes.event.domain.PointVisibility;
 import io.github.yagogefaell.asaltamontes.event.dto.EventAttendeePreviewDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventFilter;
 import io.github.yagogefaell.asaltamontes.event.dto.EventSummaryDto;
@@ -90,10 +92,10 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         selectSummary(cb, query, e, community);
         query.where(draftsOf(cb, query, e, community, userId).toArray(Predicate[]::new));
         query.orderBy(cb.asc(e.get("startsAt")), cb.asc(e.get("id")));
-        List<EventSummaryDto> content = entityManager.createQuery(query)
+        List<EventSummaryDto> content = withExactPoints(entityManager.createQuery(query)
                 .setFirstResult((int) pageable.getOffset())
                 .setMaxResults(pageable.getPageSize())
-                .getResultList();
+                .getResultList(), userId);
         return PageableExecutionUtils.getPage(content, pageable, () -> {
             CriteriaQuery<Long> count = cb.createQuery(Long.class);
             Root<Event> ce = count.from(Event.class);
@@ -120,10 +122,10 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         // 300k events, growing with the history. Like this, 3.5 ms (measured in T59a).
         StringBuilder sql = new StringBuilder("""
                 WITH e AS MATERIALIZED (
-                    SELECT id, starts_at, organizer_id, community_id, visibility, latitude, longitude FROM events
+                    SELECT id, starts_at, organizer_id, community_id, visibility, public_latitude, public_longitude FROM events
                     WHERE status = 'SCHEDULED' AND ends_at >= :now AND starts_at <= :until
                     UNION ALL
-                    SELECT id, starts_at, organizer_id, community_id, visibility, latitude, longitude FROM events
+                    SELECT id, starts_at, organizer_id, community_id, visibility, public_latitude, public_longitude FROM events
                     WHERE status = 'SCHEDULED' AND ends_at IS NULL AND starts_at >= :startedSince AND starts_at <= :until
                 )
                 SELECT e.id FROM e
@@ -141,11 +143,12 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         if (around != null) {
             sql.append("""
                        OR (e.visibility = 'PUBLIC'
-                           AND e.latitude BETWEEN :minLat AND :maxLat AND e.longitude BETWEEN :minLng AND :maxLng
+                           AND e.public_latitude BETWEEN :minLat AND :maxLat
+                           AND e.public_longitude BETWEEN :minLng AND :maxLng
                            AND 2 * 6371.0 * asin(least(1.0, sqrt(
-                                   power(sin(radians(e.latitude - :lat) / 2), 2)
-                                   + cos(radians(:lat)) * cos(radians(e.latitude))
-                                     * power(sin(radians(e.longitude - :lng) / 2), 2)))) <= :radius)
+                                   power(sin(radians(e.public_latitude - :lat) / 2), 2)
+                                   + cos(radians(:lat)) * cos(radians(e.public_latitude))
+                                     * power(sin(radians(e.public_longitude - :lng) / 2), 2)))) <= :radius)
                     """);
         }
         sql.append("""
@@ -227,19 +230,29 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                         cb.and(cb.isFalse(e.get("hostedByCommunity")), cb.or(cb.isNull(e.get("community")), cb.exists(active)))));
     }
 
+    /**
+     * T61: the point as anybody may see it. With APPROXIMATE: the public centre, the radius of the zone and no name of the
+     * point. {@link #withExactPoints} then gives the exact one back to those who may see it, so a new listing that forgets
+     * that step shows too little, never too much.
+     */
     private static void selectSummary(CriteriaBuilder cb, CriteriaQuery<EventSummaryDto> query, Root<Event> e,
             Join<Object, Object> community) {
         Join<Object, Object> organizer = e.join("organizer");
+        Predicate exact = cb.equal(e.get("pointVisibility"), PointVisibility.EXACT);
         query.select(cb.construct(EventSummaryDto.class,
                 e.get("publicId"), e.get("title"), e.get("type"), e.get("startsAt"), e.get("timezone"),
-                e.get("meetingPointName"), e.get("city"), e.get("distanceKm"), e.get("elevationGainM"),
+                cb.<String>selectCase().when(exact, e.<String>get("meetingPointName")).otherwise(cb.nullLiteral(String.class)),
+                e.get("city"), e.get("distanceKm"), e.get("elevationGainM"),
                 e.get("capacity"), e.get("attendeeCount"),
                 community.get("slug"), community.get("name"),
                 cb.<Boolean>selectCase().when(cb.isNotNull(community.get("verifiedAt")), true).otherwise(false),
                 organizer.get("username"), e.get("imageUrl"),
-                e.get("latitude"), e.get("longitude"), inProgress(cb, e, Instant.now()),
+                e.get("publicLatitude"), e.get("publicLongitude"), inProgress(cb, e, Instant.now()),
                 e.get("level"), e.get("terrain"), e.get("paceMinSPerKm"), e.get("paceMaxSPerKm"),
-                e.get("noOneLeftBehind"), e.get("hostedByCommunity")));
+                e.get("noOneLeftBehind"), e.get("hostedByCommunity"),
+                cb.<Integer>selectCase()
+                        .when(cb.or(exact, cb.isNull(e.get("publicLatitude"))), cb.nullLiteral(Integer.class))
+                        .otherwise(cb.literal(ApproximatePoint.RADIUS_M))));
     }
 
     /**
@@ -331,9 +344,44 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 .getResultList()) {
             mine.put((UUID) r[0], (String) r[1]);
         }
-        return page.stream()
+        return withExactPoints(page.stream()
                 .map(s -> s.withAttendeePreview(byEvent.getOrDefault(s.id(), List.of())).withMyStatus(mine.get(s.id())))
-                .toList();
+                .toList(), userId);
+    }
+
+    /**
+     * T61: the exact point of the approximate events of the page that she may see (she goes, she organizes it, or she is
+     * staff of its community), in ONE extra query whatever the page size. Waitlist and «Puede que sí» do not count.
+     */
+    @SuppressWarnings("unchecked")
+    private List<EventSummaryDto> withExactPoints(List<EventSummaryDto> page, Long userId) {
+        List<UUID> hidden = page.stream().filter(s -> s.approxRadiusM() != null).map(EventSummaryDto::id).toList();
+        if (hidden.isEmpty()) {
+            return page;
+        }
+        Map<UUID, Object[]> exact = new HashMap<>();
+        for (Object[] r : (List<Object[]>) entityManager.createNativeQuery("""
+                SELECT e.public_id, e.meeting_point_name, e.latitude, e.longitude FROM events e
+                WHERE e.public_id IN (:ids)
+                  AND (e.organizer_id = :me
+                       OR EXISTS (SELECT 1 FROM event_attendees a
+                                  WHERE a.event_id = e.id AND a.user_id = :me AND a.status = 'GOING')
+                       OR EXISTS (SELECT 1 FROM community_members m
+                                  WHERE m.community_id = e.community_id AND m.user_account_id = :me
+                                    AND m.status <> 'BANNED' AND m.role IN ('OWNER', 'MODERATOR')))
+                """)
+                .setParameter("ids", hidden)
+                .setParameter("me", userId)
+                .getResultList()) {
+            exact.put((UUID) r[0], r);
+        }
+        if (exact.isEmpty()) {
+            return page;
+        }
+        return page.stream().map(s -> {
+            Object[] r = exact.get(s.id());
+            return r == null ? s : s.withExactPoint((String) r[1], (Double) r[2], (Double) r[3]);
+        }).toList();
     }
 
     private List<Predicate> predicates(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e,
@@ -385,7 +433,9 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
             where.add(cb.or(
                     cb.like(folded(cb, e.get("title")), pattern, '\\'),
                     cb.like(folded(cb, e.get("city")), pattern, '\\'),
-                    cb.like(folded(cb, e.get("meetingPointName")), pattern, '\\')));
+                    // T61: the name of an approximate point is not searchable, or typing would reveal it
+                    cb.and(cb.equal(e.get("pointVisibility"), PointVisibility.EXACT),
+                            cb.like(folded(cb, e.get("meetingPointName")), pattern, '\\'))));
         }
         if (f.minDistance() != null) {
             where.add(cb.greaterThanOrEqualTo(e.get("distanceKm"), f.minDistance()));
@@ -394,8 +444,9 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
             where.add(cb.lessThanOrEqualTo(e.get("distanceKm"), f.maxDistance()));
         }
         if (f.minLat() != null) { // the service guarantees the box is complete
-            where.add(cb.between(e.get("latitude"), f.minLat(), f.maxLat()));
-            where.add(cb.between(e.get("longitude"), f.minLng(), f.maxLng()));
+            // T61: the public centre, so a small box cannot find the exact point of an approximate event
+            where.add(cb.between(e.get("publicLatitude"), f.minLat(), f.maxLat()));
+            where.add(cb.between(e.get("publicLongitude"), f.minLng(), f.maxLng()));
         }
         if (f.organizerMe()) {
             where.add(cb.equal(e.get("organizer").get("id"), userId));

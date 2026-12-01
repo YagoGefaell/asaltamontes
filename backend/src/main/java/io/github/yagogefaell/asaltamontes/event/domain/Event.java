@@ -66,6 +66,18 @@ public class Event extends PublicIdEntity {
 
     private Double longitude;
 
+    // T61: who sees the exact point; the others get the public centre below and a zone of ApproximatePoint.RADIUS_M
+    @Enumerated(EnumType.STRING)
+    @Column(name = "point_visibility", nullable = false, length = 12)
+    private PointVisibility pointVisibility = PointVisibility.APPROXIMATE;
+
+    // The point itself when EXACT, a centre shifted once when APPROXIMATE (ApproximatePoint.place). Lists and filters use it
+    @Column(name = "public_latitude")
+    private Double publicLatitude;
+
+    @Column(name = "public_longitude")
+    private Double publicLongitude;
+
     @Column(length = 80)
     private String city;
 

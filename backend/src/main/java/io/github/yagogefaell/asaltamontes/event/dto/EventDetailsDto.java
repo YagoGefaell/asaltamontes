@@ -10,6 +10,7 @@ import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.EventTerrain;
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
+import io.github.yagogefaell.asaltamontes.event.domain.PointVisibility;
 
 /**
  * One event as the requester sees it: myStatus is her own attendance (null if none), canEdit her rights. waitlistCount is
@@ -62,5 +63,9 @@ public record EventDetailsDto(
     // Signed by the community: «Quedada de <comunidad> ✓»; otherwise «Quedada de <organizadora>»
     boolean hostedByCommunity,
     // T62a: how many said «Puede que sí». Public like attendeeCount; the names follow the rules of those going
-    int maybeCount
+    int maybeCount,
+    // T61: EXACT or APPROXIMATE, what the organizer chose (the form shows it)
+    PointVisibility pointVisibility,
+    // T61: set when she sees only a zone: latitude/longitude are then its centre and meetingPointName is null
+    Integer approxRadiusM
 ) {}

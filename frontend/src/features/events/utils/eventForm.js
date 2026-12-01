@@ -46,6 +46,8 @@ export const EMPTY_FORM = {
   routeUrl: '',
   externalUrl: '',
   hostedByCommunity: false,
+  // T61: personal events show only a zone until she joins, unless the organizer shows the exact point
+  exactPoint: false,
 }
 
 // ---------- timezones ----------
@@ -123,6 +125,7 @@ export function formFromEvent(event) {
     routeUrl: event.routeUrl ?? '',
     externalUrl: event.externalUrl ?? '',
     hostedByCommunity: Boolean(event.hostedByCommunity),
+    exactPoint: event.pointVisibility === 'EXACT',
   }
 }
 
@@ -253,6 +256,8 @@ export function toCreatePayload(values, timeZone = values.timezone || browserTim
   for (const [key, value] of Object.entries(optional)) if (value != null) payload[key] = value
   payload.noOneLeftBehind = Boolean(values.noOneLeftBehind)
   if (values.communityId && values.hostedByCommunity) payload.hostedByCommunity = true
+  // Signed by a verified community it is always exact: the API ignores this then
+  payload.pointVisibility = values.exactPoint ? 'EXACT' : 'APPROXIMATE'
   return payload
 }
 
