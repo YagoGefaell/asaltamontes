@@ -139,6 +139,15 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Query("DELETE FROM Notification n WHERE n.type = :type AND n.targetRef = :targetRef AND n.readAt IS NULL AND n.recipientId IN :recipientIds")
     int deleteUnread(@Param("type") NotificationType type, @Param("targetRef") String targetRef, @Param("recipientIds") Collection<Long> recipientIds);
 
+    /** T59d: the unread «your community published an event» of these people for one community (the newest replaces it). */
+    @Modifying
+    @Query(value = """
+        DELETE FROM notifications
+        WHERE type = 'COMMUNITY_EVENT_PUBLISHED' AND read_at IS NULL AND payload->>'communitySlug' = :communitySlug
+          AND recipient_id IN (:recipientIds)
+        """, nativeQuery = true)
+    int deleteUnreadCommunityEvent(@Param("communitySlug") String communitySlug, @Param("recipientIds") Collection<Long> recipientIds);
+
     /** Deletes up to {@code batch} notifications older than the cutoff, read or not as asked; returns how many. */
     @Modifying
     @Query(value = """

@@ -162,6 +162,14 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
     """)
     boolean isOwner(@Param("communityId") Long communityId, @Param("userId") Long userId);
 
+    /** T59d: every member who is not banned, to announce an event of the community (V-3). */
+    @Query("""
+        SELECT m.userAccount.id FROM CommunityMember m
+        WHERE m.community.id = :communityId
+          AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
+    """)
+    List<Long> findActiveMemberIds(@Param("communityId") Long communityId);
+
     /** User ids of the owner and the moderators: who gets the join requests. */
     @Query("""
         SELECT m.userAccount.id FROM CommunityMember m

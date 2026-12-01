@@ -93,6 +93,10 @@ public class PushContentFactory {
                 body = "La quedada se ha cancelado";
                 urgency = Urgency.HIGH;
             }
+            case COMMUNITY_EVENT_PUBLISHED -> {
+                title = community;
+                body = showPreview ? "Nueva quedada: " + eventTitle : "Nueva quedada en tu comunidad";
+            }
             case EVENT_MOVED_TO_DRAFT -> {
                 title = eventTitle;
                 body = "Ha vuelto a borrador: añade lo que falta para publicarla";

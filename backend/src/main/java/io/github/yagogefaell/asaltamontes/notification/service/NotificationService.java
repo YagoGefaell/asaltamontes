@@ -152,6 +152,11 @@ public class NotificationService {
             // One unread "this event changed" per person and event: the newest replaces the previous
             notificationRepository.deleteUnread(notification.type(), notification.targetRef(), recipients);
         }
+        if (notification.type() == NotificationType.COMMUNITY_EVENT_PUBLISHED
+                && notification.payload() != null && notification.payload().get("communitySlug") instanceof String slug) {
+            // T59d: a community that publishes several in a row leaves one unread notice per person, the newest
+            notificationRepository.deleteUnreadCommunityEvent(slug, recipients);
+        }
 
         Timestamp now = Timestamp.from(Instant.now().truncatedTo(ChronoUnit.MICROS));
         // Ascending ids: two concurrent batches lock the rows they share in the same order

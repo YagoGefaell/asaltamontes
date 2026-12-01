@@ -19,6 +19,7 @@ import io.github.yagogefaell.asaltamontes.community.service.JoinRequestDecided;
 import io.github.yagogefaell.asaltamontes.community.service.JoinRequested;
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
 import io.github.yagogefaell.asaltamontes.event.service.AttendeePromoted;
+import io.github.yagogefaell.asaltamontes.event.service.CommunityEventPublished;
 import io.github.yagogefaell.asaltamontes.event.service.EventAttendeeJoined;
 import io.github.yagogefaell.asaltamontes.event.service.EventCancelled;
 import io.github.yagogefaell.asaltamontes.event.service.EventNotificationSource;
@@ -133,6 +134,22 @@ public class NotificationListener {
             payload.put("reason", event.reason());
             deliver(new NewNotification(NotificationType.EVENT_CANCELLED, liveActor(event.actorId()), NotificationTargetType.EVENT,
                     info.publicId().toString(), payload), withoutActor(eventSource.attendeeUserIds(event.eventId(), ACTIVE), event.actorId()));
+        }));
+    }
+
+    /**
+     * T59d (V-3): her community published an event in its name. To its members who are not banned, except who published
+     * it and anybody blocked with her (NotificationService); each can turn it off in her settings. Opens the event.
+     */
+    @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onCommunityEventPublished(CommunityEventPublished event) {
+        safely("COMMUNITY_EVENT_PUBLISHED", () -> eventSource.find(event.eventId()).ifPresent(info -> {
+            Map<String, Object> payload = eventPayload(info);
+            payload.put("communityName", event.communityName());
+            payload.put("communitySlug", event.communitySlug());
+            deliver(new NewNotification(NotificationType.COMMUNITY_EVENT_PUBLISHED, event.actorId(), NotificationTargetType.EVENT,
+                    info.publicId().toString(), payload), eventSource.activeMemberIds(event.communityId()));
         }));
     }
 
