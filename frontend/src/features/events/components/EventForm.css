@@ -28,18 +28,6 @@
   color: var(--text-muted);
 }
 
-.event-form__advanced > summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.event-form__more {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin-top: var(--space-3);
-}
-
 .event-form__zone {
   display: flex;
   flex-direction: column;
@@ -81,16 +69,132 @@
   gap: var(--space-2);
 }
 
-.event-form__clear {
-  align-self: flex-start;
-  min-height: 44px;
-  padding: 0 var(--space-2);
-  background: none;
+/* T57c: groups of chips and radios (type, duration, level, terrain, pace) */
+.event-form__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
   border: 0;
-  color: var(--text-muted);
-  font: inherit;
+  min-width: 0;
+}
+
+.event-form__group legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
   font-size: var(--text-sm);
   font-weight: 600;
-  text-decoration: underline;
+  color: var(--text-color);
+}
+
+.event-form__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.event-form__chips .chip {
+  min-height: var(--touch-min);
+}
+
+.event-form__types {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.event-form__type {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3);
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   cursor: pointer;
+}
+
+.event-form__type--on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.event-form__type input {
+  margin: 2px 0 0;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--primary);
+  flex: none;
+}
+
+.event-form__type > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.event-form__type-name {
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.event-form__switch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.event-form__switch > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.event-form__switch-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.event-form__switch--highlight {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--secondary-soft);
+}
+
+/* Q-2: optional fields in a visible section */
+.event-form__secondary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-soft);
+}
+
+.event-form__secondary-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.event-form__secondary-title span {
+  font-weight: 400;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* Q-4: what is still missing to publish, above the button */
+.event-form__missing {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--warning-text);
+}
+
+.event-form__autosave {
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }

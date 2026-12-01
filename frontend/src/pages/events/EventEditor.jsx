@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import EventForm from '../../features/events/components/EventForm.jsx'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
-import { createEventRequest, updateEventRequest } from '../../features/events/services/events.service.js'
+import { createEventRequest, publishEventRequest, updateEventRequest } from '../../features/events/services/events.service.js'
 import {
-  EMPTY_FORM, formFromEvent, toCreatePayload, toUpdatePayload,
+  EMPTY_FORM, formFromEvent, toCreatePayload, toUpdatePayload, validateEventForm,
 } from '../../features/events/utils/eventForm.js'
-import { getOrganizableCommunitiesRequest } from '../../features/communities/services/communities.service.js'
+import { getEventCommunitiesRequest } from '../../features/communities/services/communities.service.js'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import Button from '../../shared/forms/Button.jsx'
@@ -14,18 +14,36 @@ import PageHeader from '../../shared/ui/PageHeader.jsx'
 import './EventDetail.css'
 import useBack from '../../shared/hooks/useBack'
 
-function Header({ title }) {
+/** `beforeLeave` (T57c, D-053.4) runs before going back: it saves what she wrote as a draft. */
+function Header({ title, beforeLeave }) {
   const goBack = useBack('/events')
+  const [leaving, setLeaving] = useState(false)
+  const onBack = async () => {
+    if (leaving) return
+    setLeaving(true)
+    try {
+      await beforeLeave?.()
+    } catch {
+      // Leaving never fails: a draft that could not be saved is only lost text
+    }
+    goBack()
+  }
   return (
-    <PageHeader title={title} onBack={goBack} backLabel="Volver" />
+    <PageHeader title={title} onBack={onBack} backLabel="Volver" />
   )
 }
 
 // Field errors of the API's 400 ({ field: message }) that the form knows how to show
 function fieldErrors(error) {
-  const known = ['title', 'description', 'type', 'startsAt', 'endsAt', 'meetingPointName', 'city', 'distanceKm', 'elevationGainM', 'capacity', 'timezone']
+  const known = ['title', 'description', 'type', 'startsAt', 'endsAt', 'meetingPointName', 'city', 'distanceKm',
+    'elevationGainM', 'capacity', 'timezone', 'durationMin', 'routeUrl', 'externalUrl']
   return Object.fromEntries(Object.entries(error?.errors ?? {}).filter(([key]) => known.includes(key)))
 }
+
+// A draft can be kept once it has what the API needs to create one: a title and a valid future start
+const canKeepDraft = (values) => Object.keys(validateEventForm(values)).length === 0
+
+const AUTOSAVE_NOTE = <p className="event-form__autosave">Si sales, se guarda como borrador.</p>
 
 /** Shared by both modes: sends the request and reports the outcome. */
 function useSave(save, onDone) {
@@ -56,10 +74,11 @@ function CreateEvent() {
   const [values, setValues] = useState({ ...EMPTY_FORM, communityId: searchParams.get('community') ?? '' })
   const [communities, setCommunities] = useState([])
   const [loadError, setLoadError] = useState(null)
+  const done = useRef(false)
 
   useEffect(() => {
     let active = true
-    getOrganizableCommunitiesRequest()
+    getEventCommunitiesRequest()
       .then((list) => {
         if (!active) return
         setCommunities(list)
@@ -74,15 +93,23 @@ function CreateEvent() {
   }, [])
 
   const { submitting, serverErrors, formError, submit } = useSave(
-    () => createEventRequest(toCreatePayload(values)),
+    () => createEventRequest({ ...toCreatePayload(values), publish: true }),
     (event) => {
+      done.current = true
       navigate(`/events/${event.id}`, { replace: true })
     },
   )
 
+  // D-053.4: no «Guardar borrador» button; leaving with something worth keeping saves it as a draft
+  const keepDraft = async () => {
+    if (done.current || submitting || !canKeepDraft(values)) return
+    done.current = true
+    await createEventRequest({ ...toCreatePayload(values), publish: false })
+  }
+
   return (
     <div className="event-detail">
-      <Header title="Crear quedada" />
+      <Header title="Crear quedada" beforeLeave={keepDraft} />
       <EventForm
         values={values}
         onChange={setValues}
@@ -91,22 +118,45 @@ function CreateEvent() {
         communities={communities}
         serverErrors={serverErrors}
         formError={formError || loadError}
+        footer={AUTOSAVE_NOTE}
       />
     </div>
   )
 }
 
-function EditForm({ event }) {
+/** `onLeaveRef` gets the function that saves a draft's changes when she goes back (D-053.4). */
+function EditForm({ event, onLeaveRef }) {
   const navigate = useNavigate()
   const [original] = useState(() => formFromEvent(event))
   const [values, setValues] = useState(original)
+  const isDraft = event.status === 'DRAFT'
+  const saved = useRef(false)
 
   const { submitting, serverErrors, formError, submit } = useSave(
-    () => updateEventRequest(event.id, toUpdatePayload(values, original)),
+    async () => {
+      const changes = toUpdatePayload(values, original)
+      let result = Object.keys(changes).length > 0 ? await updateEventRequest(event.id, changes) : event
+      saved.current = true
+      // A draft is saved and published in one go; if something is still missing the changes stay in the draft
+      if (isDraft) result = await publishEventRequest(event.id)
+      return result
+    },
     () => {
       navigate(`/events/${event.id}`, { replace: true })
     },
   )
+
+  // Only a draft keeps her changes on the way out: a published event changes only when she saves it
+  useEffect(() => {
+    onLeaveRef.current = isDraft
+      ? async () => {
+        const changes = toUpdatePayload(values, original)
+        if (saved.current || submitting || Object.keys(changes).length === 0 || Object.keys(validateEventForm(values, { original })).length > 0) return
+        saved.current = true
+        await updateEventRequest(event.id, changes)
+      }
+      : null
+  }, [isDraft, values, original, submitting, event.id, onLeaveRef])
 
   return (
     <EventForm
@@ -119,6 +169,9 @@ function EditForm({ event }) {
       communityName={event.communityName}
       serverErrors={serverErrors}
       formError={formError}
+      publishing={isDraft}
+      submitLabel={isDraft ? 'Guardar y publicar' : undefined}
+      footer={isDraft ? AUTOSAVE_NOTE : null}
     />
   )
 }
@@ -126,6 +179,7 @@ function EditForm({ event }) {
 function EditEvent({ id }) {
   const navigate = useNavigate()
   const { event, loading, error, refetch } = useEvent(id)
+  const onLeaveRef = useRef(null)
 
   if (loading) {
     return (
@@ -154,12 +208,12 @@ function EditEvent({ id }) {
       />
     )
   } else {
-    body = <EditForm event={event} />
+    body = <EditForm event={event} onLeaveRef={onLeaveRef} />
   }
 
   return (
     <div className="event-detail">
-      <Header title="Editar quedada" />
+      <Header title={event?.status === 'DRAFT' ? 'Editar borrador' : 'Editar quedada'} beforeLeave={() => onLeaveRef.current?.()} />
       {body}
     </div>
   )

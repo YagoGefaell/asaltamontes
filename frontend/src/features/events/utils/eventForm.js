@@ -5,6 +5,14 @@ export const TITLE_MAX = 120
 export const DESCRIPTION_MAX = 4000
 export const MEETING_POINT_MAX = 200
 export const CITY_MAX = 80
+export const LINK_MAX = 500
+
+// Duration chips of the form (minutes); «Otra» opens a number field (T57a: durationMin, up to a week)
+export const DURATION_CHOICES = [45, 60, 90, 120]
+export const DURATION_MAX = 10080
+
+// Pace choices, seconds per km: 3:00 to 12:00 every 15 s (T57a accepts 2:00-20:00)
+export const PACE_CHOICES = Array.from({ length: 37 }, (_, i) => 180 + i * 15)
 
 // Coordinates with ~1 m precision are plenty and keep the payload tidy
 export const roundCoordinate = (n) => Math.round(n * 1e6) / 1e6
@@ -28,6 +36,16 @@ export const EMPTY_FORM = {
   capacity: '',
   visibility: 'PUBLIC',
   communityId: '',
+  // T57a/T57c
+  durationMin: '',
+  level: '',
+  terrain: '',
+  paceMinSPerKm: '',
+  paceMaxSPerKm: '',
+  noOneLeftBehind: false,
+  routeUrl: '',
+  externalUrl: '',
+  hostedByCommunity: false,
 }
 
 // ---------- timezones ----------
@@ -96,6 +114,15 @@ export function formFromEvent(event) {
     capacity: event.capacity != null ? String(event.capacity) : '',
     visibility: event.visibility ?? 'PUBLIC',
     communityId: event.communityId != null ? String(event.communityId) : '',
+    durationMin: event.durationMin != null ? String(event.durationMin) : '',
+    level: event.level ?? '',
+    terrain: event.terrain ?? '',
+    paceMinSPerKm: event.paceMinSPerKm != null ? String(event.paceMinSPerKm) : '',
+    paceMaxSPerKm: event.paceMaxSPerKm != null ? String(event.paceMaxSPerKm) : '',
+    noOneLeftBehind: Boolean(event.noOneLeftBehind),
+    routeUrl: event.routeUrl ?? '',
+    externalUrl: event.externalUrl ?? '',
+    hostedByCommunity: Boolean(event.hostedByCommunity),
   }
 }
 
@@ -151,7 +178,42 @@ export function validateEventForm(values, { timeZone = values.timezone || browse
   else if (capacity != null && capacity > 500) errors.capacity = 'Como máximo 500 plazas'
 
   if (values.visibility === 'COMMUNITY' && !values.communityId) errors.communityId = 'Un evento solo para miembros necesita una comunidad'
+
+  const duration = toNumber(values.durationMin)
+  if (duration != null && (!Number.isInteger(duration) || duration < 1)) errors.durationMin = 'La duración debe ser de al menos un minuto'
+  else if (duration != null && duration > DURATION_MAX) errors.durationMin = 'Como máximo una semana'
+
+  const paceMin = toNumber(values.paceMinSPerKm)
+  const paceMax = toNumber(values.paceMaxSPerKm)
+  if (paceMin != null && paceMax != null && paceMin > paceMax) errors.pace = 'El ritmo más rápido no puede ser mayor que el más lento'
+
+  for (const [name, label] of [['routeUrl', 'de la ruta'], ['externalUrl', 'de inscripción']]) {
+    const link = values[name].trim()
+    if (!link) continue
+    if (link.length > LINK_MAX) errors[name] = `El enlace ${label} no puede superar los ${LINK_MAX} caracteres`
+    else if (!/^https:\/\/[^\s]+$/.test(link)) errors[name] = `El enlace ${label} debe empezar por https://`
+  }
   return errors
+}
+
+// «Por definir» is not a place (brief §5), with any case and accents; the API rejects it as well (T57b)
+const isUndefinedPlace = (name) => {
+  const plain = name.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+  return plain === '' || plain === 'por definir'
+}
+
+/**
+ * What is still missing to publish (Q-4), in the order of the form, as the API's codes (T57b) with the words the button
+ * uses: { meetingPoint: 'punto en el mapa', … }. Empty object = it can be published.
+ */
+export function missingToPublish(values) {
+  const missing = {}
+  if (values.latitude == null || values.longitude == null) missing.meetingPoint = 'punto en el mapa'
+  if (isUndefinedPlace(values.meetingPointName)) missing.meetingPointName = 'nombre del punto de encuentro'
+  if (toNumber(values.distanceKm) == null) missing.distanceKm = 'distancia'
+  if (!values.level) missing.level = 'nivel'
+  if (!values.terrain) missing.terrain = 'terreno'
+  return missing
 }
 
 // ---------- payloads ----------
@@ -169,7 +231,8 @@ export function toCreatePayload(values, timeZone = values.timezone || browserTim
   }
   const optional = {
     description: orNull(values.description),
-    endsAt: values.endsAt ? zonedLocalToIso(values.endsAt, timeZone) : null,
+    // Without a duration, the end an old event had (T57a derives it from durationMin otherwise)
+    endsAt: !values.durationMin && values.endsAt ? zonedLocalToIso(values.endsAt, timeZone) : null,
     meetingPointName: orNull(values.meetingPointName),
     latitude: values.latitude,
     longitude: values.longitude,
@@ -178,12 +241,23 @@ export function toCreatePayload(values, timeZone = values.timezone || browserTim
     elevationGainM: toNumber(values.elevationGainM),
     capacity: toNumber(values.capacity),
     communityId: values.communityId || null,
+    durationMin: toNumber(values.durationMin),
+    level: values.level || null,
+    terrain: values.terrain || null,
+    paceMinSPerKm: toNumber(values.paceMinSPerKm),
+    paceMaxSPerKm: toNumber(values.paceMaxSPerKm),
+    routeUrl: orNull(values.routeUrl),
+    // Only races carry a registration link
+    externalUrl: values.type === 'RACE' ? orNull(values.externalUrl) : null,
   }
   for (const [key, value] of Object.entries(optional)) if (value != null) payload[key] = value
+  payload.noOneLeftBehind = Boolean(values.noOneLeftBehind)
+  if (values.communityId && values.hostedByCommunity) payload.hostedByCommunity = true
   return payload
 }
 
-const KEPT_OUT_OF_PATCH = ['visibility', 'communityId']
+// The community, its visibility and who signs it are chosen once, when creating it
+const KEPT_OUT_OF_PATCH = ['visibility', 'communityId', 'hostedByCommunity']
 
 /**
  * Body of PATCH /api/events/{id}: only what changed. A field she emptied goes out as an explicit null, which the

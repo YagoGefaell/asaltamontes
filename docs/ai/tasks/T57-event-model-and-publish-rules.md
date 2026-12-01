@@ -1,6 +1,6 @@
 # T57 — Quedada: campos para decidir si ir, borradores y validación al publicar
 
-- **Estado:** T57a hecho (V46); T57b hecho (V47); T57c pendiente
+- **Estado:** hecho (T57a V46, T57b V47, T57c)
 - **Fase:** Q1 — La quedada en el centro (brief §9)
 - **Depende de:** —
 - **Rama sugerida:** `feat/T57a-event-fields`, `feat/T57b-event-drafts`, `feat/T57c-event-form-fields`
@@ -46,6 +46,7 @@ Que una quedada dé la información para decidir si ir (nivel, ritmo, terreno, �
 - **Migración de datos (D-052.8):** quedadas `SCHEDULED` **futuras** sin coordenadas, sin nombre de punto o con «Por definir» (y, ya con T57a, sin nivel o sin terreno) → `DRAFT`, con una notificación nueva `EVENT_MOVED_TO_DRAFT` a la organizadora («Tu quedada X necesita punto, distancia, nivel y terreno para volver a publicarse»). Las asistentes se conservan; al volver a publicar se les avisa con `EVENT_UPDATED`. Las pasadas no se tocan. **Decisión a confirmar en la PR:** las quedadas futuras con todo lo demás pero sin nivel ni terreno (todas las anteriores a T57a) también pasarían a borrador; alternativa: rellenar `level = ALL` y no exigir terreno a las ya publicadas. Recomendación: lo segundo, para no vaciar el calendario de golpe.
 
 ### T57c — Frontend: el formulario actual con los campos nuevos y «qué falta»
+- **Hecho así (2026-12-01):** se puede organizar en cualquier comunidad de la que sea miembro, y la opción «En nombre de la comunidad» solo aparece siendo capitana (D-054). El tipo se elige entre opciones con su explicación, y la duración con chips (o «Otra»). El borrador se guarda al pulsar la flecha atrás con título y fecha válidos; el gesto de volver del navegador y cerrar la pestaña no lo guardan (lo resuelve T64). Editar un borrador muestra «Guardar y publicar». El mapa sigue abriendo en el país si el perfil no tiene ciudad (Q-3 es de T64).
 - Paso intermedio hasta el flujo de 3 pasos (T64): el formulario de hoy gana nivel, terreno, ritmo, «Nadie se queda atrás», duración (en lugar de «Termina»), ruta y enlace de inscripción (este último solo en Carrera).
 - Nivel y terreno con chips (UX-7; sustituye a la regla de `DESIGN.md` de desplegable a partir de 4 opciones). Ritmo con dos selectores min:seg.
 - Tipos con su línea de explicación (Q-7).

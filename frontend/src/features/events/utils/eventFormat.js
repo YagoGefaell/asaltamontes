@@ -1,8 +1,37 @@
+// Types of the brief (Q-7, T57a), each with the line that explains it in the form
 export const EVENT_TYPES = {
-  MEETUP: 'Quedada',
-  TRAINING: 'Entrenamiento',
+  MEETUP: 'Salida abierta',
+  TRAINING: 'Entreno de comunidad',
   RACE: 'Carrera',
   EVENT: 'Evento',
+}
+
+export const EVENT_TYPE_HINTS = {
+  MEETUP: 'Cualquiera puede apuntarse',
+  TRAINING: 'El entreno de tu grupo, abierto a quien quiera probar',
+  RACE: 'Vamos juntas a una carrera: con enlace de inscripción',
+  EVENT: 'Charla, viaje, foto de grupo… algo que no es correr',
+}
+
+// D-052.2: who the event is for. Required to publish
+export const EVENT_LEVELS = {
+  BEGINNER: 'Principiante',
+  INTERMEDIATE: 'Medio',
+  ADVANCED: 'Avanzado',
+  ALL: 'Todos los niveles',
+}
+
+export const EVENT_TERRAINS = {
+  ROAD: 'Asfalto',
+  TRACK: 'Pista',
+  TRAIL: 'Trail',
+  MIXED: 'Mixto',
+}
+
+/** Seconds per km -> "6:30". */
+export function formatPace(seconds) {
+  if (seconds == null) return ''
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone

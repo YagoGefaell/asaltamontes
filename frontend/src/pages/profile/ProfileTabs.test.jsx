@@ -2,13 +2,13 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProfileCommunities, ProfileEvents } from './ProfileTabs.jsx'
-import { getEventsRequest, getUserEventsRequest } from '../../features/events/services/events.service'
+import { getEventsRequest, getMyDraftsRequest, getUserEventsRequest } from '../../features/events/services/events.service'
 import { getMyCommunitiesRequest, getUserCommunitiesRequest } from '../../features/communities/services/communities.service'
 
-vi.mock('../../features/events/services/events.service', () => ({ getEventsRequest: vi.fn(), getUserEventsRequest: vi.fn() }))
+vi.mock('../../features/events/services/events.service', () => ({ getEventsRequest: vi.fn(), getUserEventsRequest: vi.fn(), getMyDraftsRequest: vi.fn() }))
 vi.mock('../../features/communities/services/communities.service', () => ({ getMyCommunitiesRequest: vi.fn(), getUserCommunitiesRequest: vi.fn() }))
 vi.mock('../../features/events/components/EventCard', () => ({
-  default: ({ event }) => <div data-testid="event-card">{event.title}</div>,
+  default: ({ event, draft }) => <div data-testid="event-card">{event.title}{draft ? ' (borrador)' : ''}</div>,
 }))
 vi.mock('../../features/search/components/CommunityRow', () => ({
   default: ({ community }) => <div data-testid="community-row">{community.name}</div>,
@@ -17,9 +17,27 @@ vi.mock('../../features/search/components/CommunityRow', () => ({
 const page = (items) => ({ items, hasMore: false, page: 0 })
 const renderIn = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>)
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  getMyDraftsRequest.mockResolvedValue(page([]))
+})
 
 describe('ProfileEvents', () => {
+  it('shows her drafts first, labelled, only on her own profile (T57c)', async () => {
+    getMyDraftsRequest.mockResolvedValue(page([{ id: 'd', title: 'Escaleras' }]))
+    getEventsRequest.mockResolvedValue(page([{ id: 'a', title: 'Trail del Montseny' }]))
+    renderIn(<ProfileEvents />)
+    expect(await screen.findByText('Escaleras (borrador)')).toBeTruthy()
+    expect(await screen.findByText('Trail del Montseny')).toBeTruthy()
+  })
+
+  it('never asks for drafts on someone else\'s profile', async () => {
+    getUserEventsRequest.mockResolvedValue(page([]))
+    renderIn(<ProfileEvents username="bea" />)
+    await screen.findByText('No hay quedadas a la vista')
+    expect(getMyDraftsRequest).not.toHaveBeenCalled()
+  })
+
   it('asks for her upcoming events and lists them', async () => {
     getEventsRequest.mockResolvedValue(page([{ id: 'a', title: 'Trail del Montseny' }]))
     renderIn(<ProfileEvents />)

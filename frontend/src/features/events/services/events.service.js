@@ -138,6 +138,20 @@ export async function publishEventRequest(eventId) {
   }
 }
 
+// Her drafts (T57b), soonest first: { items, hasMore, page }
+export async function getMyDraftsRequest({ page = 0, size = EVENTS_PAGE_SIZE } = {}) {
+  try {
+    const response = await apiClient.get(`/api/events/drafts?page=${page}&size=${size}`)
+    return {
+      items: Array.isArray(response?.content) ? response.content : [],
+      hasMore: response?.last === false,
+      page,
+    }
+  } catch (error) {
+    throw new Error(error.message || 'No se han podido cargar tus borradores')
+  }
+}
+
 // -------- ATTENDEES --------
 export async function getEventAttendeesRequest(eventId, { status = 'GOING', page = 0, size = EVENTS_PAGE_SIZE } = {}) {
   try {
