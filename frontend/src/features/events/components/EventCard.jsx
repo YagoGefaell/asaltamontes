@@ -47,8 +47,9 @@ function CardAttend({ event, onChange }) {
  * Card of a listing (T29e): orange date block, title, metadata in two short lines, stacked avatars (when the
  * listing sends `attendeePreview`) and "Apuntarme". With `onChange` the join button works from the list. In progress, the
  * block turns turquoise and says «Ahora». `grouped`: the list already shows the day in a header, so the block gives the time.
+ * `draft` (T57c): one of her drafts, labelled «Borrador» instead of the join button.
  */
-export default function EventCard({ event, onChange, grouped = false }) {
+export default function EventCard({ event, onChange, grouped = false, draft = false }) {
   const { day, month } = formatDateBadge(event.startsAt, event.timezone)
   const time = formatTime(event.startsAt, event.timezone)
   const distance = formatDistance(event.distanceKm, event.elevationGainM)
@@ -99,7 +100,7 @@ export default function EventCard({ event, onChange, grouped = false }) {
             {full && ' · completo'}
           </span>
         </div>
-        {onChange && <CardAttend event={event} onChange={onChange} />}
+        {draft ? <span className="event-card__badge">Borrador</span> : onChange && <CardAttend event={event} onChange={onChange} />}
       </div>
     </article>
   )

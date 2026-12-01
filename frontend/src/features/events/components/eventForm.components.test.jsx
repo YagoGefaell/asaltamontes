@@ -28,14 +28,77 @@ function Harness({ onSubmit, initial = EMPTY_FORM, ...props }) {
   return <EventForm values={values} onChange={setValues} onSubmit={() => onSubmit(values)} {...props} />
 }
 
+// Most cases are not about publishing: without `publishing` the form does not ask for point, distance, level and terrain
 async function renderForm(props = {}) {
   const onSubmit = vi.fn()
-  render(<Harness onSubmit={onSubmit} {...props} />)
+  render(<Harness onSubmit={onSubmit} publishing={false} {...props} />)
   await screen.findByText('mapa', {}, SLOW)
   return onSubmit
 }
 
 describe('EventForm', () => {
+  it('to publish, says what is missing in the order of the form and does not send (Q-4)', async () => {
+    const onSubmit = await renderForm({
+      publishing: true, initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30', meetingPointName: 'Por definir' },
+    })
+    expect(screen.getByText('Falta: punto en el mapa, nombre del punto de encuentro, distancia, nivel, terreno')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByText('mapa'))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Lugar' }), { target: { value: 'Castrelos' } })
+    fireEvent.change(screen.getByLabelText('Distancia'), { target: { value: '5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Todos los niveles' }))
+    expect(screen.getByText('Falta: terreno')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Mixto' }))
+    expect(screen.queryByText(/^Falta:/)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ level: 'ALL', terrain: 'MIXED', distanceKm: '5' }))
+  })
+
+  it('explains each type in one line (Q-7) and picks the duration with chips, or another one', async () => {
+    const onSubmit = await renderForm({ initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
+    expect(screen.getByText('Cualquiera puede apuntarse')).toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText(/Carrera/))
+    expect(screen.getByLabelText('Enlace de inscripción')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '1 h 30' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'RACE', durationMin: '90' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Otra' }))
+    fireEvent.change(screen.getByLabelText('Duración en minutos'), { target: { value: '200' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ durationMin: '200' }))
+    expect(screen.queryByLabelText('Termina')).toBeNull()
+  })
+
+  it('shows the optional fields in a visible section, not folded away (Q-2)', async () => {
+    await renderForm()
+    expect(screen.getByRole('heading', { name: /Más detalles/ })).toBeInTheDocument()
+    expect(screen.getByLabelText('Desnivel')).toBeVisible()
+    expect(screen.getByLabelText('Ruta')).toBeVisible()
+    expect(document.querySelector('details')).toBeNull()
+  })
+
+  it('checks the pace range and the links', async () => {
+    const onSubmit = await renderForm({ initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
+    fireEvent.change(screen.getByLabelText('Ritmo más rápido'), { target: { value: '420' } })
+    fireEvent.change(screen.getByLabelText('Ritmo más lento'), { target: { value: '390' } })
+    fireEvent.change(screen.getByLabelText('Ruta'), { target: { value: 'http://strava.com/r/1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(screen.getByText('El ritmo más rápido no puede ser mayor que el más lento')).toBeInTheDocument()
+    expect(screen.getByText('El enlace de la ruta debe empezar por https://')).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('offers to sign it as the community only where she is a captain (D-054)', async () => {
+    const communities = [{ id: 'c1', name: 'Asaltamontes Vigo', role: 'MODERATOR' }, { id: 'c2', name: 'Trail Lugo', role: 'MEMBER' }]
+    await renderForm({ communities })
+    fireEvent.change(screen.getByLabelText('Comunidad'), { target: { value: 'c2' } })
+    expect(screen.queryByLabelText('Publicar en nombre de la comunidad')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Comunidad'), { target: { value: 'c1' } })
+    expect(screen.getByLabelText('Publicar en nombre de la comunidad')).toBeInTheDocument()
+  })
+
   it('associates every visible label with its field', async () => {
     await renderForm()
     const labels = [...document.querySelectorAll('.input-group > label')]
@@ -47,21 +110,9 @@ describe('EventForm', () => {
     }
   })
 
-  it('lets her remove the end time once set (BUG-132): datetime-local has no clear button on phones', async () => {
-    const onSubmit = await renderForm({
-      initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2099-11-02T09:30', endsAt: '2099-11-02T11:30' },
-    })
-    expect(screen.getByLabelText('Termina')).toHaveValue('2099-11-02T11:30')
-    fireEvent.click(screen.getByRole('button', { name: 'Quitar hora de fin' }))
-    expect(screen.getByLabelText('Termina')).toHaveValue('')
-    expect(screen.queryByRole('button', { name: 'Quitar hora de fin' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Crear quedada' }))
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ endsAt: '' }))
-  })
-
   it('shows the API-mirrored errors and does not submit an invalid form', async () => {
     const onSubmit = await renderForm()
-    fireEvent.click(screen.getByRole('button', { name: 'Crear quedada' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(screen.getByText('El título es obligatorio')).toBeInTheDocument()
     expect(screen.getByText('La fecha de inicio es obligatoria')).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
@@ -73,7 +124,7 @@ describe('EventForm', () => {
     fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: '2999-01-02T09:30' } })
     fireEvent.click(screen.getByText('mapa'))
     expect(screen.getByText('40.50000, -3.70000')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Crear quedada' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ title: 'Rodaje', latitude: 40.5, longitude: -3.7 }))
   })
 
@@ -97,7 +148,7 @@ describe('EventForm', () => {
 
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
     fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: '2999-01-02T09:30' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Crear quedada' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       meetingPointName: 'Centro Comercial Vialia', city: 'Vigo', latitude: 42.2338, longitude: -8.7114,
     }))
@@ -174,7 +225,7 @@ describe('EventForm', () => {
     expect(screen.queryByRole('button', { name: 'Usar mi ubicación' })).toBeNull()
   })
 
-  it('defaults to the device zone and lets her pick another under "Más opciones" with a search box', async () => {
+  it('defaults to the device zone and lets her pick another in «Más detalles» with a search box', async () => {
     const onSubmit = await renderForm()
     const device = Intl.DateTimeFormat().resolvedOptions().timeZone
     const select = screen.getByLabelText('Zona horaria')
@@ -185,15 +236,8 @@ describe('EventForm', () => {
     fireEvent.change(select, { target: { value: 'Asia/Tokyo' } })
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
     fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: '2999-01-02T09:30' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Crear quedada' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'Asia/Tokyo' }))
-  })
-
-  it('opens "Más opciones" when a field hidden inside has an error', async () => {
-    await renderForm({ initial: { ...EMPTY_FORM, distanceKm: '-3' } })
-    expect(screen.getByText('Más opciones').closest('details')).not.toHaveAttribute('open')
-    fireEvent.click(screen.getByRole('button', { name: 'Crear quedada' }))
-    expect(screen.getByText('Más opciones').closest('details')).toHaveAttribute('open')
   })
 
   it('removes the point', async () => {

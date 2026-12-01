@@ -88,6 +88,7 @@ describe('payloads', () => {
   it('create sends the instant, the zone and only the fields she filled', () => {
     expect(toCreatePayload(valid, ZONE)).toEqual({
       title: 'Rodaje', type: 'MEETUP', startsAt: '2026-11-02T08:30:00.000Z', timezone: ZONE, visibility: 'PUBLIC',
+      noOneLeftBehind: false,
     })
     const full = toCreatePayload({
       ...valid, title: ' Rodaje ', description: 'Suave', endsAt: '2026-11-02T11:30', latitude: 40.1, longitude: -3.7,

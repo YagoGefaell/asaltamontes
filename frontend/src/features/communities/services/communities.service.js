@@ -167,15 +167,29 @@ export async function getUserCommunitiesRequest(username, { page = 0, size = COM
 
 // -------- COMMUNITIES SHE CAN ORGANIZE IN --------
 // GET /api/communities/me has her role in each one; only OWNER and MODERATOR can create events (T16b)
+// Every community she belongs to, with her role (up to 250)
+async function fetchMyCommunities() {
+  const result = []
+  for (let page = 0; page < 5; page++) {
+    const response = await apiClient.get(`/api/communities/me?page=${page}&size=50`)
+    result.push(...(Array.isArray(response?.content) ? response.content : []))
+    if (response?.last !== false) break
+  }
+  return result
+}
+
 export async function getOrganizableCommunitiesRequest() {
   try {
-    const result = []
-    for (let page = 0; page < 5; page++) {
-      const response = await apiClient.get(`/api/communities/me?page=${page}&size=50`)
-      result.push(...(Array.isArray(response?.content) ? response.content : []))
-      if (response?.last !== false) break
-    }
-    return result.filter((community) => community.role === 'OWNER' || community.role === 'MODERATOR')
+    return (await fetchMyCommunities()).filter((community) => community.role === 'OWNER' || community.role === 'MODERATOR')
+  } catch (error) {
+    throw new Error(error.message || 'Error obteniendo tus comunidades')
+  }
+}
+
+/** Where she can put an event (T57a, D-054): any community she belongs to; `role` says whether she can sign it as the community. */
+export async function getEventCommunitiesRequest() {
+  try {
+    return await fetchMyCommunities()
   } catch (error) {
     throw new Error(error.message || 'Error obteniendo tus comunidades')
   }

@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { FaCalendarAlt, FaUsers } from "react-icons/fa";
 import EmptyState from "../../shared/ui/EmptyState";
 import Skeleton from "../../shared/ui/Skeleton";
@@ -9,7 +9,7 @@ import EventCard from "../../features/events/components/EventCard";
 import CommunityRow from "../../features/search/components/CommunityRow";
 import { useEvents } from "../../features/events/hooks/useEvents";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
-import { getUserEventsRequest } from "../../features/events/services/events.service";
+import { getMyDraftsRequest, getUserEventsRequest } from "../../features/events/services/events.service";
 import { getMyCommunitiesRequest, getUserCommunitiesRequest } from "../../features/communities/services/communities.service";
 import LoadMore from "../../shared/ui/LoadMore";
 
@@ -46,7 +46,31 @@ export function ProfilePosts({ username, isOwn = false }) {
   );
 }
 
-/** "Quedadas" tab of her own profile: the upcoming events she is going to or organizes. */
+/** Her drafts (T57c), first in her own «Quedadas»: only she sees them. A failure just leaves them out. */
+function OwnDrafts() {
+  const [drafts, setDrafts] = useState([]);
+  useEffect(() => {
+    let active = true;
+    getMyDraftsRequest({ size: 20 })
+      .then((result) => active && setDrafts(result.items))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (drafts.length === 0) return null;
+  return (
+    <section className="pf-drafts" aria-label="Borradores">
+      {drafts.map((event) => (
+        <div className="pf-item" key={event.id}>
+          <EventCard event={event} draft />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** "Quedadas" tab of her own profile: her drafts, then the upcoming events she is going to or organizes. */
 export function ProfileEvents({ username = null }) {
   const filters = useMemo(() => ({ from: new Date().toISOString(), mine: true }), []);
   const ownEvents = useEvents(filters, !username);
@@ -65,6 +89,7 @@ export function ProfileEvents({ username = null }) {
 
   return (
     <div className="pf-panel" role="tabpanel" id="profile-panel-events" aria-labelledby="profile-events" aria-busy={loading || undefined}>
+      {!username && <OwnDrafts />}
       {loading && <Rows height="104px" />}
       {!loading && error && <ErrorBox message={error} onRetry={refetch} />}
       {!loading && !error && events.length === 0 && (
