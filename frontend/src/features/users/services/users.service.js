@@ -23,6 +23,18 @@ export async function updateUserProfileRequest(profileData) {
   }
 }
 
+/**
+ * Her zone (T59a, D-055): a city and its centre, never her real position. Private: only used inside to recommend.
+ * Returns her own profile with homeZone.
+ */
+export async function setHomeZoneRequest({ city, latitude, longitude }) {
+  try {
+    return await apiClient.put('/api/users/me/zone', { city, latitude, longitude })
+  } catch (error) {
+    throw new Error(error.message || 'No se ha podido guardar tu zona')
+  }
+}
+
 export async function getUsersByUsername(query) {
   try {
     const pagedUsers = await apiClient.get(`/api/users/search?query=${encodeURIComponent(String(query ?? '').trim())}`)

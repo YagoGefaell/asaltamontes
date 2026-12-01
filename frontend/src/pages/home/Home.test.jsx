@@ -17,9 +17,12 @@ vi.mock('../../features/posts/components/PostCard', () => ({ default: ({ post })
 vi.mock('../../shared/components/FollowUserButton', () => ({ default: () => <button>Seguir</button> }))
 vi.mock('../../shared/components/CommunityJoinButton', () => ({ default: () => <button>Unirse</button> }))
 vi.mock('../../shared/components/CommunityRequestButton', () => ({ default: () => <button>Solicitar</button> }))
+vi.mock('../../features/events/components/UpcomingNearStrip', () => ({ default: () => <section data-testid="upcoming" /> }))
+vi.mock('../../features/push/PushPermissionCard', () => ({ default: () => <div data-testid="push-card" /> }))
 
 beforeEach(() => {
   vi.clearAllMocks()
+  localStorage.clear()
   getRecommendedCommunitiesRequest.mockResolvedValue({ items: [], nextBefore: null })
   getRecommendedUsersRequest.mockResolvedValue({ items: [], nextBefore: null })
   getFeedRequest.mockResolvedValue({ items: [], nextBefore: null })
@@ -36,6 +39,23 @@ function renderHome({ notifications = 0, messages = 0 } = {}) {
     </MemoryRouter>,
   )
 }
+
+describe('Home (T59b)', () => {
+  it('starts with «Próximas cerca de ti», before the feed', async () => {
+    getFeedRequest.mockResolvedValue({ items: [{ id: 'p1', body: 'Hola' }], nextBefore: null })
+    renderHome()
+    const post = await screen.findByTestId('post')
+    expect(screen.getByTestId('upcoming').compareDocumentPosition(post) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('asks for nothing the first time: the notifications card waits for the next visit', () => {
+    const first = renderHome()
+    expect(screen.queryByTestId('push-card')).toBeNull()
+    first.unmount()
+    renderHome()
+    expect(screen.getByTestId('push-card')).toBeTruthy()
+  })
+})
 
 describe('Home content (T29i)', () => {
   it('does not repeat the user communities: they live in the Comunidades tab', () => {

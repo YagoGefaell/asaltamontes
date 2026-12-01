@@ -19,6 +19,7 @@ Saber si el ciclo funciona (criterio de salida de la Fase 1) sin mandar datos a 
 - Sin IP, sin user-agent, sin texto libre.
 ### T69b — Política de privacidad
 - Actualizar el texto legal (`features/legal/legalDocuments.js`) con la medición propia, la zona aproximada (T59a) y el enlace público (T60). Lo valida Yago (textos de la asociación, BUG-93).
+- «Usar mi ubicación» de Inicio (T59b) manda a Photon (Komoot) la posición **redondeada a 2 decimales (~1 km)** para saber la ciudad; a Asaltamontes solo llega la ciudad y su centro. Añadirlo a la línea de Photon de «Terceros».
 ### T69c — Métricas en el panel
 - Pantalla «Métricas» en el panel, en números absolutos (brief §4): mujeres distintas que van a una quedada por semana (hasta tener «¿Fuiste?», con `GOING` al empezar), quedadas publicadas por semana y cuántas con 3 o más, apuntadas por origen, registros desde enlace, comunidades con 2 o más quedadas al mes.
 - **V-6:** marca manual «Duplica una quedada» en el ⋯ de una publicación (solo ADMIN) y su contador semanal (D-052.13).

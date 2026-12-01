@@ -6,6 +6,8 @@ import Button from "../../shared/forms/Button.jsx";
 import AvatarUploader from "../../shared/ui/AvatarUploader.jsx";
 import FormError from "../../shared/forms/FormError.jsx";
 import { useUserProfile } from "../../features/users/hooks/useUserProfile";
+import { locateCity } from "../../features/events/services/places.service.js";
+import { setHomeZoneRequest } from "../../features/users/services/users.service.js";
 
 export default function EditProfile() {
   const { userProfile, loading, updateUserProfile } = useUserProfile();
@@ -82,6 +84,16 @@ export default function EditProfile() {
 
     try {
       await updateUserProfile(payload);
+      // T59b: a city typed by hand gets its centre (never her position), so «Próximas cerca de ti» can use it.
+      // Without it the zone stays a name until she taps «Usar mi ubicación» in Home
+      if (payload.city) {
+        try {
+          const centre = await locateCity(payload.city);
+          if (centre) await setHomeZoneRequest({ city: payload.city, ...centre });
+        } catch {
+          // Photon or the API failed: the city is saved, the centre can come later
+        }
+      }
       navigate("/me");
     } catch (err) {
       let parsed = {};

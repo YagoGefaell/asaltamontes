@@ -1,5 +1,5 @@
 import "./Home.css";
-import { Fragment, useCallback, useContext } from "react";
+import { Fragment, useCallback, useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaPen } from "react-icons/fa";
 import { FiBell, FiMessageCircle, FiSearch } from "react-icons/fi";
@@ -22,9 +22,13 @@ import { ConversationsContext } from "../../features/messages/hooks/conversation
 import { useNotifications } from "../../features/notifications/hooks/useNotifications";
 import LoadMore from "../../shared/ui/LoadMore";
 import PushPermissionCard from "../../features/push/PushPermissionCard";
+import UpcomingNearStrip from "../../features/events/components/UpcomingNearStrip";
+import { storage } from "../../utils/helpers.js";
 import { suggestionRowAfter } from "./suggestionRows";
 
 const SUGGESTED_COMMUNITIES = 10;
+// T59b: the first time she opens Home it asks for nothing; the notifications card waits for the next visit
+export const HOME_SEEN_KEY = "asaltamontes.homeSeen";
 const SUGGESTED_USERS = 10;
 
 function HeaderLink({ to, label, count, badge, children }) {
@@ -88,11 +92,15 @@ function SuggestedUsers({ items }) {
   );
 }
 
-// Home is the feed of posts (T22c) with suggestions rows interleaved (T29ax, see suggestionRows.js).
-// With an empty feed, the empty state offers one row to start following. Events live in their own tab.
+// Home starts with «Próximas cerca de ti» (T59b), then the feed of posts (T22c) with suggestions rows interleaved (T29ax,
+// see suggestionRows.js). With an empty feed, the empty state offers one row to start following.
 const Home = () => {
   const { totalUnreadCount } = useContext(ConversationsContext);
   const { unreadCount: unreadNotifications } = useNotifications();
+  const [firstVisit] = useState(() => storage.get(HOME_SEEN_KEY, false) !== true);
+  useEffect(() => {
+    storage.set(HOME_SEEN_KEY, true);
+  }, []);
 
   // Scored by the server (T32b): no one she follows, blocked or inactive, so no client-side filtering either
   const fetchPeople = useCallback((cursor) => getRecommendedUsersRequest({ cursor, limit: SUGGESTED_USERS }), []);
@@ -135,7 +143,9 @@ const Home = () => {
         }
       />
 
-      <PushPermissionCard />
+      {!firstVisit && <PushPermissionCard />}
+
+      <UpcomingNearStrip />
 
       {loading && (
         <div className="home-skeletons" data-testid="home-skeleton">

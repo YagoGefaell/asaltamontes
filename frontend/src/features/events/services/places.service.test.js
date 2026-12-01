@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PHOTON_URL, locateCity, searchPlaces, toPlace } from './places.service.js'
+import { PHOTON_REVERSE_URL, PHOTON_URL, locateCity, searchPlaces, toPlace, zoneAt } from './places.service.js'
 
 const feature = (properties, coordinates = [-8.7114, 42.2338]) => ({ properties, geometry: { coordinates } })
 
@@ -59,5 +59,24 @@ describe('locateCity', () => {
   it('returns null for an unknown city', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ features: [] }) }))
     expect(await locateCity('Ciudad inventada')).toBeNull()
+  })
+})
+
+describe('zoneAt (T59b)', () => {
+  it('sends the position rounded to ~1 km and returns the city with ITS centre, never the position', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ features: [feature({ type: 'house', name: 'Portal 3', city: 'Lugo' }, [-7.5559, 43.0099])] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ features: [feature({ type: 'city', name: 'Lugo' }, [-7.55, 43.01])] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await zoneAt({ latitude: 43.009912, longitude: -7.555931 })).toEqual({ city: 'Lugo', latitude: 43.01, longitude: -7.55 })
+    const reverse = new URL(fetchMock.mock.calls[0][0])
+    expect(reverse.origin + reverse.pathname).toBe(PHOTON_REVERSE_URL)
+    expect(reverse.searchParams.get('lat')).toBe('43.01')
+    expect(reverse.searchParams.get('lon')).toBe('-7.56')
+  })
+
+  it('returns null where there is no city', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ features: [] }) }))
+    expect(await zoneAt({ latitude: 0, longitude: 0 })).toBeNull()
   })
 })

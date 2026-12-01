@@ -36,6 +36,25 @@ export async function searchPlaces(query, { near = null, signal } = {}) {
     .filter((place) => place.name && Number.isFinite(place.latitude) && Number.isFinite(place.longitude))
 }
 
+export const PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse'
+
+/**
+ * Her zone from a position (T59b, D-052.12): the city around it and the CENTRE of that city, never the position
+ * itself. The position goes to Photon rounded to 2 decimals (about 1 km), enough to know the city. Null when there is
+ * no city there or Photon cannot locate it.
+ */
+export async function zoneAt({ latitude, longitude }, { signal } = {}) {
+  const params = new URLSearchParams({ lat: latitude.toFixed(2), lon: longitude.toFixed(2), limit: '1' })
+  const response = await fetch(`${PHOTON_REVERSE_URL}?${params}`, { signal })
+  if (!response.ok) throw new Error('No se pudo saber tu ciudad')
+  const [feature] = (await response.json()).features || []
+  const p = feature?.properties || {}
+  const city = (p.type === 'city' ? p.name : p.city || p.town || p.village || p.county || '').trim()
+  if (!city) return null
+  const centre = await locateCity(city, { signal })
+  return centre ? { city, ...centre } : null
+}
+
 // One lookup per city and page load: her profile city doesn't change while she fills the form
 const cityCache = new Map()
 
