@@ -79,7 +79,9 @@ class UserDeletionIT extends AbstractIntegrationTest {
     /** As if she had asked for the deletion and the grace period had passed. */
     private void purge(UserAccount user) {
         jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", user.getId());
-        assertThat(purgeService.purge(user.getId())).isTrue();
+        // BUG-153: the purge skips a row another transaction holds (SKIP LOCKED), e.g. the last-active day written in the
+        // background after her own requests; the job tries again later, the test waits for it
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).until(() -> purgeService.purge(user.getId()));
     }
 
     private long count(String sql, Object arg) {

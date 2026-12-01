@@ -219,7 +219,9 @@ class FeedbackIT extends AbstractIntegrationTest {
         send(bea, "BUG", "de bea", "/");
         jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", ana.getId());
 
-        assertThat(purgeService.purge(ana.getId())).isTrue();
+        // BUG-153: the purge skips a row another transaction holds (SKIP LOCKED), e.g. the last-active day written in the
+        // background after her own requests; the job tries again later, the test waits for it
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).until(() -> purgeService.purge(ana.getId()));
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM feedback WHERE user_id = ?", Integer.class, ana.getId())).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM feedback WHERE message = 'de ana'", Integer.class)).isZero();
