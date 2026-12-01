@@ -29,6 +29,10 @@ UPDATE events SET public_latitude = least(90, greatest(-90, public_latitude)),
                                           ELSE public_longitude END
 WHERE public_latitude IS NOT NULL;
 
+-- Every point has its public centre (security review of T61): a row without one would hide the point even from those going
+ALTER TABLE events ADD CONSTRAINT ck_events_public_point
+    CHECK ((latitude IS NULL) = (public_latitude IS NULL) AND (longitude IS NULL) = (public_longitude IS NULL));
+
 -- The map box and the «cerca de ti» circle now look at the public centre; the exact one is no longer filtered on
 DROP INDEX IF EXISTS idx_events_coordinates;
 CREATE INDEX idx_events_public_coordinates ON events (public_latitude, public_longitude) WHERE public_latitude IS NOT NULL;

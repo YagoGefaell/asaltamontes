@@ -36,7 +36,9 @@ Proteger a las organizadoras de quedadas personales sin verificación de identid
 - Al cambiar el punto de una quedada aproximada, el desplazamiento se recalcula y se avisa solo a las apuntadas.
 
 ## Implementación (PR de T61)
-- **El centro no se deriva del `publicId`**: el `publicId` es público y el código también, así que cualquiera podría deshacer el desplazamiento. Se sortea **una vez** (uniforme en un círculo de 500 m alrededor del punto) y se guarda en `events.public_latitude/public_longitude` (V50). Es estable en todas las peticiones y solo cambia si cambia el punto o `pointVisibility`.
+- **El centro no se deriva del `publicId`**: el `publicId` es público y el código también, así que cualquiera podría deshacer el desplazamiento. Se sortea **una vez** (uniforme en un círculo de 500 m alrededor del punto) y se guarda en `events.public_latitude/public_longitude` (V50). Es estable en todas las peticiones. Al mover el punto, el centro se mueve con él (mismo desplazamiento en metros): varias ediciones pequeñas no dan centros independientes que promediar. Solo se vuelve a sortear al pasar a `APPROXIMATE`.
+- **Solo la organizadora** pone `EXACT` una quedada personal (403 a las capitanas, que sí pueden editarla por D-026 y pueden ocultarlo). En el formulario de edición el interruptor solo se le muestra a ella.
+- `CHECK` en V50: todo punto tiene su centro público. `scripts/seed/seed.sql` (prueba de carga) crea sus quedadas en `EXACT`.
 - Con `EXACT`, `public_latitude/longitude` es el propio punto. El filtro del mapa (`minLat…`) y el círculo de «Próximas cerca de ti» filtran por ese centro público: una caja diminuta no sirve para localizar el punto exacto. La búsqueda `q` no busca en el nombre de un punto aproximado.
 - Los listados proyectan **ya ocultos** (`selectSummary`) y una consulta más por página devuelve el punto a quien puede verlo. Un listado nuevo que olvide ese paso enseña de menos, nunca de más.
 - `.ics` sin derecho: solo la ciudad, sin `GEO`.

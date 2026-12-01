@@ -36,8 +36,32 @@ public final class ApproximatePoint {
         }
         double angle = 2 * Math.PI * RANDOM.nextDouble();
         double distance = RADIUS_M * Math.sqrt(RANDOM.nextDouble());
-        double centreLat = lat + distance * Math.cos(angle) / METRES_PER_DEGREE;
-        double centreLng = lng + distance * Math.sin(angle) / (METRES_PER_DEGREE * Math.max(Math.cos(Math.toRadians(lat)), 0.01));
+        shift(event, distance * Math.cos(angle), distance * Math.sin(angle));
+    }
+
+    /**
+     * The point moved from {@code fromLat/fromLng}: the centre keeps the same shift in metres (north, east) from it, so
+     * moving the point a little several times does not give several independent centres to average. Without a previous
+     * centre, or when the point is EXACT, it is the same as {@link #place}.
+     */
+    public static void move(Event event, double fromLat, double fromLng) {
+        if (event.getPointVisibility() == PointVisibility.EXACT || event.getPublicLatitude() == null
+                || event.getPublicLongitude() == null || event.getLatitude() == null || event.getLongitude() == null) {
+            place(event);
+            return;
+        }
+        double north = (event.getPublicLatitude() - fromLat) * METRES_PER_DEGREE;
+        double dLng = event.getPublicLongitude() - fromLng;
+        dLng = dLng > 180 ? dLng - 360 : dLng < -180 ? dLng + 360 : dLng;
+        double east = dLng * METRES_PER_DEGREE * Math.max(Math.cos(Math.toRadians(fromLat)), 0.01);
+        shift(event, north, east);
+    }
+
+    private static void shift(Event event, double northM, double eastM) {
+        double lat = event.getLatitude();
+        double lng = event.getLongitude();
+        double centreLat = lat + northM / METRES_PER_DEGREE;
+        double centreLng = lng + eastM / (METRES_PER_DEGREE * Math.max(Math.cos(Math.toRadians(lat)), 0.01));
         event.setPublicLatitude(Math.max(-90, Math.min(90, centreLat)));
         event.setPublicLongitude(centreLng > 180 ? centreLng - 360 : centreLng < -180 ? centreLng + 360 : centreLng);
     }

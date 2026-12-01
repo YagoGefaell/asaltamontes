@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import EventForm from '../../features/events/components/EventForm.jsx'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
+import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { createEventRequest, publishEventRequest, updateEventRequest } from '../../features/events/services/events.service.js'
 import {
   EMPTY_FORM, formFromEvent, toCreatePayload, toUpdatePayload, validateEventForm,
@@ -127,6 +128,7 @@ function CreateEvent() {
 /** `onLeaveRef` gets the function that saves a draft's changes when she goes back (D-053.4). */
 function EditForm({ event, onLeaveRef }) {
   const navigate = useNavigate()
+  const { currentUser } = useAuth() ?? {}
   const [original] = useState(() => formFromEvent(event))
   const [values, setValues] = useState(original)
   const isDraft = event.status === 'DRAFT'
@@ -167,6 +169,7 @@ function EditForm({ event, onLeaveRef }) {
       submitting={submitting}
       original={original}
       communityName={event.communityName}
+      canShowExactPoint={event.organizerUsername === currentUser?.username}
       serverErrors={serverErrors}
       formError={formError}
       publishing={isDraft}

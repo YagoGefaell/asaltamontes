@@ -249,7 +249,7 @@ ORDER BY g.i;
 CREATE TEMP TABLE lt_e (rn int PRIMARY KEY, id bigint, community_id bigint, organizer_id bigint, capacity int);
 INSERT INTO events (title, description, type, status, starts_at, timezone, meeting_point_name, latitude, longitude, city,
                     distance_km, elevation_gain_m, level, capacity, attendee_count, visibility, community_id, organizer_id,
-                    created_at, version, public_id)
+                    created_at, version, public_id, point_visibility, public_latitude, public_longitude)
 SELECT format('Quedada loadtest %s', lpad(i::text, 4, '0')),
        'Evento sintético de la prueba de carga',
        (ARRAY['MEETUP', 'TRAINING', 'RACE', 'TRIP'])[1 + i % 4],
@@ -266,7 +266,9 @@ SELECT format('Quedada loadtest %s', lpad(i::text, 4, '0')),
        c.id,
        COALESCE(c.created_by_id, (SELECT id FROM lt_u WHERE rn = :pool + 1 + (i % (:n_users - :pool)))),
        now() - (random() * interval '20 days'), 0,
-       pg_temp.uuid7(now() - (random() * interval '20 days'))
+       pg_temp.uuid7(now() - (random() * interval '20 days')),
+       -- T61 (V50): synthetic events show their point to everybody
+       'EXACT', ct.lat, ct.lng
 FROM generate_series(1, :n_events) i
 JOIN lt_city ct ON ct.n = i % 10
 LEFT JOIN communities c ON c.id = (SELECT id FROM lt_c WHERE rn = 1 + (i * 7) % :n_communities AND i % 5 <> 4)
@@ -290,10 +292,11 @@ ON CONFLICT (event_id, user_id) DO NOTHING;
 -- The popular event of the burst of sign-ups: public, one organizer (not pool) and the rest free
 INSERT INTO events (title, description, type, status, starts_at, timezone, meeting_point_name, latitude, longitude, city,
                     distance_km, elevation_gain_m, level, capacity, attendee_count, visibility, community_id, organizer_id,
-                    created_at, version, public_id)
+                    created_at, version, public_id, point_visibility, public_latitude, public_longitude)
 SELECT 'Quedada popular (loadtest)', 'Evento sintético para la ráfaga de inscripciones', 'RACE', 'SCHEDULED',
        now() + interval '14 days', 'Europe/Madrid', 'Plaza Mayor', 40.4155, -3.7074, 'Madrid',
-       21.1, 900, 'INTERMEDIATE', :popular_capacity, 1, 'PUBLIC', NULL, u.id, now(), 0, :'popular_event_id'::uuid
+       21.1, 900, 'INTERMEDIATE', :popular_capacity, 1, 'PUBLIC', NULL, u.id, now(), 0, :'popular_event_id'::uuid,
+       'EXACT', 40.4155, -3.7074
 FROM lt_u u WHERE u.rn = :pool + 1;
 INSERT INTO event_attendees (event_id, user_id, status, joined_at)
 SELECT e.id, e.organizer_id, 'GOING', now() FROM events e WHERE e.public_id = :'popular_event_id'::uuid;

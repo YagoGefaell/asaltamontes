@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EventForm from './EventForm.jsx'
 import { EMPTY_FORM } from '../utils/eventForm.js'
@@ -97,6 +97,22 @@ describe('EventForm', () => {
     expect(screen.queryByLabelText('Publicar en nombre de la comunidad')).toBeNull()
     fireEvent.change(screen.getByLabelText('Comunidad'), { target: { value: 'c1' } })
     expect(screen.getByLabelText('Publicar en nombre de la comunidad')).toBeInTheDocument()
+  })
+
+  it('lets the organizer show the exact point, never when it is signed by the community (T61)', async () => {
+    await renderForm()
+    const toggle = screen.getByLabelText('Mostrar el punto exacto a todas')
+    expect(toggle).not.toBeChecked()
+    fireEvent.click(toggle)
+    expect(toggle).toBeChecked()
+    cleanup()
+    await renderForm({ initial: { ...EMPTY_FORM, hostedByCommunity: true } })
+    expect(screen.queryByLabelText('Mostrar el punto exacto a todas')).not.toBeInTheDocument()
+  })
+
+  it('does not offer the staff editing her event to show its exact point (security review of T61)', async () => {
+    await renderForm({ mode: 'edit', canShowExactPoint: false })
+    expect(screen.queryByLabelText('Mostrar el punto exacto a todas')).not.toBeInTheDocument()
   })
 
   it('associates every visible label with its field', async () => {

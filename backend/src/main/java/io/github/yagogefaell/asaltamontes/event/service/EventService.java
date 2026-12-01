@@ -363,14 +363,25 @@ public class EventService {
         if (changes.has("meetingPointName")) event.setMeetingPointName(changes.meetingPointName());
         PointVisibility pointVisibility = signedByVerifiedCommunity(event) ? PointVisibility.EXACT
                 : changes.has("pointVisibility") ? changes.pointVisibility() : event.getPointVisibility();
-        // T61: a new centre only when the point or who sees it change; otherwise it stays the same in every request
-        boolean replace = pointVisibility != event.getPointVisibility()
-                || !Objects.equals(latitude, event.getLatitude()) || !Objects.equals(longitude, event.getLongitude());
+        // Security review of T61: the zone protects the organizer of a personal event, so only she shows the exact point;
+        // the staff of the community, who can edit it too (D-026), can only hide it
+        if (pointVisibility == PointVisibility.EXACT && event.getPointVisibility() != PointVisibility.EXACT
+                && !event.isHostedByCommunity() && !event.getOrganizer().getId().equals(user.getId())) {
+            throw new ForbiddenException("Solo la organizadora puede mostrar el punto exacto a todas");
+        }
+        Double previousLatitude = event.getLatitude();
+        Double previousLongitude = event.getLongitude();
+        boolean visibilityChanged = pointVisibility != event.getPointVisibility();
+        boolean pointMoved = !Objects.equals(latitude, previousLatitude) || !Objects.equals(longitude, previousLongitude);
         event.setLatitude(latitude);
         event.setLongitude(longitude);
         event.setPointVisibility(pointVisibility);
-        if (replace) {
+        // T61: the centre stays the same in every request. A new draw only when it becomes a zone; moving the point moves
+        // the centre with it, so several small moves do not give independent centres to average
+        if (visibilityChanged || (pointMoved && previousLatitude == null)) {
             ApproximatePoint.place(event);
+        } else if (pointMoved) {
+            ApproximatePoint.move(event, previousLatitude, previousLongitude);
         }
         if (changes.has("city")) event.setCity(changes.city());
         if (changes.has("distanceKm")) event.setDistanceKm(changes.distanceKm());

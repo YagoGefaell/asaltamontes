@@ -61,6 +61,8 @@ const LocationPicker = lazy(() => import('./LocationPicker.jsx'))
 export default function EventForm({
   values, onChange, onSubmit, submitting = false, mode = 'create', communities = [], communityName = null,
   original = null, serverErrors = {}, formError = null, submitLabel, publishing = mode === 'create', footer = null,
+  // T61: only the organizer shows the exact point to everybody; the staff editing it can only hide it (API: 403)
+  canShowExactPoint = true,
 }) {
   const formRef = useRef(null)
   const timeZone = values.timezone || browserTimeZone()
@@ -254,7 +256,7 @@ export default function EventForm({
           </div>
         )}
         <FormError message={errors.location} />
-        {!values.hostedByCommunity && (
+        {!values.hostedByCommunity && (canShowExactPoint || original?.exactPoint) && (
           <div className="event-form__switch">
             <div>
               <p className="event-form__switch-title">Mostrar el punto exacto a todas</p>

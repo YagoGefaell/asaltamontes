@@ -139,6 +139,33 @@ class EventPointVisibilityIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void theStaff_cannotShowTheExactPointOfHerEvent_butCanHideIt() throws Exception {
+        Scene s = scene(false, null);
+        mockMvc.perform(patch("/api/events/" + s.id).with(auth.bearer(s.staff)).contentType(MediaType.APPLICATION_JSON)
+                .content(json(Map.of("pointVisibility", "EXACT")))).andExpect(status().isForbidden());
+        assertThat(seen(Endpoint.DETAIL, s, s.outsider).name()).isNull();
+
+        edit(s.organizer, s.id, Map.of("pointVisibility", "EXACT"));
+        assertThat(seen(Endpoint.DETAIL, s, s.outsider).name()).isEqualTo(POINT);
+        edit(s.staff, s.id, Map.of("pointVisibility", "APPROXIMATE"));
+        assertThat(seen(Endpoint.DETAIL, s, s.outsider).name()).isNull();
+    }
+
+    @Test
+    void movingThePoint_keepsTheSameShift_soTheCentresCannotBeAveraged() throws Exception {
+        Scene s = scene(false, null);
+        Seen first = seen(Endpoint.DETAIL, s, s.outsider);
+        double north = metres(s.lat, s.lng, first.latitude(), s.lng) * Math.signum(first.latitude() - s.lat);
+        for (double step : new double[] {0.0001, 0.0002, 0.0003}) {
+            edit(s.organizer, s.id, Map.of("latitude", s.lat + step));
+            Seen moved = seen(Endpoint.DETAIL, s, s.outsider);
+            double movedNorth = metres(s.lat + step, s.lng, moved.latitude(), s.lng) * Math.signum(moved.latitude() - (s.lat + step));
+            assertThat(movedNorth).isCloseTo(north, org.assertj.core.data.Offset.offset(0.5));
+            assertThat(moved.longitude()).isCloseTo(first.longitude(), org.assertj.core.data.Offset.offset(1e-7));
+        }
+    }
+
+    @Test
     void searching_cannotFindTheHiddenPoint_byItsNameOrByATinyBox() throws Exception {
         Scene s = scene(false, null);
         // A known centre 400 m north, so the box test does not depend on the random draw
