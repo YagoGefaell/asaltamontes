@@ -11,7 +11,7 @@ import {
 } from '../utils/eventFormat.js'
 import {
   CITY_MAX, DESCRIPTION_MAX, DURATION_CHOICES, LINK_MAX, MEETING_POINT_MAX, PACE_CHOICES, TITLE_MAX, browserTimeZone,
-  missingToPublish, roundCoordinate, validateEventForm,
+  missingToPublish, roundCoordinate, validateEventForm, whoSeesThePoint,
 } from '../utils/eventForm.js'
 import { zoneLabel } from '../utils/timeZones.js'
 import { useHomeArea } from '../hooks/useHomeArea.js'
@@ -254,6 +254,14 @@ export default function EventForm({
           </div>
         )}
         <FormError message={errors.location} />
+        {/* T61 (D-056): before publishing she knows who will see the exact point, and how to limit it */}
+        <p className="event-form__hint" data-testid="who-sees">
+          {whoSeesThePoint({
+            communityName: mode === 'create' ? community?.name : communityName,
+            visibility: values.visibility,
+            canOrganizeInCommunity: mode === 'create' && communities.length > 0,
+          })}
+        </p>
       </fieldset>
 
       <div data-field="distanceKm">
