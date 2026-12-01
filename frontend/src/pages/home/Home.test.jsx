@@ -58,32 +58,33 @@ describe('Home header', () => {
     expect(screen.getByRole('link', { name: 'Mensajes, 2 sin leer' })).toBeTruthy()
   })
 
-  it('uses a dot for notifications and a small number (9+ at most) for messages (T29aw)', () => {
+  it('uses a dot for notifications and for messages, with the number in the accessible name (D-053.6)', () => {
     renderHome({ notifications: 10, messages: 25 })
     const notifications = screen.getByRole('link', { name: 'Notificaciones, 10 sin leer' })
     const messages = screen.getByRole('link', { name: 'Mensajes, 25 sin leer' })
-    const dot = notifications.querySelector('.count-badge--dot')
-    expect(dot).toBeTruthy()
-    expect(dot.textContent).toBe('')
-    expect(messages.querySelector('.count-badge--number').textContent).toBe('9+')
+    for (const link of [notifications, messages]) {
+      const dot = link.querySelector('.count-badge--dot')
+      expect(dot).toBeTruthy()
+      expect(dot.textContent).toBe('')
+    }
+    expect(messages.querySelector('.count-badge--number')).toBeNull()
   })
 })
 
 describe('Home: crear publicación', () => {
-  it('has a + in the header that opens the create screen, and no sheet of options', () => {
+  it('has no + of its own: creating is the + of the bar (T63)', () => {
     renderHome()
-    expect(screen.getByRole('link', { name: 'Nueva publicación' })).toHaveAttribute('href', '/posts/new')
-    expect(screen.queryByRole('button', { name: 'Crear' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Nueva publicación' })).toBeNull()
   })
 
-  it('has no logo: the + on the left, notifications and messages on the right (T29al)', () => {
+  it('has no logo: the search on the left, notifications and messages on the right (T29al, T63)', () => {
     renderHome()
     expect(screen.queryByRole('img', { name: 'Asaltamontes Female' })).toBeNull()
     expect(screen.getByRole('heading', { level: 1, name: 'Inicio' })).toBeTruthy()
     const header = document.querySelector('.page-header')
     const order = [...header.querySelectorAll('a')].map((link) => link.getAttribute('aria-label'))
-    expect(order).toEqual(['Nueva publicación', 'Notificaciones', 'Mensajes'])
-    expect(screen.getByRole('link', { name: 'Nueva publicación' }).closest('.page-header__actions--leading')).toBeTruthy()
+    expect(order).toEqual(['Buscar', 'Notificaciones', 'Mensajes'])
+    expect(screen.getByRole('link', { name: 'Buscar' }).closest('.page-header__actions--leading')).toBeTruthy()
   })
 })
 

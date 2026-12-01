@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 import Navbar from './NavBar.jsx'
@@ -14,15 +14,23 @@ function renderBar(path = '/home') {
 }
 
 describe('NavBar', () => {
-  it('has exactly the 5 destinations, in order, with accessible names', () => {
+  it('has Inicio · Quedadas · + · Comunidades · Perfil, only icons with accessible names (T63, D-053.1)', () => {
     renderBar()
-    const links = screen.getAllByRole('link')
-    expect(links.map((l) => l.getAttribute('aria-label'))).toEqual([
-      'Inicio', 'Buscar', 'Quedadas', 'Comunidades', 'Perfil',
-    ])
-    expect(links.map((l) => l.getAttribute('href'))).toEqual([
-      '/home', '/search', '/events', '/communities', '/me',
-    ])
+    const items = [...document.querySelectorAll('.bottom-nav > a, .bottom-nav > button')]
+    expect(items.map((i) => i.getAttribute('aria-label'))).toEqual(['Inicio', 'Quedadas', 'Crear', 'Comunidades', 'Perfil'])
+    expect(screen.getAllByRole('link').map((l) => l.getAttribute('href'))).toEqual(['/home', '/events', '/communities', '/me'])
+    expect(document.querySelector('.bottom-nav').textContent).toBe('')
+  })
+
+  it('«+» opens the sheet with the event first: two taps to create one from any screen (Q-1, UX-9)', () => {
+    renderBar()
+    fireEvent.click(screen.getByRole('button', { name: 'Crear' }))
+    const sheet = screen.getByRole('dialog', { name: 'Crear' })
+    const options = within(sheet).getAllByRole('link')
+    expect(options.map((o) => o.getAttribute('href'))).toEqual(['/events/new', '/posts/new'])
+    expect(options[0]).toHaveTextContent('Quedada')
+    expect(options[0]).toHaveTextContent('Organiza una salida y que se apunten')
+    expect(options[1]).toHaveTextContent('Publicación')
   })
 
   it('no longer holds notifications or messages', () => {
