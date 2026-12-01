@@ -115,7 +115,9 @@ class CommentLikeIT extends AbstractIntegrationTest {
         jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '40 days' WHERE id = ?", leaving.getId());
         assertThat(firstComment(ana, post).get("likeCount").asLong()).isEqualTo(1);
 
-        assertThat(purgeService.purge(leaving.getId())).isTrue();
+        // BUG-153: the purge skips a row another transaction holds (SKIP LOCKED), e.g. the last-active day written in the
+        // background after her own requests; the job tries again later, the test waits for it
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).until(() -> purgeService.purge(leaving.getId()));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM post_comment_likes WHERE user_id = ?", Integer.class, leaving.getId())).isZero();
         assertThat(rows(comment)).isEqualTo(1);
     }

@@ -301,7 +301,9 @@ class PushDeviceIT extends AbstractIntegrationTest {
 
         // Delete the account (grace period already over) and run the purge
         jdbc.update("UPDATE users SET deletion_requested_at = now() - interval '15 days' WHERE id = ?", ana.getId());
-        assertThat(purge(ana)).isTrue();
+        // BUG-153: the purge skips a row another transaction holds (SKIP LOCKED), e.g. the last-active day written in the
+        // background after her own requests; the job tries again later, the test waits for it
+        org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(10)).until(() -> purge(ana));
 
         assertThat(jdbc.queryForObject("SELECT count(*) FROM push_devices WHERE user_id = ?", Integer.class, ana.getId())).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM push_devices WHERE user_id = ?", Integer.class, bea.getId())).isEqualTo(1);
