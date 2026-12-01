@@ -1,6 +1,6 @@
 # BUG-150 — El calendario de quedadas siempre abre en el mes actual, aunque no haya quedadas hasta meses después
 
-- **Estado:** abierto
+- **Estado:** descartado (2026-12-01, Yago: tiene sentido que el calendario abra en el mes actual aunque no haya nada)
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** frontend/events
@@ -18,3 +18,6 @@ Con solo quedadas futuras dentro de varios meses, abrir Quedadas.
 
 ## Arreglo propuesto
 Si el mes actual no tiene quedadas futuras, abrir en el mes de la próxima (endpoint ligero o la primera del listado ordenado) y marcar ese día. Test con la próxima quedada en otro mes.
+
+## Resolución
+Descartado por Yago (2026-12-01): el calendario abre en el mes actual aunque no haya quedadas ese mes; es lo esperable. No se cambia.

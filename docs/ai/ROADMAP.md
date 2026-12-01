@@ -20,8 +20,7 @@
 | T58a | [Propuesta visual y sistema de diseño](tasks/T58-design-proposal-and-event-card.md) (docs, maquetas) | — | T57a, T57b | — |
 | T57a | [Quedada: campos nuevos y nivel de vuelta](tasks/T57-event-model-and-publish-rules.md) | — | T58a | — |
 | T57b | [Borradores y validación al publicar](tasks/T57-event-model-and-publish-rules.md) + migración de futuras sin punto (`security-reviewer`) | T57a | T58a | BUG-151 |
-| T57c | [Formulario actual con los campos nuevos y «qué falta»](tasks/T57-event-model-and-publish-rules.md) | T57b | BUG-150 | — |
-| BUG-150 | [Calendario que abre lejos de las quedadas](bugs/BUG-150-calendar-opens-far-from-events.md) | — | T57c | BUG-150 |
+| T57c | [Formulario actual con los campos nuevos y «qué falta»](tasks/T57-event-model-and-publish-rules.md) | T57b | — | — |
 | T58b | [Tarjeta de quedada única y fechas con año](tasks/T58-design-proposal-and-event-card.md) | T58a validada, T57a | T59a | BUG-149 |
 | T59a | [Zona de la usuaria y quedadas próximas (backend)](tasks/T59-home-upcoming-and-feed-cards.md) (`security-reviewer`) | T57b | T58b | — |
 | T59b | [Franja «Próximas cerca de ti» en Inicio](tasks/T59-home-upcoming-and-feed-cards.md) | T58b, T59a | T61 | — |

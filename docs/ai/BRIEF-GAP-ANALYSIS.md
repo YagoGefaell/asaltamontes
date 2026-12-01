@@ -121,7 +121,7 @@ S-1 🔧 (T68) · S-2 🆕 (T61) · S-3 🔧 Fase 2 (la suspensión existe, T23c
 
 ### P3 (vista de quedadas)
 - **Año:** confirmado. `formatDateBadge` y `formatEventDateTime` (`features/events/utils/eventFormat.js`) nunca ponen el año. Afecta a la tarjeta (perfil, comunidad, búsqueda, día del calendario) y a la ficha. **BUG-149**.
-- **Calendario que arranca lejos:** confirmado. `EventsCalendar` siempre abre en el mes actual (`currentMonth`); con quedadas en marzo de 2027, el mes visible está vacío. **BUG-150**.
+- **Calendario que arranca lejos:** confirmado. `EventsCalendar` siempre abre en el mes actual (`currentMonth`); con quedadas en marzo de 2027, el mes visible está vacío. **BUG-150**, descartado por Yago (2026-12-01): abrir en el mes actual es lo esperable.
 - **Días sin marcar:** en `main`, T51b/T56b ponen un punto por quedada. Si la grabación del 30-nov aún enseña la lista, el servidor no corre `main` (lo revisa Yago). La «lista» también puede ser la de las pestañas de perfil o comunidad, que siguen usando `EventCard`.
 - **Mapa «1 quedada» con 2:** confirmado: las quedadas sin coordenadas no entran en la búsqueda por rectángulo. **BUG-151**, que resuelven T57b y su migración.
 
@@ -132,7 +132,7 @@ S-1 🔧 (T68) · S-2 🆕 (T61) · S-3 🔧 Fase 2 (la suspensión existe, T23c
 | T43, T44 | **En pausa** | D-051: se decide al cerrar la Fase 1 |
 | T52 | **Obsoleta** | El nivel vuelve (D-052.2). T52b (tabla de relleno) queda como referencia para P-1 |
 | T53 | **Obsoleta en la Fase 2** | Explorar sustituye a Buscar (E-1). Lo hecho se queda hasta entonces |
-| T56 | **Se reformula en la Fase 2** | El calendario pasa a ser un filtro de fecha de Explorar. En la Fase 1 solo BUG-150 |
+| T56 | **Se reformula en la Fase 2** | El calendario pasa a ser un filtro de fecha de Explorar. En la Fase 1 nada (BUG-150 descartado) |
 | T29 | **Se reformula** | Pasa a ser el sistema de diseño UX-13: T58a (definición) y T70 (aplicación) |
 | T32 | **Se reformula** | Las recomendaciones sirven a V-1 (quedadas cerca) y a C-4. Se replantea al tocar Inicio en la Fase 2 |
 | T37 | **Se reformula** | Desaparece el modo de escritura del chat de comunidad, que se archiva. Se queda para grupo y quedada |
