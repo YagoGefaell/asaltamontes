@@ -174,9 +174,9 @@
   font-weight: 600;
 }
 
-/* T62b: room for the action bar fixed above the bottom bar (UX-18) */
+/* T62b: room for the action bar fixed at the bottom (UX-18) */
 .event-detail--with-bar {
-  padding-bottom: calc(var(--space-6) + 72px);
+  padding-bottom: calc(var(--space-6) + 72px + env(safe-area-inset-bottom));
 }
 
 /* A-1: the date block of the card, bigger, next to when */

@@ -1,9 +1,11 @@
-/* T62b (UX-18): the action of the event, fixed above the bottom bar, within reach of the thumb */
+/* T62b (UX-18): the action of the event, fixed at the bottom within reach of the thumb. The detail has no bottom nav
+   (formRoutes.js), so the bar takes its place, above the safe area of the phone */
 .event-bar {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: var(--bottom-nav-height);
+  bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);
   z-index: 20;
   background: var(--background);
   border-top: 1px solid var(--border-color);
