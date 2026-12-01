@@ -39,7 +39,8 @@ describe('formatting', () => {
   })
 
   it('builds the date badge', () => {
-    expect(formatDateBadge('2026-10-24T07:30:00Z', 'Europe/Madrid', 'es-ES')).toEqual({ day: '24', month: 'oct' })
+    const now = Date.parse('2026-10-01T10:00:00Z')
+    expect(formatDateBadge('2026-10-24T07:30:00Z', 'Europe/Madrid', 'es-ES', now)).toEqual({ day: '24', month: 'oct', weekday: 'sáb', year: null })
   })
 
   it('formats distance, places and fullness', () => {

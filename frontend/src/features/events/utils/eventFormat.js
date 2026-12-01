@@ -34,6 +34,13 @@ export function formatPace(seconds) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
 
+/** Pace chip: «6:30–7:00 min/km», or one end when only one is set; '' without pace. */
+export function formatPaceRange(min, max) {
+  if (min == null && max == null) return ''
+  if (min == null || max == null || min === max) return `${formatPace(min ?? max)} min/km`
+  return `${formatPace(min)}–${formatPace(max)} min/km`
+}
+
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 // Dates and numbers follow the locale of the browser (no Spain assumptions, D-019); `locale` is for tests
@@ -50,19 +57,81 @@ function formatIn(date, timeZone, options, locale = browserLocale()) {
   }
 }
 
-/** Day and month for the big date badge of the card: { day: '25', month: 'oct' } */
-export function formatDateBadge(iso, timeZone, locale) {
+/** Calendar parts of a moment at a zone, for comparing days: { y, m, d, wd } (wd: 0 = Monday). */
+function partsIn(date, timeZone) {
+  let parts
+  try {
+    parts = new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short' }).formatToParts(date)
+  } catch {
+    parts = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short' }).formatToParts(date)
+  }
+  const get = (type) => parts.find((p) => p.type === type)?.value
+  return {
+    y: Number(get('year')),
+    m: Number(get('month')),
+    d: Number(get('day')),
+    wd: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(get('weekday')),
+  }
+}
+
+/** Whole calendar days from `now` to `date`, both counted at the event's zone (0 = today, 1 = tomorrow). */
+function daysBetween(now, date, timeZone) {
+  const a = partsIn(now, timeZone)
+  const b = partsIn(date, timeZone)
+  return Math.round((Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / 86400000)
+}
+
+/** The year at the event's zone when it is not this year (A-1, BUG-149), or null. */
+function otherYear(date, timeZone, now) {
+  const year = partsIn(date, timeZone).y
+  return year !== partsIn(now, timeZone).y ? String(year) : null
+}
+
+const capitalize = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text)
+
+/**
+ * The date block of the card, like a calendar page (D-053): { month: 'dic', day: '2', weekday: 'mar', year: null }.
+ * `year` only when it is not this year (A-1, BUG-149).
+ */
+export function formatDateBadge(iso, timeZone, locale, now = Date.now()) {
   const date = new Date(iso)
   return {
     day: formatIn(date, timeZone, { day: 'numeric' }, locale),
     month: formatIn(date, timeZone, { month: 'short' }, locale).replace('.', ''),
+    weekday: formatIn(date, timeZone, { weekday: 'short' }, locale).replace('.', ''),
+    year: otherYear(date, timeZone, new Date(now)),
   }
 }
 
-/** "sábado, 25 de octubre · 09:30" at the event's place; adds the zone when it differs from the viewer's. */
-export function formatEventDateTime(iso, timeZone, locale, viewerZone = browserZone()) {
+/**
+ * When, in natural language (UX-3), at the event's zone: «Hoy 19:30», «Mañana 9:30», «Este domingo 9:00» (later this
+ * week), «En 5 días · 8:00» (within a week, next week) and after that the date, «Domingo, 7 de marzo de 2027 · 10:00»,
+ * with the year only when it is not this year (A-1).
+ */
+export function formatWhen(iso, timeZone, locale, now = Date.now()) {
   const date = new Date(iso)
-  const day = formatIn(date, timeZone, { weekday: 'long', day: 'numeric', month: 'long' }, locale)
+  const today = new Date(now)
+  const time = formatIn(date, timeZone, { hour: 'numeric', minute: '2-digit' }, locale)
+  const days = daysBetween(today, date, timeZone)
+  if (days === 0) return `Hoy ${time}`
+  if (days === 1) return `Mañana ${time}`
+  if (days > 1 && days < 7) {
+    const sameWeek = partsIn(today, timeZone).wd + days <= 6
+    if (sameWeek) return `Este ${formatIn(date, timeZone, { weekday: 'long' }, locale)} ${time}`
+    return `En ${days} días · ${time}`
+  }
+  const options = { weekday: 'long', day: 'numeric', month: 'long' }
+  if (otherYear(date, timeZone, today)) options.year = 'numeric'
+  return `${capitalize(formatIn(date, timeZone, options, locale))} · ${time}`
+}
+
+/** "sábado, 25 de octubre · 09:30" at the event's place (with the year when it is not this year); adds the zone when it differs from the viewer's. */
+export function formatEventDateTime(iso, timeZone, locale, viewerZone = browserZone(), now = Date.now()) {
+  const date = new Date(iso)
+  const options = { weekday: 'long', day: 'numeric', month: 'long' }
+  // A-1, BUG-149: the year when it is not this year
+  if (otherYear(date, timeZone, new Date(now))) options.year = 'numeric'
+  const day = formatIn(date, timeZone, options, locale)
   const time = formatIn(date, timeZone, { hour: '2-digit', minute: '2-digit' }, locale)
   let text = `${day} · ${time}`
   if (timeZone && timeZone !== viewerZone) {
@@ -72,10 +141,12 @@ export function formatEventDateTime(iso, timeZone, locale, viewerZone = browserZ
 }
 
 /** The same moment in the viewer's own zone, or '' when it is the event's zone (nothing to add). */
-export function formatViewerDateTime(iso, timeZone, locale, viewerZone = browserZone()) {
+export function formatViewerDateTime(iso, timeZone, locale, viewerZone = browserZone(), now = Date.now()) {
   if (!timeZone || timeZone === viewerZone) return ''
   const date = new Date(iso)
-  const day = formatIn(date, viewerZone, { weekday: 'short', day: 'numeric', month: 'short' }, locale)
+  const options = { weekday: 'short', day: 'numeric', month: 'short' }
+  if (otherYear(date, viewerZone, new Date(now))) options.year = 'numeric'
+  const day = formatIn(date, viewerZone, options, locale)
   const time = formatIn(date, viewerZone, { hour: '2-digit', minute: '2-digit' }, locale)
   return `${day} · ${time}`
 }

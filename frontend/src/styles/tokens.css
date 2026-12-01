@@ -47,6 +47,22 @@
   --track-off: #ccc;
   --highlight: #facc15;
 
+  /* Fase Q1 (T58b, DESIGN §2 bis, docs/ai/design/q1/q1.css): accion, tiempo y destacado */
+  --action: #137A8C;          /* texto blanco encima 5,0:1 (#178B9F daria 4,0:1, no pasa AA) */
+  --action-pressed: #0F6574;
+  --on-action: #fff;
+  --action-soft: #E3F2F4;
+  --action-text: #0F6574;
+  --time: #FFA61A;
+  --on-time: #222;
+  --time-soft: #FFF3E0;
+  --time-text: #8A4B00;
+  --highlight-soft: #FFF8DC;
+  --on-highlight: #3D3000;
+  --danger: #C62828;
+  --danger-soft: #FDECEC;
+  --surface-2: #F2F2F2;
+
   /* Elevacion */
   --shadow-sm: 0 2px 6px var(--shadow-color);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.16);
@@ -68,6 +84,16 @@
     --overlay: rgba(0, 0, 0, 0.65);
     --track-off: #555;
     --highlight: #facc15;
+    --action-pressed: #1A93A8;
+    --action-soft: #0B3A43;
+    --action-text: #5CC8D9;
+    --time-soft: #3A2604;
+    --time-text: #FFB547;
+    --highlight-soft: #332A05;
+    --on-highlight: #FFE58A;
+    --danger: #EF7A7A;
+    --danger-soft: #2A1515;
+    --surface-2: #1C1C1C;
     --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.6);
   }
 }
