@@ -138,6 +138,22 @@ export default function EventForm({
   const customDuration = values.durationMin !== '' && !DURATION_CHOICES.includes(Number(values.durationMin))
   const [otherDuration, setOtherDuration] = useState(customDuration)
 
+  // T72 (D-059): on her own, she chooses between everyone and her friends
+  const personal = !(mode === 'create' ? values.communityId : communityName)
+  const personalChoice = (
+    <div className="event-form__visibility">
+      <Input as="select" label="Quién puede verla" aria-label="Quién puede verla" {...field('visibility')}>
+        <option value="PUBLIC">Todas</option>
+        <option value="FRIENDS">Solo amigas</option>
+      </Input>
+      {values.visibility === 'FRIENDS' && <p className="event-form__hint">Personas a las que sigues y que te siguen.</p>}
+      {/* Whoever is already in keeps it (T72): she must not think closing it sends them away */}
+      {mode === 'edit' && original?.visibility === 'PUBLIC' && values.visibility === 'FRIENDS' && (
+        <p className="event-form__hint">Quienes ya se han apuntado o han marcado «Puede que sí» la seguirán viendo.</p>
+      )}
+    </div>
+  )
+
   return (
     <form className="event-form" onSubmit={handleSubmit} noValidate ref={formRef}>
       <Input label="Título" aria-label="Título" maxLength={TITLE_MAX} placeholder="Ej.: Rodaje suave por la Casa de Campo" {...field('title')} />
@@ -149,13 +165,16 @@ export default function EventForm({
             as="select" label="Organizar en" aria-label="Comunidad" value={values.communityId} error={errors.communityId}
             onChange={(e) => set({
               communityId: e.target.value,
-              visibility: e.target.value ? values.visibility : 'PUBLIC',
+              // «Solo amigas» is personal and «Solo miembros» needs the community: each falls back to «Todas»
+              visibility: (e.target.value ? values.visibility === 'FRIENDS' : values.visibility === 'COMMUNITY')
+                ? 'PUBLIC' : values.visibility,
               hostedByCommunity: e.target.value ? values.hostedByCommunity : false,
             })}
           >
-            <option value="">Ninguna (quedada abierta)</option>
+            <option value="">Ninguna (por tu cuenta)</option>
             {communities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Input>
+          {personal && personalChoice}
           {values.communityId && (
             <Input as="select" label="Quién puede verla" aria-label="Visibilidad" {...field('visibility')}>
               <option value="PUBLIC">Todas</option>
@@ -176,6 +195,7 @@ export default function EventForm({
           )}
         </fieldset>
       )}
+      {personal && !(mode === 'create' && communities.length > 0) && personalChoice}
       {mode === 'edit' && communityName && (
         <p className="event-form__hint">Comunidad: {communityName}. La comunidad y la visibilidad no se pueden cambiar.</p>
       )}

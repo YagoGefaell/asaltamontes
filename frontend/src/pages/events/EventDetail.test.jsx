@@ -124,6 +124,12 @@ describe('EventDetail (T29m)', () => {
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 
+  it('says when only her friends can see it (T72)', async () => {
+    renderPage({ visibility: 'FRIENDS' })
+    expect(screen.getByText('Solo amigas')).toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
   it('has no such label on a public event', async () => {
     renderPage({ visibility: 'PUBLIC', communityName: 'Trail Madrid', communitySlug: 'trail-madrid' })
     expect(screen.queryByText(/Solo miembros/)).not.toBeInTheDocument()

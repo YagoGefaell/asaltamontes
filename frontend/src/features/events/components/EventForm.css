@@ -198,3 +198,9 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+
+.event-form__visibility {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}

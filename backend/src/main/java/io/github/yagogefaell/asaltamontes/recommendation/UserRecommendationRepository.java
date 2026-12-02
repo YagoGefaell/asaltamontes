@@ -73,7 +73,8 @@ public class UserRecommendationRepository {
         events_together AS (
             -- T32f: going to the same quedadas, past (since :since) or coming; cancelled ones do not count. Only quedadas
             -- she can see NOW (the rule of EventService.canView: a live organizer, and public or her community without a
-            -- ban), so a recommendation never tells who goes to one that is closed to her. Capped like fof.
+            -- ban), so a recommendation never tells who goes to one that is closed to her. «Solo amigas» ones (T72) are
+            -- left out, stricter than canView (which lets her see the ones she is in). Capped like fof.
             SELECT e.uid, LEAST(count(*), 3) AS n
             FROM (SELECT o.user_id AS uid
                   FROM event_attendees mine
