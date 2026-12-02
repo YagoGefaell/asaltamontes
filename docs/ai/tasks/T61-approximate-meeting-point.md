@@ -24,7 +24,7 @@ Que la organizadora sepa, antes de publicar, quién va a ver el punto exacto de 
 - **Sin sesión** (T60): nunca el punto exacto ni su nombre, solo la ciudad. Lo implementa T60a en su DTO público; aquí solo se deja documentado.
 
 ## Fuera de alcance
-Zona aproximada y desplazamiento del centro (descartados, D-056). «Con aprobación» (Q2, D-056.4). Visibilidad «solo mis seguidoras» para quedadas personales (no la pide nadie todavía).
+Zona aproximada y desplazamiento del centro (descartados, D-056). «Con aprobación» (Q2, D-056.4). Visibilidad «solo mis seguidoras» para quedadas personales: la pide Yago en la PR 409, va en T72 (D-057). Elegir quién organiza: T73.
 
 ## Criterios de aceptación
 - [x] Antes de publicar, el formulario dice quién verá la quedada y el punto, según la visibilidad elegida.

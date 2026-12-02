@@ -35,6 +35,8 @@
 | T69a | [Eventos de producto](tasks/T69-product-analytics.md) (`security-reviewer`) | T57b, T62a | T69b | — |
 | T69b | [Política de privacidad](tasks/T69-product-analytics.md) (docs, la valida Yago) | — | T69a | — |
 | T63 | [Barra con texto y menú «+ Crear»](tasks/T63-nav-and-create-menu.md) | T58a validada | T69a | — |
+| T72 | [Quedada personal «Solo mis seguidoras»](tasks/T72-followers-only-events.md) (D-057; `security-reviewer`, migración) | T61 | T73 | — |
+| T73 | [Elegir quién organiza la quedada](tasks/T73-who-organizes-picker.md) (D-057) | T61 | T72 | — |
 | T71 | [La flecha «atrás» siempre lleva a algún sitio](tasks/T71-back-fallback.md) (arreglo de uso; Yago desde una notificación) | — | cualquiera | — |
 | T64a | [Crear quedada en 3 pasos](tasks/T64-guided-event-creation.md) | T57c, T58b, T63 (y los textos de T61) | T65a | — |
 | T64b | [«Repetir la última» y «Duplicar»](tasks/T64-guided-event-creation.md) | T64a | T65a | — |
