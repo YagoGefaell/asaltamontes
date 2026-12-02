@@ -123,4 +123,13 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
     @Modifying(flushAutomatically = true)
     @Query(value = "UPDATE events SET reminder_24h_sent_at = NULL, reminder_2h_sent_at = NULL WHERE id = :id", nativeQuery = true)
     int resetReminders(@Param("id") Long id);
+
+    // T79a: the start moved to the future, so it has not been celebrated yet; marks about the old date are dropped
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+        WITH reset AS (UPDATE events SET celebrated_at = NULL WHERE id = :id AND celebrated_at IS NOT NULL RETURNING id)
+        UPDATE event_attendees SET attended = NULL, attended_source = NULL, attended_at = NULL
+        WHERE event_id IN (SELECT id FROM reset) AND attended IS NOT NULL
+        """, nativeQuery = true)
+    int resetCelebration(@Param("id") Long id);
 }

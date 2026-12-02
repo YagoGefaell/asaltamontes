@@ -27,6 +27,10 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
 
     Optional<EventAttendee> findByEventIdAndUserId(Long eventId, Long userId);
 
+    // T79a: «N fueron», only confirmed attendances (D-063.4)
+    @Query("SELECT COUNT(a) FROM EventAttendee a WHERE a.event.id = :eventId AND a.attended = true")
+    int countAttended(@Param("eventId") Long eventId);
+
     @Query("SELECT COALESCE(MAX(a.waitlistPosition), 0) FROM EventAttendee a WHERE a.event.id = :eventId AND a.status = :status")
     int maxWaitlistPosition(@Param("eventId") Long eventId, @Param("status") AttendeeStatus status);
 
@@ -49,7 +53,7 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
 
     @Query(value = """
         SELECT new io.github.yagogefaell.asaltamontes.event.dto.EventAttendeeDto(
-            u.username, p.fullName, p.profilePictureUrl, a.status, a.waitlistPosition, a.joinedAt
+            u.username, p.fullName, p.profilePictureUrl, a.status, a.waitlistPosition, a.joinedAt, a.attended
         )
         FROM EventAttendee a JOIN a.user u LEFT JOIN u.profile p
         WHERE a.event.id = :eventId AND a.status = :status

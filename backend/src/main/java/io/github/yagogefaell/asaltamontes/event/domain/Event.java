@@ -98,6 +98,11 @@ public class Event extends PublicIdEntity {
     @Column(name = "duration_min")
     private Integer durationMin;
 
+    // T79a: when it was over and «¿Fuiste?» went out. Written only by EventAttendanceJob (and cleared when the start
+    // moves), never by saving the entity
+    @Column(name = "celebrated_at", insertable = false, updatable = false)
+    private Instant celebratedAt;
+
     @Column(name = "route_url", length = 500)
     private String routeUrl;
 

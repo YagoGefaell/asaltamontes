@@ -113,6 +113,10 @@ public class PushContentFactory {
                 urgency = Urgency.HIGH;
                 ttl = REMINDER_TTL;
             }
+            case EVENT_DID_YOU_GO -> {
+                title = eventTitle;
+                body = "¿Fuiste? Cuéntanos si estuviste";
+            }
             case ADDED_TO_GROUP -> {
                 title = showPreview ? text(payload.get("groupName"), "Grupo") : "Grupo";
                 body = who + " te ha añadido al grupo";

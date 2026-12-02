@@ -62,5 +62,14 @@ public record EventDetailsDto(
     // Signed by the community: «Quedada de <comunidad> ✓»; otherwise «Quedada de <organizadora>»
     boolean hostedByCommunity,
     // T62a: how many said «Puede que sí». Public like attendeeCount; the names follow the rules of those going
-    int maybeCount
+    int maybeCount,
+    // T79a (D-063): when it was over and «¿Fuiste?» went out (null before); attendance can be marked for 7 days from it
+    Instant celebratedAt,
+    boolean attendanceOpen,
+    // «N fueron»: confirmed attendances only, null before the celebration
+    Integer attendedCount,
+    // Her own answer (or the organizer's mark about her): null without confirming
+    Boolean myAttended,
+    // She sees and marks who went (the organizer, or the captains on a signed event)
+    boolean canMarkAttendance
 ) {}

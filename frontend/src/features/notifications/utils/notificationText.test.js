@@ -61,6 +61,12 @@ describe('notificationText', () => {
       .toEqual({ text: '«Trail» ha vuelto a borrador', detail: 'Para publicarla, añade el punto en el mapa, la distancia, el nivel y el terreno' })
   })
 
+  it('«¿Fuiste?» once the event is over (T79a)', () => {
+    expect(notificationText({ type: 'EVENT_DID_YOU_GO', payload: { title: 'Trail' } }))
+      .toEqual({ text: '¿Fuiste a «Trail»?', detail: 'Cuéntanos si estuviste: solo lo ve quien organiza' })
+    expect(NOTIFICATION_TYPE_LABELS.EVENT_DID_YOU_GO).toBeTruthy()
+  })
+
   it('her community published an event (T59d, V-3): opens the event', () => {
     const n = { type: 'COMMUNITY_EVENT_PUBLISHED', target: { type: 'EVENT', ref: 'e-1' },
       payload: { title: 'Escaleras', communityName: 'Asaltamontes Vigo', startsAt: '2026-12-02T18:30:00Z', timeZone: 'Europe/Madrid' } }
