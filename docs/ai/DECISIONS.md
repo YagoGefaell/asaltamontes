@@ -434,3 +434,111 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - Como las de comunidad «Solo miembros», no tiene enlace público ni vista previa (T60), y su enlace no vale como invitación (D-052.3).
   - El aviso de nueva quedada (V-3) es de comunidad; una quedada `FOLLOWERS` no avisa a nadie por ahora.
 - **Consecuencias:** T72 (backend + formulario, `security-reviewer`, migración del `CHECK` de visibilidad) y T73 (selector «Quién la organiza»). Los textos de T61 (`whoSeesThePoint`) ganan el caso «Solo tus seguidoras». T64a usa el selector de T73.
+
+## D-058 · Guía de producto del 2026-12-02: referencia complementaria, dónde se documenta y decisiones de partida (2026-12-02)
+- **Contexto:** Yago entrega una guía ([`GUIA-2026-12-02-producto.md`](GUIA-2026-12-02-producto.md)) con posicionamiento, principios de publicidad, métricas, propuestas P1–P14 / M1–M7 y fases A–C. Auditoría frente al código en [`AUDITORIA.md`](AUDITORIA.md).
+- **Decisión (Yago):**
+  1. La guía **completa** el brief del 30-11 (D-052), no lo sustituye. Donde chocaba con decisiones vigentes se ha corregido (D-056, D-057/D-059, D-068).
+  2. **Tracker (G1, G2):** las «issues» son fichas `docs/ai/tasks/Txx`; fase, área y prioridad van como campos de cada ficha. Sin GitHub Issues.
+  3. **Documentación (G3):** en `docs/ai/`. `VISION.md` y `PRINCIPIOS.md` no se crean porque repetirían el brief §3: lo nuevo (posicionamiento, publicidad, alcance) vive en la guía y el brief la enlaza. Sí se crean `METRICAS.md` y `AUDITORIA.md`. Las decisiones siguen en este archivo.
+  4. **Despliegue completo (G4):** ligado a la puerta de la Fase B (≥ 50 % de activación a 7 días), con **revisión obligatoria el 2027-03-31** si no se ha alcanzado.
+  5. **Orden:** primero se cierra lo que está en vuelo de Q1 (PRs abiertas, T72, T73, T60, T62b); después P2 y P13, y el resto de Q1 (T64–T70) intercalado con la Fase A. **Máximo 2–3 PRs abiertas** antes de abrir otra.
+  6. **Decisiones de partida T1–T9** (la guía §7): coordinadoras designadas por la dirección con criterios públicos y retirables; sin pagos a organizadoras ni coordinadoras por métricas (una comisión por patrocinio local, aplazada y fuera de la app); comunidades abiertas con barrera suave, aviso de duplicado por zona y archivado de inactivas; zona obligatoria y tema opcional, los temas como etiquetas; un único distintivo «Oficial Asaltamontes»; tres tipos de quedada (Oficial, De miembro, Personal); la recomendación filtra por relevancia y desempata por confianza; lo patrocinado no usa la personalización; empezar con reglas restrictivas y abrirlas con datos.
+- **Consecuencias:** `ROADMAP.md` gana «Fases A–C» y las fichas T74–T93; el brief enlaza la guía.
+
+## D-059 · La quedada personal es «Solo amigas»: seguimiento mutuo (2026-12-02)
+- **Contexto:** D-057.1 definió `FOLLOWERS` («solo mis seguidoras»). Pero seguir a un perfil público no requiere aprobación (`FollowService.followUser`): solo los perfiles privados aprueban solicitudes (`FollowRequest`). Con perfil público, cualquiera vería la quedada con solo seguirla.
+- **Decisión (Yago):** la quedada personal restringida la ven **la organizadora y las personas con las que se siguen mutuamente** («Solo amigas»). Seguir de vuelta hace de aprobación, sin modelo nuevo, con perfil público o privado. Quien ya está apuntada la sigue viendo (D-057). Sin enlace público, vista previa ni invitación (D-057). **Candidata para Q2:** «Con aprobación» por quedada (D-056.4).
+- **Consecuencias:** modifica D-057.1 y sus interpretaciones sobre «seguidoras». T72 se reajusta (valor de la enumeración y texto del selector «Solo amigas»).
+
+## D-060 · «Oficial Asaltamontes» = comunidad verificada; solo las oficiales firman quedadas (2026-12-02)
+- **Contexto:** la guía pide un único distintivo (T5). La verificación de T33 ya la concede y retira la administración. Hoy cualquier comunidad, verificada o no, puede firmar «Quedada de X ✓» (`hosted_by_community`, D-054), y V46 marcó como firmadas todas las quedadas de comunidad anteriores. Según Yago, hoy **no hay ninguna comunidad verificada** y hay pocas en total: el impacto en datos es mínimo (lo confirmará con una consulta).
+- **Decisión (Yago):**
+  1. La verificación pasa a llamarse **«Oficial Asaltamontes»** en toda la interfaz; un solo distintivo.
+  2. **Solo las capitanas de una comunidad oficial** firman quedadas como la comunidad. En las demás, la quedada de una capitana es «Quedada de [nombre]» dentro de la comunidad.
+  3. Migración: las quedadas **futuras** firmadas en comunidades no oficiales pasan a no firmadas, con aviso a su organizadora. Las pasadas no se tocan. Nada se borra.
+  4. Si una comunidad pierde el sello, sus quedadas firmadas siguen visibles **sin ✓ ni «Oficial»**.
+  5. **V-3** (aviso a las miembros) salta con las quedadas publicadas por una **capitana en cualquier comunidad**, oficial o no.
+  6. **Renombrar desde la administración no quita el sello** (sí lo sigue quitando el renombrado por la propietaria o el cambio de propietaria). Necesario para la fusión de Vigo (D-052.16).
+- **Consecuencias:** modifica D-054 (firmar = capitanas **de comunidad oficial**) y T59d (V-3). Tarea T75.
+
+## D-061 · Coordinadoras = capitanas de comunidades oficiales; regla de propietaria y cuenta de la asociación (2026-12-02)
+- **Contexto:** P11 y T1 piden una coordinadora designada por la dirección. El código ya tiene OWNER/MODERATOR con los permisos de moderación (D-026, `isCommunityStaff`), pero la propietaria nombra a las moderadoras sin pasar por la administración, y la administración no puede cambiar roles dentro de una comunidad. No hay ninguna «cuenta de la asociación»; la `STAFF` (D-041) no sirve: solo panel e invisible.
+- **Decisión (Yago):**
+  1. **Coordinadora** = OWNER o MODERATOR de una comunidad oficial. No se crea un rol nuevo.
+  2. El panel permite a la administración **ascender o retirar** capitanas en comunidades oficiales; queda en `admin_audit_log`. La propietaria puede seguir nombrando moderadoras, y queda en el registro de moderación que ve el panel. Pasa por `security-reviewer`.
+  3. **Regla:** una comunidad oficial tiene como OWNER a la **cuenta de la asociación** o a una **coordinadora designada por la dirección**.
+  4. **Cuenta de la asociación:** `@asaltamontesfemale`, cuenta normal (`PERSON`) sin rol de administración, creada con «Continuar con Google» desde una cuenta de Google de la asociación **con verificación en dos pasos** (el segundo factor lo pone Google; no hay TOTP en la app). La gestiona la dirección. Perfil: nombre «Asaltamontes Female», logo, biografía «Cuenta oficial del club Asaltamontes Female (Vigo). Asociación sin ánimo de lucro. Quedadas oficiales y avisos del club» y enlace a la web del club.
+  5. Criterios de designación y compromiso de la coordinadora: texto visible en la app (enlace desde la ficha de la comunidad oficial). El texto lo redacta la dirección.
+- **Consecuencias:** T76 (panel y regla), T74 (puesta en marcha). Pendiente: Yago confirmará con una consulta las propietarias actuales.
+
+## D-062 · Límite de quedadas abiertas por usuaria (2026-12-02)
+- **Decisión (Yago):** cualquiera con cuenta sigue pudiendo crear quedadas (D5). Máximo **3 quedadas futuras publicadas a la vez** por usuaria (en la configuración). No cuentan los borradores ni las firmadas por una comunidad oficial; las capitanas de comunidades oficiales quedan exentas. Sin aprobación previa: moderación posterior (capitanas y denuncias).
+- **Consecuencias:** T78.
+
+## D-063 · Confirmación de asistencia (2026-12-02)
+- **Decisión (Yago):**
+  1. Al pasar a «celebrada» (inicio + duración, o 3 h, D-052.11), las apuntadas con «Voy» reciben **«¿Fuiste?»** (Sí / No).
+  2. La organizadora (o las capitanas, si está firmada por la comunidad) puede marcar o corregir **durante 7 días**; si contradice a la usuaria, **prevalece la organizadora**.
+  3. Quien no contesta queda **«sin confirmar»**, que **no es** «no asistió».
+  4. En la métrica principal y en los informes a marcas **solo cuentan las asistencias confirmadas**.
+- **Consecuencias:** T79; `METRICAS.md`.
+
+## D-064 · Comunidades: requisito para crear, zonas y archivado (2026-12-02)
+- **Decisión (Yago):**
+  1. **Requisito (D15):** 4 semanas de cuenta. Cuando exista la confirmación de asistencia (T79), además **2 asistencias confirmadas**. Valores en la configuración. Exentas la administración y la cuenta de la asociación.
+  2. **Zona (D16):** lista de zonas que define la administración (nombre, centro, radio), empezando por **Vigo** y **Madeira**. Toda comunidad elige una (obligatoria); si la suya no está, la pide desde un formulario. Migración de las existentes: si la ciudad o el nombre contienen Vigo o un municipio del área (Baiona, Nigrán, Redondela, Cangas, Moaña, Gondomar, Mos, O Porriño), pasan a Vigo; si contienen Madeira o Funchal, pasan a Madeira; el resto queda sin zona y fuera del descubrimiento hasta tenerla, y se lista en la PR para que decida Yago.
+  3. **Aviso de duplicado:** al crear, si ya hay una comunidad (sobre todo oficial) en esa zona, se ofrece unirse a ella.
+  4. **Inactividad (D17):** sin quedadas publicadas en **60 días**, fuera de recomendaciones y descubrimiento (sigue en la búsqueda y por enlace). A los **6 meses** sin quedadas ni publicaciones, aviso a la propietaria; **30 días después**, archivada (solo lectura, fuera de la búsqueda, la propietaria puede reactivarla). **Las oficiales nunca se archivan solas.** Plazos en la configuración.
+- **Consecuencias:** T82, T83. Sustituye a la zona «centro + radio» que dibuja la creadora (brief C-5) en la Fase Q2.
+
+## D-065 · Quedadas recurrentes y recordatorios (2026-12-02)
+- **Decisión (Yago):**
+  1. Series **semanales y quincenales**. Se generan las próximas **4 ocurrencias** como quedadas normales enlazadas; una tarea diaria mantiene 4 por delante.
+  2. Apuntarse a la serie apunta a todas las futuras; se puede salir de una suelta. Editar o cancelar una ocurrencia no toca las demás; editar la serie cambia solo las futuras.
+  3. Recordatorios de 24 h y 2 h como ahora, con un interruptor «Recordatorios de quedadas» en Ajustes.
+  4. **Contra apuntadas fantasma:** (a) el recordatorio de 24 h lleva un botón directo **«Esta semana no puedo»** (cancela esa ocurrencia, no la serie); (b) con **3 ocurrencias seguidas sin confirmar asistencia**, se le pregunta si sigue en la serie y, si no responde, sale de las futuras **sin penalización**. Valores en la configuración.
+- **Interpretación de Claude (a confirmar en la PR):** los botones de acción de una notificación no existen en Safari de iPhone; ahí el toque abre la ocurrencia con «Esta semana no puedo» destacado. La regla (b) necesita T79.
+- **Consecuencias:** T80.
+
+## D-066 · Recomendación puntuada de quedadas y etiquetas (2026-12-02)
+- **Decisión (Yago):**
+  1. **Filtro duro:** fecha dentro de la ventana, en su zona o en sus comunidades (o de sus amigas, D-059), con plazas o lista de espera.
+  2. **Relevancia:** cercanía en fecha, distancia, nivel y ritmo compatibles. **Sin ritmo = todos los ritmos; nivel `ALL` = todos los niveles.**
+  3. **Confianza** (multiplicador): oficial ×1,5; de miembro de una comunidad oficial ×1,2; resto ×1.
+  4. **1 de cada 5 huecos** reservados a quedadas de miembros cuya organizadora tenga ≥ 2 quedadas pasadas con asistentes confirmadas. Es un mínimo, no un techo: fuera de esos huecos compiten con su puntuación normal.
+  5. Pesos en la configuración (no en el panel mientras no haga falta).
+  6. **Etiquetas:** lista cerrada que amplía la administración. Iniciales: principiantes, intervalos, cuestas, largas, trail técnico, asfalto, con café, de noche, con carrito, fin de semana. Terreno y nivel son campos, no etiquetas.
+  7. Lo patrocinado queda fuera (T8).
+- **Consecuencias:** T84, T85.
+
+## D-067 · Anfitriona y ficha sin sesión (2026-12-02)
+- **Decisión (Yago):**
+  1. **Anfitriona** elegida por la organizadora entre las apuntadas (puede ser ella misma). Aviso «X viene por primera vez» a la organizadora y a la anfitriona.
+  2. **Sin sesión** se ve: título, tipo, fecha con año, **solo la ciudad**, distancia, nivel, ritmo, terreno, «Nadie se queda atrás», «6 de 12 van» y quién organiza **solo si es una comunidad oficial**. Nunca nombres, caras ni punto exacto (D-052.4, D-056.3).
+- **Consecuencias:** T87 y T60.
+
+## D-068 · Ritmo opcional con empujón; plazas vacías = sin límite (2026-12-02)
+- **Contexto:** la guía (P13) pedía ritmo y plazas obligatorios; el brief no.
+- **Decisión (Yago):** se mantiene el brief: **ritmo opcional** y **plazas vacías = sin límite**. Para animar a rellenar el ritmo, sin bloquear: en el paso «Cómo» del formulario guiado, chips de ritmo sugeridos según el nivel (p. ej. principiante → 7:00–8:00) y un chip «Sin ritmo fijo»; relleno con el ritmo de su última quedada; la vista previa muestra «Ritmo: todos» si queda vacío; sin avisos al publicar (D-053), solo una pista en el campo («Ayuda a que sepan si encajan»). En la recomendación, sin ritmo = todos los ritmos.
+- **Consecuencias:** T64a.
+
+## D-069 · Primeros pasos y estados vacíos que enseñan; puesta en marcha (2026-12-02)
+- **Contexto:** las usuarias aún no saben bien cómo usar la app y el uso es bajo.
+- **Decisión (Yago):**
+  1. Se mantiene D-053 (texto corto, sin ilustraciones ni ventanas emergentes), salvo esto: en Inicio, una **tarjeta «Primeros pasos»** solo para usuarias nuevas, que se puede cerrar, con 3 pasos enlazados (pon tu zona · únete a tu comunidad · apúntate a una quedada) que se marcan solos; desaparece al completarlos o al cerrarla. Matiza D-053.2.
+  2. Se repasa cada estado vacío para que diga qué hacer («Aún no hay quedadas esta semana en Vigo. Crea la primera», «Únete a Asaltamontes Vigo»).
+  3. **Puesta en marcha inicial:** cuenta de la asociación, comunidades oficiales de Vigo y Madeira verificadas, coordinadoras asignadas y una primera quedada oficial semanal en Vigo. Si las series (T80) no están a tiempo, se crean a mano 4 ocurrencias con «Duplicar».
+- **Consecuencias:** T86, T74.
+
+## D-070 · El distintivo oficial también para la cuenta de la asociación (2026-12-02)
+- **Decisión (Yago):** el mismo distintivo «Oficial Asaltamontes» puede marcar una **cuenta**, solo desde el panel de administración. Por ahora solo `@asaltamontesfemale`. Las coordinadoras no lo llevan: las identifica su comunidad oficial.
+- **Consecuencias:** T77.
+
+## D-071 · Propuestas de prioridad media: valores por defecto (2026-12-02)
+- **Contexto:** Yago pidió agrupar D7–D9 con las recomendaciones de Claude como respuesta por defecto (las puede cambiar en la revisión). D10–D13 quedan **pendientes** para revisarlas una a una ([`AUDITORIA.md`](AUDITORIA.md) §3).
+- **Decisión (por defecto):**
+  1. **Rachas (D7):** «X de las últimas N semanas» (p. ej. 4 de 6). Las ve solo ella; lo público es el logro, si decide publicarlo. Nunca se reinicia a cero por una semana perdida.
+  2. **Resumen semanal (D8):** push semanal; email solo si lo activa. **Tope global:** como máximo 3 push al día que no sean de chat ni recordatorios de quedadas a las que va (resumen, V-3, «me gusta», etc.); lo que sobra se queda en la bandeja de notificaciones.
+  3. **Recuperación humana (D9):** «habitual» = ≥ 3 asistencias confirmadas en las últimas 8 semanas; tras **3 semanas** sin asistir, aviso solo a la organizadora de la serie o capitana de la comunidad; como mucho un aviso por persona y organizadora cada 60 días. La app solo sugiere.
+- **Consecuencias:** propuestas posteriores al despliegue completo; sin fichas todavía.

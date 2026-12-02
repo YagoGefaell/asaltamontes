@@ -4,6 +4,8 @@ Nov 30, 2026 · @Yago
 
 > **Nota de traspaso (2026-11-30):** este es el texto del brief tal como lo entregó Yago. Es la **especificación de referencia** del producto (D-052). Sus respuestas a las dudas del análisis de diferencias están en `DECISIONS.md` D-051 y D-052, y **prevalecen sobre este texto donde lo matizan** (p. ej. qué ve alguien sin sesión, D-052.4). El plan de la Fase 1 está en `ROADMAP.md` («Fase Q1») y en las fichas T57–T70.
 
+> **Actualización (2026-12-02):** la [guía de producto del 2026-12-02](GUIA-2026-12-02-producto.md) completa este brief con el **posicionamiento** frente a WhatsApp, Strava, Meetup e Instagram, los **principios de publicidad y marcas** (sin segmentación, «Publicidad» siempre, categorías excluidas, sin influencers ni pagos por métricas), la edad mínima de 16 años, las **métricas** ([`METRICAS.md`](METRICAS.md)) y el plan por fases A–C. Además corrige: la quedada personal es «Solo amigas» (D-059), solo las comunidades oficiales firman quedadas (D-060) y la zona de comunidad es una lista de zonas de la administración (D-064, sustituye a C-5 en ese punto). No hay `VISION.md` ni `PRINCIPIOS.md`: su contenido es el §3 de este brief más esa guía (D-058.3).
+
 Este documento redefine el enfoque de la app alrededor de las quedadas y debe usarse como especificación de referencia para adaptar el producto existente.
 
 ## 1. Cómo usar este documento
