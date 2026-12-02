@@ -742,11 +742,12 @@ public class EventService {
         EventAttendee attendee = attendeeRepository.findByEventIdAndUserId(event.getId(), user.getId())
                 .filter(a -> a.getStatus() == AttendeeStatus.GOING)
                 .orElseThrow(() -> new ForbiddenException("Solo pueden contestar las que iban a la quedada"));
-        if (attendee.getAttendedSource() == AttendanceSource.ORGANIZER) {
+        if (attendee.getAttendedSource() == AttendanceSource.ORGANIZER
+                || attendeeRepository.markOwnAttendance(event.getId(), user.getId(), attended, Instant.now()) == 0) {
+            // Marked by the organizer, or she left in the meantime
             throw new ConflictException("La organizadora ya ha marcado tu asistencia");
         }
-        setAttendance(attendee, attended, AttendanceSource.SELF);
-        return toDetails(event, user, attendee.getStatus());
+        return toDetails(event, user, AttendeeStatus.GOING);
     }
 
     /**
@@ -760,18 +761,14 @@ public class EventService {
             throw new ForbiddenException("Solo la organizadora puede marcar quién fue");
         }
         requireAttendanceOpen(event);
-        EventAttendee attendee = userAccountRepository.findByUsernameIgnoreCase(username)
-                .flatMap(u -> attendeeRepository.findByEventIdAndUserId(event.getId(), u.getId()))
-                .filter(a -> a.getStatus() != AttendeeStatus.CANCELLED)
-                .orElseThrow(() -> new NotFoundException("No está en esta quedada"));
-        setAttendance(attendee, attended, AttendanceSource.ORGANIZER);
-    }
-
-    private void setAttendance(EventAttendee attendee, boolean attended, AttendanceSource source) {
-        attendee.setAttended(attended);
-        attendee.setAttendedSource(source);
-        attendee.setAttendedAt(Instant.now());
-        attendeeRepository.save(attendee);
+        // Only someone going, with a visible account (not leaving, not blocked): anybody else is the same 404
+        boolean marked = userAccountRepository.findVisibleByUsernameIgnoreCase(username)
+                .filter(u -> u.getId().equals(user.getId()) || !blockService.isBlockedEitherWay(user.getId(), u.getId()))
+                .map(u -> attendeeRepository.markAttendanceAsOrganizer(event.getId(), u.getId(), attended, Instant.now()) > 0)
+                .orElse(false);
+        if (!marked) {
+            throw new NotFoundException("No está en esta quedada");
+        }
     }
 
     /** Celebrated (the question went out), not cancelled, and within the 7 days after it. */
@@ -1159,7 +1156,7 @@ public class EventService {
             event.getCelebratedAt(),
             isAttendanceOpen(event, now),
             event.getCelebratedAt() != null ? attendeeRepository.countAttended(event.getId()) : null,
-            attendeeRepository.findByEventIdAndUserId(event.getId(), user.getId()).map(EventAttendee::getAttended).orElse(null),
+            attendeeRepository.findAttended(event.getId(), user.getId()).orElse(null),
             canManageAttendance(event, user)
         );
     }

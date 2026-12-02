@@ -88,7 +88,8 @@ public class DataExportService {
                     FROM events e
                     WHERE e.organizer_id = ? AND e.id > ? ORDER BY e.id LIMIT ?"""),
             new Section("eventAttendance", """
-                    SELECT ea.id AS k, e.public_id AS "eventId", e.title AS "eventTitle", ea.status, ea.joined_at AS "joinedAt"
+                    SELECT ea.id AS k, e.public_id AS "eventId", e.title AS "eventTitle", ea.status, ea.joined_at AS "joinedAt",
+                           ea.attended, ea.attended_source AS "attendedSource", ea.attended_at AS "attendedAt"
                     FROM event_attendees ea JOIN events e ON e.id = ea.event_id
                     WHERE ea.user_id = ? AND ea.id > ? ORDER BY ea.id LIMIT ?"""),
             new Section("communities", """

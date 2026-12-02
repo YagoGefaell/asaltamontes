@@ -191,6 +191,38 @@ class EventAttendanceConfirmationIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void sheWhoLeaves_afterSayingYes_isNotCounted() throws Exception {
+        UserAccount org = testData.createUser();
+        UserAccount going = testData.createUser();
+        UUID id = newEvent(org, null);
+        join(going, id).andExpect(status().isOk());
+        celebrate(id);
+        answer(going, id, true).andExpect(status().isOk()).andExpect(jsonPath("$.attendedCount").value(1));
+
+        mockMvc.perform(post("/api/events/" + id + "/leave").with(auth.bearer(going)));
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(org))).andExpect(jsonPath("$.attendedCount").value(0));
+    }
+
+    @Test
+    void theOrganizer_marksOnlyThoseGoing_withAVisibleAccount_andNoBlock() throws Exception {
+        UserAccount org = testData.createUser();
+        UserAccount maybe = testData.createUser();
+        UserAccount blocked = testData.createUser();
+        UserAccount leaving = testData.createUser();
+        UUID id = newEvent(org, null);
+        mockMvc.perform(post("/api/events/" + id + "/maybe").with(auth.bearer(maybe))).andExpect(status().isOk());
+        join(blocked, id).andExpect(status().isOk());
+        join(leaving, id).andExpect(status().isOk());
+        celebrate(id);
+        jdbc.update("INSERT INTO user_blocks (blocker_id, blocked_id, created_at) VALUES (?, ?, now())", blocked.getId(), org.getId());
+        jdbc.update("UPDATE users SET deletion_requested_at = now() WHERE id = ?", leaving.getId());
+
+        mark(org, id, maybe, true).andExpect(status().isNotFound());
+        mark(org, id, blocked, true).andExpect(status().isNotFound());
+        mark(org, id, leaving, true).andExpect(status().isNotFound());
+    }
+
+    @Test
     void onAnEventSignedByTheCommunity_itsCaptainsMark_notAMember() throws Exception {
         UserAccount owner = testData.createUser();
         Community community = testData.createCommunity(owner);
