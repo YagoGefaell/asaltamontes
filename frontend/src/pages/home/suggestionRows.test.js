@@ -7,6 +7,17 @@ const placement = (count, available = both) =>
   Array.from({ length: count }, (_, i) => [i + 1, suggestionRowAfter(i, count, available)]).filter(([, kind]) => kind)
 
 describe('suggestionRowAfter (T29ax)', () => {
+  it('puts «Próximas cerca de ti» first in the turns, interleaved like the others (T59b, PR 405)', () => {
+    const all = { events: true, users: true, communities: true }
+    expect(placement(25, all)).toEqual([[3, 'events'], [10, 'users'], [17, 'communities'], [24, 'events']])
+  })
+
+  it('in a short feed only the events show, after the 3rd post or the last one', () => {
+    expect(placement(5, { events: true, users: true })).toEqual([[3, 'events']])
+    expect(placement(2, { events: true })).toEqual([[2, 'events']])
+    expect(placement(5, { events: false, users: true })).toEqual([])
+  })
+
   it.each([0, 3, 5])('puts no rows with %i posts', (count) => {
     expect(placement(count)).toEqual([])
   })

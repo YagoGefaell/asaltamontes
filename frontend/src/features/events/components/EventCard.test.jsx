@@ -59,6 +59,12 @@ describe('EventCard (T58b, UX-1)', () => {
     expect(screen.queryByText('Nadie se queda atrás')).not.toBeInTheDocument()
   })
 
+  it('the compact card leaves the elevation out of the distance so both chips fit (T59b)', () => {
+    card({ distanceKm: 11, elevationGainM: 500 }, { variant: 'compact' })
+    expect(screen.getByText('11 km')).toBeInTheDocument()
+    expect(screen.queryByText(/500 m\+/)).not.toBeInTheDocument()
+  })
+
   it('says who goes with faces: «Lucía y 5 más van · 6 de 12» (UX-4)', () => {
     const { container } = card()
     expect(container.querySelector('.event-card__who')).toHaveTextContent('Lucía y 5 más van · 6 de 12')

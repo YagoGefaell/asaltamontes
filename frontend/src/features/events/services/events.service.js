@@ -90,6 +90,20 @@ export async function getEventsInBoundsRequest(bounds, filters = {}) {
 }
 
 // -------- GET EVENT --------
+export const UPCOMING_NEAR_LIMIT = 10
+
+/**
+ * «Próximas cerca de ti» (T59a/T59b): { events, days, radiusKm }. radiusKm is null when she has no zone and only the
+ * events of her communities count.
+ */
+export async function getUpcomingNearRequest({ limit = UPCOMING_NEAR_LIMIT } = {}) {
+  try {
+    return await apiClient.get(`/api/events/upcoming-near?limit=${limit}`)
+  } catch (error) {
+    throw new Error(error.message || 'Error obteniendo las próximas quedadas')
+  }
+}
+
 export async function getEventRequest(eventId) {
   try {
     return await apiClient.get(`/api/events/${encodeURIComponent(eventId)}`)

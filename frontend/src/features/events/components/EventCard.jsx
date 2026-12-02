@@ -38,7 +38,8 @@ function Organizer({ event }) {
 /** Distance · level · terrain · pace, always icon and text (UX-1, UX-2). The compact card keeps the first two. */
 function Chips({ event, compact }) {
   const chips = []
-  const distance = formatDistance(event.distanceKm, event.elevationGainM)
+  // Compact (272 px, T59b): without the elevation, so the two chips fit without being cut
+  const distance = formatDistance(event.distanceKm, compact ? null : event.elevationGainM)
   if (distance) chips.push(<span key="km" className="event-chip"><EventIcon name="route" />{distance}</span>)
   if (event.level && EVENT_LEVELS[event.level]) {
     chips.push(<span key="level" className="event-chip event-chip--level"><LevelBars level={event.level} />{EVENT_LEVELS[event.level]}</span>)

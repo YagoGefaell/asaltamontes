@@ -1,5 +1,5 @@
 import "./Home.css";
-import { Fragment, useCallback, useContext } from "react";
+import { Fragment, useCallback, useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FaPen } from "react-icons/fa";
 import { FiBell, FiMessageCircle, FiSearch } from "react-icons/fi";
@@ -22,9 +22,14 @@ import { ConversationsContext } from "../../features/messages/hooks/conversation
 import { useNotifications } from "../../features/notifications/hooks/useNotifications";
 import LoadMore from "../../shared/ui/LoadMore";
 import PushPermissionCard from "../../features/push/PushPermissionCard";
+import UpcomingNearStrip from "../../features/events/components/UpcomingNearStrip";
+import { useUpcomingNear } from "../../features/events/hooks/useUpcomingNear";
+import { storage } from "../../utils/helpers.js";
 import { suggestionRowAfter } from "./suggestionRows";
 
 const SUGGESTED_COMMUNITIES = 10;
+// T59b: the first time she opens Home it asks for nothing; the notifications card waits for the next visit
+export const HOME_SEEN_KEY = "asaltamontes.homeSeen";
 const SUGGESTED_USERS = 10;
 
 function HeaderLink({ to, label, count, badge, children }) {
@@ -88,11 +93,15 @@ function SuggestedUsers({ items }) {
   );
 }
 
-// Home is the feed of posts (T22c) with suggestions rows interleaved (T29ax, see suggestionRows.js).
-// With an empty feed, the empty state offers one row to start following. Events live in their own tab.
+// Home is the feed of posts (T22c) with rows interleaved (T29ax, see suggestionRows.js): «Próximas cerca de ti» (T59b),
+// users and communities. With an empty feed, the empty state offers the upcoming events and one row to start following.
 const Home = () => {
   const { totalUnreadCount } = useContext(ConversationsContext);
   const { unreadCount: unreadNotifications } = useNotifications();
+  const [firstVisit] = useState(() => storage.get(HOME_SEEN_KEY, false) !== true);
+  useEffect(() => {
+    storage.set(HOME_SEEN_KEY, true);
+  }, []);
 
   // Scored by the server (T32b): no one she follows, blocked or inactive, so no client-side filtering either
   const fetchPeople = useCallback((cursor) => getRecommendedUsersRequest({ cursor, limit: SUGGESTED_USERS }), []);
@@ -104,9 +113,13 @@ const Home = () => {
   const { items: posts, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(getFeedRequest);
   const hasPeople = !people.loading && people.items.length > 0;
   const hasCommunities = !suggested.loading && suggested.items.length > 0;
+  // T59b: «Próximas cerca de ti» takes its turn among the rows; without events, only the «Usar mi ubicación» line if she has no zone
+  const upcoming = useUpcomingNear();
+  const hasUpcoming = !upcoming.loading && !upcoming.error && (upcoming.events.length > 0 || !upcoming.hasZone);
 
-  const available = { users: hasPeople, communities: hasCommunities };
+  const available = { events: hasUpcoming, users: hasPeople, communities: hasCommunities };
   const renderRow = (kind) => {
+    if (kind === 'events') return <UpcomingNearStrip events={upcoming.events} hasZone={upcoming.hasZone} reload={upcoming.reload} />;
     if (kind === 'users') return <SuggestedUsers items={people.items} />;
     return kind === 'communities' ? <RecommendedCommunities items={suggested.items} /> : null;
   };
@@ -135,7 +148,7 @@ const Home = () => {
         }
       />
 
-      <PushPermissionCard />
+      {!firstVisit && <PushPermissionCard />}
 
       {loading && (
         <div className="home-skeletons" data-testid="home-skeleton">
@@ -156,6 +169,7 @@ const Home = () => {
           description="Aquí verás lo que comparten tus comunidades y las corredoras que sigues."
         />
       )}
+      {!loading && !error && posts.length === 0 && hasUpcoming && renderRow('events')}
       {!loading && !error && posts.length === 0 && renderRow(emptyFeedRow)}
       {!loading && !error && posts.map((post, index) => (
         <Fragment key={post.id}>

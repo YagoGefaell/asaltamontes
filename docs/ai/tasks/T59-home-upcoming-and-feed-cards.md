@@ -1,6 +1,6 @@
 # T59 — Inicio: «Próximas cerca de ti», tarjetas de quedada en el feed y aviso a la comunidad
 
-- **Estado:** pendiente (T59a hecho, V48)
+- **Estado:** pendiente (T59a, T59b y T59d hechos)
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T57b (solo publicadas), T58b (tarjeta). T59c y T59d dependen de T59a
 - **Rama sugerida:** `feat/T59a-upcoming-near`, `feat/T59b-home-upcoming-strip`, `feat/T59c-feed-event-cards`, `feat/T59d-community-event-notice`
@@ -37,6 +37,13 @@ Que una usuaria vea las quedadas próximas sin buscarlas y que la organizadora n
 - Primera sección de Inicio: franja horizontal de `EventCard` compactas, con «Voy» en cada una.
 - Sin zona: **una sola línea** «Ve las quedadas de tu zona · Usar mi ubicación» (la ciudad se escribe en Editar perfil). Sin quedadas cerca: **la franja no sale** y empieza el feed. Nada de bloques vacíos en Inicio (D-053.2).
 - `PushPermissionCard` deja de salir al abrir Inicio por primera vez (I-4 queda para la Fase 2; aquí solo no empeorarlo: no se añade nada que pida permisos al abrir).
+
+#### Cómo quedó T59b
+- **Intercalada en el feed** (Yago en la PR 405), no arriba del todo: es un tipo más de fila de `suggestionRows.js`, el primero en los turnos («Próximas cerca de ti» → usuarias → comunidades), tras la 3.ª publicación y cada 7. En un feed corto sale tras la 3.ª o tras la última; con el feed vacío, antes de la fila de usuarias. Tarjetas con borde y sombra suave, como las de sugerencias.
+- `UpcomingNearStrip` (en `features/events`) pinta lo que le pasa Inicio (`useUpcomingNear`): con quedadas, la franja; si falla o no hay quedadas, nada. Sin zona (`radiusKm` null), la línea «Ve las quedadas de tu zona · Usar mi ubicación» (sin geolocalización en el navegador, enlace «Elegir mi zona» a Editar perfil).
+- «Usar mi ubicación»: GPS al pulsar (precisión baja), Photon `reverse` con la posición redondeada a 2 decimales → ciudad → `locateCity` → `PUT /api/users/me/zone` con la ciudad y **su centro**. La posición no llega al servidor.
+- Editar perfil: al guardar otra ciudad en «Tu zona», se localiza su centro y se manda la zona (si Photon falla, queda solo la ciudad).
+- La tarjeta de notificaciones no sale la primera vez que se abre Inicio (`asaltamontes.homeSeen` en este dispositivo).
 
 ### T59c — Tarjetas de quedada en el feed y «Mañana»
 - El feed intercala la tarjeta de una quedada publicada por una de sus comunidades o por alguien a quien sigue (V-2), en orden cronológico de publicación. El día antes vuelve a aparecer con la etiqueta «Mañana».
