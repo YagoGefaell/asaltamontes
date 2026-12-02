@@ -167,7 +167,7 @@ export default function EventForm({
               hostedByCommunity: e.target.value ? values.hostedByCommunity : false,
             })}
           >
-            <option value="">Ninguna (quedada abierta)</option>
+            <option value="">Ninguna (por tu cuenta)</option>
             {communities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </Input>
           {personal && personalChoice}
