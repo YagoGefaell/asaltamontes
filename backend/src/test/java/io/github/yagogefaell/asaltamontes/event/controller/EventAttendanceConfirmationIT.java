@@ -278,6 +278,8 @@ class EventAttendanceConfirmationIT extends AbstractIntegrationTest {
         communityService.joinCommunity(community.getPublicId(), member);
         UserAccount admin = testData.createUser();
         jdbc.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", admin.getId());
+        UserAccount moderator = testData.createUser();
+        jdbc.update("UPDATE users SET role = 'MODERATOR' WHERE id = ?", moderator.getId());
         UserAccount stranger = testData.createUser();
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(org)).contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("title", testData.uniqueName("De la comunidad"), "type", "MEETUP", "timezone", "Europe/Madrid",
@@ -289,7 +291,7 @@ class EventAttendanceConfirmationIT extends AbstractIntegrationTest {
         celebrate(id);
         answer(member, id, true).andExpect(status().isOk());
 
-        for (UserAccount knows : new UserAccount[] {org, owner, admin}) {
+        for (UserAccount knows : new UserAccount[] {org, owner, admin, moderator}) {
             mockMvc.perform(get("/api/events/" + id).with(auth.bearer(knows))).andExpect(jsonPath("$.attendedCount").value(1));
         }
         for (UserAccount doesNot : new UserAccount[] {member, stranger}) {

@@ -787,12 +787,12 @@ public class EventService {
     }
 
     /**
-     * «Cuántas fueron» is not public (Yago, #414): only the organizer, the administration and, on an event of a community,
-     * its captains (owner and moderators) know it.
+     * «Cuántas fueron» is not public (Yago, #414): only the organizer, the administration (ADMIN and MODERATOR) and, on an
+     * event of a community, its captains (owner and moderators) know it.
      */
     private boolean canSeeAttendedCount(Event event, UserAccount user) {
         return event.getOrganizer().getId().equals(user.getId())
-                || user.getRole() == UserAccountRole.ADMIN
+                || user.getRole() == UserAccountRole.ADMIN || user.getRole() == UserAccountRole.MODERATOR
                 || (event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), user.getId()));
     }
 
