@@ -26,13 +26,18 @@ describe('MainLayout (T29w)', () => {
     },
   )
 
-  it.each(['/home', '/search', '/events', '/events/42', '/communities', '/communities/trail-vigo', '/me', '/users/ana', '/posts/7'])(
+  it.each(['/home', '/search', '/events', '/communities', '/communities/trail-vigo', '/me', '/users/ana', '/posts/7'])(
     'keeps the bottom nav on %s',
     (path) => {
       renderAt(path)
       expect(screen.getByRole('navigation', { name: 'Navegación principal' })).toBeInTheDocument()
     },
   )
+
+  it('hides it on the event detail, whose action bar takes the bottom (T62b, #407)', () => {
+    renderAt('/events/42')
+    expect(screen.queryByRole('navigation', { name: 'Navegación principal' })).not.toBeInTheDocument()
+  })
 
   it('does not take a community called "new" for a form only by prefix', () => {
     expect(isFormRoute('/communities/new-york')).toBe(false)

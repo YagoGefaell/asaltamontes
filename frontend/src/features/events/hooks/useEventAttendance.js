@@ -1,15 +1,26 @@
 import { useState, useRef, useCallback } from 'react'
-import { joinEventRequest, leaveEventRequest } from '../services/events.service.js'
+import { joinEventRequest, leaveEventRequest, maybeEventRequest } from '../services/events.service.js'
 import { isFull } from '../utils/eventFormat.js'
 
 /** What the event looks like if the join/leave works (the server confirms it afterwards). */
 export function optimisticEvent(event, action) {
-  if (action === 'join') {
-    const status = isFull(event) ? 'WAITLIST' : 'GOING'
-    return { ...event, myStatus: status, attendeeCount: event.attendeeCount + (status === 'GOING' ? 1 : 0) }
-  }
   const wasGoing = event.myStatus === 'GOING'
-  return { ...event, myStatus: 'CANCELLED', attendeeCount: Math.max(0, event.attendeeCount - (wasGoing ? 1 : 0)) }
+  const wasMaybe = event.myStatus === 'MAYBE'
+  // T62a: «Puede que sí» is counted apart and takes no place
+  const maybeCount = Math.max(0, (event.maybeCount ?? 0) + (action === 'maybe' && !wasMaybe ? 1 : 0) - (action !== 'maybe' && wasMaybe ? 1 : 0))
+  if (action === 'join') {
+    if (wasGoing) return event
+    const status = isFull(event) ? 'WAITLIST' : 'GOING'
+    return { ...event, myStatus: status, maybeCount, attendeeCount: event.attendeeCount + (status === 'GOING' ? 1 : 0) }
+  }
+  const attendeeCount = Math.max(0, event.attendeeCount - (wasGoing ? 1 : 0))
+  if (action === 'maybe') return { ...event, myStatus: 'MAYBE', maybeCount, attendeeCount }
+  return { ...event, myStatus: 'CANCELLED', maybeCount, attendeeCount }
+}
+
+function request(action, eventId) {
+  if (action === 'join') return joinEventRequest(eventId)
+  return action === 'maybe' ? maybeEventRequest(eventId) : leaveEventRequest(eventId)
 }
 
 /**
@@ -29,7 +40,7 @@ export function useEventAttendance(event, onChange, { onError } = {}) {
       const previous = event
       onChange(optimisticEvent(previous, action))
       try {
-        const confirmed = await (action === 'join' ? joinEventRequest(previous.id) : leaveEventRequest(previous.id))
+        const confirmed = await request(action, previous.id)
         // 204 (no body) when a block hides the event: keep what she sees (she is out)
         onChange(confirmed?.id ? confirmed : optimisticEvent(previous, action))
       } catch (err) {
@@ -45,6 +56,7 @@ export function useEventAttendance(event, onChange, { onError } = {}) {
 
   const join = useCallback(() => run('join'), [run])
   const leave = useCallback(() => run('leave'), [run])
+  const maybe = useCallback(() => run('maybe'), [run])
 
-  return { pending, join, leave }
+  return { pending, join, leave, maybe }
 }

@@ -202,3 +202,26 @@ export function directionsUrl(latitude, longitude) {
 export function formatTime(iso, timeZone, locale) {
   return formatIn(new Date(iso), timeZone, { hour: '2-digit', minute: '2-digit' }, locale)
 }
+
+/**
+ * The confirmation that «Voy» turns into (UX-12, T62b): «¡Te esperamos hoy!», «… mañana!», «… el domingo!» within a
+ * week, «… el 7 de marzo!» after that. At the event's zone.
+ */
+export function cheerFor(iso, timeZone, locale, now = Date.now()) {
+  const date = new Date(iso)
+  const days = daysBetween(new Date(now), date, timeZone)
+  if (days <= 0) return '¡Te esperamos hoy!'
+  if (days === 1) return '¡Te esperamos mañana!'
+  if (days < 7) return `¡Te esperamos el ${formatIn(date, timeZone, { weekday: 'long' }, locale)}!`
+  return `¡Te esperamos el ${formatIn(date, timeZone, { day: 'numeric', month: 'long' }, locale)}!`
+}
+
+/** Estimated duration for the detail (T62b): «unos 50 min», «una hora», «unas 2 h», «1 h 30». */
+export function formatDuration(minutes) {
+  if (!Number.isFinite(minutes) || minutes <= 0) return null
+  if (minutes < 60) return `unos ${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (rest === 0) return hours === 1 ? 'una hora' : `unas ${hours} h`
+  return `${hours} h ${String(rest).padStart(2, '0')}`
+}

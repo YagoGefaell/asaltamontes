@@ -1,0 +1,85 @@
+import { useEffect, useRef, useState } from 'react'
+import Button from '../../../shared/forms/Button.jsx'
+import { EventIcon } from './EventIcons.jsx'
+import { cheerFor, hasStarted, isFull } from '../utils/eventFormat.js'
+import './EventActionBar.css'
+
+const CHEER_MS = 2600
+
+/**
+ * The action of the event, fixed at the bottom within reach of the thumb (UX-18, A-4): «Voy» and «Puede que sí»;
+ * full, «Lista de espera»; in, «Ya vas · Cancelar». Tapping «Voy» turns the bar into «¡Te esperamos el domingo!» for a
+ * moment (UX-12), with no pop-up; the bounce goes with reduced motion (CSS). Nothing for the organizer, a draft, a
+ * cancelled or finished event, or once it started for someone who is not in.
+ */
+export default function EventActionBar({ event, isOrganizer = false, pending = false, onJoin, onMaybe, onLeave }) {
+  // The cheer only for the «Voy» she just tapped, and only while she has a place (the waitlist is no confirmation)
+  const [joinedAt, setJoinedAt] = useState(null)
+  const timer = useRef(null)
+  useEffect(() => () => clearTimeout(timer.current), [])
+  const status = event.myStatus
+  const cheer = joinedAt != null && status === 'GOING'
+
+  if (isOrganizer || ['DRAFT', 'CANCELLED', 'FINISHED'].includes(event.status)) return null
+  const inIt = status === 'GOING' || status === 'WAITLIST' || status === 'MAYBE'
+  if (hasStarted(event) && !inIt) return null
+
+  const join = () => {
+    setJoinedAt(Date.now())
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setJoinedAt(null), CHEER_MS)
+    onJoin()
+  }
+
+  let content
+  if (cheer) {
+    content = (
+      <p className="event-bar__cheer" role="status">
+        <EventIcon name="check" />
+        {cheerFor(event.startsAt, event.timezone)}
+      </p>
+    )
+  } else if (status === 'GOING') {
+    content = (
+      <>
+        <span className="event-bar__state event-bar__state--going"><EventIcon name="check" />Ya vas</span>
+        <Button variant="ghost" onClick={onLeave} disabled={pending} aria-label="Cancelar mi plaza">Cancelar</Button>
+      </>
+    )
+  } else if (status === 'WAITLIST') {
+    const position = event.myWaitlistPosition > 0 ? ` · ${event.myWaitlistPosition}.ª` : ''
+    content = (
+      <>
+        <span className="event-bar__state">En espera{position}</span>
+        <Button variant="ghost" onClick={onLeave} disabled={pending} aria-label="Salir de la lista de espera">Salir</Button>
+      </>
+    )
+  } else if (hasStarted(event)) {
+    // She said «Puede que sí» and it started: she can still take it back
+    content = <Button variant="ghost" onClick={onLeave} disabled={pending}>Quitar «Puede que sí»</Button>
+  } else {
+    const maybe = status === 'MAYBE'
+    content = (
+      <>
+        <Button
+          variant="secondary"
+          className={maybe ? 'event-bar__maybe event-bar__maybe--on' : 'event-bar__maybe'}
+          onClick={maybe ? onLeave : onMaybe}
+          disabled={pending}
+          aria-pressed={maybe}
+        >
+          {maybe && <EventIcon name="check" />}Puede que sí
+        </Button>
+        <Button onClick={join} disabled={pending} className="event-bar__main">
+          {isFull(event) ? 'Lista de espera' : 'Voy'}
+        </Button>
+      </>
+    )
+  }
+
+  return (
+    <div className="event-bar" role="group" aria-label="Apuntarse">
+      <div className="event-bar__inner">{content}</div>
+    </div>
+  )
+}

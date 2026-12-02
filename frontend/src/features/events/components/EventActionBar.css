@@ -1,0 +1,88 @@
+/* T62b (UX-18): the action of the event, fixed at the bottom within reach of the thumb. The detail has no bottom nav
+   (formRoutes.js), so the bar takes its place, above the safe area of the phone */
+.event-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  z-index: 20;
+  background: var(--background);
+  border-top: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
+}
+
+.event-bar__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: 600px;
+  min-height: 72px;
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4);
+}
+
+.event-bar__inner > .btn {
+  min-height: 48px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.event-bar__main {
+  flex: 1 1 auto;
+}
+
+.event-bar__maybe {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.btn.event-bar__maybe--on {
+  background: var(--action-soft);
+  border-color: var(--action-soft);
+  color: var(--action-text);
+}
+
+.event-bar__state {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.event-bar__state--going {
+  color: var(--action-text);
+}
+
+.event-bar__cheer {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--action-soft);
+  color: var(--action-text);
+  font-size: var(--text-base);
+  font-weight: 700;
+  animation: event-bar-cheer 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes event-bar-cheer {
+  0% { transform: scale(0.9); opacity: 0.4; }
+  60% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-bar__cheer {
+    animation: none;
+  }
+}
