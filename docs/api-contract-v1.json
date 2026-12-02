@@ -1048,7 +1048,7 @@
     "/api/notifications": {
       "get": {
         "summary": "One page of the caller's notifications (T18)",
-        "description": "Newest first (createdAt DESC, id DESC). No text: the client composes the message from type + payload. Event payloads carry title, startsAt (UTC instant) and timeZone (the event's IANA zone, D-019). Notifications whose actor was blocked by the caller are hidden when reading (list and unread-count) and come back if she unblocks (T18); nothing is deleted. Types: NEW_FOLLOWER, EVENT_JOINED (waitlisted), EVENT_UPDATED (changed: startsAt | timezone | city | meetingPoint), EVENT_CANCELLED (reason) (T62a: both also to MAYBE), WAITLIST_PROMOTED, EVENT_REMINDER (hoursBefore: 24 or 2; to the people going, T62a: the 24 h one also to MAYBE, no actor, created by a job every 5 minutes, once per event and kind; moving the start re-arms them), ADDED_TO_GROUP (groupName), COMMUNITY_JOIN_REQUEST / COMMUNITY_JOIN_APPROVED / COMMUNITY_JOIN_REJECTED (communityName; target COMMUNITY with the slug; a rejection carries no actor), POST_COMMENT (excerpt: the first 80 characters of the comment; target POST with the post id; to the author of the post, never to herself). T55e (D-050): POST_LIKED (target POST) and COMMENT_LIKED (target COMMENT with the comment id; payload postId and excerpt), to the author, only for a new like and never to herself; unliking keeps the notification; the push of each goes at most once an hour per recipient and post or comment. T59d (V-3): COMMUNITY_EVENT_PUBLISHED (target EVENT; payload title, startsAt, timeZone, communityName, communitySlug), to the members of a community (not banned, not who published it, no blocks) when an event signed by it (hostedByCommunity) is published, on creation or from a draft; one unread per person and community, the newest replaces it; it has its own switch. T40c: EVENT_JOINED, POST_COMMENT, COMMUNITY_JOIN_REQUEST, NEW_FOLLOWER, POST_LIKED and COMMENT_LIKED are grouped while unread: one notification per recipient, type and target (NEW_FOLLOWER targets the recipient's own username) with `actorCount` and `recentActors`. A new action updates the same notification (same `id`, newer `createdAt`, also over WebSocket); once read, the next one opens a new group. The unread counter counts groups.",
+        "description": "Newest first (createdAt DESC, id DESC). No text: the client composes the message from type + payload. Event payloads carry title, startsAt (UTC instant) and timeZone (the event's IANA zone, D-019). Notifications whose actor was blocked by the caller are hidden when reading (list and unread-count) and come back if she unblocks (T18); nothing is deleted. Types: NEW_FOLLOWER, EVENT_JOINED (waitlisted), EVENT_UPDATED (changed: startsAt | timezone | city | meetingPoint), EVENT_CANCELLED (reason) (T62a: both also to MAYBE), WAITLIST_PROMOTED, EVENT_REMINDER (hoursBefore: 24 or 2; to the people going, T62a: the 24 h one also to MAYBE, no actor, created by a job every 5 minutes, once per event and kind; moving the start re-arms them), ADDED_TO_GROUP (groupName), COMMUNITY_JOIN_REQUEST / COMMUNITY_JOIN_APPROVED / COMMUNITY_JOIN_REJECTED (communityName; target COMMUNITY with the slug; a rejection carries no actor), POST_COMMENT (excerpt: the first 80 characters of the comment; target POST with the post id; to the author of the post, never to herself). T55e (D-050): POST_LIKED (target POST) and COMMENT_LIKED (target COMMENT with the comment id; payload postId and excerpt), to the author, only for a new like and never to herself; unliking keeps the notification; the push of each goes at most once an hour per recipient and post or comment. T79a (D-063): EVENT_DID_YOU_GO (target EVENT; payload title, startsAt, timeZone), no actor, to those GOING when the event is celebrated (start + durationMin, or 3 h without it), once per event, by a job every 5 minutes; only events celebrated in the last day are asked about, and moving the start asks again after the new one. T59d (V-3): COMMUNITY_EVENT_PUBLISHED (target EVENT; payload title, startsAt, timeZone, communityName, communitySlug), to the members of a community (not banned, not who published it, no blocks) when an event signed by it (hostedByCommunity) is published, on creation or from a draft; one unread per person and community, the newest replaces it; it has its own switch. T40c: EVENT_JOINED, POST_COMMENT, COMMUNITY_JOIN_REQUEST, NEW_FOLLOWER, POST_LIKED and COMMENT_LIKED are grouped while unread: one notification per recipient, type and target (NEW_FOLLOWER targets the recipient's own username) with `actorCount` and `recentActors`. A new action updates the same notification (same `id`, newer `createdAt`, also over WebSocket); once read, the next one opens a new group. The unread counter counts groups.",
         "tags": ["Notifications"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -2445,6 +2445,29 @@
         "responses": { "200": { "description": "The event, myStatus CANCELLED" }, "204": { "description": "She left, but a block between her and the organizer hides the event (D-022, BUG-119): no body" }, "409": { "description": "The organizer cannot leave her own event" } }
       }
     },
+    "/api/events/{eventId}/attendance": {
+      "put": {
+        "summary": "«¿Fuiste?» (T79a, D-063): she says whether she went. From the celebration (celebratedAt) for 7 days, only if she was GOING. A mark of the organizer wins and cannot be overwritten",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["attended"], "properties": { "attended": { "type": "boolean" } } } } } },
+        "responses": { "200": { "description": "The event (myAttended, attendedCount)" }, "400": { "description": "attended missing" }, "403": { "description": "She was not GOING" }, "409": { "description": "Not celebrated yet, cancelled, more than 7 days after the celebration, or the organizer already marked her" } }
+      }
+    },
+    "/api/events/{eventId}/attendees/{username}/attendance": {
+      "put": {
+        "summary": "T79a (D-063.2): the organizer (or the captains, on an event signed by the community) marks or corrects whether someone in the event (not CANCELLED) went, for 7 days from the celebration. Wins over her own answer",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" },
+          { "name": "username", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["attended"], "properties": { "attended": { "type": "boolean" } } } } } },
+        "responses": { "204": { "description": "Marked" }, "400": { "description": "attended missing" }, "403": { "description": "Not the organizer (nor a captain of a signed event)" }, "404": { "description": "Unknown user, or not in the event" }, "409": { "description": "Not celebrated yet, cancelled, or more than 7 days after the celebration" } }
+      }
+    },
     "/api/events/{eventId}/attendees": {
       "get": {
         "summary": "Attendees by status: GOING (default) in order of arrival; WAITLIST by position, only for the organizer (anybody else gets an empty page, D-038.4: the waitlist count and her own position are in the event detail). Women blocked by or blocking the caller are not listed (BUG-069)",
@@ -2456,7 +2479,7 @@
           { "name": "page", "in": "query", "schema": { "type": "integer", "default": 0 } },
           { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
         ],
-        "responses": { "200": { "description": "Spring Page of { username, fullName, profilePictureUrl, status, waitlistPosition, joinedAt }" }, "400": { "description": "status=CANCELLED: those who left or were removed are not listed (BUG-120)" } }
+        "responses": { "200": { "description": "Spring Page of { username, fullName, profilePictureUrl, status, waitlistPosition, joinedAt, attended }. attended (T79a): true, false or null (without confirming); only for the organizer, or the captains on an event signed by the community; null for everybody else" }, "400": { "description": "status=CANCELLED: those who left or were removed are not listed (BUG-120)" } }
       }
     },
     "/ws-asaltamontes": {
@@ -3607,7 +3630,7 @@
       },
       "EventDetails": {
         "type": "object",
-        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (DRAFT, SCHEDULED, CANCELLED, FINISHED; a DRAFT is only returned to whoever can edit it), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled). T57a: level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity. T62a: maybeCount (public number of «Puede que sí», active accounts only). Listing items (EventSummary) also carry level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind and hostedByCommunity for the card"
+        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (DRAFT, SCHEDULED, CANCELLED, FINISHED; a DRAFT is only returned to whoever can edit it), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled). T57a: level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity. T62a: maybeCount (public number of «Puede que sí», active accounts only). T79a (D-063): celebratedAt (when it was over and «¿Fuiste?» went out, null before), attendanceOpen (celebrated, not cancelled, less than 7 days ago), attendedCount («N fueron»: confirmed attendances only; null before the celebration, and not public: only the organizer, the administration (ADMIN and MODERATOR) and the captains of its community get it), myAttended (her own answer or the organizer's mark about her, null without confirming), canMarkAttendance (she sees and marks who went). Listing items (EventSummary) also carry level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind and hostedByCommunity for the card"
       },
       "ChatResponse": {
         "type": "object",
@@ -3620,7 +3643,7 @@
         "type": "object",
         "properties": {
           "id": { "type": "string", "format": "uuid" },
-          "type": { "type": "string", "enum": ["NEW_FOLLOWER", "EVENT_JOINED", "EVENT_UPDATED", "EVENT_CANCELLED", "WAITLIST_PROMOTED", "EVENT_REMINDER", "ADDED_TO_GROUP", "COMMUNITY_JOIN_REQUEST", "COMMUNITY_JOIN_APPROVED", "COMMUNITY_JOIN_REJECTED", "POST_COMMENT", "COMMUNITY_EVENT_PUBLISHED"] },
+          "type": { "type": "string", "enum": ["NEW_FOLLOWER", "EVENT_JOINED", "EVENT_UPDATED", "EVENT_CANCELLED", "WAITLIST_PROMOTED", "EVENT_REMINDER", "ADDED_TO_GROUP", "COMMUNITY_JOIN_REQUEST", "COMMUNITY_JOIN_APPROVED", "COMMUNITY_JOIN_REJECTED", "POST_COMMENT", "COMMUNITY_EVENT_PUBLISHED", "EVENT_DID_YOU_GO"] },
           "actor": {
             "type": "object",
             "nullable": true,

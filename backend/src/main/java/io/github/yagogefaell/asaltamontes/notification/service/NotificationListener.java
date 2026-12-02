@@ -22,6 +22,7 @@ import io.github.yagogefaell.asaltamontes.event.service.AttendeePromoted;
 import io.github.yagogefaell.asaltamontes.event.service.CommunityEventPublished;
 import io.github.yagogefaell.asaltamontes.event.service.EventAttendeeJoined;
 import io.github.yagogefaell.asaltamontes.event.service.EventCancelled;
+import io.github.yagogefaell.asaltamontes.event.service.EventCelebrated;
 import io.github.yagogefaell.asaltamontes.event.service.EventNotificationSource;
 import io.github.yagogefaell.asaltamontes.event.service.EventReminder;
 import io.github.yagogefaell.asaltamontes.event.service.EventNotificationSource.EventInfo;
@@ -174,6 +175,16 @@ public class NotificationListener {
             deliver(new NewNotification(NotificationType.EVENT_REMINDER, null, NotificationTargetType.EVENT,
                     info.publicId().toString(), payload), eventSource.attendeeUserIds(event.eventId(), reminderAudience(event.hoursBefore())));
         }));
+    }
+
+    /** T79a (D-063): the event is over; those going are asked «¿Fuiste?». Not «Puede que sí», nor the waitlist. */
+    @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onEventCelebrated(EventCelebrated event) {
+        safely("EVENT_DID_YOU_GO", () -> eventSource.find(event.eventId()).ifPresent(info ->
+                deliver(new NewNotification(NotificationType.EVENT_DID_YOU_GO, null, NotificationTargetType.EVENT,
+                        info.publicId().toString(), eventPayload(info)),
+                        eventSource.attendeeUserIds(event.eventId(), Set.of(AttendeeStatus.GOING)))));
     }
 
     @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)

@@ -64,6 +64,16 @@ public class EventAttendee {
     @Column(name = "updated_at")
     private Instant updatedAt;
 
+    // T79a (D-063): did she go? null = without confirming (not «no»). Set together with its source and time
+    private Boolean attended;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "attended_source", length = 20)
+    private AttendanceSource attendedSource;
+
+    @Column(name = "attended_at")
+    private Instant attendedAt;
+
     @PrePersist
     protected void onCreate() {
         joinedAt = Instant.now();

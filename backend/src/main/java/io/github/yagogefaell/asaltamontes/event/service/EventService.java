@@ -32,6 +32,7 @@ import io.github.yagogefaell.asaltamontes.community.domain.CommunityRole;
 import io.github.yagogefaell.asaltamontes.community.domain.MemberStatus;
 import io.github.yagogefaell.asaltamontes.community.repository.CommunityMemberRepository;
 import io.github.yagogefaell.asaltamontes.community.repository.CommunityRepository;
+import io.github.yagogefaell.asaltamontes.event.domain.AttendanceSource;
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.Event;
 import io.github.yagogefaell.asaltamontes.event.domain.EventAttendee;
@@ -47,6 +48,7 @@ import io.github.yagogefaell.asaltamontes.event.dto.UpdateEventDto;
 import io.github.yagogefaell.asaltamontes.event.repository.EventAttendeeRepository;
 import io.github.yagogefaell.asaltamontes.event.repository.EventRepository;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
+import io.github.yagogefaell.asaltamontes.user.domain.UserAccountRole;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
 import io.github.yagogefaell.asaltamontes.user.service.UserBlocked;
 import io.github.yagogefaell.asaltamontes.user.service.ProfileAccess;
@@ -68,6 +70,8 @@ public class EventService {
     private static final int Q_MIN = 2;
     private static final int Q_MAX = 80;
     private static final int MAX_DURATION_MIN = 10080;
+    /** T79a (D-063.2): how long after the celebration who went can still be marked. */
+    static final Duration ATTENDANCE_WINDOW = Duration.ofDays(7);
 
     private final EventRepository eventRepository;
     private final EventAttendeeRepository attendeeRepository;
@@ -386,8 +390,11 @@ public class EventService {
             eventChat.eventUpdated(event, user.getId(), changedFields);
         }
         if (changedFields.contains("startsAt")) {
-            // The reminders of the new date are still to be sent
+            // The reminders of the new date are still to be sent, and «¿Fuiste?» is asked again after it (T79a)
             eventRepository.resetReminders(eventId);
+            if (eventRepository.resetCelebration(eventId) > 0 || event.getCelebratedAt() != null) {
+                entityManager.refresh(event); // celebratedAt is not written by saving the entity
+            }
         }
         if (changes.has("title") && !draft) {
             eventChat.syncProfile(event);
@@ -726,13 +733,86 @@ public class EventService {
     }
 
     /**
+     * «¿Fuiste?» (T79a, D-063): she says whether she went, from the moment it was celebrated and for 7 days, if she was
+     * going. A mark of the organizer wins, so it cannot be overwritten (409).
+     */
+    @Transactional
+    public EventDetailsDto markMyAttendance(UUID eventPublicId, boolean attended, UserAccount user) {
+        Event event = findVisible(eventPublicId, user);
+        requireAttendanceOpen(event);
+        EventAttendee attendee = attendeeRepository.findByEventIdAndUserId(event.getId(), user.getId())
+                .filter(a -> a.getStatus() == AttendeeStatus.GOING)
+                .orElseThrow(() -> new ForbiddenException("Solo pueden contestar las que iban a la quedada"));
+        if (attendee.getAttendedSource() == AttendanceSource.ORGANIZER
+                || attendeeRepository.markOwnAttendance(event.getId(), user.getId(), attended, Instant.now()) == 0) {
+            // Marked by the organizer, or she left in the meantime
+            throw new ConflictException("La organizadora ya ha marcado tu asistencia");
+        }
+        return toDetails(event, user, AttendeeStatus.GOING);
+    }
+
+    /**
+     * The organizer (or the captains, on an event signed by the community) marks or corrects whether someone in it went,
+     * for 7 days from the celebration; her mark wins over the one of the attendee (D-063.2).
+     */
+    @Transactional
+    public void markAttendance(UUID eventPublicId, String username, boolean attended, UserAccount user) {
+        Event event = findVisible(eventPublicId, user);
+        if (!canManageAttendance(event, user)) {
+            throw new ForbiddenException("Solo la organizadora puede marcar quién fue");
+        }
+        requireAttendanceOpen(event);
+        // Only someone going, with a visible account (not leaving, not blocked): anybody else is the same 404
+        boolean marked = userAccountRepository.findVisibleByUsernameIgnoreCase(username)
+                .filter(u -> u.getId().equals(user.getId()) || !blockService.isBlockedEitherWay(user.getId(), u.getId()))
+                .map(u -> attendeeRepository.markAttendanceAsOrganizer(event.getId(), u.getId(), attended, Instant.now()) > 0)
+                .orElse(false);
+        if (!marked) {
+            throw new NotFoundException("No está en esta quedada");
+        }
+    }
+
+    /** Celebrated (the question went out), not cancelled, and within the 7 days after it. */
+    private static void requireAttendanceOpen(Event event) {
+        if (!isAttendanceOpen(event, Instant.now())) {
+            throw new ConflictException(event.getCelebratedAt() == null
+                    ? "La quedada todavía no se ha celebrado"
+                    : "Ya no se puede cambiar la asistencia");
+        }
+    }
+
+    static boolean isAttendanceOpen(Event event, Instant now) {
+        return event.getCelebratedAt() != null && event.getStatus() != EventStatus.CANCELLED
+                && now.isBefore(event.getCelebratedAt().plus(ATTENDANCE_WINDOW));
+    }
+
+    /**
+     * «Cuántas fueron» is not public (Yago, #414): only the organizer, the administration (ADMIN and MODERATOR) and, on an
+     * event of a community, its captains (owner and moderators) know it.
+     */
+    private boolean canSeeAttendedCount(Event event, UserAccount user) {
+        return event.getOrganizer().getId().equals(user.getId())
+                || user.getRole() == UserAccountRole.ADMIN || user.getRole() == UserAccountRole.MODERATOR
+                || (event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), user.getId()));
+    }
+
+    /** Who sees and marks who went: the organizer, or the captains on an event signed by the community (D-063.2). */
+    private boolean canManageAttendance(Event event, UserAccount user) {
+        if (event.isHostedByCommunity()) {
+            return event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), user.getId());
+        }
+        return event.getOrganizer().getId().equals(user.getId());
+    }
+
+    /**
      * Attendees by status (GOING by default): GOING in order of arrival, WAITLIST by position, only for the organizer (D-038.4).
      * MAYBE (T62a) in order of arrival, with the same visibility of names as GOING.
      * Blocks hide each other (BUG-069).
      */
     @Transactional(readOnly = true)
     public Page<EventAttendeeDto> getAttendees(UUID eventPublicId, AttendeeStatus status, UserAccount user, Pageable pageable) {
-        Long eventId = findVisible(eventPublicId, user).getId();
+        Event event = findVisible(eventPublicId, user);
+        Long eventId = event.getId();
         if (status == AttendeeStatus.CANCELLED) {
             // Those who left or were removed are not public (BUG-120)
             throw new BadRequestException("Solo se pueden listar las asistentes confirmadas, las que puede que vayan o la lista de espera");
@@ -742,7 +822,9 @@ public class EventService {
             // Names and order of the waitlist are only for the organizer; everybody else gets nothing (D-038.4)
             return Page.empty(page);
         }
-        return attendeeRepository.findAttendees(eventId, status == null ? AttendeeStatus.GOING : status, user.getId(), page);
+        Page<EventAttendeeDto> attendees = attendeeRepository.findAttendees(eventId, status == null ? AttendeeStatus.GOING : status, user.getId(), page);
+        // T79a: who went and who did not is only for whoever marks it; everybody else gets the count in the detail
+        return canManageAttendance(event, user) ? attendees : attendees.map(EventAttendeeDto::withoutAttendance);
     }
 
     // Fills the free places with the first ones on the waitlist. The caller holds the lock of the event.
@@ -1081,7 +1163,12 @@ public class EventService {
             event.getRouteUrl(),
             event.getExternalUrl(),
             event.isHostedByCommunity(),
-            attendeeRepository.countMaybe(event.getId())
+            attendeeRepository.countMaybe(event.getId()),
+            event.getCelebratedAt(),
+            isAttendanceOpen(event, now),
+            event.getCelebratedAt() != null && canSeeAttendedCount(event, user) ? attendeeRepository.countAttended(event.getId()) : null,
+            attendeeRepository.findAttended(event.getId(), user.getId()).orElse(null),
+            canManageAttendance(event, user)
         );
     }
 }

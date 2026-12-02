@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
+import io.github.yagogefaell.asaltamontes.event.dto.AttendanceDto;
 import io.github.yagogefaell.asaltamontes.event.dto.CancelEventDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventFilter;
 import io.github.yagogefaell.asaltamontes.event.dto.EventAttendeeDto;
@@ -164,6 +166,26 @@ public class EventController {
             @AuthenticationPrincipal UserAccount currentUser,
             @PathVariable UUID eventId) {
         return ResponseEntity.ok(eventService.maybe(eventId, currentUser));
+    }
+
+    /** T79a (D-063): «¿Fuiste?», her own answer. */
+    @PutMapping("/{eventId}/attendance")
+    public ResponseEntity<EventDetailsDto> markMyAttendance(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable UUID eventId,
+            @Valid @RequestBody AttendanceDto request) {
+        return ResponseEntity.ok(eventService.markMyAttendance(eventId, request.attended(), currentUser));
+    }
+
+    /** T79a (D-063.2): the organizer (or the captains, if signed) marks whether someone went. */
+    @PutMapping("/{eventId}/attendees/{username}/attendance")
+    public ResponseEntity<Void> markAttendance(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable UUID eventId,
+            @PathVariable String username,
+            @Valid @RequestBody AttendanceDto request) {
+        eventService.markAttendance(eventId, username, request.attended(), currentUser);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{eventId}/leave")

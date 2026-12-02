@@ -27,6 +27,41 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
 
     Optional<EventAttendee> findByEventIdAndUserId(Long eventId, Long userId);
 
+    // T79a: «N fueron», only confirmed attendances (D-063.4) of people still going, active accounts only (like attendeeCount)
+    @Query("SELECT COUNT(a) FROM EventAttendee a JOIN a.user u WHERE a.event.id = :eventId AND a.attended = true"
+            + " AND a.status = io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.GOING AND" + ActiveAccount.U)
+    int countAttended(@Param("eventId") Long eventId);
+
+    // Her own answer, read from the database (the marks below are bulk updates that bypass the loaded entity)
+    @Query("SELECT a.attended FROM EventAttendee a WHERE a.event.id = :eventId AND a.user.id = :userId")
+    Optional<Boolean> findAttended(@Param("eventId") Long eventId, @Param("userId") Long userId);
+
+    /**
+     * T79a: her own «¿Fuiste?», in one conditional statement: only while she is going and the organizer has not marked
+     * her, so neither a concurrent leave nor a concurrent mark of the organizer is overwritten (no lost update).
+     */
+    @Modifying(flushAutomatically = true)
+    @Query("""
+        UPDATE EventAttendee a SET a.attended = :attended, a.attendedAt = :now,
+            a.attendedSource = io.github.yagogefaell.asaltamontes.event.domain.AttendanceSource.SELF
+        WHERE a.event.id = :eventId AND a.user.id = :userId
+          AND a.status = io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.GOING
+          AND (a.attendedSource IS NULL OR a.attendedSource <> io.github.yagogefaell.asaltamontes.event.domain.AttendanceSource.ORGANIZER)
+        """)
+    int markOwnAttendance(@Param("eventId") Long eventId, @Param("userId") Long userId,
+                          @Param("attended") boolean attended, @Param("now") java.time.Instant now);
+
+    /** T79a: the organizer's mark (wins over hers), only on someone going, in one conditional statement. */
+    @Modifying(flushAutomatically = true)
+    @Query("""
+        UPDATE EventAttendee a SET a.attended = :attended, a.attendedAt = :now,
+            a.attendedSource = io.github.yagogefaell.asaltamontes.event.domain.AttendanceSource.ORGANIZER
+        WHERE a.event.id = :eventId AND a.user.id = :userId
+          AND a.status = io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.GOING
+        """)
+    int markAttendanceAsOrganizer(@Param("eventId") Long eventId, @Param("userId") Long userId,
+                                  @Param("attended") boolean attended, @Param("now") java.time.Instant now);
+
     @Query("SELECT COALESCE(MAX(a.waitlistPosition), 0) FROM EventAttendee a WHERE a.event.id = :eventId AND a.status = :status")
     int maxWaitlistPosition(@Param("eventId") Long eventId, @Param("status") AttendeeStatus status);
 
@@ -49,7 +84,7 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
 
     @Query(value = """
         SELECT new io.github.yagogefaell.asaltamontes.event.dto.EventAttendeeDto(
-            u.username, p.fullName, p.profilePictureUrl, a.status, a.waitlistPosition, a.joinedAt
+            u.username, p.fullName, p.profilePictureUrl, a.status, a.waitlistPosition, a.joinedAt, a.attended
         )
         FROM EventAttendee a JOIN a.user u LEFT JOIN u.profile p
         WHERE a.event.id = :eventId AND a.status = :status
