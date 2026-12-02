@@ -75,7 +75,7 @@
 | T78 | [Límite de abiertas y aviso de duplicado](tasks/T78-open-events-limit.md) | T75 | T86 | — |
 | T86 | [Primeros pasos y estados vacíos](tasks/T86-first-steps-empty-states.md) | T59b | T78 | Adelantada de la B (D-069) |
 | T80a/b/c | [Quedadas recurrentes](tasks/T80-recurring-events.md) | T79, T64a | T81 | Si no llega a tiempo para T74: 4 ocurrencias con «Duplicar» |
-| T90 | [Inicio «Quedadas esta semana» y contadores](tasks/T90-home-this-week.md) | T59c, **D10** | T81 | Bloqueada por D10 |
+| T90 | [Inicio «Quedadas esta semana» y contadores](tasks/T90-home-this-week.md) | T59c, T79 (lista de asistidas) | T81 | D-072 |
 | T81 | [Métricas de asistencia](tasks/T81-attendance-metrics.md) | T79a, T69a, T76 | T80 | `security-reviewer` |
 
 **Puerta A:** una quedada semanal fija en Vigo, 4 semanas seguidas, con ≥ 3 asistentes **confirmadas** (T81 la muestra).
@@ -96,14 +96,14 @@
 ### Fase C — Primer patrocinador
 | # | Tarea | Depende de | Paralelizable con | Notas |
 |---|---|---|---|---|
-| T91 | [Quedada patrocinada y ficha de marca](tasks/T91-sponsored-event.md) | T79, T34, T69a, **D11** | — | Bloqueada por D11 |
+| T91 | [Quedada patrocinada y ficha de marca](tasks/T91-sponsored-event.md) | T79, T34, T69a | — | D-073.1 |
 | T92 | [Límite de contenido pagado](tasks/T92-paid-content-cap.md) | T91, T85 | T93 | — |
-| T93 | [Informe agregado para marcas](tasks/T93-brand-report.md) | T91, T81, **D13** | T92 | Bloqueada por D13 |
+| T93 | [Informe agregado para marcas](tasks/T93-brand-report.md) | T91, T81 | T92 | D-073.3 |
 
 **Puerta C:** un patrocinador local cerrado y un informe enviado.
 
 ### Después del despliegue completo (sin fichas todavía 🔍)
-P6 «Repetir con ellas» · P7 constancia y retos (D-071.1) · P8 resumen semanal y tope de notificaciones (D-071.2) · P9 recuperación humana (D-071.3) · M2 reto patrocinado · M3 ventajas y códigos (D12) · M6 perfil de marca completo · M7 origen del patrocinio · «Con aprobación» por quedada (D-059) · Q2–Q5 del brief. Revisión de las reglas de comunidades y quedadas (T9) a los 3 meses, con datos.
+P6 «Repetir con ellas» · P7 constancia y retos (D-071.1) · P8 resumen semanal y tope de notificaciones (D-071.2) · P9 recuperación humana (D-071.3) · M2 reto patrocinado · M3 ventajas y códigos (D-073.2) · M6 perfil de marca completo · M7 origen del patrocinio · «Con aprobación» por quedada (D-059) · Q2–Q5 del brief. Revisión de las reglas de comunidades y quedadas (T9) a los 3 meses, con datos.
 
 ## Paso 0 — Hotfix crítico (antes que nada)
 

@@ -58,7 +58,7 @@ Prioridad: Alta = próximos 1–3 meses; Media = tras el despliegue completo; Ba
 - **P7 Constancia sin castigo y retos de comunidad (Media).** «4 de las últimas 6 semanas»; logros por asistir y organizar; retos colectivos; sin rankings.
 - **P8 Resumen semanal (Media).** «Esta semana cerca de ti: N quedadas a tu ritmo», configurable, con tope global de notificaciones.
 - **P9 Recuperación humana (Media).** Aviso a la organizadora (no a la usuaria) si una habitual lleva semanas sin venir; la organizadora decide.
-- **P10 Navegación (Alta).** Inicio empieza por «Quedadas esta semana»; feed, seguidoras y mensajes con menos protagonismo; revisar contadores de seguidoras (D10, pendiente).
+- **P10 Navegación (Alta).** Inicio empieza por «Quedadas esta semana»; feed, seguidoras y mensajes con menos protagonismo; **Decidido:** seguidoras privadas; en público, nº de asistidas, logros y comunidades; lista de asistidas solo para amigas (D-072).
 - **P11 Coordinadora de comunidad (Alta).** Persona de referencia designada por la dirección. **Corregido:** no es un rol nuevo; son la propietaria y las moderadoras de una comunidad oficial, con gestión desde el panel (D-061).
 - **P12 Gobernanza de comunidades (Alta).** Zona obligatoria (lista de zonas, D-064), requisito mínimo para crear, aviso de duplicado, ocultar inactivas, archivado con aviso.
 - **P13 «Oficial Asaltamontes» y tipos de quedada (Alta).** Un único distintivo = la verificación actual (D-060). Tipos: **Oficial** (firmada por una comunidad oficial), **De miembro** («Quedada de [nombre]» en una comunidad), **Personal** — **Corregido:** «Solo amigas» (seguimiento mutuo), **sin enlace público** y con punto exacto para quien la ve (D-056, D-059). Límite de 3 abiertas (D-062). **Corregido:** obligatorios para publicar: punto, distancia, nivel y terreno (T57b); ritmo opcional y plazas vacías = sin límite (D-068). Aviso de duplicado; pasadas fuera de las listas (ya existe, T56).
@@ -70,8 +70,8 @@ Se vende **presencia en quedadas reales**, no impresiones. Todas cumplen §2.
 
 - **M1 Quedada patrocinada (Alta).** «Quedada con [marca]», aporte tangible, etiqueta «Publicidad», asistentes confirmadas.
 - **M2 Reto de comunidad patrocinado (Media).** Basado en asistencia; bases legales publicadas.
-- **M3 Ventajas y códigos (Media).** Igual para todas o por comunidad; canje agregado.
-- **M4 Informe agregado (Alta).** Desde el panel por campaña; umbral mínimo de agregación; PDF o CSV.
+- **M3 Ventajas y códigos (Media).** Igual para todas o por comunidad. **Corregido:** código genérico por campaña; se mide «Veces que se vio el código», no canjes (D-073.2).
+- **M4 Informe agregado (Alta).** Desde el panel; umbral 5 («< 5»), agregado por campaña o por mes (D-073.3); PDF o CSV.
 - **M5 Límite de contenido pagado (Alta).** Tope configurable (propuesta 1 de cada 10); nunca primera posición salvo relevancia por zona y fecha.
 - **M6 Perfil de marca (Media).** No existe hoy.
 - **M7 Origen del patrocinio (Baja).** Dato interno y agregado; sin pagos automáticos.

@@ -18,7 +18,7 @@
 | Quedadas activas / semana | Quedadas con ≥ 3 asistentes confirmadas, por ciudad | Oferta y densidad | Por quedada celebrada en la semana | T79, T81 |
 | Organizadoras activas | Usuarias que han organizado ≥ 1 quedada publicada y celebrada en los últimos 30 días | Riesgo de oferta | Sobre `events` (organizadora, estado, inicio) | Calculable ya; panel T81 |
 | Quedadas duplicadas como post (V-6) | Quedadas marcadas a mano «Duplica una quedada» por semana. Objetivo: 0 | Control de que las quedadas se ven | Marca de la administración (D-052.13) | T69c |
-| Métricas de marca | Impresiones, clics, asistentes confirmadas y canjes por contenido patrocinado, siempre agregados y con umbral mínimo (D13 pendiente) | Informe a marcas | Eventos de producto (T69a) + asistencias confirmadas | T91–T93 |
+| Métricas de marca | Impresiones, clics, asistentes confirmadas y «Veces que se vio el código» (no «canjes», D-073.2) por contenido patrocinado, agregados **por campaña o por mes** (nunca por quedada suelta) y con umbral 5: por debajo, «< 5» (D-073.3) | Informe a marcas | Eventos de producto (T69a) + asistencias confirmadas | T91–T93 |
 
 ## Puertas de fase
 

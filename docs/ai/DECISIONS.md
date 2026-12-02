@@ -536,9 +536,26 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** T77.
 
 ## D-071 · Propuestas de prioridad media: valores por defecto (2026-12-02)
-- **Contexto:** Yago pidió agrupar D7–D9 con las recomendaciones de Claude como respuesta por defecto (las puede cambiar en la revisión). D10–D13 quedan **pendientes** para revisarlas una a una ([`AUDITORIA.md`](AUDITORIA.md) §3).
-- **Decisión (por defecto):**
+- **Contexto:** Yago pidió agrupar D7–D9 con las recomendaciones de Claude como respuesta por defecto (las puede cambiar en la revisión). D10–D13 se revisaron una a una: D-072 y D-073.
+- **Decisión (recomendación de Claude, aprobada por Yago el 2026-12-02):**
   1. **Rachas (D7):** «X de las últimas N semanas» (p. ej. 4 de 6). Las ve solo ella; lo público es el logro, si decide publicarlo. Nunca se reinicia a cero por una semana perdida.
   2. **Resumen semanal (D8):** push semanal; email solo si lo activa. **Tope global:** como máximo 3 push al día que no sean de chat ni recordatorios de quedadas a las que va (resumen, V-3, «me gusta», etc.); lo que sobra se queda en la bandeja de notificaciones.
   3. **Recuperación humana (D9):** «habitual» = ≥ 3 asistencias confirmadas en las últimas 8 semanas; tras **3 semanas** sin asistir, aviso solo a la organizadora de la serie o capitana de la comunidad; como mucho un aviso por persona y organizadora cada 60 días. La app solo sugiere.
 - **Consecuencias:** propuestas posteriores al despliegue completo; sin fichas todavía.
+
+## D-072 · Perfil: seguidoras privadas y quedadas asistidas solo para amigas (2026-12-02)
+- **Contexto:** pregunta D10 de la guía (P10, brief P-2). Hoy los contadores de seguidoras y siguiendo, y sus listas, se ven en todo perfil público (`Profile.jsx`). La pestaña de quedadas del perfil solo muestra las que organiza, nunca a cuáles va (`UserEventsController`, D-023).
+- **Decisión (Yago):**
+  1. **Contadores y listas de seguidoras y siguiendo: solo los ve ella.**
+  2. **En público:** el **número** de quedadas asistidas (confirmadas, D-063), los **logros que ella publique** y **sus comunidades**.
+  3. **La lista de quedadas asistidas** (cuáles, cuándo, dónde) **solo la ven sus amigas** (seguimiento mutuo, D-059) y ella.
+- **Motivo de seguridad:** la lista de quedadas a las que ha ido revela **rutinas de lugar y horario** («los martes a las 19:00 en Samil»). Con un perfil público y seguir sin aprobación, cualquiera podría saber dónde encontrarla. Por eso solo el número es público, y el detalle se limita a personas a las que ella sigue de vuelta. Es coherente con D-056 (la protección es quién ve) y con «Nunca mostramos dónde estás» (S-4).
+- **Consecuencias:** T90 (perfil y DTO público); la lista de asistidas aparece cuando exista T79. Sustituye a brief P-2 en lo que choque (allí las seguidoras pasaban «a segundo plano»; ahora son privadas).
+
+## D-073 · Marcas: quién gestiona, códigos y umbral de los informes (2026-12-02)
+- **Contexto:** preguntas D11–D13 de la guía (M1, M3, M4).
+- **Decisión (Yago):**
+  1. **D11:** el contenido de marca lo gestiona **solo la administración**, al principio.
+  2. **D12:** **código genérico por campaña.** En el informe la cifra se llama **«Veces que se vio el código»**, nunca «canjes», porque no mide canjes reales. Códigos únicos por usuaria solo si una marca lo exige.
+  3. **D13:** umbral mínimo **5**; por debajo se muestra **«< 5»**. Los informes **agregan por campaña o por mes**, nunca por quedada suelta, para superar el umbral con el volumen actual.
+- **Consecuencias:** T91 (panel solo de administración), T93 (umbral, agregación, nombre de la cifra), M3 después del despliegue. Matiza la guía §5 («canjes») y `METRICAS.md`.

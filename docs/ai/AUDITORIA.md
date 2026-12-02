@@ -18,16 +18,16 @@
 | **P7** Constancia y retos | No existe | — | Después del despliegue (D-071.1) |
 | **P8** Resumen semanal | No existe | `push_preferences` (solo chat y vista previa) | Después del despliegue (D-071.2) |
 | **P9** Recuperación humana | No existe | — | Después del despliegue (D-071.3) |
-| **P10** Navegación | Parcial | Franja «Próximas cerca de ti» encima del feed (T59a/b); barra Inicio·Quedadas·+·Comunidades·Perfil (T63) | Feed en segundo plano, contadores de seguidoras (D10 pendiente) → **T90** |
+| **P10** Navegación | Parcial | Franja «Próximas cerca de ti» encima del feed (T59a/b); barra Inicio·Quedadas·+·Comunidades·Perfil (T63) | Feed en segundo plano, contadores de seguidoras (D-072) → **T90** |
 | **P11** Coordinadora | Parcial | OWNER/MODERATOR con moderación de quedadas (D-026, `isCommunityStaff`); verificación por la administración (T33) | Roles desde el panel, regla de propietaria, criterios visibles → **T76**; métricas por comunidad → **T81** |
 | **P12** Gobernanza de comunidades | Parcial | `city`/`province` libres; nombre único; `VerifiedGuard` (desactivable); `community_activity_stats.events_30d` (V28) | Zonas y aviso de duplicado → **T82**; requisito, ocultar y archivar → **T83**; fusión → T66 (ya en Q1) |
 | **P13** Oficial y tipos | Parcial | Sello de verificada; «Quedada de X ✓» en cualquier comunidad; quedada de miembro; obligatorios para publicar (T57b); pasadas fuera de las listas (T56) | Fusión del sello y firma solo en oficiales → **T75**; «Solo amigas» → **T72** (reajuste); límite y aviso de duplicado → **T78**; distintivo de cuenta → **T77** |
 | **P14** Recomendación, etiquetas, búsqueda | Parcial | «Próximas cerca» ordena por fecha en un radio (T59a); recomendación puntuada de comunidades con peso de verificada (T32a); filtros: tipo, ciudad, distancia, mapa, fecha, organizadora | Etiquetas y filtros de nivel, ritmo, terreno y horario → **T84**; puntuación de quedadas → **T85** |
 | **§5** Métricas | Parcial | Panel con cifras agregadas (`AdminStatsDto`); eventos de producto especificados en T69 (pendiente) | Métricas de asistencia → **T81** (necesita T79 y T69a) |
-| **M1** Quedada patrocinada | No existe | Solo principios (D-028) y T34 (texto legal, pendiente) | → **T91** (D11 pendiente) |
+| **M1** Quedada patrocinada | No existe | Solo principios (D-028) y T34 (texto legal, pendiente) | → **T91** (D-073) |
 | **M2** Reto patrocinado | No existe | — | Después del despliegue |
-| **M3** Ventajas y códigos | No existe | — | Después del despliegue (D12 pendiente) |
-| **M4** Informe agregado | No existe | — | → **T93** (D13 pendiente) |
+| **M3** Ventajas y códigos | No existe | — | Después del despliegue (D-073.2) |
+| **M4** Informe agregado | No existe | — | → **T93** (D-073.3) |
 | **M5** Límite de pagado | No existe | — | → **T92** |
 | **M6** Perfil de marca | No existe | — | Lo mínimo, en **T91**; el perfil completo, después |
 | **M7** Origen del patrocinio | No existe | — | Después del despliegue |
@@ -47,12 +47,13 @@
 | «Ningún estado vacío en Inicio» (D-053.2) frente a enseñar a usar la app | Tarjeta «Primeros pasos» que se puede cerrar (D-069) |
 | Renombrar la comunidad quita el sello frente a la fusión de Vigo | Renombrar desde la administración no lo quita (D-060.6) |
 
-## 3. Decisiones pendientes
+## 3. Decisiones que quedaban pendientes (resueltas el 2026-12-02)
 
-| ID | Pregunta | Recomendación de Claude | Afecta a |
+| ID | Respuesta | Decisión | Afecta a |
 |---|---|---|---|
-| **D10** | ¿Contadores de seguidoras visibles? | Solo para la propia usuaria (contadores y listas); en público, quedadas asistidas y comunidades | T90 |
-| **D11** | ¿Quién gestiona el contenido de marca? | Solo administración al principio | T91 |
-| **D12** | ¿Códigos genéricos o únicos? | Genérico por campaña; el canje se mide por «Ver código» (agregado) más lo que informe la marca | M3 |
-| **D13** | ¿Umbral mínimo de agregación? | 5; por debajo se muestra «< 5» | T93 |
-| — | Propietarias actuales de las comunidades y lista para la migración a zonas | Yago ejecuta las consultas cuando tenga acceso | T76, T82 |
+| D10 | Seguidoras (contadores y listas) solo para ella; en público, nº de asistidas, logros publicados y comunidades; lista de asistidas solo para amigas | D-072 | T90 |
+| D11 | Solo la administración, al principio | D-073.1 | T91 |
+| D12 | Código genérico por campaña; «Veces que se vio el código» | D-073.2 | M3, T93 |
+| D13 | Umbral 5 («< 5»); agregado por campaña o mes | D-073.3 | T93 |
+
+**Sigue pendiente:** las consultas de producción (propietarias actuales y lista de comunidades para la migración a zonas), que ejecuta Yago (T76, T82).
