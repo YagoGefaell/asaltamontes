@@ -2,7 +2,7 @@
 
 - **Estado:** pendiente
 - **Fase:** Q1 — La quedada en el centro
-- **Depende de:** T61 (y T72 para la opción «Solo mis seguidoras»)
+- **Depende de:** T61 (y T72 para la opción «Solo amigas» (D-059))
 - **Rama sugerida:** `feat/T73-who-organizes`
 - **Tamaño:** S (solo frontend)
 - **Decisión:** D-057.2 (Yago en la PR 409)
@@ -21,7 +21,7 @@ Que al crear una quedada se vea de un golpe quién la organiza y se cambie con u
   - Por cada comunidad suya: **Yo, en {comunidad}** (`communityId`, `hostedByCommunity: false`).
   - Por cada comunidad en la que es capitana: **{comunidad} ✓**, «en nombre de la comunidad» (`communityId`, `hostedByCommunity: true`).
   - Con muchas comunidades, las primeras y «Ver más» en una hoja inferior.
-- Debajo, «Quién puede verla» según la opción: «Todas» / «Solo miembros» con comunidad; «Todas» / «Solo mis seguidoras» por su cuenta (cuando exista T72). Y la línea de T61.
+- Debajo, «Quién puede verla» según la opción: «Todas» / «Solo miembros» con comunidad; «Todas» / «Solo amigas» (D-059) por su cuenta (cuando exista T72). Y la línea de T61.
 - Desde la ficha de una comunidad, «Crear quedada» abre el formulario con esa comunidad ya elegida (`?community=`).
 - En la edición no se cambia (como hoy): se muestra quién la organiza, sin poder tocarlo.
 - La vista previa de la tarjeta (T64a) dice «Quedada de …» según la opción.

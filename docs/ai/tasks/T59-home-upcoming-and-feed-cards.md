@@ -49,8 +49,10 @@ Que una usuaria vea las quedadas próximas sin buscarlas y que la organizadora n
 - El feed intercala la tarjeta de una quedada publicada por una de sus comunidades o por alguien a quien sigue (V-2), en orden cronológico de publicación. El día antes vuelve a aparecer con la etiqueta «Mañana».
 - Mismas reglas de visibilidad que la franja; una quedada no sale dos veces seguidas (si está en la franja, el feed la puede repetir solo como «Mañana»).
 - Cursor opaco que mezcla publicaciones y quedadas sin romper la paginación existente.
+- **Absorbe la parte de Inicio de T90** (P10, D-074.4): «Mis próximas» (si tiene) y «Quedadas esta semana» como bloque principal, con «Ver todas», y el feed debajo con el título «Lo que ha pasado». Criterio: lo primero en Inicio son las quedadas de la semana.
 
 ### T59d — Aviso a las miembros cuando su comunidad publica una quedada (V-3)
+> **2026-12-02 (D-060.5):** el aviso pasa a saltar con las quedadas que publica una **capitana** en cualquier comunidad, firmadas o no, porque solo las oficiales podrán firmar. Lo cambia T75.
 > **Hecho** (`feat/T59d-community-event-notice`): sin migración. «Agrupada» se resuelve como `EVENT_UPDATED`: un solo aviso sin leer por persona y comunidad, y el más nuevo sustituye al anterior (el agrupado de T40c cuenta personas, no quedadas). Los silencios de V17 son de moderación (no dejan publicar), no de avisos, así que no se aplican; para no recibirlo está su interruptor.
 - Notificación nueva `COMMUNITY_EVENT_PUBLISHED` a las miembros activas de la comunidad cuando se publica una quedada en su nombre (`hosted_by_community`), salvo a la autora.
 - Interruptor propio en Ajustes → Notificaciones; push según D-046/D-048; respeta silencios de comunidad (V17) y bloqueos.

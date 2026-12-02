@@ -1,6 +1,6 @@
 # Roadmap — orden de implementación
 
-> Prioridades de producto acordadas (2026-10-21): **Chat → Quedadas/eventos → Comunidades**. **Desde el 2026-11-30 manda el brief de quedadas** (D-052): ver «Fase Q1».
+> Prioridades de producto acordadas (2026-10-21): **Chat → Quedadas/eventos → Comunidades**. **Desde el 2026-11-30 manda el brief de quedadas** (D-052): ver «Fase Q1». **Desde el 2026-12-02, la guía de producto** (D-058) añade el **orden unificado** (cierre de Q1 + Fases 0, A, B y C, D-074), que manda sobre la tabla «Fase Q1».
 > Entorno objetivo actual: **servidor privado de Yago** (docker compose). El hosting gestionado se planificará después de la demo.
 > El estado de cada tarea está en su archivo (`tasks/Txx-*.md`); este documento solo define **orden y dependencias**.
 
@@ -52,6 +52,74 @@
 **Criterio de salida de Q1** (brief §9): una quedada semanal fija en Vigo durante 4 semanas seguidas, con 3 o más asistentes cada vez y sin ningún post de texto que la duplique, y la prueba UX-24 superada (3–5 usuarias de la beta, al menos una principiante; la organiza Yago). **No se empieza Q2 sin el OK de Yago** (y al cerrar Q1 se decide si se retoma React Native, D-051).
 
 **Q2–Q5** (sin fichas todavía): Explorar con mapa vectorial, onboarding, Inicio completo, después de la quedada, comunidades por zona, perfil de corredora, solicitudes de mensaje, recurrencia (Q2) · logros, retos y carreras (Q3) · Strava (Q4) · app nativa (Q5). Ver el brief §9.
+
+## Orden unificado: cierre de Q1 + Fases 0, A, B y C (guía del 2026-12-02)
+
+> **Referencia:** [`GUIA-2026-12-02-producto.md`](GUIA-2026-12-02-producto.md), D-058 a D-074. Auditoría: [`AUDITORIA.md`](AUDITORIA.md). Métricas: [`METRICAS.md`](METRICAS.md).
+> **Este orden manda sobre la tabla «Fase Q1» de abajo** en lo que choquen (D-074). Máximo **2–3 PRs abiertas** antes de abrir otra (D-058.5), salvo excepción de Yago.
+> Cada ficha lleva **Fase**, **Área**, **Prioridad** y **Tipo** en su cabecera (D-058.2). Política de privacidad: cada tarea redacta su texto; `TERMS_VERSION` se sube agrupado (D-074.7).
+
+### 0. Ya, sin código
+| # | Tarea | Notas |
+|---|---|---|
+| T74a | [Cuenta de la asociación y quedada semanal fija en Vigo](tasks/T74-launch-setup.md) | Operativa (Yago y la dirección). Asistencia fuera de la app hasta T79 |
+
+### 1. En vuelo
+#410 T62b · #412 docs (esta guía) · cerrar #407.
+
+### 2. Cierre de Q1 y Fase 0
+| # | Tarea | Depende de | Paralelizable con | Notas |
+|---|---|---|---|---|
+| 1 | [T72 «Solo amigas»](tasks/T72-followers-only-events.md) | T61 (hecha) | T79a | `security-reviewer`; D-059 |
+| 2 | [T73 Quién organiza](tasks/T73-who-organizes-picker.md) | T72 | T75 | — |
+| 3 | [T79a Asistencia (backend)](tasks/T79-attendance-confirmation.md) | — | T72, T75 | `security-reviewer`. **Desde que está en producción cuenta la puerta A** |
+| 3 | [T75 «Oficial Asaltamontes»](tasks/T75-official-badge.md) | — | T79a | `security-reviewer`; D-060 |
+| 4 | [T79b Asistencia (front)](tasks/T79-attendance-confirmation.md) | T79a | T60a | — |
+| 5 | [T60a/b Enlace público](tasks/T60-public-event-link.md) | T58b (hecha) | T79b | `security-reviewer` en T60a; sin `PRIVATE` (D-074.2). T60c: **OK de Yago a la spec** (D-012) |
+| 6 | [T64a Formulario guiado](tasks/T64-guided-event-creation.md) → T64b Duplicar | T73, T57c, T58b, T63 | T65c | Empujón de ritmo (D-068); sin recurrencia |
+| 7 | [T65c Chat de comunidad archivado](tasks/T65-community-page-and-wall.md) → [T66 Fusión](tasks/T66-merge-communities.md) | — / T65c | T64 | `security-reviewer`; la fusión de Vigo la ejecuta Yago |
+| 8 | [T76 Coordinadoras](tasks/T76-coordinators-panel.md) · [T77 Distintivo de cuenta](tasks/T77-official-account-badge.md) | T75 | entre sí | `security-reviewer` |
+| 9 | [T74b Sello, coordinadoras y fusión](tasks/T74-launch-setup.md) | T66, T75, T76 | — | Operativa (Yago) |
+
+### 3. Fase A — Base del ciclo y orden
+| # | Tarea | Depende de | Paralelizable con | Notas |
+|---|---|---|---|---|
+| 10 | [T69a Eventos de producto](tasks/T69-product-analytics.md) → T69c Métricas (absorbe T81) | T57b, T62a / T69a, T79a, T76 | T86 | `security-reviewer`; T69b (privacidad) cuando toque |
+| 11 | [T86 Primeros pasos y estados vacíos](tasks/T86-first-steps-empty-states.md) (absorbe T70b) | T59b (hecha) | T69 | D-069 |
+| 12 | [T59c Tarjetas en el feed e Inicio «Quedadas esta semana»](tasks/T59-home-upcoming-and-feed-cards.md) | T59a (hecha) | T78 | Absorbe la parte de Inicio de T90 |
+| 13 | [T78 Límite de abiertas y aviso de duplicado](tasks/T78-open-events-limit.md) | T75 | T59c | D-062 |
+| 14 | [T80a/b/c Series](tasks/T80-recurring-events.md) | T79, T64a | T90 | D-065; botón en la ficha en iPhone |
+| 15 | [T90 Perfil: seguidoras privadas y asistidas](tasks/T90-home-this-week.md) | T79 | T80 | `security-reviewer`; D-072 |
+| 16 | [T65a/b Ficha de comunidad y muro](tasks/T65-community-page-and-wall.md) | T75, T58b | T67 | `security-reviewer` en T65b; zona cuando exista T82 |
+| 17 | [T67 Mensajes](tasks/T67-messages-inbox-filter.md) · [T68 Denunciar](tasks/T68-report-everywhere.md) · [T70 a/c/d Diseño](tasks/T70-design-system-rollout.md) | T65c / T62b / pantallas | entre sí | — |
+
+**Puerta A:** una quedada semanal fija en Vigo, 4 semanas seguidas, ≥ 3 asistentes **confirmadas**, contando desde T79 en producción (D-074.5). Al cumplirla: decisión sobre React Native (D-074.6) y prueba UX-24 con 3–5 usuarias.
+
+### 4. Fase B — Activación, descubrimiento y captación
+| # | Tarea | Depende de | Paralelizable con | Notas |
+|---|---|---|---|---|
+| 18 | [T82 Zonas de comunidad](tasks/T82-community-zones.md) → [T83 Requisito y archivado](tasks/T83-community-governance.md) | — / T82, T79 | T84 | Yago revisa la asignación de zonas |
+| 19 | [T84 Etiquetas y filtros](tasks/T84-event-tags-filters.md) → [T85 Recomendación](tasks/T85-event-ranking.md) | T64a / T75, T79, T84 | T82 | Filtros en la búsqueda (D-074.3) |
+| 20 | [T87 Primera quedada sin miedo](tasks/T87-first-event-without-fear.md) | T79, T62b | T89 | D-067 |
+| 21 | [T89 Tarjeta de recuerdo](tasks/T89-memory-card.md) | T79, T60 | T87 | — |
+| 22 | [T88 Herramientas para organizadoras](tasks/T88-organizer-tools.md) | T79, T64b | T89 | `security-reviewer` |
+
+**Puerta B:** activación a 7 días ≥ 50 %. Despliegue completo al cumplirla; revisión obligatoria el **2027-03-31** si no (D-058.4).
+
+### 5. Fase C — Primer patrocinador
+| # | Tarea | Depende de | Paralelizable con | Notas |
+|---|---|---|---|---|
+| 23 | [T34 Textos legales de publicidad](tasks/T34-monetization-legal.md) | — | T91 (backend) | Revisión jurídica antes de la primera campaña |
+| 24 | [T91 Quedada patrocinada y ficha de marca](tasks/T91-sponsored-event.md) | T79, T34, T69a | — | D-073.1 |
+| 25 | [T92 Límite de pagado](tasks/T92-paid-content-cap.md) ‖ [T93 Informe para marcas](tasks/T93-brand-report.md) | T91, T85 / T91, T69c | entre sí | D-073.3 en T93 |
+
+**Puerta C:** un patrocinador local cerrado y un informe enviado.
+
+### Fuera de este orden
+- **Infra y operación** (sin cambios): T07c, T26d, T27, T28, T48, T45c (opcional).
+- **Sin fecha:** T23d, T41. **En pausa:** T43, T44 (D-051, se decide en la puerta A).
+- **Cerradas o absorbidas en esta revisión** (D-074.1): T07 → T07c, T29, T32 (T32d descartada), T38, T81 → T69c, T70b → T86.
+- **Después del despliegue completo (sin fichas 🔍):** P6, P7 (D-071.1), P8 (D-071.2), P9 (D-071.3), M2, M3 (D-073.2), M6 completo, M7, «Con aprobación» por quedada (D-059), Q2–Q5 del brief. Revisión de las reglas (T9) a los 3 meses, con datos.
 
 ## Paso 0 — Hotfix crítico (antes que nada)
 

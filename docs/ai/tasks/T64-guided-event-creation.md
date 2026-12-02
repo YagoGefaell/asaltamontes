@@ -15,7 +15,9 @@ Que una capitana cree una quedada completa en menos de 30 segundos y la comparta
 
 ## Alcance
 ### T64a — Flujo guiado
+> **Ajuste (D-074.4):** la **recurrencia no va aquí** (la añade T80b en el paso «Cuándo»). El diseño deja sitio a las etiquetas (T84, paso «Cómo»), a los campos de T87 (sección secundaria) y al aviso de duplicado (T78) para no rediseñar después.
 - 3 pasos con indicador: **Qué y cuándo** (título, organizadora: yo o una de mis comunidades; tipo con su explicación; fecha y hora; duración) · **Dónde** (punto en mapa con buscador) · **Cómo** (distancia, nivel, terreno, ritmo, plazas, «Nadie se queda atrás»; sección secundaria visible con desnivel, ruta, descripción, enlace de inscripción y punto exacto).
+- **Ritmo (D-068, 2026-12-02):** opcional, a la vista en «Cómo», con chips sugeridos según el nivel (p. ej. principiante → 7:00–8:00) y un chip «Sin ritmo fijo»; relleno con el de su última quedada; la vista previa dice «Ritmo: todos» si queda vacío; sin avisos al publicar, solo la pista «Ayuda a que sepan si encajan». Plazas vacías = sin límite.
 - **Vista previa en vivo** de la `EventCard` tal como la verán las demás, siempre visible (UX-6).
 - Selección con chips, selectores y deslizadores, no texto libre (UX-7). Valores por defecto: su comunidad (la única o la última usada), la franja horaria de su última quedada y el último punto usado.
 - El mapa se centra en su zona (T59a) o en la de la comunidad elegida (Q-3); nunca en todo el país.

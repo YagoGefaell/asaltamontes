@@ -20,9 +20,13 @@ Saber si el ciclo funciona (criterio de salida de la Fase 1) sin mandar datos a 
 ### T69b — Política de privacidad
 - Actualizar el texto legal (`features/legal/legalDocuments.js`) con la medición propia, la zona aproximada (T59a) y el enlace público (T60). Lo valida Yago (textos de la asociación, BUG-93).
 - «Usar mi ubicación» de Inicio (T59b) manda a Photon (Komoot) la posición **redondeada a 2 decimales (~1 km)** para saber la ciudad; a Asaltamontes solo llega la ciudad y su centro. Añadirlo a la línea de Photon de «Terceros».
-### T69c — Métricas en el panel
-- Pantalla «Métricas» en el panel, en números absolutos (brief §4): mujeres distintas que van a una quedada por semana (hasta tener «¿Fuiste?», con `GOING` al empezar), quedadas publicadas por semana y cuántas con 3 o más, apuntadas por origen, registros desde enlace, comunidades con 2 o más quedadas al mes.
+### T69c — Métricas en el panel (absorbe T81, D-074.4)
+- Pantalla «Métricas» en el panel con **todas** las de [`METRICAS.md`](../METRICAS.md), por ciudad (zona) y semana ISO, últimas 12 semanas, en números absolutos; caché de minutos como `AdminStatsDto`.
+- La métrica principal y las de asistencia **solo con asistencias confirmadas** (D-063.4, T79). Mientras no exista T79, se muestra «Apuntadas (sin confirmar)» con ese nombre, **nunca** como métrica principal.
+- **Puerta A** (D-074.5): racha de semanas con ≥ 3 asistentes confirmadas en la quedada semanal oficial de Vigo, contando desde que T79 está en producción.
+- **Coordinadoras:** «Cifras de la comunidad» en la ficha de su comunidad oficial (asistentes únicas / semana, quedadas celebradas, organizadoras activas), sin nombres; 403 al resto. `security-reviewer`.
 - **V-6:** marca manual «Duplica una quedada» en el ⋯ de una publicación (solo ADMIN) y su contador semanal (D-052.13).
+- Depende de T69a y, para la asistencia, de T79a; las cifras de coordinadoras, de T76.
 
 ## Criterios de aceptación
 - [ ] Los eventos de la Fase 1 se registran con su origen y sin datos de más.

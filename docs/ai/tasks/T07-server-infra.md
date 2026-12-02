@@ -1,6 +1,6 @@
 # T07 — Infra del servidor privado: proxy, compose, deploy y backups
 
-- **Estado:** pendiente
+- **Estado:** **sustituida por [T07c](T07c-public-vps.md)** (servidor público con proxy, despliegue por imagen y copias cifradas; T47) (revisión de coherencia, D-074, 2026-12-02)
 - **Fase:** 0 — Cimientos
 - **Depende de:** —
 - **Rama sugerida:** `chore/T07-server-infra`

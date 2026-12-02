@@ -1,6 +1,6 @@
 # T24 — Verificación de email, reset de contraseña y borrar/exportar cuenta
 
-- **Estado:** en curso — T24a (backend), T24a2 (front de la verificación) y T24b (backend) y T24b2 (front del reset y del cambio de email) hechos en sus PRs; T24c hecho (backend) y T24c2 (front del borrado) hecho; T24d hecho (backend) y T24d2 (front) hecho; T24f (cambiar contraseña desde Ajustes) hecho; T24e (reautenticación propia con Google) hecho (#325); T24g (crear contraseña en cuentas solo-Google) pendiente
+- **Estado:** hecho (T24a–T24g; T24g en #366) (revisión de coherencia, D-074, 2026-12-02)
 - **Fase:** 4 — Seguridad y cuentas
 - **Depende de:** T06
 - **Rama sugerida:** `feat/T24-account-lifecycle`

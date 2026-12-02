@@ -1,6 +1,6 @@
 # T38 — Publicaciones de comunidad firmadas por la comunidad
 
-- **Estado:** **Se reformula (D-052.7, 2026-11-30)**: Muro de comunidad con avisos solo de capitanas, firmados por la comunidad (T65b). Antes: pendiente (spec de Yago 2026-11-04)
+- **Estado:** **cerrada: absorbida** por T65b (Muro con avisos de capitanas firmados por la comunidad, D-052.7) (revisión de coherencia, D-074, 2026-12-02)
 - **Fase:** pulido de la demo
 - **Depende de:** —
 - **Rama sugerida:** `feat/T38a-community-post-author` (backend), `feat/T38b-community-post-card`
