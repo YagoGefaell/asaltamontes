@@ -338,6 +338,19 @@ describe('Messages (BUG-052)', () => {
       expect(await screen.findByText('Pestaña Comunidades')).toBeInTheDocument()
     })
 
+    it('as the first screen of the app (a notification, then a replace), goes to the chat list, not nowhere (T71)', async () => {
+      // BrowserRouter keeps idx 0 on the first entry, also after a replace that changed its key
+      window.history.replaceState({ idx: 0, key: 'r3pl4c' }, '')
+      try {
+        renderFrom(['/communities', openChat], 1)
+        fireEvent.click(await screen.findByRole('button', { name: 'Volver' }))
+        await waitFor(() => expect(screen.queryByRole('button', { name: 'Volver' })).not.toBeInTheDocument())
+        expect(screen.queryByText('Pestaña Comunidades')).not.toBeInTheDocument()
+      } finally {
+        window.history.replaceState(null, '')
+      }
+    })
+
     it('opened directly by URL, goes to the chat list', async () => {
       renderFrom([openChat], 0)
 

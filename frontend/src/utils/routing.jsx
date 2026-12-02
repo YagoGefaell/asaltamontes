@@ -31,24 +31,3 @@ export const createProtectedRoute = (element, guards = []) => {
   }, element);
 }
 
-/**
- * Navigation utilities
- */
-export const navigationHelpers = {
-  goBack: (navigate, fallback = '/') => {
-    const canGoBack = window.history.length > 1
-    if (canGoBack) {
-      navigate(-1)
-    } else {
-      navigate(fallback)
-    }
-  },
-
-  goToWithReplace: (navigate, path) => {
-    navigate(path, { replace: true })
-  },
-
-  goToWithState: (navigate, path, state) => {
-    navigate(path, { state })
-  },
-}

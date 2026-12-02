@@ -16,7 +16,8 @@ function FollowListPage({
   searchPlaceholder,
   username = null
 }) {
-  const goBack = useBack("/search");
+  // T71: without a screen before, the profile whose list this is
+  const goBack = useBack(username ? `/users/${username}` : "/me");
   const { currentUser } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);

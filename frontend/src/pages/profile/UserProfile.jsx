@@ -16,7 +16,8 @@ function UserProfile() {
   const { username } = useParams();
   const { currentUser } = useAuth();
   const navigate = useNavigate();
-  const goBack = useBack("/search");
+  // T71: Buscar is no longer in the bar (T63); without a screen before, Home
+  const goBack = useBack("/home");
   const isMe = Boolean(currentUser && username && currentUser.username === username);
 
   useEffect(() => {
