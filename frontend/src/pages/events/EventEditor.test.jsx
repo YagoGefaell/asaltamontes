@@ -11,6 +11,7 @@ vi.mock('../../features/communities/services/communities.service.js', () => ({
   getEventCommunitiesRequest: vi.fn(),
 }))
 vi.mock('../../features/events/hooks/useEvent.js', () => ({ useEvent: vi.fn() }))
+vi.mock('../../features/users/hooks/useUserProfile', () => ({ useUserProfile: () => ({ userProfile: { eventVisibility: 'FRIENDS' } }) }))
 // The form itself has its own tests: here a stub that edits the title and submits
 vi.mock('../../features/events/components/EventForm.jsx', () => ({
   default: ({ values, onChange, onSubmit, submitLabel, footer }) => (

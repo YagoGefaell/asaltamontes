@@ -12,7 +12,10 @@ import "./CommunityModeration.css";
 
 const orNull = (text) => text.trim() || null;
 
-/** Edit name, description, place, cover and (owner only) visibility. Only the changed fields are sent (D-020). */
+/**
+ * Edit name, description, place, cover and (owner only) visibility and who sees its events (T94, D-075). Only the
+ * changed fields are sent (D-020).
+ */
 export default function CommunityEditForm({ community, onSaved }) {
   const isOwner = community.role === "OWNER";
   const [name, setName] = useState(community.name || "");
@@ -20,6 +23,7 @@ export default function CommunityEditForm({ community, onSaved }) {
   const [city, setCity] = useState(community.city || "");
   const [province, setProvince] = useState(community.province || "");
   const [visibility, setVisibility] = useState(community.visibility || "PUBLIC");
+  const [eventVisibility, setEventVisibility] = useState(community.eventVisibility || "PUBLIC");
   const [imageUrl, setImageUrl] = useState(community.imageUrl || "");
   const [coverMediaId, setCoverMediaId] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -39,6 +43,7 @@ export default function CommunityEditForm({ community, onSaved }) {
     if (orNull(city) !== (community.city || null)) changes.city = orNull(city);
     if (orNull(province) !== (community.province || null)) changes.province = orNull(province);
     if (isOwner && visibility !== community.visibility) changes.visibility = visibility;
+    if (isOwner && eventVisibility !== (community.eventVisibility || "PUBLIC")) changes.eventVisibility = eventVisibility;
     if (coverMediaId) changes.coverMediaId = coverMediaId;
     if (Object.keys(changes).length === 0) {
       setError("No has cambiado nada.");
@@ -117,6 +122,22 @@ export default function CommunityEditForm({ community, onSaved }) {
           <option value="PUBLIC">Pública: cualquiera puede unirse</option>
           <option value="PRIVATE">Privada: hay que solicitar el acceso</option>
         </Input>
+        <Input
+          as="select"
+          id="community-edit-event-visibility"
+          label="Quién ve sus quedadas"
+          value={eventVisibility}
+          onChange={(e) => setEventVisibility(e.target.value)}
+          disabled={saving || !isOwner}
+        >
+          <option value="PUBLIC">Todas las usuarias</option>
+          <option value="COMMUNITY">Solo sus miembros</option>
+        </Input>
+        {isOwner && eventVisibility !== (community.eventVisibility || "PUBLIC") && (
+          <p className="moderation-hint">
+            También cambia las quedadas ya programadas de la comunidad. Quien ya está apuntada las sigue viendo.
+          </p>
+        )}
         {!isOwner && <p className="moderation-hint">Solo la propietaria puede cambiar la visibilidad.</p>}
         {isOwner && visibility === "PRIVATE" && (
           <p className="moderation-hint">

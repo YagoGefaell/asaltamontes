@@ -58,6 +58,7 @@ import ReportPage from "../pages/report/ReportPage.jsx";
 import EditProfile from "../pages/settings/EditProfile.jsx";
 import PrivacySettings from "../pages/settings/PrivacySettings.jsx";
 import DmPolicySettings from "../pages/settings/DmPolicySettings.jsx";
+import EventVisibilitySettings from "../pages/settings/EventVisibilitySettings.jsx";
 import BlockedUsers from "../pages/settings/BlockedUsers.jsx";
 import NotificationSettings from "../pages/settings/NotificationSettings.jsx";
 import PushCheckSettings from "../pages/settings/PushCheckSettings.jsx";
@@ -207,6 +208,15 @@ export function AppRouter() {
           element={
             <SettingsPage title="Quién puede escribirme" backTo="/settings/privacy">
               <DmPolicySettings />
+            </SettingsPage>
+          }
+        />
+
+        <Route
+          path="/settings/privacy/events"
+          element={
+            <SettingsPage title="Quién ve mis quedadas" backTo="/settings/privacy">
+              <EventVisibilitySettings />
             </SettingsPage>
           }
         />

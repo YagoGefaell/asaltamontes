@@ -26,7 +26,7 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
     @Query(value = """
         SELECT new io.github.yagogefaell.asaltamontes.community.repository.CommunityMemberRepository$MyCommunityRow(
             c.id, c.publicId, c.name, c.slug, c.imageUrl, m.role, c.memberCount, c.visibility, c.city, c.province,
-            (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END),
+            (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END), c.eventVisibility,
             ch.publicId, ch.lastMessage, ls.id, ls.username, ch.lastMessageAt, COALESCE(p.unreadCount, 0))
         FROM CommunityMember m
         JOIN m.community c
@@ -46,7 +46,8 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
     record MyCommunityRow(Long communityInternalId, java.util.UUID id, String name, String slug, String imageUrl,
                           io.github.yagogefaell.asaltamontes.community.domain.CommunityRole role, Long memberCount,
                           io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility visibility,
-                          String city, String province, boolean verified, java.util.UUID conversationId, String lastMessage,
+                          String city, String province, boolean verified, io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility,
+                          java.util.UUID conversationId, String lastMessage,
                           Long lastSenderUserId, String lastSenderUsername, java.time.LocalDateTime lastMessageAt,
                           Integer unreadCount) {
     }

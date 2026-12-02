@@ -6,6 +6,7 @@ import { getBlockedUsersRequest } from "../../features/users/services/users.serv
 import { SettingsGroup, SettingsLink, SettingsToggle } from "../../shared/ui/SettingsRows";
 import FormError from "../../shared/forms/FormError";
 import { DM_POLICY_OPTIONS } from "./dmPolicyOptions";
+import { EVENT_VISIBILITY_OPTIONS } from "./eventVisibilityOptions";
 
 export default function PrivacySettings() {
   const { userProfile, updateUserProfile } = useUserProfile();
@@ -30,6 +31,7 @@ export default function PrivacySettings() {
   };
 
   const policy = DM_POLICY_OPTIONS.find((option) => option.value === (userProfile?.dmPolicy || "EVERYONE"));
+  const eventVisibility = EVENT_VISIBILITY_OPTIONS.find((option) => option.value === (userProfile?.eventVisibility || "PUBLIC"));
 
   return (
     <div className="settings-menu">
@@ -41,6 +43,10 @@ export default function PrivacySettings() {
           checked={userProfile ? !userProfile.isPublicProfile : false}
           onChange={handlePrivateChange}
         />
+      </SettingsGroup>
+      {/* T94 (D-075): who sees her personal events is a setting, not a choice of each event */}
+      <SettingsGroup title="Quedadas">
+        <SettingsLink to="/settings/privacy/events" label="Quién ve mis quedadas" detail={eventVisibility?.short} />
       </SettingsGroup>
       <SettingsGroup title="Contacto">
         <SettingsLink to="/settings/privacy/messages" label="Quién puede escribirme" detail={policy?.short} />

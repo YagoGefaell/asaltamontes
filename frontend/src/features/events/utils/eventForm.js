@@ -227,7 +227,6 @@ export function toCreatePayload(values, timeZone = values.timezone || browserTim
     type: values.type,
     startsAt: zonedLocalToIso(values.startsAt, timeZone),
     timezone: timeZone,
-    visibility: personalVisibility(values),
   }
   const optional = {
     description: orNull(values.description),
@@ -256,14 +255,8 @@ export function toCreatePayload(values, timeZone = values.timezone || browserTim
   return payload
 }
 
-/** In a community, «Todas» or «Solo miembros»; on her own (T72), «Todas» or «Solo amigas». */
-function personalVisibility(values) {
-  if (values.communityId) return values.visibility
-  return values.visibility === 'FRIENDS' ? 'FRIENDS' : 'PUBLIC'
-}
-
-// The community and who signs it are chosen once, when creating it. So is the visibility of a community event; a
-// personal one goes between «Todas» and «Solo amigas» (T72)
+// The community and who signs it are chosen once, when creating it. Who sees it is not sent: it is the setting of the
+// community or of the organizer (T94, D-075)
 const KEPT_OUT_OF_PATCH = ['communityId', 'hostedByCommunity']
 
 /**
@@ -277,7 +270,7 @@ export function toUpdatePayload(values, original, timeZone = values.timezone || 
   const before = toCreatePayload(original, original.timezone || timeZone)
   const payload = {}
   for (const key of new Set([...Object.keys(full), ...Object.keys(before)])) {
-    if (KEPT_OUT_OF_PATCH.includes(key) || (key === 'visibility' && original.communityId)) continue
+    if (KEPT_OUT_OF_PATCH.includes(key)) continue
     if (full[key] !== before[key]) payload[key] = full[key] ?? null
   }
   return payload

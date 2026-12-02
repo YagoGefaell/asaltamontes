@@ -103,6 +103,8 @@ public class EventService {
         validateLink(request.routeUrl());
         validateLink(request.externalUrl());
 
+        // T94 (D-075): who sees it comes from the setting of its community or of the organizer (below); a request can only
+        // narrow it (an old client always sends PUBLIC, which never widens a «Solo miembros» or «Solo amigas»)
         EventVisibility visibility = request.visibility() == null ? EventVisibility.PUBLIC : request.visibility();
         boolean hosted = Boolean.TRUE.equals(request.hostedByCommunity());
         Community community = null;
@@ -149,7 +151,7 @@ public class EventService {
         event.setRouteUrl(request.routeUrl());
         event.setExternalUrl(request.externalUrl());
         event.setHostedByCommunity(hosted);
-        event.setVisibility(visibility);
+        event.setVisibility(visibility == EventVisibility.PUBLIC ? settingOf(community, organizer) : visibility);
         event.setCommunity(community);
         // T57b: false keeps a draft; true needs everything (Q-4); absent is the current app, published as before
         boolean draft = Boolean.FALSE.equals(request.publish());
@@ -312,9 +314,6 @@ public class EventService {
         if (changes.has("noOneLeftBehind") && changes.noOneLeftBehind() == null) {
             throw new BadRequestException("El campo noOneLeftBehind no puede quedar vacío");
         }
-        if (changes.has("visibility")) {
-            requireVisibilityChange(event, changes.visibility());
-        }
         Instant startsAt = changes.has("startsAt") ? changes.startsAt() : event.getStartsAt();
         // T57a: the duration wins; an endsAt alone (old clients) still sets the end; with neither, the end follows the start
         Integer durationMin;
@@ -375,7 +374,6 @@ public class EventService {
         if (changes.has("noOneLeftBehind")) event.setNoOneLeftBehind(changes.noOneLeftBehind());
         if (changes.has("routeUrl")) event.setRouteUrl(changes.routeUrl());
         if (changes.has("externalUrl")) event.setExternalUrl(changes.externalUrl());
-        if (changes.has("visibility")) event.setVisibility(changes.visibility());
 
         boolean draft = event.getStatus() == EventStatus.DRAFT;
         if (!draft) {
@@ -421,20 +419,13 @@ public class EventService {
         return changed;
     }
 
-    /**
-     * T72: a personal event goes between «Todas» (PUBLIC) and «Solo amigas» (FRIENDS); only its organizer can edit it
-     * (canEdit). Whoever is already in keeps seeing it. A community event keeps its visibility.
-     */
-    private static void requireVisibilityChange(Event event, EventVisibility visibility) {
-        if (visibility == null) {
-            throw new BadRequestException("El campo visibility no puede quedar vacío");
+    /** T94 (D-075): who sees a new event: the setting of its community, or of its organizer outside one. */
+    private static EventVisibility settingOf(Community community, UserAccount organizer) {
+        if (community != null) {
+            return community.getEventVisibility();
         }
-        boolean personal = event.getCommunity() == null;
-        if (visibility != event.getVisibility() && (!personal || visibility == EventVisibility.COMMUNITY)) {
-            throw new BadRequestException(personal
-                    ? "Un evento solo para miembros necesita una comunidad"
-                    : "No se puede cambiar quién ve una quedada de comunidad");
-        }
+        UserProfile profile = organizer.getProfile();
+        return profile != null ? profile.getEventVisibility() : EventVisibility.PUBLIC;
     }
 
     private static Object valueOf(UpdateEventDto changes, String field) {
@@ -926,15 +917,21 @@ public class EventService {
                 || (event.getCommunity() == null && event.getOrganizer().getId().equals(user.getId()))) {
             return true;
         }
+        if (isInside(event, user)) {
+            return true; // T94: also a members-only one that was public when she joined (the setting of the community changed)
+        }
         if (event.getVisibility() == EventVisibility.FRIENDS) {
-            return isInside(event, user) || areFriends(event.getOrganizer().getId(), user.getId());
+            return areFriends(event.getOrganizer().getId(), user.getId());
         }
         return communityMemberRepository.findByCommunityIdAndUserAccountId(event.getCommunity().getId(), user.getId())
                 .filter(member -> member.getStatus() != MemberStatus.BANNED)
                 .isPresent();
     }
 
-    /** Already in it (going, waiting or maybe): she keeps seeing it even if they stop following each other (T72). */
+    /**
+     * Already in it (going, waiting or maybe): she keeps seeing it even if they stop following each other (T72), or if the
+     * community closed its events to members after she joined (T94).
+     */
     private boolean isInside(Event event, UserAccount user) {
         return attendeeRepository.findStatus(event.getId(), user.getId())
                 .filter(status -> status != AttendeeStatus.CANCELLED).isPresent();

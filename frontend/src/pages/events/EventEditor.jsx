@@ -7,6 +7,7 @@ import {
   EMPTY_FORM, formFromEvent, toCreatePayload, toUpdatePayload, validateEventForm,
 } from '../../features/events/utils/eventForm.js'
 import { getEventCommunitiesRequest } from '../../features/communities/services/communities.service.js'
+import { useUserProfile } from '../../features/users/hooks/useUserProfile'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import Button from '../../shared/forms/Button.jsx'
@@ -73,6 +74,8 @@ function CreateEvent() {
   const [searchParams] = useSearchParams()
   const [values, setValues] = useState({ ...EMPTY_FORM, communityId: searchParams.get('community') ?? '' })
   const [communities, setCommunities] = useState([])
+  // T94: who sees her personal events, to tell it in the form
+  const { userProfile } = useUserProfile()
   const [loadError, setLoadError] = useState(null)
   const done = useRef(false)
 
@@ -111,6 +114,7 @@ function CreateEvent() {
     <div className="event-detail">
       <Header title="Crear quedada" beforeLeave={keepDraft} />
       <EventForm
+        myEventVisibility={userProfile?.eventVisibility}
         values={values}
         onChange={setValues}
         onSubmit={submit}

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import OrganizerPicker from './OrganizerPicker.jsx'
 import { FaLocationArrow } from 'react-icons/fa'
 import Input from '../../../shared/forms/Input.jsx'
@@ -60,7 +61,7 @@ const LocationPicker = lazy(() => import('./LocationPicker.jsx'))
  * sending; without it (a published event being edited) it just saves.
  */
 export default function EventForm({
-  values, onChange, onSubmit, submitting = false, mode = 'create', communities = [], communityName = null,
+  values, onChange, onSubmit, submitting = false, mode = 'create', communities = [], communityName = null, myEventVisibility = 'PUBLIC',
   original = null, serverErrors = {}, formError = null, submitLabel, publishing = mode === 'create', footer = null,
 }) {
   const formRef = useRef(null)
@@ -138,26 +139,21 @@ export default function EventForm({
   const customDuration = values.durationMin !== '' && !DURATION_CHOICES.includes(Number(values.durationMin))
   const [otherDuration, setOtherDuration] = useState(customDuration)
 
-  // T72 (D-059): on her own, everyone or her friends; in a community, everyone or its members. Chips, not a drop-down
+  // T94 (D-075): who sees it is a setting of the community or of her own, not a choice here; the form only tells it.
+  // Creating, it is the setting; editing, the visibility the event has (it already follows the setting)
   const personal = !(mode === 'create' ? values.communityId : communityName)
-  const visibilityChoices = personal
-    ? [['PUBLIC', 'Todas'], ['FRIENDS', 'Solo amigas']]
-    : [['PUBLIC', 'Todas'], ['COMMUNITY', 'Solo miembros']]
-  const canChooseVisibility = mode === 'create' || personal
-  const visibilityChoice = canChooseVisibility && (
-    <fieldset className="event-form__group">
-      <legend>Quién puede verla</legend>
-      <div className="event-form__chips">
-        {visibilityChoices.map(([value, label]) => (
-          <Chip key={value} selected={values.visibility === value} onClick={() => set({ visibility: value })}>{label}</Chip>
-        ))}
-      </div>
-      {values.visibility === 'FRIENDS' && <p className="event-form__hint">Personas a las que sigues y que te siguen.</p>}
-      {/* Whoever is already in keeps it (T72): she must not think closing it sends them away */}
-      {mode === 'edit' && original?.visibility === 'PUBLIC' && values.visibility === 'FRIENDS' && (
-        <p className="event-form__hint">Quienes ya se han apuntado o han marcado «Puede que sí» la seguirán viendo.</p>
-      )}
-    </fieldset>
+  const visibility = mode === 'edit' ? values.visibility : personal
+    ? (myEventVisibility || 'PUBLIC')
+    : (community?.eventVisibility || 'PUBLIC')
+  const shownCommunity = mode === 'create' ? community?.name : communityName
+  const whoSees = (
+    <p className="event-form__hint" data-testid="who-sees-setting">
+      {visibility === 'FRIENDS' ? 'La verán solo tus amigas (os seguís mutuamente).'
+        : visibility === 'COMMUNITY' ? `La verán solo las miembros de ${shownCommunity}.` : 'La verán todas las usuarias.'}{' '}
+      {personal
+        ? <>Lo decides en <Link to="/settings/privacy/events">Ajustes › Privacidad</Link>.</>
+        : 'Lo decide la comunidad en sus ajustes.'}
+    </p>
   )
   // T73: who organizes is chosen once; editing, it is only told
   const organizedBy = !communityName
@@ -175,21 +171,12 @@ export default function EventForm({
           <OrganizerPicker
             communities={communities}
             values={values}
-            onSelect={(option) => set({
-              communityId: option.communityId,
-              hostedByCommunity: option.hostedByCommunity,
-              // «Solo amigas» is personal and «Solo miembros» needs the community: each falls back to «Todas»
-              visibility: (option.communityId ? values.visibility === 'FRIENDS' : values.visibility === 'COMMUNITY')
-                ? 'PUBLIC' : values.visibility,
-            })}
+            onSelect={(option) => set({ communityId: option.communityId, hostedByCommunity: option.hostedByCommunity })}
           />
         ) : (
           <p className="event-form__organized-by">{organizedBy}</p>
         )}
-        {visibilityChoice}
-        {mode === 'edit' && communityName && (
-          <p className="event-form__hint">Quién la organiza y quién puede verla no se pueden cambiar en una quedada de comunidad.</p>
-        )}
+        {whoSees}
         <FormError message={errors.communityId} />
       </fieldset>
 
@@ -271,7 +258,7 @@ export default function EventForm({
         <p className="event-form__hint" data-testid="who-sees">
           {whoSeesThePoint({
             communityName: mode === 'create' ? community?.name : communityName,
-            visibility: values.visibility,
+            visibility,
             canOrganizeInCommunity: mode === 'create' && communities.length > 0,
           })}
         </p>

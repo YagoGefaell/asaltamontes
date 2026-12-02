@@ -21,5 +21,7 @@ public record CommunityDetailsDto(
     String city,
     String province,
     boolean joinRequested,
-    boolean verified
+    boolean verified,
+    // T94 (D-075): who sees its events, PUBLIC or COMMUNITY
+    io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility
 ) {}

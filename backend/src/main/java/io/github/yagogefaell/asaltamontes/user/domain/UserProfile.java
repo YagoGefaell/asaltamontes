@@ -79,6 +79,11 @@ public class UserProfile {
     @Column(name = "dm_policy", nullable = false)
     private DmPolicy dmPolicy = DmPolicy.EVERYONE;
 
+    // T94 (D-075): who sees her personal events, PUBLIC or FRIENDS
+    @Enumerated(EnumType.STRING)
+    @Column(name = "event_visibility", nullable = false, length = 20)
+    private io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility = io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.PUBLIC;
+
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 

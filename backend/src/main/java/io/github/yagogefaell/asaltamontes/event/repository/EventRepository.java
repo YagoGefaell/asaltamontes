@@ -75,7 +75,7 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
     Optional<io.github.yagogefaell.asaltamontes.event.dto.EventTiming> findTiming(@Param("id") Long id);
 
     // Same rule as EventService.canView, in one query: public events, her own outside a community, a community she belongs
-    // to unbanned, or (T72) a FRIENDS event of a friend (mutual follow) or that she is already in
+    // to unbanned, (T72) a FRIENDS event of a friend (mutual follow), or (T72, T94) one she is already in
     @Query("""
         SELECT COUNT(e) > 0 FROM Event e
         WHERE e.id = :id
@@ -86,11 +86,11 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
             OR (e.organizer.id = :userId AND e.community IS NULL)
             OR EXISTS (SELECT 1 FROM CommunityMember m WHERE m.community.id = e.community.id AND m.userAccount.id = :userId
                        AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED)
+            OR EXISTS (SELECT 1 FROM EventAttendee fa WHERE fa.event.id = e.id AND fa.user.id = :userId
+                       AND fa.status <> io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.CANCELLED)
             OR (e.visibility = io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.FRIENDS
-                AND (EXISTS (SELECT 1 FROM EventAttendee fa WHERE fa.event.id = e.id AND fa.user.id = :userId
-                             AND fa.status <> io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.CANCELLED)
-                     OR (EXISTS (SELECT 1 FROM UserFollow f1 WHERE f1.follower.id = e.organizer.id AND f1.following.id = :userId)
-                         AND EXISTS (SELECT 1 FROM UserFollow f2 WHERE f2.follower.id = :userId AND f2.following.id = e.organizer.id)))))
+                AND EXISTS (SELECT 1 FROM UserFollow f1 WHERE f1.follower.id = e.organizer.id AND f1.following.id = :userId)
+                AND EXISTS (SELECT 1 FROM UserFollow f2 WHERE f2.follower.id = :userId AND f2.following.id = e.organizer.id)))
         """)
     boolean canView(@Param("id") Long id, @Param("userId") Long userId);
 
@@ -132,4 +132,23 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
         WHERE event_id IN (SELECT id FROM reset) AND attended IS NOT NULL
         """, nativeQuery = true)
     int resetCelebration(@Param("id") Long id);
+
+    // T94: the setting of the community changed; its future events (published or drafts) follow it
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+        UPDATE events SET visibility = :visibility
+        WHERE community_id = :communityId AND status IN ('SCHEDULED', 'DRAFT') AND starts_at > :now AND visibility <> :visibility
+        """, nativeQuery = true)
+    int setFutureVisibilityOfCommunity(@Param("communityId") Long communityId, @Param("visibility") String visibility,
+                                       @Param("now") java.time.Instant now);
+
+    // T94: her setting changed; her future personal events (outside a community) follow it
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+        UPDATE events SET visibility = :visibility
+        WHERE organizer_id = :userId AND community_id IS NULL AND status IN ('SCHEDULED', 'DRAFT') AND starts_at > :now
+          AND visibility <> :visibility
+        """, nativeQuery = true)
+    int setFuturePersonalVisibility(@Param("userId") Long userId, @Param("visibility") String visibility,
+                                    @Param("now") java.time.Instant now);
 }

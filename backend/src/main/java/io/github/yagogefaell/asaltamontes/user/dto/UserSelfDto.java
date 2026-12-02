@@ -24,5 +24,7 @@ public record UserSelfDto(
     Long followersCount,
     Long followingCount,
     /** T59a: her zone for «Próximas cerca de ti»; null when she has not set one. Only in her own profile. */
-    HomeZoneDto homeZone
+    HomeZoneDto homeZone,
+    /** T94 (D-075): who sees her personal events, PUBLIC or FRIENDS. Only in her own profile. */
+    String eventVisibility
 ) {}

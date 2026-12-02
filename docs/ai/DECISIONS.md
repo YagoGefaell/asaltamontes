@@ -580,3 +580,14 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   6. **React Native (D-051):** se decide al cumplir la puerta A.
   7. **Política de privacidad:** cada tarea que cambie datos personales redacta su parte del texto en su PR, pero **`TERMS_VERSION` se sube una sola vez por despliegue** que incluya cambios de datos, no en cada tarea, para no pedir aceptar los términos cada semana. Como cada merge a `main` despliega (CLAUDE.md), en la práctica **Yago decide en qué PR se sube**, agrupando los textos de varias PRs ya mergeadas; hasta entonces el texto nuevo puede estar publicado sin pedir aceptación (la política informa, no pide consentimiento).
 - **Consecuencias:** `ROADMAP.md` con el orden unificado; fichas citadas. Matiza D-051, D-058.5 y la práctica de T59a (que subió la versión en su PR).
+
+## D-075 · Quién ve las quedadas es un ajuste, no una elección de cada quedada (2026-12-02)
+- **Contexto:** comentarios de Yago en #416 (T73), después de T72 («Solo amigas») y T61.
+- **Decisión (Yago):**
+  1. **Quién ve las quedadas** se configura en la **comunidad** (sus quedadas: «Todas» o «Solo miembros») o en la **usuaria** (sus quedadas personales: «Todas» o «Solo amigas»), no en el formulario de crear o editar quedada. El formulario solo dice quién la verá y dónde se cambia.
+  2. **Al cambiar el ajuste, cambian también las quedadas futuras ya creadas** (publicadas y borradores; las pasadas y canceladas, no).
+- **Interpretaciones de Claude** (se confirman en la PR):
+  - En la comunidad solo lo cambia la **propietaria**, como la visibilidad de la comunidad.
+  - **Quien ya está apuntada a una quedada la sigue viendo** aunque el ajuste la cierre (también en «Solo miembros», no solo en «Solo amigas»).
+  - Por compatibilidad con apps con el formulario antiguo en caché, la API sigue aceptando `visibility` al crear, pero **solo puede restringir**: «PUBLIC» toma el ajuste. Al editar, `visibility` se ignora.
+- **Consecuencias:** T94. Sustituye a la elección de visibilidad en el formulario de T61/T72/T73 y a la edición PUBLIC↔FRIENDS de T72.

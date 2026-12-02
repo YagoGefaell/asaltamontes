@@ -136,18 +136,19 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                   AND (EXISTS (
                           SELECT 1 FROM community_members m
                           WHERE m.community_id = e.community_id AND m.user_account_id = :me AND m.status <> 'BANNED')
-                       -- T72: the FRIENDS ones of her friends (or hers, or that she is in) come in like those of her
-                       -- communities, whatever the distance. Written as IN over her own small sets (hashed once): as
-                       -- correlated EXISTS the estimated cost crossed the JIT optimization threshold and the query went
-                       -- from 15 ms to 500+ ms compiling (measured with 300k events)
-                       OR (e.visibility = 'FRIENDS'
-                           AND (e.organizer_id = :me
-                                OR e.id IN (SELECT a.event_id FROM event_attendees a
-                                            WHERE a.user_id = :me AND a.status <> 'CANCELLED')
-                                OR e.organizer_id IN (SELECT f.following_id FROM user_follow f
-                                                      JOIN user_follow back ON back.follower_id = f.following_id
-                                                                           AND back.following_id = :me
-                                                      WHERE f.follower_id = :me)))
+                       -- T72: the FRIENDS ones of her friends (or hers), and (T94) the restricted ones she is in, come in
+                       -- like those of her communities, whatever the distance. Written as IN over her own small sets
+                       -- (hashed once): as correlated EXISTS the estimated cost crossed the JIT optimization threshold and
+                       -- the query went from 15 ms to 500+ ms compiling (measured with 300k events)
+                       OR (e.visibility <> 'PUBLIC'
+                           AND (e.id IN (SELECT a.event_id FROM event_attendees a
+                                         WHERE a.user_id = :me AND a.status <> 'CANCELLED')
+                                OR (e.visibility = 'FRIENDS'
+                                    AND (e.organizer_id = :me
+                                         OR e.organizer_id IN (SELECT f.following_id FROM user_follow f
+                                                               JOIN user_follow back ON back.follower_id = f.following_id
+                                                                                    AND back.following_id = :me
+                                                               WHERE f.follower_id = :me)))))
                 """);
         double[] box = around == null ? null : boundingBox(around);
         if (around != null) {
@@ -348,8 +349,8 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 .toList();
     }
 
-    /** T72 (D-059): a FRIENDS event, seen by her friends (they follow each other) and by whoever is already in it. */
-    private static Predicate friendsOnlyVisible(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e, Long userId) {
+    /** T72 (D-059): a FRIENDS event is seen by her friends (they follow each other); any event, by whoever is in it (T94). */
+    private static Predicate insideOrFriend(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e, Long userId) {
         Subquery<Integer> inside = query.subquery(Integer.class);
         Root<EventAttendee> a = inside.from(EventAttendee.class);
         inside.select(cb.literal(1)).where(
@@ -366,8 +367,9 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         followedByHer.select(cb.literal(1)).where(
                 cb.equal(f2.get("follower"), e.get("organizer")),
                 cb.equal(f2.get("following").get("id"), userId));
-        return cb.and(cb.equal(e.get("visibility"), EventVisibility.FRIENDS),
-                cb.or(cb.exists(inside), cb.and(cb.exists(followsHer), cb.exists(followedByHer))));
+        // T94: being in it counts for any visibility (a community may close its events after she joined)
+        return cb.or(cb.exists(inside),
+                cb.and(cb.equal(e.get("visibility"), EventVisibility.FRIENDS), cb.exists(followsHer), cb.exists(followedByHer)));
     }
 
     private List<Predicate> predicates(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e,
@@ -376,8 +378,8 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         where.add(endsAtOrAfter(cb, e, from));
         where.add(cb.equal(e.get("status"), EventStatus.SCHEDULED));
 
-        // Visible: public, her own, of a community she belongs to (not banned), or (T72) a FRIENDS one of a friend or that
-        // she is already in
+        // Visible: public, her own, of a community she belongs to (not banned), (T72) a FRIENDS one of a friend, or (T72,
+        // T94) one she is already in
         Subquery<Integer> member = query.subquery(Integer.class);
         Root<CommunityMember> m = member.from(CommunityMember.class);
         member.select(cb.literal(1)).where(
@@ -388,7 +390,7 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 cb.equal(e.get("visibility"), EventVisibility.PUBLIC),
                 cb.and(cb.equal(e.get("organizer").get("id"), userId), cb.isNull(e.get("community"))),
                 cb.exists(member),
-                friendsOnlyVisible(cb, query, e, userId)));
+                insideOrFriend(cb, query, e, userId)));
 
         // T24c: the events of an account that asked to be deleted are hidden until she recovers it (or they are cancelled by the purge)
         where.add(cb.isNull(e.get("organizer").get("deletionRequestedAt")));

@@ -2,6 +2,8 @@ package io.github.yagogefaell.asaltamontes.user.service;
 
 import java.util.UUID;
 
+import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
 import io.github.yagogefaell.asaltamontes.media.domain.MediaPurpose;
 import io.github.yagogefaell.asaltamontes.media.service.MediaCleanupService;
 import io.github.yagogefaell.asaltamontes.media.service.MediaReferenceService;
@@ -48,6 +50,7 @@ public class UserService implements UserDetailsService {
     private final MediaReferenceService mediaReferences;
     private final MediaCleanupService mediaCleanup;
     private final LegalService legal;
+    private final org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public UserAccount registerUserWithProfile(
@@ -159,6 +162,7 @@ public class UserService implements UserDetailsService {
 
         boolean wasPublic = Boolean.TRUE.equals(profile.getIsPublicProfile());
         updater.applyChanges(user, profile, dto);
+        changeEventVisibility(profile, dto.eventVisibility());
         linkAvatar(profile, dto);
         if (!wasPublic && Boolean.TRUE.equals(profile.getIsPublicProfile())) {
             // Private to public (T23a): nobody has to wait for approval any more. The reverse expels nobody.
@@ -166,6 +170,18 @@ public class UserService implements UserDetailsService {
         }
 
         return assembler.toUserMe(user, profile);
+    }
+
+    /** T94 (D-075): her personal events are for everyone or for her friends; her future ones follow the change. */
+    private void changeEventVisibility(UserProfile profile, EventVisibility visibility) {
+        if (visibility == null || visibility == profile.getEventVisibility()) {
+            return;
+        }
+        if (visibility != EventVisibility.PUBLIC && visibility != EventVisibility.FRIENDS) {
+            throw new BadRequestException("Tus quedadas pueden ser para todas o solo para tus amigas");
+        }
+        profile.setEventVisibility(visibility);
+        eventPublisher.publishEvent(new PersonalEventVisibilityChanged(profile.getUserId(), visibility));
     }
 
     /**
