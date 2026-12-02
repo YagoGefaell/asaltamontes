@@ -25,7 +25,7 @@ Que la dirección de la asociación designe y retire a las coordinadoras de cada
 - En la ficha de una comunidad oficial, enlace «Cómo se designan las coordinadoras» al texto de la dirección (una página estática o un documento legal más, sin versión de aceptación).
 
 ## Fuera de alcance
-- Métricas de la comunidad para las coordinadoras (T81).
+- Métricas de la comunidad para las coordinadoras (T69c, que absorbe T81).
 
 ## Criterios de aceptación
 - [ ] La administración asciende, degrada y transfiere en comunidades oficiales; cada acción queda auditada.

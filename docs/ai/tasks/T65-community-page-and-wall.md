@@ -15,6 +15,7 @@ Que la ficha de una comunidad diga de un vistazo cuándo quedan y lleve a la pr�
 
 ## Alcance
 ### T65a — Ficha (C-1, V-4)
+> **Ajuste (D-074.4):** «distintivo de verificada» → **«Oficial Asaltamontes»** (T75); «ciudad» → **zona** (T82, cuando exista); enlace «Cómo se designan las coordinadoras» (T76) y «Cifras de la comunidad» para coordinadoras (T69c). En «Fuera de alcance», C-4/C-5 pasan a T82.
 - Orden: **próxima quedada** con «Voy» (tarjeta) → ciudad (la zona en mapa llega con C-5) → días habituales y niveles **si existen** (Fase 2) → capitanas → distintivo de verificada → «N quedadas en los últimos 30 días».
 - Comprobar que `events_30d` cuenta solo quedadas publicadas, no borradores ni canceladas.
 - Sin próxima quedada: estado vacío con acción («¿Organizas la próxima?», solo si es miembro).

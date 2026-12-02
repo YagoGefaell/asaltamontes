@@ -1,6 +1,6 @@
 # T81 — Métricas de asistencia en el panel y para coordinadoras
 
-- **Estado:** pendiente
+- **Estado:** **fusionada en [T69c](T69-product-analytics.md)** (una sola pantalla «Métricas»); el alcance de abajo se conserva como referencia y lo ejecuta T69c (revisión de coherencia, D-074, 2026-12-02)
 - **Fase:** A · **Área:** métricas · **Prioridad:** alta · **Tipo:** feature
 - **Propuesta:** guía §5 · **Decisión:** D-063, D-052.9; definiciones en [`METRICAS.md`](../METRICAS.md)
 - **Depende de:** T79a, T69a (eventos de producto), T76 (coordinadoras)

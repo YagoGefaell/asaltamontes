@@ -3,7 +3,7 @@
 - **Estado:** pendiente
 - **Fase:** C · **Área:** marcas, métricas · **Prioridad:** alta · **Tipo:** feature
 - **Propuesta:** M4 · **Decisión:** D-063 (solo asistencias confirmadas), D-073 (umbral 5, agregado por campaña o mes, «Veces que se vio el código»)
-- **Depende de:** T91, T81
+- **Depende de:** T91, T69c (absorbe T81)
 - **Rama sugerida:** `feat/T93-brand-report`
 - **Tamaño:** M (`security-reviewer`: anonimización)
 

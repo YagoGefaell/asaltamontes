@@ -362,6 +362,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** T55e. Contesta la pregunta 1 de [T50](tasks/T50-comment-likes.md). Toca push y preferencias: pasa `security-reviewer`.
 
 ## D-051 · La PWA vuelve a ser la plataforma activa hasta cerrar la Fase 1 del brief (2026-11-30)
+- **Modificada por D-074.6 (2026-12-02):** la decisión sobre React Native se toma al cumplir la **puerta A** (asistencia ya medida), no «al cerrar la Fase 1».
 - **Contexto:** el brief de producto del 2026-11-30 ([`BRIEF-2026-11-30-quedadas.md`](BRIEF-2026-11-30-quedadas.md), D-052) pide que las Fases 1–3 funcionen en web móvil. D-037 había dejado la PWA solo para arreglos.
 - **Decisión (Yago):** la PWA vuelve a recibir funcionalidades nuevas **hasta cerrar la Fase 1**. T43 y T44 quedan **en pausa**. Al cerrar la Fase 1 se decide si se retoma React Native.
 - **Motivos:** la beta de 20–30 usuarias usa hoy la PWA, el ciclo se valida antes ahí, y el enlace público de quedada (V-5) necesita web de todas formas.
@@ -443,6 +444,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** T72 (backend + formulario, `security-reviewer`, migración del `CHECK` de visibilidad) y T73 (selector «Quién la organiza»). Los textos de T61 (`whoSeesThePoint`) ganan el caso «Solo tus seguidoras». T64a usa el selector de T73.
 
 ## D-058 · Guía de producto del 2026-12-02: referencia complementaria, dónde se documenta y decisiones de partida (2026-12-02)
+- **Orden (punto 5) concretado por D-074 (2026-12-02):** orden unificado en `ROADMAP.md` y T74 dividida en T74a/T74b.
 - **Contexto:** Yago entrega una guía ([`GUIA-2026-12-02-producto.md`](GUIA-2026-12-02-producto.md)) con posicionamiento, principios de publicidad, métricas, propuestas P1–P14 / M1–M7 y fases A–C. Auditoría frente al código en [`AUDITORIA.md`](AUDITORIA.md).
 - **Decisión (Yago):**
   1. La guía **completa** el brief del 30-11 (D-052), no lo sustituye. Donde chocaba con decisiones vigentes se ha corregido (D-056, D-057/D-059, D-068).
@@ -566,3 +568,15 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   2. **D12:** **código genérico por campaña.** En el informe la cifra se llama **«Veces que se vio el código»**, nunca «canjes», porque no mide canjes reales. Códigos únicos por usuaria solo si una marca lo exige.
   3. **D13:** umbral mínimo **5**; por debajo se muestra **«< 5»**. Los informes **agregan por campaña o por mes**, nunca por quedada suelta, para superar el umbral con el volumen actual.
 - **Consecuencias:** T91 (panel solo de administración), T93 (umbral, agregación, nombre de la cifra), M3 después del despliegue. Matiza la guía §5 («canjes») y `METRICAS.md`.
+
+## D-074 · Revisión de coherencia del backlog tras la guía (2026-12-02)
+- **Contexto:** revisión de todas las fichas pendientes o en curso frente a T74–T93 y D-058 a D-073 (PR #412). Yago aprobó los cambios uno a uno.
+- **Decisión (Yago):**
+  1. **Fichas al día:** T54 y T24 hechas; T07 sustituida por T07c; T29 y T38 cerradas (absorbidas por T58a/T70 y T65b); T32 cerrada y **T32d descartada** (ordenar Explorar por «me gusta» es un feed algorítmico, guía §3).
+  2. **Sin visibilidad `PRIVATE`** («solo por enlace»): las visibilidades de quedada son `PUBLIC`, `COMMUNITY` y `FRIENDS`. Nunca se implementó (V5 solo admite `PUBLIC`/`COMMUNITY`): 0 quedadas que migrar. Si hubiera existido, habría pasado a `FRIENDS`.
+  3. **Filtros de quedadas en la búsqueda** (barra superior), no en la pestaña Quedadas: **D-047.2 sigue en pie** hasta Explorar (Q2).
+  4. **Fusiones y alcances:** T81 en T69c (una pantalla «Métricas»; sin T79, «Apuntadas (sin confirmar)», nunca como métrica principal); T70b en T86; la parte de Inicio de T90 en T59c (T90 queda en el perfil); T65a con «Oficial», zona, criterios y cifras; T64a sin recurrencia y con sitio para T84, T87 y T78; T66 renombra desde la administración sin quitar el sello; T34 pasa a la Fase C como requisito de T91.
+  5. **T74 se divide:** **T74a ya** (cuenta de la asociación y quedada semanal fija en Vigo, a mano si hace falta; la asistencia se apunta fuera de la app hasta T79) y **T74b** (sello, coordinadoras, fusión) donde estaba T74. **La puerta A cuenta oficialmente desde que T79 está en producción**; el hábito empieza ya.
+  6. **React Native (D-051):** se decide al cumplir la puerta A.
+  7. **Política de privacidad:** cada tarea que cambie datos personales redacta su parte del texto en su PR, pero **`TERMS_VERSION` se sube una sola vez por despliegue** que incluya cambios de datos, no en cada tarea, para no pedir aceptar los términos cada semana. Como cada merge a `main` despliega (CLAUDE.md), en la práctica **Yago decide en qué PR se sube**, agrupando los textos de varias PRs ya mergeadas; hasta entonces el texto nuevo puede estar publicado sin pedir aceptación (la política informa, no pide consentimiento).
+- **Consecuencias:** `ROADMAP.md` con el orden unificado; fichas citadas. Matiza D-051, D-058.5 y la práctica de T59a (que subió la versión en su PR).

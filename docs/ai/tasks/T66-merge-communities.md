@@ -23,6 +23,7 @@ Resolver las comunidades duplicadas («Vigo y alrededores ESP» y «Asaltamontes
 ### Frontend
 - En el panel: comunidad → «Fusionar con…», previsualización y confirmación en hoja inferior (acción irreversible).
 ### Operación
+- **El renombrado lo hace la administración y no quita el sello** (D-060.6, D-074.4).
 - **La ejecuta Yago en producción** (D-052.16): conservar «Vigo y alrededores ESP», renombrarla a «Asaltamontes Vigo». La PR incluye los pasos.
 
 ## Criterios de aceptación

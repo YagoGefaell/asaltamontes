@@ -18,8 +18,8 @@ Que una quedada compartida por WhatsApp se vea bien en la vista previa, se abra 
 ## Alcance
 
 ### T60a — Backend: lectura pública y HTML con Open Graph
-- **Visibilidad `PRIVATE`** (solo por enlace o invitación; viene de T57a): no sale en listas, mapa, búsquedas, recomendaciones ni en la próxima quedada de una comunidad, salvo para su organizadora y quien está apuntada; por enlace la ve quien tenga sesión (mismo `canView` en `EventService` y en `EventRepository.canView`). `security-reviewer`.
-- `GET /api/public/events/{publicId}` sin autenticación, solo para quedadas **publicadas** con visibilidad `PUBLIC` o `PRIVATE`. Las de comunidad (`COMMUNITY`) y los borradores dan `404`.
+- ~~**Visibilidad `PRIVATE`**~~ **descartada** (D-074.2): las visibilidades son `PUBLIC`, `COMMUNITY` y `FRIENDS` (T72). Nunca se implementó (V5 solo admite `PUBLIC`/`COMMUNITY`): no hay datos que migrar.
+- `GET /api/public/events/{publicId}` sin autenticación, solo para quedadas **publicadas** con visibilidad `PUBLIC`. Las de comunidad (`COMMUNITY`) y los borradores dan `404`.
 - DTO público reducido: título, tipo, fecha y zona, distancia, nivel, terreno, ritmo, «Nadie se queda atrás», plazas libres, **número** de apuntadas, organizadora **solo si es una comunidad oficial** («Quedada de Asaltamontes Vigo ✓»; si la organiza una persona, no se nombra: D-067.2, 2026-12-02) y **solo la ciudad**, nunca el punto (D-056.3). **Sin caras, nombres de asistentes ni lista de espera** (D-052.4).
 - Ruta HTML `/q/{publicId}` servida por el backend (nginx la redirige con un `location` propio): devuelve el `index.html` de la SPA con los `og:title`, `og:description` («Sáb 7 de marzo · 9:30 · Castrelos · 8 km · Todos los niveles»), `og:image` y `og:url` ya escritos, escapados. Así sirve igual a WhatsApp y a la persona.
 - `og:image`: imagen de 1200×630 generada en el servidor con la tarjeta (bloque de fecha, título, chips), cacheada por versión de la quedada. **Sin punto exacto en las quedadas personales** (S-2). Si se complica, primera versión con una imagen fija de marca y el texto en `og:*`, y la generada en una PR aparte.

@@ -1,8 +1,9 @@
 # T34 — Marco legal para la monetización y la apertura al público
 
 - **Estado:** pendiente
-- **Fase:** Después de la demo
-- **Depende de:** hito de demo privada; decisión de hosting público
+- **Fase:** C (requisito de T91; D-074.4) · **Área:** marcas · **Prioridad:** alta
+- **Depende de:** — (el hosting público ya está resuelto, D-029)
+- **Ajuste (D-074.4):** el alcance se actualiza con la guía (§2, publicidad) y D-073: «Publicidad» y nombre de quien paga, categorías excluidas, cifras agregadas por campaña o mes con umbral 5, «Veces que se vio el código», sin influencers ni pagos por métricas. Revisión jurídica antes de la primera campaña.
 - **Rama sugerida:** `docs/T34-monetization-legal` (textos) + `feat/T34x-*` para lo que toque código
 - **Cierra bugs:** —
 - **Tamaño:** L (dividir cuando se especifique)

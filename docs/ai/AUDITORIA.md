@@ -18,12 +18,12 @@
 | **P7** Constancia y retos | No existe | — | Después del despliegue (D-071.1) |
 | **P8** Resumen semanal | No existe | `push_preferences` (solo chat y vista previa) | Después del despliegue (D-071.2) |
 | **P9** Recuperación humana | No existe | — | Después del despliegue (D-071.3) |
-| **P10** Navegación | Parcial | Franja «Próximas cerca de ti» encima del feed (T59a/b); barra Inicio·Quedadas·+·Comunidades·Perfil (T63) | Feed en segundo plano, contadores de seguidoras (D-072) → **T90** |
-| **P11** Coordinadora | Parcial | OWNER/MODERATOR con moderación de quedadas (D-026, `isCommunityStaff`); verificación por la administración (T33) | Roles desde el panel, regla de propietaria, criterios visibles → **T76**; métricas por comunidad → **T81** |
+| **P10** Navegación | Parcial | Franja «Próximas cerca de ti» encima del feed (T59a/b); barra Inicio·Quedadas·+·Comunidades·Perfil (T63) | Feed en segundo plano, contadores de seguidoras (D-072) → **T90** (perfil); Inicio → **T59c** |
+| **P11** Coordinadora | Parcial | OWNER/MODERATOR con moderación de quedadas (D-026, `isCommunityStaff`); verificación por la administración (T33) | Roles desde el panel, regla de propietaria, criterios visibles → **T76**; métricas por comunidad → **T69c** (absorbe T81) |
 | **P12** Gobernanza de comunidades | Parcial | `city`/`province` libres; nombre único; `VerifiedGuard` (desactivable); `community_activity_stats.events_30d` (V28) | Zonas y aviso de duplicado → **T82**; requisito, ocultar y archivar → **T83**; fusión → T66 (ya en Q1) |
 | **P13** Oficial y tipos | Parcial | Sello de verificada; «Quedada de X ✓» en cualquier comunidad; quedada de miembro; obligatorios para publicar (T57b); pasadas fuera de las listas (T56) | Fusión del sello y firma solo en oficiales → **T75**; «Solo amigas» → **T72** (reajuste); límite y aviso de duplicado → **T78**; distintivo de cuenta → **T77** |
 | **P14** Recomendación, etiquetas, búsqueda | Parcial | «Próximas cerca» ordena por fecha en un radio (T59a); recomendación puntuada de comunidades con peso de verificada (T32a); filtros: tipo, ciudad, distancia, mapa, fecha, organizadora | Etiquetas y filtros de nivel, ritmo, terreno y horario → **T84**; puntuación de quedadas → **T85** |
-| **§5** Métricas | Parcial | Panel con cifras agregadas (`AdminStatsDto`); eventos de producto especificados en T69 (pendiente) | Métricas de asistencia → **T81** (necesita T79 y T69a) |
+| **§5** Métricas | Parcial | Panel con cifras agregadas (`AdminStatsDto`); eventos de producto especificados en T69 (pendiente) | Métricas de asistencia → **T69c** (absorbe T81) (necesita T79 y T69a) |
 | **M1** Quedada patrocinada | No existe | Solo principios (D-028) y T34 (texto legal, pendiente) | → **T91** (D-073) |
 | **M2** Reto patrocinado | No existe | — | Después del despliegue |
 | **M3** Ventajas y códigos | No existe | — | Después del despliegue (D-073.2) |
