@@ -14,6 +14,7 @@ import GroupInfoPanel from "./components/GroupInfoPanel";
 
 import { ConversationsContext } from "../../features/messages/hooks/conversations.context";
 import useBack from "../../shared/hooks/useBack";
+import { canGoBackInApp, goBackInApp } from "../../shared/hooks/canGoBackInApp";
 
 // T37: with "Solo la moderación puede escribir" on, the composer gives way to who still writes
 const LOCKED_TEXT = {
@@ -109,11 +110,11 @@ const Messages = () => {
   useEffect(() => () => setActiveChatId(null), [setActiveChatId]);
 
   // Opened from another screen (community, event, profile): leaving the chat goes back there, not to the chat list.
-  // Opened by a link with no in-app history before it ("default" key), there is nowhere to go back to.
+  // Opened by a link or a notification with no screen of the app before it, there is nowhere to go back to (T71).
   // Coming back from a profile opened in the chat, the entry says where the chat had been opened from.
   const openedFromOutsideRef = useRef(
     Boolean(location.state?.selectedConversation)
-      && location.key !== "default"
+      && canGoBackInApp(location)
       && (location.state?.openedFromOutside ?? true)
   );
 
@@ -211,13 +212,13 @@ const Messages = () => {
     if (openedFromOutsideRef.current) {
       // The page unmounts on the way back (and clears the active chat): closing it here would reopen it for a moment
       openedFromOutsideRef.current = false;
-      navigate(-1);
+      goBackInApp(navigate, location, "/messages");
       return;
     }
     setSelectedChat(null);
     setActiveChatId(null);
     navigate("/messages", { replace: true, state: {} });
-  }, [navigate, setActiveChatId]);
+  }, [navigate, setActiveChatId, location]);
 
   useEffect(() => {
     const selectedConversation = location.state?.selectedConversation;

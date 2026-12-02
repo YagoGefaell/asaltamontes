@@ -15,8 +15,8 @@ import './EventDetail.css'
 import useBack from '../../shared/hooks/useBack'
 
 /** `beforeLeave` (T57c, D-053.4) runs before going back: it saves what she wrote as a draft. */
-function Header({ title, beforeLeave }) {
-  const goBack = useBack('/events')
+function Header({ title, beforeLeave, fallback = '/events' }) {
+  const goBack = useBack(fallback)
   const [leaving, setLeaving] = useState(false)
   const onBack = async () => {
     if (leaving) return
@@ -213,7 +213,12 @@ function EditEvent({ id }) {
 
   return (
     <div className="event-detail">
-      <Header title={event?.status === 'DRAFT' ? 'Editar borrador' : 'Editar quedada'} beforeLeave={() => onLeaveRef.current?.()} />
+      <Header
+        title={event?.status === 'DRAFT' ? 'Editar borrador' : 'Editar quedada'}
+        beforeLeave={() => onLeaveRef.current?.()}
+        // T71: without a screen before, the detail of this event
+        fallback={`/events/${id}`}
+      />
       {body}
     </div>
   )

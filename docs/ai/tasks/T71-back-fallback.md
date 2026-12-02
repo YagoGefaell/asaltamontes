@@ -1,6 +1,6 @@
 # T71 — La flecha «atrás» siempre lleva a algún sitio
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Q1 — La quedada en el centro (arreglo de uso, intercalado)
 - **Depende de:** nada
 - **Rama sugerida:** `feat/T71-back-fallback`
@@ -46,14 +46,20 @@ Tocar «atrás» nunca debe dejarte donde estás ni sacarte de la app. Si hay un
 - Cambiar qué abre cada notificación (la URL del push).
 
 ## Criterios de aceptación
-- [ ] Abriendo la app desde la notificación de un mensaje (app cerrada), la flecha del chat lleva a la lista de chats, y la de esta a Inicio.
-- [ ] Lo mismo con una quedada, una publicación o una comunidad abiertas desde una notificación o un enlace: la flecha lleva a su destino de la tabla.
-- [ ] Tras una recarga o un enlace con redirección de sesión, la flecha también funciona: es el caso de `replace` en la primera entrada.
-- [ ] Navegando dentro de la app, «atrás» vuelve a la pantalla anterior como hoy.
-- [ ] No queda ningún `navigate(-1)` fuera del helper.
+- [x] Abriendo la app desde la notificación de un mensaje (app cerrada), la flecha del chat lleva a la lista de chats, y la de esta a Inicio.
+- [x] Lo mismo con una quedada, una publicación o una comunidad abiertas desde una notificación o un enlace: la flecha lleva a su destino de la tabla.
+- [x] Tras una recarga o un enlace con redirección de sesión, la flecha también funciona: es el caso de `replace` en la primera entrada.
+- [x] Navegando dentro de la app, «atrás» vuelve a la pantalla anterior como hoy.
+- [x] No queda ningún `navigate(-1)` fuera del helper.
 
 ## Tests requeridos
 - Unitarios del helper: `idx` 0, `idx` > 0, sin `history.state`.
 - `useBack`: primera entrada con clave distinta de `"default"` (tras un `replace`) va al destino, no a `navigate(-1)`. Es el test que falla con el código actual.
 - `Messages`: chat abierto como primera entrada, «atrás» va a `/messages`; abierto desde otra pantalla, vuelve a ella.
 - Probarlo en el iPhone con una notificación real (lo hace Yago; anotar en la PR).
+
+## Cómo quedó
+- `shared/hooks/canGoBackInApp.js`: `canGoBackInApp(location)` lee `history.state.idx` (con `MemoryRouter`, en los tests, cae en la clave) y `goBackInApp(navigate, location, fallback)`. Los usan `useBack` y el chat; ya no queda ningún `navigate(-1)` fuera de ahí.
+- Destinos que cambian: perfil de otra usuaria → Inicio (antes Buscar); seguidoras/seguidos → el perfil; editar una quedada → su ficha. Los demás ya coincidían con la tabla.
+- `navigationHelpers` (`utils/routing.jsx`) no lo usaba nadie y se ha eliminado.
+- Falta la prueba en el iPhone con una notificación real (Yago).
