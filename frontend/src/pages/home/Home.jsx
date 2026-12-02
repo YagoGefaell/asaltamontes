@@ -23,6 +23,7 @@ import { useNotifications } from "../../features/notifications/hooks/useNotifica
 import LoadMore from "../../shared/ui/LoadMore";
 import PushPermissionCard from "../../features/push/PushPermissionCard";
 import UpcomingNearStrip from "../../features/events/components/UpcomingNearStrip";
+import { useUpcomingNear } from "../../features/events/hooks/useUpcomingNear";
 import { storage } from "../../utils/helpers.js";
 import { suggestionRowAfter } from "./suggestionRows";
 
@@ -92,8 +93,8 @@ function SuggestedUsers({ items }) {
   );
 }
 
-// Home starts with «Próximas cerca de ti» (T59b), then the feed of posts (T22c) with suggestions rows interleaved (T29ax,
-// see suggestionRows.js). With an empty feed, the empty state offers one row to start following.
+// Home is the feed of posts (T22c) with rows interleaved (T29ax, see suggestionRows.js): «Próximas cerca de ti» (T59b),
+// users and communities. With an empty feed, the empty state offers the upcoming events and one row to start following.
 const Home = () => {
   const { totalUnreadCount } = useContext(ConversationsContext);
   const { unreadCount: unreadNotifications } = useNotifications();
@@ -112,9 +113,13 @@ const Home = () => {
   const { items: posts, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(getFeedRequest);
   const hasPeople = !people.loading && people.items.length > 0;
   const hasCommunities = !suggested.loading && suggested.items.length > 0;
+  // T59b: «Próximas cerca de ti» takes its turn among the rows; without events, only the «Usar mi ubicación» line if she has no zone
+  const upcoming = useUpcomingNear();
+  const hasUpcoming = !upcoming.loading && !upcoming.error && (upcoming.events.length > 0 || !upcoming.hasZone);
 
-  const available = { users: hasPeople, communities: hasCommunities };
+  const available = { events: hasUpcoming, users: hasPeople, communities: hasCommunities };
   const renderRow = (kind) => {
+    if (kind === 'events') return <UpcomingNearStrip events={upcoming.events} hasZone={upcoming.hasZone} reload={upcoming.reload} />;
     if (kind === 'users') return <SuggestedUsers items={people.items} />;
     return kind === 'communities' ? <RecommendedCommunities items={suggested.items} /> : null;
   };
@@ -145,8 +150,6 @@ const Home = () => {
 
       {!firstVisit && <PushPermissionCard />}
 
-      <UpcomingNearStrip />
-
       {loading && (
         <div className="home-skeletons" data-testid="home-skeleton">
           <Skeleton height="260px" />
@@ -166,6 +169,7 @@ const Home = () => {
           description="Aquí verás lo que comparten tus comunidades y las corredoras que sigues."
         />
       )}
+      {!loading && !error && posts.length === 0 && hasUpcoming && renderRow('events')}
       {!loading && !error && posts.length === 0 && renderRow(emptyFeedRow)}
       {!loading && !error && posts.map((post, index) => (
         <Fragment key={post.id}>

@@ -18,11 +18,14 @@ vi.mock('../../shared/components/FollowUserButton', () => ({ default: () => <but
 vi.mock('../../shared/components/CommunityJoinButton', () => ({ default: () => <button>Unirse</button> }))
 vi.mock('../../shared/components/CommunityRequestButton', () => ({ default: () => <button>Solicitar</button> }))
 vi.mock('../../features/events/components/UpcomingNearStrip', () => ({ default: () => <section data-testid="upcoming" /> }))
+const upcoming = { events: [], hasZone: true, loading: false, error: null, reload: () => {} }
+vi.mock('../../features/events/hooks/useUpcomingNear', () => ({ useUpcomingNear: () => upcoming }))
 vi.mock('../../features/push/PushPermissionCard', () => ({ default: () => <div data-testid="push-card" /> }))
 
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
+  upcoming.events = []
   getRecommendedCommunitiesRequest.mockResolvedValue({ items: [], nextBefore: null })
   getRecommendedUsersRequest.mockResolvedValue({ items: [], nextBefore: null })
   getFeedRequest.mockResolvedValue({ items: [], nextBefore: null })
@@ -41,11 +44,20 @@ function renderHome({ notifications = 0, messages = 0 } = {}) {
 }
 
 describe('Home (T59b)', () => {
-  it('starts with «Próximas cerca de ti», before the feed', async () => {
-    getFeedRequest.mockResolvedValue({ items: [{ id: 'p1', body: 'Hola' }], nextBefore: null })
+  it('puts «Próximas cerca de ti» among the posts, after the 3rd, like the suggestions (PR 405)', async () => {
+    upcoming.events = [{ id: 'e1' }]
+    getFeedRequest.mockResolvedValue({ items: [1, 2, 3, 4].map((n) => ({ id: `p${n}`, body: `Post ${n}` })), nextBefore: null })
     renderHome()
-    const post = await screen.findByTestId('post')
-    expect(screen.getByTestId('upcoming').compareDocumentPosition(post) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const posts = await screen.findAllByTestId('post')
+    const strip = screen.getByTestId('upcoming')
+    expect(posts[2].compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(strip.compareDocumentPosition(posts[3]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('with an empty feed, still shows the events near her', async () => {
+    upcoming.events = [{ id: 'e1' }]
+    renderHome()
+    expect(await screen.findByTestId('upcoming')).toBeTruthy()
   })
 
   it('asks for nothing the first time: the notifications card waits for the next visit', () => {

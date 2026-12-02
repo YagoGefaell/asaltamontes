@@ -1,6 +1,6 @@
 /* «Próximas cerca de ti» (T59b): first block of Home, a strip of compact event cards */
 .upcoming {
-  padding-top: var(--space-4);
+  padding: var(--space-4) 0 var(--space-2);
 }
 
 .upcoming__title {
@@ -32,16 +32,6 @@
   display: flex;
   flex: none;
   scroll-snap-align: start;
-}
-
-.upcoming-strip--loading {
-  padding-top: var(--space-4);
-}
-
-.upcoming-strip--loading .skeleton {
-  display: block;
-  flex: none;
-  border-radius: 14px;
 }
 
 /* Without a zone: one line, no empty block (D-053.2) */

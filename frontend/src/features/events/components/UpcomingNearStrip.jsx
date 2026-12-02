@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import EventCard from './EventCard.jsx'
-import Skeleton from '../../../shared/ui/Skeleton.jsx'
-import { useUpcomingNear } from '../hooks/useUpcomingNear.js'
 import { zoneAt } from '../services/places.service.js'
 import { setHomeZoneRequest } from '../../users/services/users.service.js'
 import { useAuth } from '../../auth/hooks/useAuth.js'
@@ -24,12 +22,12 @@ function currentPosition() {
 }
 
 /**
- * «Próximas cerca de ti» (T59b, V-1): the first thing in Home, a strip of compact cards with «Voy» on each. Without
- * events it is not there at all (D-053.2: no empty state in Home). Without a zone, one line offers «Usar mi ubicación»:
- * the GPS is asked only when she taps it and only the city and its centre are saved (D-052.12, D-055).
+ * «Próximas cerca de ti» (T59b, V-1): a strip of compact cards with «Voy» on each, interleaved in the feed of Home like
+ * the suggestions (Yago, PR 405; the data comes from Home, useUpcomingNear). Without events it is not there at all
+ * (D-053.2: no empty state in Home). Without a zone, one line offers «Usar mi ubicación»: the GPS is asked only when
+ * she taps it and only the city and its centre are saved (D-052.12, D-055).
  */
-export default function UpcomingNearStrip() {
-  const { events, hasZone, loading, error, reload } = useUpcomingNear()
+export default function UpcomingNearStrip({ events = [], hasZone = true, reload }) {
   const { setCurrentUser } = useAuth() ?? {}
   const [locating, setLocating] = useState(false)
   const [locateError, setLocateError] = useState(null)
@@ -43,7 +41,7 @@ export default function UpcomingNearStrip() {
       if (!zone) throw new Error(LOCATE_ERRORS.default)
       const me = await setHomeZoneRequest(zone)
       setCurrentUser?.((previous) => (previous ? { ...previous, city: me?.city ?? zone.city, homeZone: me?.homeZone ?? zone } : previous))
-      reload()
+      reload?.()
     } catch (err) {
       setLocateError(LOCATE_ERRORS[err?.code] || LOCATE_ERRORS.default)
     } finally {
@@ -51,21 +49,10 @@ export default function UpcomingNearStrip() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="upcoming-strip upcoming-strip--loading" data-testid="upcoming-skeleton" aria-hidden="true">
-        <Skeleton width="272px" height="168px" />
-        <Skeleton width="272px" height="168px" />
-      </div>
-    )
-  }
-  // A failed strip does not take Home: the feed comes next as usual
-  if (error) return null
-
   return (
-    <>
+    <div className="upcoming">
       {events.length > 0 && (
-        <section className="upcoming" aria-labelledby="upcoming-title">
+        <section aria-labelledby="upcoming-title">
           <h2 id="upcoming-title" className="upcoming__title">Próximas cerca de ti</h2>
           <ul className="upcoming-strip">
             {events.map((event) => (
@@ -89,6 +76,6 @@ export default function UpcomingNearStrip() {
         </p>
       )}
       {locateError && <p className="upcoming-zone upcoming-zone--error" role="alert">{locateError}</p>}
-    </>
+    </div>
   )
 }

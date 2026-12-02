@@ -367,8 +367,9 @@
   flex-direction: column;
   width: 272px;
   flex: none;
-  border-color: transparent;
-  box-shadow: var(--shadow-md);
+  /* Like the suggestion cards of the feed: border and a soft shadow; the big one lit up the band (Yago, PR 405) */
+  border-color: var(--border-color);
+  box-shadow: var(--shadow-sm);
 }
 
 .event-card--compact .event-card__main {
