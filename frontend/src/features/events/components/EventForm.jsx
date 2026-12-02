@@ -13,13 +13,16 @@ import {
 } from '../utils/eventFormat.js'
 import {
   CITY_MAX, DESCRIPTION_MAX, DURATION_CHOICES, LINK_MAX, MEETING_POINT_MAX, PACE_CHOICES, TITLE_MAX, browserTimeZone,
-  missingToPublish, roundCoordinate, validateEventForm, whoSeesThePoint,
+  missingToPublish, roundCoordinate, validateEventForm,
 } from '../utils/eventForm.js'
 import { zoneLabel } from '../utils/timeZones.js'
 import { useHomeArea } from '../hooks/useHomeArea.js'
 import PlaceAutocomplete from './PlaceAutocomplete.jsx'
 import TimeZoneSelect from './TimeZoneSelect.jsx'
 import './EventForm.css'
+
+// T94: who sees it, in one short line (the setting is explained where it is changed)
+const WHO_SEES = { PUBLIC: 'todas', FOLLOWERS: 'tus seguidoras', FRIENDS: 'tus amigas', COMMUNITY: 'miembros' }
 
 // Below this zoom the map shows a region too wide to rank place suggestions by
 const NEAR_MIN_ZOOM = 9
@@ -148,11 +151,8 @@ export default function EventForm({
   const shownCommunity = mode === 'create' ? community?.name : communityName
   const whoSees = (
     <p className="event-form__hint" data-testid="who-sees-setting">
-      {visibility === 'FRIENDS' ? 'La verán solo tus amigas (os seguís mutuamente).'
-        : visibility === 'COMMUNITY' ? `La verán solo las miembros de ${shownCommunity}.` : 'La verán todas las usuarias.'}{' '}
-      {personal
-        ? <>Lo decides en <Link to="/settings/privacy/events">Ajustes › Privacidad</Link>.</>
-        : 'Lo decide la comunidad en sus ajustes.'}
+      La ven: {WHO_SEES[visibility] ?? WHO_SEES.PUBLIC}{visibility === 'COMMUNITY' && shownCommunity ? ` de ${shownCommunity}` : ''}
+      {personal && <> · <Link to="/settings/privacy/events">Cambiar</Link></>}
     </p>
   )
   // T73: who organizes is chosen once; editing, it is only told
@@ -254,14 +254,6 @@ export default function EventForm({
           </div>
         )}
         <FormError message={errors.location} />
-        {/* T61 (D-056): before publishing she knows who will see the exact point, and how to limit it */}
-        <p className="event-form__hint" data-testid="who-sees">
-          {whoSeesThePoint({
-            communityName: mode === 'create' ? community?.name : communityName,
-            visibility,
-            canOrganizeInCommunity: mode === 'create' && communities.length > 0,
-          })}
-        </p>
       </fieldset>
 
       <div data-field="distanceKm">

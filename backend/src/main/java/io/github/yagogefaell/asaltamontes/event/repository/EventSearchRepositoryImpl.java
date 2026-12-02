@@ -151,6 +151,11 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                                          OR e.organizer_id IN (SELECT f.following_id FROM user_follow f
                                                                JOIN user_follow back ON back.follower_id = f.following_id
                                                                                     AND back.following_id = :me
+                                                               WHERE f.follower_id = :me)))
+                                -- T94: her followers
+                                OR (e.visibility = 'FOLLOWERS'
+                                    AND (e.organizer_id = :me
+                                         OR e.organizer_id IN (SELECT f.following_id FROM user_follow f
                                                                WHERE f.follower_id = :me)))))
                 """);
         double[] box = around == null ? null : boundingBox(around);
@@ -352,7 +357,7 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 .toList();
     }
 
-    /** T72 (D-059): a FRIENDS event is seen by her friends (they follow each other); any event, by whoever is in it (T94). */
+    /** T72 (D-059): a FRIENDS event is seen by her friends (they follow each other), a FOLLOWERS one by her followers, and any event by whoever is in it (T94). */
     private static Predicate insideOrFriend(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e, Long userId) {
         Subquery<Integer> inside = query.subquery(Integer.class);
         Root<EventAttendee> a = inside.from(EventAttendee.class);
@@ -370,6 +375,11 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         followedByHer.select(cb.literal(1)).where(
                 cb.equal(f2.get("follower"), e.get("organizer")),
                 cb.equal(f2.get("following").get("id"), userId));
+        Subquery<Integer> follower = query.subquery(Integer.class);
+        Root<UserFollow> f3 = follower.from(UserFollow.class);
+        follower.select(cb.literal(1)).where(
+                cb.equal(f3.get("follower").get("id"), userId),
+                cb.equal(f3.get("following"), e.get("organizer")));
         // T94: being in it counts for any visibility (a community may close its events after she joined), unless she was
         // expelled from its community (BUG-074)
         Subquery<Integer> banned = query.subquery(Integer.class);
@@ -379,7 +389,9 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 cb.equal(mb.get("userAccount").get("id"), userId),
                 cb.equal(mb.get("status"), MemberStatus.BANNED));
         return cb.or(cb.and(cb.exists(inside), cb.not(cb.exists(banned))),
-                cb.and(cb.equal(e.get("visibility"), EventVisibility.FRIENDS), cb.exists(followsHer), cb.exists(followedByHer)));
+                cb.and(cb.equal(e.get("visibility"), EventVisibility.FRIENDS), cb.exists(followsHer), cb.exists(followedByHer)),
+                // T94: her followers (she follows the organizer, accepted)
+                cb.and(cb.equal(e.get("visibility"), EventVisibility.FOLLOWERS), cb.exists(follower)));
     }
 
     private List<Predicate> predicates(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e,

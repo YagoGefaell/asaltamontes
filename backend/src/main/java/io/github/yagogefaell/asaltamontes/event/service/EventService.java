@@ -108,8 +108,8 @@ public class EventService {
         EventVisibility visibility = request.visibility() == null ? EventVisibility.PUBLIC : request.visibility();
         boolean hosted = Boolean.TRUE.equals(request.hostedByCommunity());
         Community community = null;
-        if (request.communityId() != null && visibility == EventVisibility.FRIENDS) {
-            throw new BadRequestException("Una quedada solo para amigas no puede ser de una comunidad");
+        if (request.communityId() != null && visibility.isPersonal()) {
+            throw new BadRequestException("Una quedada solo para amigas o seguidoras no puede ser de una comunidad");
         }
         if (request.communityId() != null) {
             community = communityRepository.findForShareByPublicId(request.communityId())
@@ -151,7 +151,8 @@ public class EventService {
         event.setRouteUrl(request.routeUrl());
         event.setExternalUrl(request.externalUrl());
         event.setHostedByCommunity(hosted);
-        event.setVisibility(visibility == EventVisibility.PUBLIC ? settingOf(community, organizer) : visibility);
+        EventVisibility setting = settingOf(community, organizer);
+        event.setVisibility(visibility.narrowness() > setting.narrowness() ? visibility : setting);
         event.setCommunity(community);
         // T57b: false keeps a draft; true needs everything (Q-4); absent is the current app, published as before
         boolean draft = Boolean.FALSE.equals(request.publish());
@@ -922,6 +923,9 @@ public class EventService {
         }
         if (event.getVisibility() == EventVisibility.FRIENDS) {
             return areFriends(event.getOrganizer().getId(), user.getId());
+        }
+        if (event.getVisibility() == EventVisibility.FOLLOWERS) {
+            return followRepository.existsByFollowerIdAndFollowingId(user.getId(), event.getOrganizer().getId());
         }
         return communityMemberRepository.findByCommunityIdAndUserAccountId(event.getCommunity().getId(), user.getId())
                 .filter(member -> member.getStatus() != MemberStatus.BANNED)

@@ -459,7 +459,7 @@
                     "phoneNumber": { "type": "string", "example": "+34600000000" },
                     "isPublicProfile": { "type": "boolean", "example": true },
                     "dmPolicy": { "type": "string", "enum": ["EVERYONE", "FOLLOWING", "MUTUALS", "NOBODY"], "description": "T13: who can start a NEW private chat with her (existing chats are not affected). Default EVERYONE (D-018)" },
-                    "eventVisibility": { "type": "string", "enum": ["PUBLIC", "FRIENDS"], "description": "T94 (D-075): who sees her personal events (outside a community). Her future ones, published or drafts, follow; whoever is in one keeps seeing it. COMMUNITY is a 400. Also returned by GET /api/users/me" },
+                    "eventVisibility": { "type": "string", "enum": ["PUBLIC", "FOLLOWERS", "FRIENDS"], "description": "T94 (D-075): who sees her personal events (outside a community): everyone, her accepted followers, or her friends (mutual follow). Her future ones, published or drafts, follow; whoever is in one keeps seeing it. COMMUNITY is a 400. Also returned by GET /api/users/me" },
                     "followersCount": { "type": "integer", "example": 150 },
                     "followingCount": { "type": "integer", "example": 200 },
                     "homeZone": {
@@ -3587,7 +3587,7 @@
           "distanceKm": { "type": "number" },
           "elevationGainM": { "type": "integer" },
           "capacity": { "type": "integer", "minimum": 1, "maximum": 500, "nullable": true },
-          "visibility": { "type": "string", "enum": ["PUBLIC", "COMMUNITY", "FRIENDS"], "description": "T94 (D-075): who sees a new event is the setting of its community (eventVisibility) or, without one, of the organizer; this field can only narrow it (PUBLIC, or absent, takes the setting). COMMUNITY needs communityId. FRIENDS (T72, D-059) only without communityId (400 otherwise): seen by the organizer, the accounts she follows that follow her back (a pending request does not count) and whoever is already in it (GOING, WAITLIST or MAYBE), everywhere an event comes out" },
+          "visibility": { "type": "string", "enum": ["PUBLIC", "COMMUNITY", "FOLLOWERS", "FRIENDS"], "description": "T94 (D-075): FOLLOWERS (her accepted followers) only without communityId, like FRIENDS. who sees a new event is the setting of its community (eventVisibility) or, without one, of the organizer; this field can only narrow it (PUBLIC, or absent, takes the setting). COMMUNITY needs communityId. FRIENDS (T72, D-059) only without communityId (400 otherwise): seen by the organizer, the accounts she follows that follow her back (a pending request does not count) and whoever is already in it (GOING, WAITLIST or MAYBE), everywhere an event comes out" },
           "communityId": { "type": "string", "format": "uuid", "description": "Public id of the community (the id of GET /api/communities). Any ACTIVE member may set it (T57a); not a member, muted or banned: 403" },
           "level": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED", "ALL"], "description": "D-052.2 (reverts D-045 for events). Required to publish from T57b on" },
           "terrain": { "type": "string", "enum": ["ROAD", "TRACK", "TRAIL", "MIXED"] },

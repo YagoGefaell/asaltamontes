@@ -92,7 +92,9 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
                                 AND mb.status = io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED))
             OR (e.visibility = io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.FRIENDS
                 AND EXISTS (SELECT 1 FROM UserFollow f1 WHERE f1.follower.id = e.organizer.id AND f1.following.id = :userId)
-                AND EXISTS (SELECT 1 FROM UserFollow f2 WHERE f2.follower.id = :userId AND f2.following.id = e.organizer.id)))
+                AND EXISTS (SELECT 1 FROM UserFollow f2 WHERE f2.follower.id = :userId AND f2.following.id = e.organizer.id))
+            OR (e.visibility = io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.FOLLOWERS
+                AND EXISTS (SELECT 1 FROM UserFollow f3 WHERE f3.follower.id = :userId AND f3.following.id = e.organizer.id)))
         """)
     boolean canView(@Param("id") Long id, @Param("userId") Long userId);
 

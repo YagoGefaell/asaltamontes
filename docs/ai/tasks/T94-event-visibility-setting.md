@@ -12,15 +12,15 @@ Que quién ve las quedadas se decida una vez, en la comunidad o en la usuaria, y
 
 ## Alcance
 ### Backend
-- Migración **V52**: `communities.event_visibility` (`PUBLIC`/`COMMUNITY`) y `user_profiles.event_visibility` (`PUBLIC`/`FRIENDS`), por defecto `PUBLIC`.
+- Migración **V52**: `communities.event_visibility` (`PUBLIC`/`COMMUNITY`) y `user_profiles.event_visibility` (`PUBLIC`/`FOLLOWERS`/`FRIENDS`) y `FOLLOWERS` en los `CHECK` de `events`, por defecto `PUBLIC`.
 - Crear: la quedada toma el ajuste de su comunidad o, sin comunidad, el de la organizadora. Una `visibility` en la petición solo puede restringir.
 - Editar: `visibility` se ignora.
 - `PATCH /api/communities/{ref}` con `eventVisibility` (solo la propietaria) y `PATCH /api/users/me` con `eventVisibility`. Las dos actualizan las quedadas futuras ya creadas (publicadas y borradores), en la misma transacción.
 - Quien ya está dentro de una quedada la sigue viendo, en las 4 reglas de visibilidad.
 - `eventVisibility` en `/api/users/me`, en el detalle de la comunidad y en «mis comunidades».
 ### Frontend
-- Formulario: fuera los chips de «Quién puede verla». En su lugar, una línea: «La verán … · Lo decides en Ajustes › Privacidad» o «Lo decide la comunidad en sus ajustes».
-- Ajustes › Privacidad › «Quién ve mis quedadas» (Todas / Solo mis amigas).
+- Formulario: fuera los chips de «Quién puede verla» y el párrafo largo de T61 junto al mapa. En su lugar, una línea: «La ven: tus amigas · Cambiar» o «La ven: miembros de X».
+- Ajustes › Privacidad › «Quién ve mis quedadas» (Todas / Mis seguidoras / Mis amigas).
 - Ajustes de la comunidad: «Quién ve sus quedadas» (Todas / Solo sus miembros), solo la propietaria, avisando de que también cambian las programadas.
 
 ## Criterios de aceptación

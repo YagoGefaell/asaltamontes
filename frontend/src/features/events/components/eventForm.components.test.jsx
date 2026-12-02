@@ -291,39 +291,28 @@ describe('EventForm', () => {
     expect(screen.getByRole('radio', { name: /^Yo, en Cinco/ })).toBeChecked()
   })
 
-  it('says who will see the event and its exact point, from the setting of the community or of her own (T61, T94)', async () => {
-    await renderForm({ communities: [{ id: 4, name: 'Trail Madrid', eventVisibility: 'COMMUNITY' }], myEventVisibility: 'FRIENDS' })
-    const who = screen.getByTestId('who-sees')
+  it('says in one line who will see it, from the setting of the community or of her own (T94)', async () => {
+    await renderForm({ communities: [{ id: 4, name: 'Trail Madrid', eventVisibility: 'COMMUNITY' }], myEventVisibility: 'FOLLOWERS' })
     const setting = screen.getByTestId('who-sees-setting')
-    expect(who).toHaveTextContent('Solo tus amigas (os seguís mutuamente) verán la quedada y el punto.')
-    expect(setting).toHaveTextContent('La verán solo tus amigas (os seguís mutuamente). Lo decides en Ajustes › Privacidad.')
-    expect(screen.getByRole('link', { name: 'Ajustes › Privacidad' })).toHaveAttribute('href', '/settings/privacy/events')
+    expect(setting).toHaveTextContent(/^La ven: tus seguidoras · Cambiar$/)
+    expect(screen.getByRole('link', { name: 'Cambiar' })).toHaveAttribute('href', '/settings/privacy/events')
     fireEvent.click(screen.getByRole('radio', { name: /^Yo, en Trail Madrid/ }))
-    expect(who).toHaveTextContent('Solo las miembros de Trail Madrid verán la quedada y el punto.')
-    expect(setting).toHaveTextContent('La verán solo las miembros de Trail Madrid. Lo decide la comunidad en sus ajustes.')
-  })
-
-  it('without communities, or editing her own, does not suggest a community she cannot choose', async () => {
-    await renderForm()
-    expect(screen.getByTestId('who-sees')).toHaveTextContent(/^Es pública: cualquiera con cuenta la verá, con el punto exacto\.$/)
-    cleanup()
-    await renderForm({ mode: 'edit', communityName: 'Trail Madrid', initial: { ...EMPTY_FORM, visibility: 'COMMUNITY' } })
-    expect(screen.getByTestId('who-sees')).toHaveTextContent('Solo las miembros de Trail Madrid verán la quedada y el punto.')
+    expect(setting).toHaveTextContent(/^La ven: miembros de Trail Madrid$/)
   })
 
   it('has nothing to choose who sees it: no chips, no drop-down (T94, D-075)', async () => {
     await renderForm({ communities: [{ id: 4, name: 'Trail Madrid' }] })
     expect(screen.queryByRole('button', { name: 'Solo amigas' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Solo miembros' })).not.toBeInTheDocument()
-    expect(screen.getByTestId('who-sees-setting')).toHaveTextContent('La verán todas las usuarias.')
+    expect(screen.getByTestId('who-sees-setting')).toHaveTextContent('La ven: todas')
   })
 
   it('editing, tells the visibility the event has', async () => {
     await renderForm({ mode: 'edit', initial: { ...EMPTY_FORM, visibility: 'FRIENDS' } })
-    expect(screen.getByTestId('who-sees-setting')).toHaveTextContent('La verán solo tus amigas')
+    expect(screen.getByTestId('who-sees-setting')).toHaveTextContent('La ven: tus amigas')
     cleanup()
     await renderForm({ mode: 'edit', communityName: 'Trail Madrid', initial: { ...EMPTY_FORM, visibility: 'COMMUNITY' } })
-    expect(screen.getByTestId('who-sees-setting')).toHaveTextContent('La verán solo las miembros de Trail Madrid.')
+    expect(screen.getByTestId('who-sees-setting')).toHaveTextContent('La ven: miembros de Trail Madrid')
   })
 
   it('editing, says who organizes and does not let her change it (T73)', async () => {

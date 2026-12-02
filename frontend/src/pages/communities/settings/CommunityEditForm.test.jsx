@@ -31,7 +31,7 @@ describe('CommunityEditForm', () => {
     updateCommunityRequest.mockResolvedValue({ ...community, eventVisibility: 'COMMUNITY' })
     render(<CommunityEditForm community={{ ...community, eventVisibility: 'PUBLIC' }} />)
     fireEvent.change(screen.getByLabelText('Quién ve sus quedadas'), { target: { value: 'COMMUNITY' } })
-    expect(screen.getByText(/También cambia las quedadas ya programadas/)).toBeInTheDocument()
+    expect(screen.getByText('También cambia las ya programadas.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() => expect(updateCommunityRequest).toHaveBeenCalledWith('c1', { eventVisibility: 'COMMUNITY' }))
   })

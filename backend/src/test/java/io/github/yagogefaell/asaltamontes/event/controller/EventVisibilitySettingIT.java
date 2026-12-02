@@ -26,6 +26,7 @@ import io.github.yagogefaell.asaltamontes.community.service.CommunityModerationS
 import io.github.yagogefaell.asaltamontes.community.service.CommunityService;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
+import io.github.yagogefaell.asaltamontes.user.service.FollowService;
 
 /**
  * T94 (D-075): who sees the events is a setting of the community (its events) or of the user (her personal ones), not
@@ -35,6 +36,7 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 class EventVisibilitySettingIT extends AbstractIntegrationTest {
 
     @Autowired private CommunityService communityService;
+    @Autowired private FollowService followService;
     @Autowired private CommunityModerationService moderation;
     @Autowired private JdbcTemplate jdbc;
 
@@ -140,12 +142,47 @@ class EventVisibilitySettingIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void forHerFollowers_herFollowersSeeIt_notAPendingRequest_norAStranger() throws Exception {
+        UserAccount ana = testData.createPrivateUser();
+        UserAccount follower = testData.createUser();
+        followService.followUser(follower.getId(), ana.getUsername());
+        followService.approveRequest(ana.getId(), follower.getUsername());
+        UserAccount pending = testData.createUser();
+        followService.followUser(pending.getId(), ana.getUsername());
+        UserAccount sheFollows = testData.createUser();
+        followService.followUser(ana.getId(), sheFollows.getUsername());
+        UserAccount stranger = testData.createUser();
+
+        mine(ana, Map.of("eventVisibility", "FOLLOWERS")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventVisibility").value("FOLLOWERS"));
+        UUID id = create(ana, event(Map.of()));
+        assertThat(visibilityOf(id)).isEqualTo("FOLLOWERS");
+
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(follower))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/events").param("q", titleOf(id)).with(auth.bearer(follower)))
+                .andExpect(jsonPath("$.content.length()").value(1));
+        mockMvc.perform(get("/api/events/upcoming-near").with(auth.bearer(follower)))
+                .andExpect(jsonPath("$.events[?(@.id == '" + id + "')]").isNotEmpty());
+        for (UserAccount not : new UserAccount[] {pending, sheFollows, stranger}) {
+            mockMvc.perform(get("/api/events/" + id).with(auth.bearer(not))).andExpect(status().isNotFound());
+            mockMvc.perform(get("/api/events").param("q", titleOf(id)).with(auth.bearer(not)))
+                    .andExpect(jsonPath("$.content.length()").value(0));
+        }
+    }
+
+    @Test
     void aRequest_canStillNarrowIt() throws Exception {
         UserAccount owner = testData.createUser();
         Community community = testData.createCommunity(owner);
         assertThat(visibilityOf(create(owner, event(Map.of("communityId", community.getPublicId(), "visibility", "COMMUNITY")))))
                 .isEqualTo("COMMUNITY");
         assertThat(visibilityOf(create(owner, event(Map.of("visibility", "FRIENDS"))))).isEqualTo("FRIENDS");
+        // ...but never widen it: with «Solo amigas» set, asking for followers keeps it for friends
+        mine(owner, Map.of("eventVisibility", "FRIENDS")).andExpect(status().isOk());
+        assertThat(visibilityOf(create(owner, event(Map.of("visibility", "FOLLOWERS"))))).isEqualTo("FRIENDS");
+        mockMvc.perform(post("/api/events").with(auth.bearer(owner)).contentType(MediaType.APPLICATION_JSON)
+                        .content(json(event(Map.of("communityId", community.getPublicId(), "visibility", "FOLLOWERS")))))
+                .andExpect(status().isBadRequest());
     }
 
     private Map<String, Object> event(Map<String, Object> extra) {

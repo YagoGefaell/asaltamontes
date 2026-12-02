@@ -276,15 +276,3 @@ export function toUpdatePayload(values, original, timeZone = values.timezone || 
   return payload
 }
 
-/**
- * Who will see the event and its exact point (T61, D-056): the point is never hidden, what protects is who can see the
- * event. `canOrganizeInCommunity`: she could still put it in one of her communities (create, with communities).
- */
-export function whoSeesThePoint({ communityName, visibility, canOrganizeInCommunity = false }) {
-  if (communityName && visibility === 'COMMUNITY') return `Solo las miembros de ${communityName} verán la quedada y el punto.`
-  if (!communityName && visibility === 'FRIENDS') return 'Solo tus amigas (os seguís mutuamente) verán la quedada y el punto.'
-  if (communityName) return 'Cualquiera con cuenta verá la quedada y el punto exacto.'
-  return canOrganizeInCommunity
-    ? 'Es pública: cualquiera con cuenta la verá, con el punto exacto. Para que solo la vean las de tu comunidad, organízala en ella.'
-    : 'Es pública: cualquiera con cuenta la verá, con el punto exacto.'
-}

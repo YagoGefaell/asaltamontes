@@ -590,4 +590,6 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - En la comunidad solo lo cambia la **propietaria**, como la visibilidad de la comunidad.
   - **Quien ya está apuntada a una quedada la sigue viendo** aunque el ajuste la cierre (también en «Solo miembros», no solo en «Solo amigas»).
   - Por compatibilidad con apps con el formulario antiguo en caché, la API sigue aceptando `visibility` al crear, pero **solo puede restringir**: «PUBLIC» toma el ajuste. Al editar, `visibility` se ignora.
+  3. **(Yago, #417)** Las quedadas personales tienen tres opciones: **Todas**, **Mis seguidoras** (seguimiento aceptado; las solicitudes pendientes no cuentan) y **Mis amigas** (seguimiento mutuo, D-059). Con un perfil público, cualquiera puede seguir sin aprobación, así que «Mis seguidoras» protege menos que «Mis amigas».
+  4. **(Yago, #417)** En los formularios, textos mínimos: la línea de quién la verá se queda en «La ven: … · Cambiar»; la explicación vive donde se cambia el ajuste.
 - **Consecuencias:** T94. Sustituye a la elección de visibilidad en el formulario de T61/T72/T73 y a la edición PUBLIC↔FRIENDS de T72.

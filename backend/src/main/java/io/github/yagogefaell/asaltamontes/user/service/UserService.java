@@ -177,8 +177,8 @@ public class UserService implements UserDetailsService {
         if (visibility == null || visibility == profile.getEventVisibility()) {
             return;
         }
-        if (visibility != EventVisibility.PUBLIC && visibility != EventVisibility.FRIENDS) {
-            throw new BadRequestException("Tus quedadas pueden ser para todas o solo para tus amigas");
+        if (visibility != EventVisibility.PUBLIC && !visibility.isPersonal()) {
+            throw new BadRequestException("Tus quedadas pueden ser para todas, tus seguidoras o tus amigas");
         }
         profile.setEventVisibility(visibility);
         eventPublisher.publishEvent(new PersonalEventVisibilityChanged(profile.getUserId(), visibility));

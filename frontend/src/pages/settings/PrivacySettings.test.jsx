@@ -123,10 +123,11 @@ describe('BlockedUsers', () => {
     profile.value = { dmPolicy: 'EVERYONE', isPublicProfile: true, eventVisibility: 'FRIENDS' }
     getBlockedUsersRequest.mockResolvedValue({ content: [], last: true, totalElements: 0 })
     renderIn(<PrivacySettings />)
-    expect(screen.getByRole('link', { name: /Quién ve mis quedadas/ })).toHaveTextContent('Solo amigas')
+    expect(screen.getByRole('link', { name: /Quién ve mis quedadas/ })).toHaveTextContent('Amigas')
 
     updateUserProfile.mockResolvedValue({})
     renderIn(<EventVisibilitySettings />)
+    expect(screen.getByText('Mis seguidoras')).toBeInTheDocument()
     fireEvent.click(screen.getByText('Todas las usuarias'))
     await waitFor(() => expect(updateUserProfile).toHaveBeenCalledWith({ eventVisibility: 'PUBLIC' }))
     expect(navigate).toHaveBeenCalledWith('/settings/privacy')

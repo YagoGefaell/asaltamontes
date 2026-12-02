@@ -33,10 +33,7 @@ export default function EventVisibilitySettings() {
 
   return (
     <div className="settings-menu">
-      <p className="privacy-hint">
-        Las quedadas que organizas por tu cuenta. También cambia las que ya tienes programadas; quien ya está apuntada las
-        sigue viendo. Las de una comunidad las decide la comunidad.
-      </p>
+      <p className="privacy-hint">Las que organizas por tu cuenta. También cambia las ya programadas.</p>
       <FormError message={error} />
       <SettingsGroup>
         {EVENT_VISIBILITY_OPTIONS.map((option) => (

@@ -134,9 +134,7 @@ export default function CommunityEditForm({ community, onSaved }) {
           <option value="COMMUNITY">Solo sus miembros</option>
         </Input>
         {isOwner && eventVisibility !== (community.eventVisibility || "PUBLIC") && (
-          <p className="moderation-hint">
-            También cambia las quedadas ya programadas de la comunidad. Quien ya está apuntada las sigue viendo.
-          </p>
+          <p className="moderation-hint">También cambia las ya programadas.</p>
         )}
         {!isOwner && <p className="moderation-hint">Solo la propietaria puede cambiar la visibilidad.</p>}
         {isOwner && visibility === "PRIVATE" && (
