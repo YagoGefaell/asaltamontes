@@ -169,7 +169,7 @@ export default function EventForm({
       <Input label="Título" aria-label="Título" maxLength={TITLE_MAX} placeholder="Ej.: Rodaje suave por la Casa de Campo" {...field('title')} />
 
       {/* T73 (D-057.2): who organizes, at a glance and with one tap */}
-      <fieldset className="event-form__place">
+      <fieldset className="event-form__group">
         <legend>¿Quién la organiza?</legend>
         {mode === 'create' && communities.length > 0 ? (
           <OrganizerPicker

@@ -98,6 +98,7 @@ describe('EventForm', () => {
     expect(screen.getByRole('radio', { name: /^Yo, en Trail Lugo/ })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /Quedada de Asaltamontes Vigo/ })).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: /Quedada de Trail Lugo/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ver más' })).toBeNull() // all four fit
   })
 
   it('shows her picture on her options and the picture of the community on its own (T73)', async () => {
@@ -283,7 +284,7 @@ describe('EventForm', () => {
     const communities = ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco'].map((name, i) => ({ id: `c${i}`, name, role: 'MEMBER' }))
     await renderForm({ communities })
     expect(within(screen.getByRole('radiogroup', { name: '¿Quién la organiza?' })).getAllByRole('radio')).toHaveLength(4)
-    fireEvent.click(screen.getByRole('button', { name: 'Ver más (2)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ver más' }))
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('radio', { name: /^Yo, en Cinco/ }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /^Yo, en Cinco/ })).toBeChecked()

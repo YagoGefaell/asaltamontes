@@ -49,7 +49,7 @@ export default function OrganizerPicker({ communities, values, onSelect }) {
       </div>
       {hidden > 0 && (
         <button type="button" className="organizer-picker__more" onClick={() => setSheetOpen(true)}>
-          Ver más ({hidden})
+          Ver más
         </button>
       )}
       <BottomSheet open={sheetOpen} title="¿Quién la organiza?" onClose={() => setSheetOpen(false)} half>
