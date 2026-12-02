@@ -1,6 +1,6 @@
 # T72 — Quedada personal «Solo amigas» (seguimiento mutuo)
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T61 (textos de quién la ve)
 - **Rama sugerida:** `feat/T72-followers-only-events`

@@ -52,6 +52,7 @@ import io.github.yagogefaell.asaltamontes.user.service.UserBlocked;
 import io.github.yagogefaell.asaltamontes.user.service.ProfileAccess;
 import io.github.yagogefaell.asaltamontes.user.domain.UserProfile;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
+import io.github.yagogefaell.asaltamontes.user.repository.UserFollowRepository;
 import jakarta.persistence.EntityManager;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
 import io.github.yagogefaell.asaltamontes.message.service.EventChatService;
@@ -80,6 +81,7 @@ public class EventService {
     private final BlockService blockService;
     private final ProfileAccess profileAccess;
     private final EventChatService eventChat;
+    private final UserFollowRepository followRepository;
 
     /** Creates the event; the organizer is its first attendee (GOING). */
     @Transactional
@@ -100,6 +102,9 @@ public class EventService {
         EventVisibility visibility = request.visibility() == null ? EventVisibility.PUBLIC : request.visibility();
         boolean hosted = Boolean.TRUE.equals(request.hostedByCommunity());
         Community community = null;
+        if (request.communityId() != null && visibility == EventVisibility.FRIENDS) {
+            throw new BadRequestException("Una quedada solo para amigas no puede ser de una comunidad");
+        }
         if (request.communityId() != null) {
             community = communityRepository.findByPublicId(request.communityId())
                     .orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
@@ -303,6 +308,9 @@ public class EventService {
         if (changes.has("noOneLeftBehind") && changes.noOneLeftBehind() == null) {
             throw new BadRequestException("El campo noOneLeftBehind no puede quedar vacío");
         }
+        if (changes.has("visibility")) {
+            requireVisibilityChange(event, changes.visibility());
+        }
         Instant startsAt = changes.has("startsAt") ? changes.startsAt() : event.getStartsAt();
         // T57a: the duration wins; an endsAt alone (old clients) still sets the end; with neither, the end follows the start
         Integer durationMin;
@@ -363,6 +371,7 @@ public class EventService {
         if (changes.has("noOneLeftBehind")) event.setNoOneLeftBehind(changes.noOneLeftBehind());
         if (changes.has("routeUrl")) event.setRouteUrl(changes.routeUrl());
         if (changes.has("externalUrl")) event.setExternalUrl(changes.externalUrl());
+        if (changes.has("visibility")) event.setVisibility(changes.visibility());
 
         boolean draft = event.getStatus() == EventStatus.DRAFT;
         if (!draft) {
@@ -403,6 +412,22 @@ public class EventService {
                 || (changes.has("longitude") && !Objects.equals(event.getLongitude(), changes.longitude()));
         if (meetingPointChanged) changed.add("meetingPoint");
         return changed;
+    }
+
+    /**
+     * T72: a personal event goes between «Todas» (PUBLIC) and «Solo amigas» (FRIENDS); only its organizer can edit it
+     * (canEdit). Whoever is already in keeps seeing it. A community event keeps its visibility.
+     */
+    private static void requireVisibilityChange(Event event, EventVisibility visibility) {
+        if (visibility == null) {
+            throw new BadRequestException("El campo visibility no puede quedar vacío");
+        }
+        boolean personal = event.getCommunity() == null;
+        if (visibility != event.getVisibility() && (!personal || visibility == EventVisibility.COMMUNITY)) {
+            throw new BadRequestException(personal
+                    ? "Un evento solo para miembros necesita una comunidad"
+                    : "No se puede cambiar quién ve una quedada de comunidad");
+        }
     }
 
     private static Object valueOf(UpdateEventDto changes, String field) {
@@ -819,9 +844,24 @@ public class EventService {
                 || (event.getCommunity() == null && event.getOrganizer().getId().equals(user.getId()))) {
             return true;
         }
+        if (event.getVisibility() == EventVisibility.FRIENDS) {
+            return isInside(event, user) || areFriends(event.getOrganizer().getId(), user.getId());
+        }
         return communityMemberRepository.findByCommunityIdAndUserAccountId(event.getCommunity().getId(), user.getId())
                 .filter(member -> member.getStatus() != MemberStatus.BANNED)
                 .isPresent();
+    }
+
+    /** Already in it (going, waiting or maybe): she keeps seeing it even if they stop following each other (T72). */
+    private boolean isInside(Event event, UserAccount user) {
+        return attendeeRepository.findStatus(event.getId(), user.getId())
+                .filter(status -> status != AttendeeStatus.CANCELLED).isPresent();
+    }
+
+    /** T72 (D-059): friends follow each other; a pending request (FollowRequest) is not a follow. */
+    private boolean areFriends(Long a, Long b) {
+        return followRepository.existsByFollowerIdAndFollowingId(a, b)
+                && followRepository.existsByFollowerIdAndFollowingId(b, a);
     }
 
     /**

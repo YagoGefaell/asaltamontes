@@ -297,6 +297,8 @@ export default function EventDetail() {
           {event.visibility === 'COMMUNITY' && event.communityName && (
             <span className="event-detail__organizer-label">Solo miembros de {event.communityName}</span>
           )}
+          {/* T72 (D-059) */}
+          {event.visibility === 'FRIENDS' && <span className="event-detail__organizer-label">Solo amigas</span>}
         </p>
         {!event.hostedByCommunity && event.communityName && (
           <p className="event-detail__muted">

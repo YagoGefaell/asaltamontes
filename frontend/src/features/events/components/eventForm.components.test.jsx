@@ -272,6 +272,29 @@ describe('EventForm', () => {
     expect(screen.getByTestId('who-sees')).toHaveTextContent('Solo las miembros de Trail Madrid verán la quedada y el punto.')
   })
 
+  it('on her own, she can keep it for her friends; in a community, not (T72)', async () => {
+    await renderForm({ communities: [{ id: 4, name: 'Trail Madrid' }] })
+    const who = screen.getByTestId('who-sees')
+    fireEvent.change(screen.getByLabelText('Quién puede verla'), { target: { value: 'FRIENDS' } })
+    expect(screen.getByText('Personas a las que sigues y que te siguen.')).toBeInTheDocument()
+    expect(who).toHaveTextContent('Solo tus amigas (os seguís mutuamente) verán la quedada y el punto.')
+    fireEvent.change(screen.getByLabelText('Comunidad'), { target: { value: '4' } })
+    expect(screen.queryByRole('option', { name: 'Solo amigas' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Visibilidad')).toHaveValue('PUBLIC')
+    expect(who).toHaveTextContent('Cualquiera con cuenta verá la quedada y el punto exacto.')
+  })
+
+  it('offers «Solo amigas» without communities and when editing her own, not when editing a community one', async () => {
+    await renderForm()
+    expect(screen.getByRole('option', { name: 'Solo amigas' })).toBeInTheDocument()
+    cleanup()
+    await renderForm({ mode: 'edit', initial: { ...EMPTY_FORM, visibility: 'FRIENDS' } })
+    expect(screen.getByLabelText('Quién puede verla')).toHaveValue('FRIENDS')
+    cleanup()
+    await renderForm({ mode: 'edit', communityName: 'Trail Madrid', initial: { ...EMPTY_FORM, visibility: 'COMMUNITY' } })
+    expect(screen.queryByRole('option', { name: 'Solo amigas' })).not.toBeInTheDocument()
+  })
+
   it('does not offer a community picker when editing', async () => {
     await renderForm({ mode: 'edit', communityName: 'Trail Madrid', communities: [{ id: 4, name: 'Trail Madrid' }] })
     expect(screen.queryByLabelText('Comunidad')).not.toBeInTheDocument()

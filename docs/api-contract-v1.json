@@ -1526,7 +1526,7 @@
       },
       "get": {
         "summary": "Scheduled events the user can see, soonest first; upcoming by default (T15a, T15c)",
-        "description": "All filters are optional and combine with AND. Events of a COMMUNITY-visibility community the user does not belong to (or is banned from) never appear, whatever the filters. Cancelled events are not listed. Events without distance or coordinates never match a distance or bounding-box filter.",
+        "description": "All filters are optional and combine with AND. Events of a COMMUNITY-visibility community the user does not belong to (or is banned from), and FRIENDS events of someone who is not her friend (mutual follow) when she is not in them (T72), never appear, whatever the filters. Cancelled events are not listed. Events without distance or coordinates never match a distance or bounding-box filter.",
         "tags": ["Events"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -2332,7 +2332,7 @@
         }
       },
       "patch": {
-        "summary": "Edit an event (D-020): absent field = unchanged, explicit null = clears an optional field; visibility and community cannot change",
+        "summary": "Edit an event (D-020): absent field = unchanged, explicit null = clears an optional field; the community cannot change, the visibility only between PUBLIC and FRIENDS on a personal event (T72)",
         "description": "Optional fields that null clears: description, endsAt, meetingPointName, latitude + longitude (both or none), city, distanceKm, elevationGainM, capacity (null = no limit; the waitlist moves up). Required fields (title, type, startsAt, timezone) with null give 400. Body: UpdateEvent. Concurrency (@Version) unchanged: a concurrent edit gives 409.",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateEvent" } } } },
         "tags": ["Events"],
@@ -2349,7 +2349,7 @@
     },
     "/api/events/upcoming-near": {
       "get": {
-        "summary": "«Próximas cerca de ti» (T59a, brief V-1): published events not over yet (upcoming or in progress) of her communities (any visibility, not banned) and PUBLIC ones within radiusKm of her zone, soonest first. 7 days and 25 km; when that gives fewer than 3, 14 days and 50 km. Without a zone, only her communities. Never drafts, cancelled ones, events of users blocked in either direction or of accounts pending deletion",
+        "summary": "«Próximas cerca de ti» (T59a, brief V-1): published events not over yet (upcoming or in progress) of her communities (any visibility, not banned), the FRIENDS ones she can see (T72, any distance) and PUBLIC ones within radiusKm of her zone, soonest first. 7 days and 25 km; when that gives fewer than 3, 14 days and 50 km. Without a zone, only her communities. Never drafts, cancelled ones, events of users blocked in either direction or of accounts pending deletion",
         "tags": ["Events"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -3563,7 +3563,7 @@
           "distanceKm": { "type": "number" },
           "elevationGainM": { "type": "integer" },
           "capacity": { "type": "integer", "minimum": 1, "maximum": 500, "nullable": true },
-          "visibility": { "type": "string", "enum": ["PUBLIC", "COMMUNITY"] },
+          "visibility": { "type": "string", "enum": ["PUBLIC", "COMMUNITY", "FRIENDS"], "description": "COMMUNITY needs communityId. FRIENDS (T72, D-059) only without communityId (400 otherwise): seen by the organizer, the accounts she follows that follow her back (a pending request does not count) and whoever is already in it (GOING, WAITLIST or MAYBE), everywhere an event comes out" },
           "communityId": { "type": "string", "format": "uuid", "description": "Public id of the community (the id of GET /api/communities). Any ACTIVE member may set it (T57a); not a member, muted or banned: 403" },
           "level": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED", "ALL"], "description": "D-052.2 (reverts D-045 for events). Required to publish from T57b on" },
           "terrain": { "type": "string", "enum": ["ROAD", "TRACK", "TRAIL", "MIXED"] },
@@ -3579,7 +3579,7 @@
       },
       "UpdateEvent": {
         "type": "object",
-        "description": "PATCH body (D-020). Every property is optional: absent = unchanged; explicit null clears it if the field is optional (400 if it is title, type, startsAt or timezone). Same constraints as CreateEvent; visibility, communityId and hostedByCommunity are ignored. noOneLeftBehind cannot be null.",
+        "description": "PATCH body (D-020). Every property is optional: absent = unchanged; explicit null clears it if the field is optional (400 if it is title, type, startsAt or timezone). Same constraints as CreateEvent; communityId and hostedByCommunity are ignored. visibility (T72): a personal event (no community) goes between PUBLIC and FRIENDS; COMMUNITY there, or any change on a community event, is a 400; null is a 400. noOneLeftBehind cannot be null.",
         "properties": {
           "title": { "type": "string", "maxLength": 120, "nullable": false },
           "description": { "type": "string", "maxLength": 4000, "nullable": true },
@@ -3601,7 +3601,8 @@
           "noOneLeftBehind": { "type": "boolean", "nullable": false },
           "durationMin": { "type": "integer", "minimum": 1, "maximum": 10080, "nullable": true, "description": "Wins over endsAt. Without either in the body, a change of startsAt moves the end with it" },
           "routeUrl": { "type": "string", "maxLength": 500, "nullable": true },
-          "externalUrl": { "type": "string", "maxLength": 500, "nullable": true }
+          "externalUrl": { "type": "string", "maxLength": 500, "nullable": true },
+          "visibility": { "type": "string", "enum": ["PUBLIC", "COMMUNITY", "FRIENDS"], "nullable": false }
         }
       },
       "EventDetails": {

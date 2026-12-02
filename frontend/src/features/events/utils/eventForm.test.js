@@ -104,6 +104,17 @@ describe('payloads', () => {
     expect(toCreatePayload({ ...valid, visibility: 'COMMUNITY' }, ZONE).visibility).toBe('PUBLIC')
   })
 
+  it('«Solo amigas» goes out without a community, and never with one (T72)', () => {
+    expect(toCreatePayload({ ...valid, visibility: 'FRIENDS' }, ZONE).visibility).toBe('FRIENDS')
+    expect(toCreatePayload({ ...valid, visibility: 'FRIENDS', communityId: COMMUNITY }, ZONE).visibility).toBe('FRIENDS')
+  })
+
+  it('edit of a personal event sends a change between «Todas» and «Solo amigas» (T72)', () => {
+    const original = formFromEvent({ title: 'Rodaje', type: 'MEETUP', startsAt: '2026-11-02T08:30:00Z', timezone: ZONE, visibility: 'PUBLIC' })
+    expect(toUpdatePayload({ ...original, visibility: 'FRIENDS' }, original, ZONE)).toEqual({ visibility: 'FRIENDS' })
+    expect(toUpdatePayload(original, original, ZONE)).toEqual({})
+  })
+
   it('edit sends only what changed, and never community or visibility', () => {
     const event = {
       title: 'Rodaje', type: 'MEETUP', startsAt: '2026-11-02T08:30:00Z', timezone: ZONE, visibility: 'COMMUNITY', communityId: COMMUNITY,
@@ -114,6 +125,7 @@ describe('payloads', () => {
     expect(toUpdatePayload(original, original, ZONE)).toEqual({})
     expect(toUpdatePayload({ ...original, capacity: '12', title: 'Rodaje largo' }, original, ZONE))
       .toEqual({ capacity: 12, title: 'Rodaje largo' })
+    expect(toUpdatePayload({ ...original, visibility: 'PUBLIC' }, original, ZONE)).toEqual({})
   })
 
   it('create sends the zone chosen in the form, not an assumed one', () => {
