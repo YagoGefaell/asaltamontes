@@ -1,14 +1,20 @@
 import { useState } from 'react'
-import { FiUser, FiUsers } from 'react-icons/fi'
+import { useAuth } from '../../auth/hooks/useAuth'
+import Avatar from '../../../shared/ui/Avatar'
 import BottomSheet from '../../../shared/ui/BottomSheet'
 import CommunityName from '../../../shared/ui/VerifiedBadge'
 import { organizerOptions, selectedKey, VISIBLE_OPTIONS } from '../utils/organizerOptions.js'
 
-function Option({ option, checked, onSelect }) {
+function Option({ option, checked, onSelect, me }) {
   return (
     <label className={`event-form__type${checked ? ' event-form__type--on' : ''}`}>
       <input type="radio" name="organizer" checked={checked} onChange={() => onSelect(option)} />
-      {option.signed ? <FiUsers className="organizer-picker__icon" aria-hidden="true" /> : <FiUser className="organizer-picker__icon" aria-hidden="true" />}
+      {/* Who will appear as organizer: the community with its picture, or herself with hers */}
+      <span className="organizer-picker__avatar" aria-hidden="true">
+        {option.signed
+          ? <Avatar src={option.community.imageUrl} name={option.community.name} size="sm" />
+          : <Avatar src={me?.profilePictureUrl} name={me?.fullName || me?.username || 'Yo'} size="sm" />}
+      </span>
       <span>
         <span className="event-form__type-name">
           {option.signed ? <CommunityName name={option.title} verified={option.community.verified} /> : option.title}
@@ -22,6 +28,7 @@ function Option({ option, checked, onSelect }) {
 /** «¿Quién la organiza?»: one tap per option, no drop-downs nor switches (UX-7). */
 export default function OrganizerPicker({ communities, values, onSelect }) {
   const [sheetOpen, setSheetOpen] = useState(false)
+  const { currentUser } = useAuth()
   const options = organizerOptions(communities)
   const current = selectedKey(values)
   const visible = options.slice(0, VISIBLE_OPTIONS)
@@ -38,7 +45,7 @@ export default function OrganizerPicker({ communities, values, onSelect }) {
   return (
     <>
       <div className="event-form__types" role="radiogroup" aria-label="¿Quién la organiza?">
-        {visible.map((option) => <Option key={option.key} option={option} checked={option.key === current} onSelect={choose} />)}
+        {visible.map((option) => <Option key={option.key} option={option} checked={option.key === current} onSelect={choose} me={currentUser} />)}
       </div>
       {hidden > 0 && (
         <button type="button" className="organizer-picker__more" onClick={() => setSheetOpen(true)}>
@@ -47,7 +54,7 @@ export default function OrganizerPicker({ communities, values, onSelect }) {
       )}
       <BottomSheet open={sheetOpen} title="¿Quién la organiza?" onClose={() => setSheetOpen(false)} half>
         <div className="event-form__types" role="radiogroup" aria-label="Todas las opciones">
-          {options.map((option) => <Option key={option.key} option={option} checked={option.key === current} onSelect={choose} />)}
+          {options.map((option) => <Option key={option.key} option={option} checked={option.key === current} onSelect={choose} me={currentUser} />)}
         </div>
       </BottomSheet>
     </>

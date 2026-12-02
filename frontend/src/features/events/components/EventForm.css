@@ -200,12 +200,8 @@
 }
 
 /* T73: who organizes */
-.organizer-picker__icon {
+.organizer-picker__avatar {
   flex: none;
-  width: 20px;
-  height: 20px;
-  margin-top: 2px;
-  color: var(--text-muted);
 }
 
 .organizer-picker__more {

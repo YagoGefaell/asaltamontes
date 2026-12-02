@@ -100,6 +100,17 @@ describe('EventForm', () => {
     expect(screen.queryByRole('radio', { name: /Quedada de Trail Lugo/ })).toBeNull()
   })
 
+  it('shows her picture on her options and the picture of the community on its own (T73)', async () => {
+    session.currentUser.profilePictureUrl = 'https://cdn.example/yo.jpg'
+    try {
+      await renderForm({ communities: [{ id: 'c1', name: 'Asaltamontes Vigo', role: 'OWNER', imageUrl: 'https://cdn.example/vigo.jpg' }] })
+      const sources = [...document.querySelectorAll('.organizer-picker__avatar img')].map((img) => img.getAttribute('src'))
+      expect(sources).toEqual(['https://cdn.example/yo.jpg', 'https://cdn.example/vigo.jpg', 'https://cdn.example/yo.jpg'])
+    } finally {
+      delete session.currentUser.profilePictureUrl
+    }
+  })
+
   it('associates every visible label with its field', async () => {
     await renderForm()
     const labels = [...document.querySelectorAll('.input-group > label')]
