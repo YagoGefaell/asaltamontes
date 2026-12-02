@@ -66,7 +66,8 @@ public record EventDetailsDto(
     // T79a (D-063): when it was over and «¿Fuiste?» went out (null before); attendance can be marked for 7 days from it
     Instant celebratedAt,
     boolean attendanceOpen,
-    // «N fueron»: confirmed attendances only, null before the celebration
+    // «N fueron»: confirmed attendances only. Null before the celebration, and for anybody but the organizer, the
+    // administration and the captains of its community (not public)
     Integer attendedCount,
     // Her own answer (or the organizer's mark about her): null without confirming
     Boolean myAttended,

@@ -67,8 +67,9 @@ class EventAttendanceConfirmationIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/events/" + id).with(auth.bearer(going)))
                 .andExpect(jsonPath("$.celebratedAt").isNotEmpty())
                 .andExpect(jsonPath("$.attendanceOpen").value(true))
-                .andExpect(jsonPath("$.attendedCount").value(0))
+                .andExpect(jsonPath("$.attendedCount").isEmpty()) // not public
                 .andExpect(jsonPath("$.myAttended").isEmpty());
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(org))).andExpect(jsonPath("$.attendedCount").value(0));
     }
 
     @Test
@@ -138,10 +139,11 @@ class EventAttendanceConfirmationIT extends AbstractIntegrationTest {
 
         answer(going, id, true).andExpect(status().isOk())
                 .andExpect(jsonPath("$.myAttended").value(true))
-                .andExpect(jsonPath("$.attendedCount").value(1));
+                .andExpect(jsonPath("$.attendedCount").isEmpty());
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(org))).andExpect(jsonPath("$.attendedCount").value(1));
         answer(going, id, false).andExpect(status().isOk())
-                .andExpect(jsonPath("$.myAttended").value(false))
-                .andExpect(jsonPath("$.attendedCount").value(0));
+                .andExpect(jsonPath("$.myAttended").value(false));
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(org))).andExpect(jsonPath("$.attendedCount").value(0));
         answer(maybe, id, true).andExpect(status().isForbidden());
         answer(stranger, id, true).andExpect(status().isForbidden());
         mockMvc.perform(put("/api/events/" + id + "/attendance").with(auth.bearer(going))
@@ -197,7 +199,8 @@ class EventAttendanceConfirmationIT extends AbstractIntegrationTest {
         UUID id = newEvent(org, null);
         join(going, id).andExpect(status().isOk());
         celebrate(id);
-        answer(going, id, true).andExpect(status().isOk()).andExpect(jsonPath("$.attendedCount").value(1));
+        answer(going, id, true).andExpect(status().isOk());
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(org))).andExpect(jsonPath("$.attendedCount").value(1));
 
         mockMvc.perform(post("/api/events/" + id + "/leave").with(auth.bearer(going)));
         mockMvc.perform(get("/api/events/" + id).with(auth.bearer(org))).andExpect(jsonPath("$.attendedCount").value(0));
@@ -260,8 +263,38 @@ class EventAttendanceConfirmationIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.content[?(@.username == '" + ana.getUsername() + "')].attended").value(contains((Object) null)))
                 .andExpect(jsonPath("$.content[?(@.username == '" + bea.getUsername() + "')].attended").value(contains((Object) null)));
         mockMvc.perform(get("/api/events/" + id).with(auth.bearer(bea)))
-                .andExpect(jsonPath("$.attendedCount").value(1))
+                .andExpect(jsonPath("$.attendedCount").isEmpty())
                 .andExpect(jsonPath("$.canMarkAttendance").value(false));
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(org))).andExpect(jsonPath("$.attendedCount").value(1));
+    }
+
+    @Test
+    void howManyWent_isKnownByTheOrganizer_theAdministration_andTheCaptainsOfItsCommunity_only() throws Exception {
+        UserAccount owner = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        UserAccount org = testData.createUser();
+        communityService.joinCommunity(community.getPublicId(), org);
+        UserAccount member = testData.createUser();
+        communityService.joinCommunity(community.getPublicId(), member);
+        UserAccount admin = testData.createUser();
+        jdbc.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", admin.getId());
+        UserAccount stranger = testData.createUser();
+        String response = mockMvc.perform(post("/api/events").with(auth.bearer(org)).contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("title", testData.uniqueName("De la comunidad"), "type", "MEETUP", "timezone", "Europe/Madrid",
+                                "startsAt", Instant.now().plus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).toString(),
+                                "communityId", community.getPublicId(), "visibility", "PUBLIC"))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        UUID id = UUID.fromString(objectMapper.readTree(response).get("id").asText());
+        join(member, id).andExpect(status().isOk());
+        celebrate(id);
+        answer(member, id, true).andExpect(status().isOk());
+
+        for (UserAccount knows : new UserAccount[] {org, owner, admin}) {
+            mockMvc.perform(get("/api/events/" + id).with(auth.bearer(knows))).andExpect(jsonPath("$.attendedCount").value(1));
+        }
+        for (UserAccount doesNot : new UserAccount[] {member, stranger}) {
+            mockMvc.perform(get("/api/events/" + id).with(auth.bearer(doesNot))).andExpect(jsonPath("$.attendedCount").isEmpty());
+        }
     }
 
     @Test

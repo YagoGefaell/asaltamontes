@@ -48,6 +48,7 @@ import io.github.yagogefaell.asaltamontes.event.dto.UpdateEventDto;
 import io.github.yagogefaell.asaltamontes.event.repository.EventAttendeeRepository;
 import io.github.yagogefaell.asaltamontes.event.repository.EventRepository;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
+import io.github.yagogefaell.asaltamontes.user.domain.UserAccountRole;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
 import io.github.yagogefaell.asaltamontes.user.service.UserBlocked;
 import io.github.yagogefaell.asaltamontes.user.service.ProfileAccess;
@@ -785,6 +786,16 @@ public class EventService {
                 && now.isBefore(event.getCelebratedAt().plus(ATTENDANCE_WINDOW));
     }
 
+    /**
+     * «Cuántas fueron» is not public (Yago, #414): only the organizer, the administration and, on an event of a community,
+     * its captains (owner and moderators) know it.
+     */
+    private boolean canSeeAttendedCount(Event event, UserAccount user) {
+        return event.getOrganizer().getId().equals(user.getId())
+                || user.getRole() == UserAccountRole.ADMIN
+                || (event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), user.getId()));
+    }
+
     /** Who sees and marks who went: the organizer, or the captains on an event signed by the community (D-063.2). */
     private boolean canManageAttendance(Event event, UserAccount user) {
         if (event.isHostedByCommunity()) {
@@ -1155,7 +1166,7 @@ public class EventService {
             attendeeRepository.countMaybe(event.getId()),
             event.getCelebratedAt(),
             isAttendanceOpen(event, now),
-            event.getCelebratedAt() != null ? attendeeRepository.countAttended(event.getId()) : null,
+            event.getCelebratedAt() != null && canSeeAttendedCount(event, user) ? attendeeRepository.countAttended(event.getId()) : null,
             attendeeRepository.findAttended(event.getId(), user.getId()).orElse(null),
             canManageAttendance(event, user)
         );
