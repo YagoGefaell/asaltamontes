@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EventForm from './EventForm.jsx'
 import { EMPTY_FORM } from '../utils/eventForm.js'
@@ -252,6 +252,24 @@ describe('EventForm', () => {
     fireEvent.change(screen.getByLabelText('Comunidad'), { target: { value: '4' } })
     expect(screen.getByRole('option', { name: 'Trail Madrid' })).toBeInTheDocument()
     expect(screen.getByLabelText('Visibilidad')).toBeInTheDocument()
+  })
+
+  it('says who will see the event and its exact point, as the visibility changes (T61, D-056)', async () => {
+    await renderForm({ communities: [{ id: 4, name: 'Trail Madrid' }] })
+    const who = screen.getByTestId('who-sees')
+    expect(who).toHaveTextContent('Es pública: cualquiera con cuenta la verá, con el punto exacto. Para que solo la vean las de tu comunidad, organízala en ella.')
+    fireEvent.change(screen.getByLabelText('Comunidad'), { target: { value: '4' } })
+    expect(who).toHaveTextContent('Cualquiera con cuenta verá la quedada y el punto exacto.')
+    fireEvent.change(screen.getByLabelText('Visibilidad'), { target: { value: 'COMMUNITY' } })
+    expect(who).toHaveTextContent('Solo las miembros de Trail Madrid verán la quedada y el punto.')
+  })
+
+  it('without communities, or editing her own, does not suggest a community she cannot choose', async () => {
+    await renderForm()
+    expect(screen.getByTestId('who-sees')).toHaveTextContent(/^Es pública: cualquiera con cuenta la verá, con el punto exacto\.$/)
+    cleanup()
+    await renderForm({ mode: 'edit', communityName: 'Trail Madrid', initial: { ...EMPTY_FORM, visibility: 'COMMUNITY' } })
+    expect(screen.getByTestId('who-sees')).toHaveTextContent('Solo las miembros de Trail Madrid verán la quedada y el punto.')
   })
 
   it('does not offer a community picker when editing', async () => {

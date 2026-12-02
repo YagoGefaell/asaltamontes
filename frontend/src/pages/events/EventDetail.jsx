@@ -248,6 +248,10 @@ export default function EventDetail() {
         <div className="event-detail__title-row">
           <p className="event-detail__when">{formatEventDateTime(event.startsAt, event.timezone)}</p>
           {isOrganizer && <span className="event-detail__organizer-label">Eres la organizadora</span>}
+          {/* T61 (D-056): who can see it, and so its exact point */}
+          {event.visibility === 'COMMUNITY' && event.communityName && (
+            <span className="event-detail__organizer-label">Solo miembros de {event.communityName}</span>
+          )}
         </div>
         {viewerTime && <p className="event-detail__viewer-time">Tu hora: {viewerTime}</p>}
         <p className="event-detail__meta">{[

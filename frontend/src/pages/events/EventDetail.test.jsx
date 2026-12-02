@@ -93,6 +93,18 @@ describe('EventDetail (T29m)', () => {
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 
+  it('says when only the members of its community can see it (T61, D-056)', async () => {
+    renderPage({ visibility: 'COMMUNITY', communityName: 'Trail Madrid', communitySlug: 'trail-madrid' })
+    expect(screen.getByText('Solo miembros de Trail Madrid')).toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
+  it('has no such label on a public event', async () => {
+    renderPage({ visibility: 'PUBLIC', communityName: 'Trail Madrid', communitySlug: 'trail-madrid' })
+    expect(screen.queryByText(/Solo miembros/)).not.toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
   it('shows the organizer as a label, not as a disabled button', async () => {
     renderPage({ organizerUsername: 'ana', myStatus: 'GOING', canEdit: true }, 'ana')
     expect(screen.getByText('Eres la organizadora')).toBeInTheDocument()

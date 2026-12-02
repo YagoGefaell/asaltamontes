@@ -422,3 +422,15 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   4. **«Con aprobación»** (la organizadora acepta a cada persona y solo las aceptadas ven el punto) es la única variante que protegería en quedadas abiertas. Se queda para Q2 si la beta lo pide.
 - **Consecuencias:** T61 se reescribe («El punto exacto y quién lo ve», pequeña, sin migración ni security-reviewer). T60a ya no depende de T61 para el punto: aplica el punto 3. T62b y T64a ya no esperan a T61 por la zona. Sustituye a la regla del brief §4 «Punto exacto» y a A-3 y S-2 en lo que choquen. Responde la pregunta abierta del brief §10 sobre esa regla.
 
+
+## D-057 · Quedada personal «Solo mis seguidoras» y elegir quién la organiza (2026-12-02)
+- **Contexto:** comentarios de Yago en la PR de la T61 nueva (#409), tras D-056.
+- **Decisión (Yago):**
+  1. Una quedada **personal** (fuera de una comunidad) puede ser **privada**: solo la ven **sus seguidoras**. Es la tercera visibilidad (`FOLLOWERS`), junto a `PUBLIC` y `COMMUNITY`, y se aplica en todas las salidas como las otras (D-056: quien la ve, ve el punto exacto).
+  2. En el formulario de crear quedada tiene que ser **fácil elegir quién la organiza**: la comunidad (firmada por ella, solo capitanas, D-054), ella dentro de una comunidad, o ella por su cuenta.
+- **Interpretaciones de Claude** (se confirman en la PR de cada tarea):
+  - «Seguidoras» son las que la siguen con el seguimiento aceptado (en un perfil privado, solo las aprobadas). Las solicitudes pendientes no cuentan.
+  - Quien ya está apuntada la sigue viendo aunque deje de seguirla (no se la echa de la quedada). La organizadora siempre la ve.
+  - Como las de comunidad «Solo miembros», no tiene enlace público ni vista previa (T60), y su enlace no vale como invitación (D-052.3).
+  - El aviso de nueva quedada (V-3) es de comunidad; una quedada `FOLLOWERS` no avisa a nadie por ahora.
+- **Consecuencias:** T72 (backend + formulario, `security-reviewer`, migración del `CHECK` de visibilidad) y T73 (selector «Quién la organiza»). Los textos de T61 (`whoSeesThePoint`) ganan el caso «Solo tus seguidoras». T64a usa el selector de T73.
