@@ -13,6 +13,9 @@ vi.mock('../../features/events/services/events.service.js', () => ({
   publishEventRequest: vi.fn(),
   getEventChatRequest: vi.fn(),
   getEventCalendarRequest: vi.fn(),
+  getEventRequest: vi.fn(),
+  markMyAttendanceRequest: vi.fn(),
+  markAttendanceRequest: vi.fn(),
 }))
 vi.mock('../../features/events/components/EventMap.jsx', () => ({ default: () => <div data-testid="map" /> }))
 
@@ -127,6 +130,14 @@ describe('EventDetail (T29m)', () => {
   it('says when only her friends can see it (T72)', async () => {
     renderPage({ visibility: 'FRIENDS' })
     expect(screen.getByText('Solo amigas')).toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
+  it('once celebrated, says how many went instead of «puede que sí», and asks her if she went (T79b)', async () => {
+    renderPage({ myStatus: 'GOING', maybeCount: 2, celebratedAt: '2099-11-07T20:00:00Z', attendanceOpen: true, attendedCount: 4, myAttended: null })
+    expect(screen.getByText('4 fueron')).toBeInTheDocument()
+    expect(screen.queryByText('2 puede que sí')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Sí, fui' })).toBeInTheDocument()
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 

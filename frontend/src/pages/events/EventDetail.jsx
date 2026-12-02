@@ -4,8 +4,10 @@ import { FaRegMap } from 'react-icons/fa'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
 import { useEventAttendance } from '../../features/events/hooks/useEventAttendance.js'
-import { cancelEventRequest, getEventAttendeesRequest, publishEventRequest } from '../../features/events/services/events.service.js'
+import { cancelEventRequest, getEventAttendeesRequest, getEventRequest, publishEventRequest } from '../../features/events/services/events.service.js'
 import EventActionBar from '../../features/events/components/EventActionBar.jsx'
+import DidYouGoCard from '../../features/events/components/DidYouGoCard.jsx'
+import WhoWentList from '../../features/events/components/WhoWentList.jsx'
 import { EventIcon, LevelBars } from '../../features/events/components/EventIcons.jsx'
 import AddToCalendarButton from '../../features/events/components/AddToCalendarButton.jsx'
 import EventChatButton from '../../features/events/components/EventChatButton.jsx'
@@ -300,6 +302,8 @@ export default function EventDetail() {
           {/* T72 (D-059) */}
           {event.visibility === 'FRIENDS' && <span className="event-detail__organizer-label">Solo amigas</span>}
         </p>
+        {/* T79b (D-063): once it is over, those who were going say whether they went */}
+        <DidYouGoCard event={event} onAnswered={setEvent} />
         {!event.hostedByCommunity && event.communityName && (
           <p className="event-detail__muted">
             En <Link to={communityPath({ slug: event.communitySlug, name: event.communityName })}>{event.communityName}</Link>
@@ -345,11 +349,18 @@ export default function EventDetail() {
             <h2 className="event-detail__section-title">
               {event.capacity != null ? `Van ${event.attendeeCount} de ${event.capacity}` : `Van ${event.attendeeCount}`}
             </h2>
-            {event.maybeCount > 0 && <span className="event-detail__muted">{event.maybeCount} puede que sí</span>}
+            {event.attendedCount != null ? (
+              <span className="event-detail__muted">{event.attendedCount === 1 ? '1 fue' : `${event.attendedCount} fueron`}</span>
+            ) : (
+              event.maybeCount > 0 && <span className="event-detail__muted">{event.maybeCount} puede que sí</span>
+            )}
           </div>
           {event.waitlistCount > 0 && <p className="event-detail__muted">{event.waitlistCount} en lista de espera</p>}
           <Attendees eventId={event.id} count={event.attendeeCount} refreshKey={`${event.myStatus}-${event.attendeeCount}`} />
         </section>
+
+        {/* «N fueron» follows her marks without reloading the page */}
+        <WhoWentList event={event} onChanged={() => getEventRequest(event.id).then(setEvent).catch(() => {})} />
 
         {event.description && (
           <section className="event-detail__section">
