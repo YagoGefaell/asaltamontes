@@ -1,6 +1,6 @@
 # T73 — Elegir quién organiza la quedada
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T61 (y T72 para la opción «Solo amigas» (D-059))
 - **Rama sugerida:** `feat/T73-who-organizes`

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EventForm from './EventForm.jsx'
 import { EMPTY_FORM } from '../utils/eventForm.js'
@@ -90,13 +90,14 @@ describe('EventForm', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
-  it('offers to sign it as the community only where she is a captain (D-054)', async () => {
+  it('offers to sign it as the community only where she is a captain (D-054, T73)', async () => {
     const communities = [{ id: 'c1', name: 'Asaltamontes Vigo', role: 'MODERATOR' }, { id: 'c2', name: 'Trail Lugo', role: 'MEMBER' }]
     await renderForm({ communities })
-    fireEvent.change(screen.getByLabelText('Comunidad'), { target: { value: 'c2' } })
-    expect(screen.queryByLabelText('Publicar en nombre de la comunidad')).toBeNull()
-    fireEvent.change(screen.getByLabelText('Comunidad'), { target: { value: 'c1' } })
-    expect(screen.getByLabelText('Publicar en nombre de la comunidad')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /^Yo, por mi cuenta/ })).toBeChecked()
+    expect(screen.getByRole('radio', { name: /^Yo, en Asaltamontes Vigo/ })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /^Yo, en Trail Lugo/ })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Quedada de Asaltamontes Vigo/ })).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /Quedada de Trail Lugo/ })).toBeNull()
   })
 
   it('associates every visible label with its field', async () => {
@@ -246,21 +247,44 @@ describe('EventForm', () => {
     expect(screen.queryByText('40.50000, -3.70000')).not.toBeInTheDocument()
   })
 
-  it('offers only the communities she can organize in, and visibility once one is chosen', async () => {
-    await renderForm({ communities: [{ id: 4, name: 'Trail Madrid' }] })
-    expect(screen.queryByLabelText('Visibilidad')).not.toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Comunidad'), { target: { value: '4' } })
-    expect(screen.getByRole('option', { name: 'Trail Madrid' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Visibilidad')).toBeInTheDocument()
+  it('each way of organizing sets the community and who signs it, with one tap (T73)', async () => {
+    const onSubmit = await renderForm({ communities: [{ id: 'c1', name: 'Asaltamontes Vigo', role: 'OWNER' }] })
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
+    fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: '2999-01-02T09:30' } })
+    fireEvent.click(screen.getByRole('radio', { name: /Quedada de Asaltamontes Vigo/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ communityId: 'c1', hostedByCommunity: true }))
+    fireEvent.click(screen.getByRole('radio', { name: /^Yo, en Asaltamontes Vigo/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ communityId: 'c1', hostedByCommunity: false }))
+    fireEvent.click(screen.getByRole('radio', { name: /^Yo, por mi cuenta/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ communityId: '', hostedByCommunity: false }))
+  })
+
+  it('arrives with the community of the link chosen, also when it is beyond the first options (T73)', async () => {
+    const communities = ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco'].map((name, i) => ({ id: `c${i}`, name, role: 'MEMBER' }))
+    await renderForm({ communities, initial: { ...EMPTY_FORM, communityId: 'c4' } })
+    expect(screen.getByRole('radio', { name: /^Yo, en Cinco/ })).toBeChecked()
+  })
+
+  it('with many communities, shows the first options and the rest in a sheet (T73)', async () => {
+    const communities = ['Uno', 'Dos', 'Tres', 'Cuatro', 'Cinco'].map((name, i) => ({ id: `c${i}`, name, role: 'MEMBER' }))
+    await renderForm({ communities })
+    expect(within(screen.getByRole('radiogroup', { name: '¿Quién la organiza?' })).getAllByRole('radio')).toHaveLength(4)
+    fireEvent.click(screen.getByRole('button', { name: 'Ver más (2)' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('radio', { name: /^Yo, en Cinco/ }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /^Yo, en Cinco/ })).toBeChecked()
   })
 
   it('says who will see the event and its exact point, as the visibility changes (T61, D-056)', async () => {
     await renderForm({ communities: [{ id: 4, name: 'Trail Madrid' }] })
     const who = screen.getByTestId('who-sees')
     expect(who).toHaveTextContent('Es pública: cualquiera con cuenta la verá, con el punto exacto. Para que solo la vean las de tu comunidad, organízala en ella.')
-    fireEvent.change(screen.getByLabelText('Comunidad'), { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('radio', { name: /^Yo, en Trail Madrid/ }))
     expect(who).toHaveTextContent('Cualquiera con cuenta verá la quedada y el punto exacto.')
-    fireEvent.change(screen.getByLabelText('Visibilidad'), { target: { value: 'COMMUNITY' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Solo miembros' }))
     expect(who).toHaveTextContent('Solo las miembros de Trail Madrid verán la quedada y el punto.')
   })
 
@@ -275,24 +299,24 @@ describe('EventForm', () => {
   it('on her own, she can keep it for her friends; in a community, not (T72)', async () => {
     await renderForm({ communities: [{ id: 4, name: 'Trail Madrid' }] })
     const who = screen.getByTestId('who-sees')
-    fireEvent.change(screen.getByLabelText('Quién puede verla'), { target: { value: 'FRIENDS' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Solo amigas' }))
     expect(screen.getByText('Personas a las que sigues y que te siguen.')).toBeInTheDocument()
     expect(who).toHaveTextContent('Solo tus amigas (os seguís mutuamente) verán la quedada y el punto.')
-    fireEvent.change(screen.getByLabelText('Comunidad'), { target: { value: '4' } })
-    expect(screen.queryByRole('option', { name: 'Solo amigas' })).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Visibilidad')).toHaveValue('PUBLIC')
+    fireEvent.click(screen.getByRole('radio', { name: /^Yo, en Trail Madrid/ }))
+    expect(screen.queryByRole('button', { name: 'Solo amigas' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Todas' })).toHaveAttribute('aria-pressed', 'true')
     expect(who).toHaveTextContent('Cualquiera con cuenta verá la quedada y el punto exacto.')
   })
 
   it('offers «Solo amigas» without communities and when editing her own, not when editing a community one', async () => {
     await renderForm()
-    expect(screen.getByRole('option', { name: 'Solo amigas' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Solo amigas' })).toBeInTheDocument()
     cleanup()
     await renderForm({ mode: 'edit', initial: { ...EMPTY_FORM, visibility: 'FRIENDS' } })
-    expect(screen.getByLabelText('Quién puede verla')).toHaveValue('FRIENDS')
+    expect(screen.getByRole('button', { name: 'Solo amigas' })).toHaveAttribute('aria-pressed', 'true')
     cleanup()
     await renderForm({ mode: 'edit', communityName: 'Trail Madrid', initial: { ...EMPTY_FORM, visibility: 'COMMUNITY' } })
-    expect(screen.queryByRole('option', { name: 'Solo amigas' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Solo amigas' })).not.toBeInTheDocument()
   })
 
   it('closing a public one to friends says that whoever is in keeps seeing it (T72)', async () => {
@@ -300,22 +324,24 @@ describe('EventForm', () => {
     await renderForm({ mode: 'edit', original, initial: original })
     const notice = /Quienes ya se han apuntado o han marcado «Puede que sí» la seguirán viendo/
     expect(screen.queryByText(notice)).not.toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Quién puede verla'), { target: { value: 'FRIENDS' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Solo amigas' }))
     expect(screen.getByText(notice)).toBeInTheDocument()
   })
 
-  it('does not offer a community picker when editing', async () => {
-    await renderForm({ mode: 'edit', communityName: 'Trail Madrid', communities: [{ id: 4, name: 'Trail Madrid' }] })
-    expect(screen.queryByLabelText('Comunidad')).not.toBeInTheDocument()
+  it('editing, says who organizes and does not let her change it (T73)', async () => {
+    await renderForm({ mode: 'edit', communityName: 'Trail Madrid', communities: [{ id: 4, name: 'Trail Madrid' }],
+      initial: { ...EMPTY_FORM, visibility: 'COMMUNITY', hostedByCommunity: true } })
+    expect(screen.queryByRole('radio', { name: /Trail Madrid/ })).not.toBeInTheDocument()
+    expect(screen.getByText('Trail Madrid, en nombre de la comunidad')).toBeInTheDocument()
     expect(screen.getByText(/no se pueden cambiar/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument()
   })
 
-  it('puts the community right after the title', async () => {
+  it('puts who organizes right after the title', async () => {
     await renderForm({ communities: [{ id: 4, name: 'Trail Madrid' }] })
-    const community = screen.getByLabelText('Comunidad')
-    expect(screen.getByLabelText('Título').compareDocumentPosition(community) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(community.compareDocumentPosition(screen.getByLabelText('Tipo')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const organizer = screen.getByRole('radiogroup', { name: '¿Quién la organiza?' })
+    expect(screen.getByLabelText('Título').compareDocumentPosition(organizer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(organizer.compareDocumentPosition(screen.getByLabelText('Tipo')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('opens the map on the city of her profile', async () => {
