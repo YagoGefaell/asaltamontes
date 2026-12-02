@@ -221,3 +221,9 @@
   font-weight: 600;
   color: var(--text-color);
 }
+
+/* T94: «Lo decides en Ajustes › Privacidad» */
+.event-form__hint a {
+  color: var(--action-text);
+  font-weight: 600;
+}

@@ -112,7 +112,7 @@ public class EventService {
             throw new BadRequestException("Una quedada solo para amigas no puede ser de una comunidad");
         }
         if (request.communityId() != null) {
-            community = communityRepository.findByPublicId(request.communityId())
+            community = communityRepository.findForShareByPublicId(request.communityId())
                     .orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
             // Yago, 2026-11-30: any active member can put her event in the community; only its staff can sign it as the community
             boolean allowed = isActiveMember(community.getId(), organizer.getId())
@@ -917,7 +917,7 @@ public class EventService {
                 || (event.getCommunity() == null && event.getOrganizer().getId().equals(user.getId()))) {
             return true;
         }
-        if (isInside(event, user)) {
+        if (isInside(event, user) && !isBannedFrom(event, user)) {
             return true; // T94: also a members-only one that was public when she joined (the setting of the community changed)
         }
         if (event.getVisibility() == EventVisibility.FRIENDS) {
@@ -935,6 +935,13 @@ public class EventService {
     private boolean isInside(Event event, UserAccount user) {
         return attendeeRepository.findStatus(event.getId(), user.getId())
                 .filter(status -> status != AttendeeStatus.CANCELLED).isPresent();
+    }
+
+    /** Expelled from the community of the event: being in it gives her nothing back (BUG-074, T94 security review). */
+    private boolean isBannedFrom(Event event, UserAccount user) {
+        return event.getCommunity() != null
+                && communityMemberRepository.findByCommunityIdAndUserAccountId(event.getCommunity().getId(), user.getId())
+                        .filter(member -> member.getStatus() == MemberStatus.BANNED).isPresent();
     }
 
     /** T72 (D-059): friends follow each other; a pending request (FollowRequest) is not a follow. */

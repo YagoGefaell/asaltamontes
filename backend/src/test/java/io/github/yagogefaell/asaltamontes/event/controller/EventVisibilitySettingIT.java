@@ -105,6 +105,26 @@ class EventVisibilitySettingIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void anExpelledMember_stillIn_doesNotGetItBack_whenTheCommunityClosesItsEvents() throws Exception {
+        UserAccount owner = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        UserAccount expelled = testData.createUser();
+        communityService.joinCommunity(community.getPublicId(), expelled);
+        UUID id = create(owner, event(Map.of("communityId", community.getPublicId())));
+        mockMvc.perform(post("/api/events/" + id + "/join").with(auth.bearer(expelled))).andExpect(status().isOk());
+        moderation.ban(community.getPublicId(), expelled.getUsername(), "spam", owner);
+
+        community(owner, community, Map.of("eventVisibility", "COMMUNITY")).andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(expelled))).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/events/" + id + "/chat").with(auth.bearer(expelled))).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/events").param("q", titleOf(id)).with(auth.bearer(expelled)))
+                .andExpect(jsonPath("$.content.length()").value(0));
+        mockMvc.perform(get("/api/events/upcoming-near").with(auth.bearer(expelled)))
+                .andExpect(jsonPath("$.events.length()").value(0));
+    }
+
+    @Test
     void onlyTheOwner_changesIt_notAModerator_andOnlyToEveryoneOrMembers() throws Exception {
         UserAccount owner = testData.createUser();
         Community community = testData.createCommunity(owner);

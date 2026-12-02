@@ -141,8 +141,11 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                        -- (hashed once): as correlated EXISTS the estimated cost crossed the JIT optimization threshold and
                        -- the query went from 15 ms to 500+ ms compiling (measured with 300k events)
                        OR (e.visibility <> 'PUBLIC'
-                           AND (e.id IN (SELECT a.event_id FROM event_attendees a
-                                         WHERE a.user_id = :me AND a.status <> 'CANCELLED')
+                           AND ((e.id IN (SELECT a.event_id FROM event_attendees a
+                                          WHERE a.user_id = :me AND a.status <> 'CANCELLED')
+                                 AND (e.community_id IS NULL OR e.community_id NOT IN (
+                                          SELECT mb.community_id FROM community_members mb
+                                          WHERE mb.user_account_id = :me AND mb.status = 'BANNED')))
                                 OR (e.visibility = 'FRIENDS'
                                     AND (e.organizer_id = :me
                                          OR e.organizer_id IN (SELECT f.following_id FROM user_follow f
@@ -367,8 +370,15 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         followedByHer.select(cb.literal(1)).where(
                 cb.equal(f2.get("follower"), e.get("organizer")),
                 cb.equal(f2.get("following").get("id"), userId));
-        // T94: being in it counts for any visibility (a community may close its events after she joined)
-        return cb.or(cb.exists(inside),
+        // T94: being in it counts for any visibility (a community may close its events after she joined), unless she was
+        // expelled from its community (BUG-074)
+        Subquery<Integer> banned = query.subquery(Integer.class);
+        Root<CommunityMember> mb = banned.from(CommunityMember.class);
+        banned.select(cb.literal(1)).where(
+                cb.equal(mb.get("community"), e.get("community")),
+                cb.equal(mb.get("userAccount").get("id"), userId),
+                cb.equal(mb.get("status"), MemberStatus.BANNED));
+        return cb.or(cb.and(cb.exists(inside), cb.not(cb.exists(banned))),
                 cb.and(cb.equal(e.get("visibility"), EventVisibility.FRIENDS), cb.exists(followsHer), cb.exists(followedByHer)));
     }
 
