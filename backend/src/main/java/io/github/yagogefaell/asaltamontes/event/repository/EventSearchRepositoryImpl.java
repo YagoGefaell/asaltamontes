@@ -137,15 +137,17 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                           SELECT 1 FROM community_members m
                           WHERE m.community_id = e.community_id AND m.user_account_id = :me AND m.status <> 'BANNED')
                        -- T72: the FRIENDS ones of her friends (or hers, or that she is in) come in like those of her
-                       -- communities, whatever the distance
+                       -- communities, whatever the distance. Written as IN over her own small sets (hashed once): as
+                       -- correlated EXISTS the estimated cost crossed the JIT optimization threshold and the query went
+                       -- from 15 ms to 500+ ms compiling (measured with 300k events)
                        OR (e.visibility = 'FRIENDS'
                            AND (e.organizer_id = :me
-                                OR EXISTS (SELECT 1 FROM event_attendees a
-                                           WHERE a.event_id = e.id AND a.user_id = :me AND a.status <> 'CANCELLED')
-                                OR (EXISTS (SELECT 1 FROM user_follow f
-                                            WHERE f.follower_id = :me AND f.following_id = e.organizer_id)
-                                    AND EXISTS (SELECT 1 FROM user_follow f
-                                                WHERE f.follower_id = e.organizer_id AND f.following_id = :me))))
+                                OR e.id IN (SELECT a.event_id FROM event_attendees a
+                                            WHERE a.user_id = :me AND a.status <> 'CANCELLED')
+                                OR e.organizer_id IN (SELECT f.following_id FROM user_follow f
+                                                      JOIN user_follow back ON back.follower_id = f.following_id
+                                                                           AND back.following_id = :me
+                                                      WHERE f.follower_id = :me)))
                 """);
         double[] box = around == null ? null : boundingBox(around);
         if (around != null) {

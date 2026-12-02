@@ -295,6 +295,15 @@ describe('EventForm', () => {
     expect(screen.queryByRole('option', { name: 'Solo amigas' })).not.toBeInTheDocument()
   })
 
+  it('closing a public one to friends says that whoever is in keeps seeing it (T72)', async () => {
+    const original = { ...EMPTY_FORM, visibility: 'PUBLIC' }
+    await renderForm({ mode: 'edit', original, initial: original })
+    const notice = /Quienes ya se han apuntado o han marcado «Puede que sí» la seguirán viendo/
+    expect(screen.queryByText(notice)).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Quién puede verla'), { target: { value: 'FRIENDS' } })
+    expect(screen.getByText(notice)).toBeInTheDocument()
+  })
+
   it('does not offer a community picker when editing', async () => {
     await renderForm({ mode: 'edit', communityName: 'Trail Madrid', communities: [{ id: 4, name: 'Trail Madrid' }] })
     expect(screen.queryByLabelText('Comunidad')).not.toBeInTheDocument()

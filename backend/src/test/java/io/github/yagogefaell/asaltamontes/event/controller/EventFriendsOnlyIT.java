@@ -73,6 +73,12 @@ class EventFriendsOnlyIT extends AbstractIntegrationTest {
 
         for (UserAccount viewer : new UserAccount[] {stranger, followsHer, sheFollows}) {
             doesNotSee(viewer, id, title);
+            mockMvc.perform(get("/api/events/" + id + "/attendees").param("status", "MAYBE").with(auth.bearer(viewer)))
+                    .andExpect(status().isNotFound());
+            mockMvc.perform(post("/api/reports").with(auth.bearer(viewer)).contentType(MediaType.APPLICATION_JSON)
+                    .content(json(Map.of("targetType", "EVENT", "target", id.toString(), "reason", "SPAM"))))
+                    .andExpect(status().isNotFound());
+            edit(viewer, id, Map.of("visibility", "PUBLIC")).andExpect(status().isNotFound());
             mockMvc.perform(post("/api/events/" + id + "/join").with(auth.bearer(viewer))).andExpect(status().isNotFound());
             mockMvc.perform(post("/api/events/" + id + "/maybe").with(auth.bearer(viewer))).andExpect(status().isNotFound());
             mockMvc.perform(get("/api/events/" + id + "/chat").with(auth.bearer(viewer))).andExpect(status().isNotFound());
@@ -108,6 +114,29 @@ class EventFriendsOnlyIT extends AbstractIntegrationTest {
         // Once she leaves, she is no longer a friend nor inside
         mockMvc.perform(post("/api/events/" + id + "/leave").with(auth.bearer(friend))).andExpect(status().isOk());
         doesNotSee(friend, id, title);
+    }
+
+    @Test
+    void aFriendsOnlyDraft_isOnlyForItsOrganizer_notForHerFriends() throws Exception {
+        UserAccount org = testData.createUser();
+        UserAccount friend = testData.createUser();
+        befriend(org, friend);
+        Map<String, Object> body = friendsOnly(testData.uniqueName("Borrador de amigas"));
+        body.put("publish", false);
+        UUID id = create(org, body);
+
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(org))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(friend))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aFriendOfHers_cannotChangeWhoSeesIt() throws Exception {
+        UserAccount org = testData.createUser();
+        UserAccount friend = testData.createUser();
+        befriend(org, friend);
+        UUID id = create(org, friendsOnly(testData.uniqueName("Ajena")));
+
+        edit(friend, id, Map.of("visibility", "PUBLIC")).andExpect(status().isForbidden());
     }
 
     @Test

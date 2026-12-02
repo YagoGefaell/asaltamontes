@@ -147,6 +147,10 @@ export default function EventForm({
         <option value="FRIENDS">Solo amigas</option>
       </Input>
       {values.visibility === 'FRIENDS' && <p className="event-form__hint">Personas a las que sigues y que te siguen.</p>}
+      {/* Whoever is already in keeps it (T72): she must not think closing it sends them away */}
+      {mode === 'edit' && original?.visibility === 'PUBLIC' && values.visibility === 'FRIENDS' && (
+        <p className="event-form__hint">Quienes ya se han apuntado o han marcado «Puede que sí» la seguirán viendo.</p>
+      )}
     </div>
   )
 
