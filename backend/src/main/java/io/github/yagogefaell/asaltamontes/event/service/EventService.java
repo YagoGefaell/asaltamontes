@@ -660,6 +660,11 @@ public class EventService {
         if (event.getOrganizer().getId().equals(user.getId())) {
             throw new ConflictException("La organizadora no puede salir de su evento; si no se va a hacer, cancélalo");
         }
+        // BUG-154: in progress she can still leave; once it is over (or «¿Fuiste?» went out) there is nothing to leave
+        if (event.getStatus() == EventStatus.SCHEDULED
+                && (event.getCelebratedAt() != null || statusAt(event, Instant.now()) == EventStatus.FINISHED)) {
+            throw new ConflictException("La quedada ya se ha celebrado");
+        }
 
         cancelAttendance(event, current.get(), "LEFT");
 
@@ -718,7 +723,8 @@ public class EventService {
             eventRepository.addToAttendeeCount(eventId, -1);
             eventChat.removeAttendee(eventId, attendee.getUser().getId(), chatReason);
             entityManager.refresh(event);
-            if (event.getStatus() == EventStatus.SCHEDULED) {
+            // BUG-154: once it started, a place freed is of no use: nobody is moved up into an event already under way
+            if (event.getStatus() == EventStatus.SCHEDULED && event.getStartsAt().isAfter(Instant.now())) {
                 promoteFromWaitlist(event);
             }
         }

@@ -81,4 +81,12 @@ describe('cheerFor', () => {
     expect(cheerFor('2026-12-06T09:00:00Z', 'Europe/Madrid', 'es-ES', now)).toBe('¡Te esperamos el domingo!')
     expect(cheerFor('2027-03-07T09:00:00Z', 'Europe/Madrid', 'es-ES', now)).toBe('¡Te esperamos el 7 de marzo!')
   })
+
+  it('has nothing to leave once the event was celebrated (BUG-154)', () => {
+    const past = new Date(Date.now() - 4 * 3600 * 1000).toISOString()
+    const { container } = render(
+      <EventActionBar event={{ ...base, startsAt: past, myStatus: 'GOING', celebratedAt: new Date().toISOString() }} {...handlers()} />,
+    )
+    expect(container).toBeEmptyDOMElement()
+  })
 })
