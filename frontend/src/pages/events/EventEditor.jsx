@@ -171,6 +171,7 @@ function EditForm({ event, onLeaveRef }) {
       submitting={submitting}
       original={original}
       communityName={event.communityName}
+      visibilityChoices={event.visibilityChoices ?? []}
       serverErrors={serverErrors}
       formError={formError}
       publishing={isDraft}

@@ -44,8 +44,13 @@ class EventVisibilityOverrideIT extends AbstractIntegrationTest {
         UUID following = create(ana, event(Map.of()));
         assertThat(visibilityOf(open)).isEqualTo("PUBLIC");
         assertThat(visibilityOf(following)).isEqualTo("FRIENDS");
+        // Only she knows it was chosen: it would hint at her private setting
         mockMvc.perform(get("/api/events/" + open).with(auth.bearer(stranger))).andExpect(status().isOk())
-                .andExpect(jsonPath("$.customVisibility").value(true));
+                .andExpect(jsonPath("$.customVisibility").value(false))
+                .andExpect(jsonPath("$.visibilityChoices").isEmpty());
+        mockMvc.perform(get("/api/events/" + open).with(auth.bearer(ana)))
+                .andExpect(jsonPath("$.customVisibility").value(true))
+                .andExpect(jsonPath("$.visibilityChoices").value(org.hamcrest.Matchers.contains("PUBLIC", "FOLLOWERS", "FRIENDS")));
 
         mine(ana, Map.of("eventVisibility", "FOLLOWERS")).andExpect(status().isOk());
         assertThat(visibilityOf(open)).isEqualTo("PUBLIC");
@@ -104,6 +109,10 @@ class EventVisibilityOverrideIT extends AbstractIntegrationTest {
                 "customVisibility", true)));
         UUID following = create(member, event(Map.of("communityId", community.getPublicId())));
         edit(member, following, Map.of("visibility", "PUBLIC")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/events/" + following).with(auth.bearer(member)))
+                .andExpect(jsonPath("$.visibilityChoices").value(org.hamcrest.Matchers.contains("COMMUNITY")));
+        mockMvc.perform(get("/api/events/" + following).with(auth.bearer(owner)))
+                .andExpect(jsonPath("$.visibilityChoices").value(org.hamcrest.Matchers.contains("PUBLIC", "COMMUNITY")));
         edit(member, following, Map.of("visibility", "FOLLOWERS")).andExpect(status().isBadRequest());
 
         community(owner, community, Map.of("eventVisibility", "PUBLIC")).andExpect(status().isOk());

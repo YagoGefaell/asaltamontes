@@ -73,6 +73,9 @@ public record EventDetailsDto(
     Boolean myAttended,
     // She sees and marks who went (the organizer, or the captains on a signed event)
     boolean canMarkAttendance,
-    // T95 (D-076): its visibility was chosen for it, so a change of the setting does not touch it
-    boolean customVisibility
+    // T95 (D-076): its visibility was chosen for it, so a change of the setting does not touch it. Only for whoever can
+    // edit it (it would hint at the private setting of the organizer); false for everybody else
+    boolean customVisibility,
+    // T95: what she may choose when editing it (empty if she cannot edit it)
+    java.util.List<EventVisibility> visibilityChoices
 ) {}

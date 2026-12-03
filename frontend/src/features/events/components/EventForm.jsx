@@ -66,7 +66,7 @@ const LocationPicker = lazy(() => import('./LocationPicker.jsx'))
  * sending; without it (a published event being edited) it just saves.
  */
 export default function EventForm({
-  values, onChange, onSubmit, submitting = false, mode = 'create', communities = [], communityName = null, myEventVisibility = 'PUBLIC',
+  values, onChange, onSubmit, submitting = false, mode = 'create', communities = [], communityName = null, myEventVisibility = 'PUBLIC', visibilityChoices = [],
   original = null, serverErrors = {}, formError = null, submitLabel, publishing = mode === 'create', footer = null,
 }) {
   const formRef = useRef(null)
@@ -153,8 +153,10 @@ export default function EventForm({
   const shownCommunity = mode === 'create' ? community?.name : communityName
   const captain = community && (community.role === 'OWNER' || community.role === 'MODERATOR')
   // Opening an event of a members-only community is up to its captains (the server checks it too)
-  const choices = personal ? ['PUBLIC', 'FOLLOWERS', 'FRIENDS']
-    : mode === 'create' && setting === 'COMMUNITY' && !captain ? ['COMMUNITY'] : ['PUBLIC', 'COMMUNITY']
+  // Editing, the server says what she may choose (visibilityChoices of the event)
+  const choices = mode === 'edit' ? visibilityChoices
+    : personal ? ['PUBLIC', 'FOLLOWERS', 'FRIENDS']
+      : setting === 'COMMUNITY' && !captain ? ['COMMUNITY'] : ['PUBLIC', 'COMMUNITY']
   const whoSees = (
     <div className="event-form__who-sees">
       <p className="event-form__hint" data-testid="who-sees-setting">

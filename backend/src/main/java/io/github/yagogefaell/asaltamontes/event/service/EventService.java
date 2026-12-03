@@ -470,6 +470,20 @@ public class EventService {
         }
     }
 
+    /**
+     * T95: the visibilities she may choose for it: on her own, everyone, her followers or her friends; in a community,
+     * everyone or its members, but opening one of a members-only community only for its captains.
+     */
+    private List<EventVisibility> visibilityChoices(Event event, UserAccount user) {
+        Community community = event.getCommunity();
+        if (community == null) {
+            return List.of(EventVisibility.PUBLIC, EventVisibility.FOLLOWERS, EventVisibility.FRIENDS);
+        }
+        boolean mayOpen = community.getEventVisibility() != EventVisibility.COMMUNITY
+                || isCommunityStaff(community.getId(), user.getId());
+        return mayOpen ? List.of(EventVisibility.PUBLIC, EventVisibility.COMMUNITY) : List.of(EventVisibility.COMMUNITY);
+    }
+
     private static Object valueOf(UpdateEventDto changes, String field) {
         return switch (field) {
             case "title" -> changes.title();
@@ -1167,6 +1181,7 @@ public class EventService {
 
     private EventDetailsDto toDetails(Event event, UserAccount user, AttendeeStatus myStatus) {
         Instant now = Instant.now();
+        boolean editable = canEdit(event, user);
         Community community = event.getCommunity();
         UserAccount organizer = event.getOrganizer();
         UserProfile profile = organizer.getProfile();
@@ -1199,7 +1214,7 @@ public class EventService {
             event.getCancelReason(),
             event.getCancelledAt(),
             myStatus,
-            canEdit(event, user),
+            editable,
             attendeeRepository.countWaitlist(event.getId()),
             attendeeRepository.findWaitlistPosition(event.getId(), user.getId()).orElse(null),
             event.getStatus() != EventStatus.CANCELLED && EventSchedule.isInProgress(event.getStartsAt(), event.getEndsAt(), now),
@@ -1218,7 +1233,8 @@ public class EventService {
             event.getCelebratedAt() != null && canSeeAttendedCount(event, user) ? attendeeRepository.countAttended(event.getId()) : null,
             attendeeRepository.findAttended(event.getId(), user.getId()).orElse(null),
             canManageAttendance(event, user),
-            event.isVisibilityCustom()
+            editable && event.isVisibilityCustom(),
+            editable ? visibilityChoices(event, user) : List.of()
         );
     }
 }

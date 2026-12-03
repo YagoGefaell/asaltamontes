@@ -330,6 +330,16 @@ describe('EventForm', () => {
     expect(screen.getByTestId('who-sees-setting')).toHaveTextContent('La ven: todas')
   })
 
+  it('editing, offers only what the server allows (T95)', async () => {
+    await renderForm({ mode: 'edit', communityName: 'Trail Madrid', initial: { ...EMPTY_FORM, visibility: 'COMMUNITY' },
+      visibilityChoices: ['COMMUNITY'] })
+    expect(screen.queryByRole('button', { name: 'Cambiar' })).not.toBeInTheDocument()
+    cleanup()
+    await renderForm({ mode: 'edit', initial: { ...EMPTY_FORM, visibility: 'FRIENDS' }, visibilityChoices: ['PUBLIC', 'FOLLOWERS', 'FRIENDS'] })
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
+    expect(within(screen.getByRole('group', { name: 'Quién la ve' })).getAllByRole('button')).toHaveLength(3)
+  })
+
   it('editing, tells the visibility the event has', async () => {
     await renderForm({ mode: 'edit', initial: { ...EMPTY_FORM, visibility: 'FRIENDS' } })
     expect(screen.getByTestId('who-sees-setting')).toHaveTextContent('La ven: tus amigas')
