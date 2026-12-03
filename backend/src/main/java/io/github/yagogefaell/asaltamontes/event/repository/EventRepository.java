@@ -137,21 +137,23 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
         """, nativeQuery = true)
     int resetCelebration(@Param("id") Long id);
 
-    // T94: the setting of the community changed; its future events (published or drafts) follow it
+    // T94: the setting of the community changed; its future events (published or drafts) follow it, except those with a
+    // visibility chosen on purpose (T95)
     @Modifying(flushAutomatically = true)
     @Query(value = """
         UPDATE events SET visibility = :visibility
         WHERE community_id = :communityId AND status IN ('SCHEDULED', 'DRAFT') AND starts_at > :now AND visibility <> :visibility
+          AND NOT visibility_custom
         """, nativeQuery = true)
     int setFutureVisibilityOfCommunity(@Param("communityId") Long communityId, @Param("visibility") String visibility,
                                        @Param("now") java.time.Instant now);
 
-    // T94: her setting changed; her future personal events (outside a community) follow it
+    // T94: her setting changed; her future personal events (outside a community) follow it, except the chosen ones (T95)
     @Modifying(flushAutomatically = true)
     @Query(value = """
         UPDATE events SET visibility = :visibility
         WHERE organizer_id = :userId AND community_id IS NULL AND status IN ('SCHEDULED', 'DRAFT') AND starts_at > :now
-          AND visibility <> :visibility
+          AND visibility <> :visibility AND NOT visibility_custom
         """, nativeQuery = true)
     int setFuturePersonalVisibility(@Param("userId") Long userId, @Param("visibility") String visibility,
                                     @Param("now") java.time.Instant now);

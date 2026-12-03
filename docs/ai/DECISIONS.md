@@ -593,3 +593,13 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   3. **(Yago, #417)** Las quedadas personales tienen tres opciones: **Todas**, **Mis seguidoras** (seguimiento aceptado; las solicitudes pendientes no cuentan) y **Mis amigas** (seguimiento mutuo, D-059). Con un perfil público, cualquiera puede seguir sin aprobación, así que «Mis seguidoras» protege menos que «Mis amigas».
   4. **(Yago, #417)** En los formularios, textos mínimos: la línea de quién la verá se queda en «La ven: … · Cambiar»; la explicación vive donde se cambia el ajuste.
 - **Consecuencias:** T94. Sustituye a la elección de visibilidad en el formulario de T61/T72/T73 y a la edición PUBLIC↔FRIENDS de T72.
+
+## D-076 · Una quedada puede tener su propia visibilidad, y el ajuste no la pisa (2026-12-03)
+- **Contexto:** hallazgo del `security-reviewer` en #417 (un cambio de ajuste abría quedadas restringidas a mano) y comentario de Yago al mergearla.
+- **Decisión (Yago):** el ajuste de la comunidad o de la usuaria (D-075) es **el valor por defecto**. Una quedada puede tener **una visibilidad elegida a propósito** (más abierta o más cerrada: «una usuaria puede querer hacer una quedada pública una vez»). Esa visibilidad **no la pisa** un cambio posterior del ajuste.
+- **Interpretaciones de Claude** (se confirman en la PR):
+  - En el formulario, «La ven: … · Cambiar» abre la elección para esa quedada, con un enlace al ajuste para todas. Al editar también se puede elegir.
+  - En una comunidad con «Solo miembros», **abrir una quedada a todas solo pueden las capitanas**; restringir puede cualquiera.
+  - `PATCH visibility: null` vuelve a seguir el ajuste.
+  - Las quedadas ya existentes cuya visibilidad no coincide con el ajuste actual se marcan como elegidas (antes de T94 cada quedada elegía la suya).
+- **Consecuencias:** T95. Matiza D-075.1 y D-075.2.

@@ -292,12 +292,35 @@ describe('EventForm', () => {
   })
 
   it('says in one line who will see it, from the setting of the community or of her own (T94)', async () => {
-    await renderForm({ communities: [{ id: 4, name: 'Trail Madrid', eventVisibility: 'COMMUNITY' }], myEventVisibility: 'FOLLOWERS' })
+    await renderForm({ communities: [{ id: 4, name: 'Trail Madrid', role: 'MEMBER', eventVisibility: 'COMMUNITY' }], myEventVisibility: 'FOLLOWERS' })
     const setting = screen.getByTestId('who-sees-setting')
     expect(setting).toHaveTextContent(/^La ven: tus seguidoras · Cambiar$/)
-    expect(screen.getByRole('link', { name: 'Cambiar' })).toHaveAttribute('href', '/settings/privacy/events')
     fireEvent.click(screen.getByRole('radio', { name: /^Yo, en Trail Madrid/ }))
+    // A member cannot open an event of a members-only community: nothing to change
     expect(setting).toHaveTextContent(/^La ven: miembros de Trail Madrid$/)
+  })
+
+  it('«Cambiar» chooses it for this event only, and a captain may open a members-only one (T95, D-076)', async () => {
+    const onSubmit = await renderForm({
+      communities: [{ id: 'c1', name: 'Trail Vigo', role: 'OWNER', eventVisibility: 'COMMUNITY' }], myEventVisibility: 'FRIENDS',
+    })
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
+    fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: '2999-01-02T09:30' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
+    const chips = screen.getByRole('group', { name: 'Quién la ve' })
+    expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['Todas', 'Seguidoras', 'Amigas'])
+    expect(screen.getByRole('link', { name: 'Para todas, en Ajustes' })).toHaveAttribute('href', '/settings/privacy/events')
+    fireEvent.click(within(chips).getByRole('button', { name: 'Todas' }))
+    expect(screen.getByTestId('who-sees-setting')).toHaveTextContent(/^La ven: todas/)
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ visibility: 'PUBLIC', visibilityCustom: true }))
+
+    // Another place to organize it: back to its setting
+    fireEvent.click(screen.getByRole('radio', { name: /^Yo, en Trail Vigo/ }))
+    expect(screen.getByTestId('who-sees-setting')).toHaveTextContent(/^La ven: miembros de Trail Vigo · Cambiar$/)
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
+    expect(within(screen.getByRole('group', { name: 'Quién la ve' })).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['Todas', 'Miembros'])
   })
 
   it('has nothing to choose who sees it: no chips, no drop-down (T94, D-075)', async () => {

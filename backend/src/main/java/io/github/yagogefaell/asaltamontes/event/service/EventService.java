@@ -152,7 +152,16 @@ public class EventService {
         event.setExternalUrl(request.externalUrl());
         event.setHostedByCommunity(hosted);
         EventVisibility setting = settingOf(community, organizer);
-        event.setVisibility(visibility.narrowness() > setting.narrowness() ? visibility : setting);
+        EventVisibility chosen;
+        if (Boolean.TRUE.equals(request.customVisibility()) && request.visibility() != null) {
+            // T95 (D-076): chosen for this event, also wider than the setting (a public one now and then)
+            requireMayChoose(community, organizer, visibility);
+            chosen = visibility;
+        } else {
+            chosen = visibility.narrowness() > setting.narrowness() ? visibility : setting;
+        }
+        event.setVisibility(chosen);
+        event.setVisibilityCustom(chosen != setting);
         event.setCommunity(community);
         // T57b: false keeps a draft; true needs everything (Q-4); absent is the current app, published as before
         boolean draft = Boolean.FALSE.equals(request.publish());
@@ -315,6 +324,10 @@ public class EventService {
         if (changes.has("noOneLeftBehind") && changes.noOneLeftBehind() == null) {
             throw new BadRequestException("El campo noOneLeftBehind no puede quedar vacío");
         }
+        if (changes.has("visibility") && changes.visibility() != null) {
+            requireValidVisibility(event.getCommunity(), changes.visibility());
+            requireMayChoose(event.getCommunity(), user, changes.visibility());
+        }
         Instant startsAt = changes.has("startsAt") ? changes.startsAt() : event.getStartsAt();
         // T57a: the duration wins; an endsAt alone (old clients) still sets the end; with neither, the end follows the start
         Integer durationMin;
@@ -375,6 +388,13 @@ public class EventService {
         if (changes.has("noOneLeftBehind")) event.setNoOneLeftBehind(changes.noOneLeftBehind());
         if (changes.has("routeUrl")) event.setRouteUrl(changes.routeUrl());
         if (changes.has("externalUrl")) event.setExternalUrl(changes.externalUrl());
+        if (changes.has("visibility")) {
+            // T95: chosen for this event, or (null) following the setting of its community or organizer again
+            EventVisibility setting = settingOf(event.getCommunity(), event.getOrganizer());
+            EventVisibility chosen = changes.visibility() == null ? setting : changes.visibility();
+            event.setVisibility(chosen);
+            event.setVisibilityCustom(chosen != setting);
+        }
 
         boolean draft = event.getStatus() == EventStatus.DRAFT;
         if (!draft) {
@@ -427,6 +447,27 @@ public class EventService {
         }
         UserProfile profile = organizer.getProfile();
         return profile != null ? profile.getEventVisibility() : EventVisibility.PUBLIC;
+    }
+
+    /** In a community: everyone or its members; on her own: everyone, her followers or her friends. */
+    private static void requireValidVisibility(Community community, EventVisibility visibility) {
+        if (community != null ? visibility.isPersonal() : visibility == EventVisibility.COMMUNITY) {
+            throw new BadRequestException(community != null
+                    ? "Una quedada solo para amigas o seguidoras no puede ser de una comunidad"
+                    : "Un evento solo para miembros necesita una comunidad");
+        }
+    }
+
+    /**
+     * T95 (D-076): she may choose who sees her event, wider or narrower than her setting. Opening an event of a community
+     * whose events are for its members is up to its captains, not to any member.
+     */
+    private void requireMayChoose(Community community, UserAccount user, EventVisibility visibility) {
+        if (community != null && visibility == EventVisibility.PUBLIC
+                && community.getEventVisibility() == EventVisibility.COMMUNITY
+                && !isCommunityStaff(community.getId(), user.getId())) {
+            throw new ForbiddenException("Solo las capitanas pueden abrir a todas una quedada de esta comunidad");
+        }
     }
 
     private static Object valueOf(UpdateEventDto changes, String field) {
@@ -1176,7 +1217,8 @@ public class EventService {
             isAttendanceOpen(event, now),
             event.getCelebratedAt() != null && canSeeAttendedCount(event, user) ? attendeeRepository.countAttended(event.getId()) : null,
             attendeeRepository.findAttended(event.getId(), user.getId()).orElse(null),
-            canManageAttendance(event, user)
+            canManageAttendance(event, user),
+            event.isVisibilityCustom()
         );
     }
 }

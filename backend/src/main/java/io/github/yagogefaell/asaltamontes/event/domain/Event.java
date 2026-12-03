@@ -126,6 +126,10 @@ public class Event extends PublicIdEntity {
     @Column(nullable = false, length = 20)
     private EventVisibility visibility;
 
+    // T95 (D-076): chosen on purpose for this event; a change of the setting of its community or organizer keeps it
+    @Column(name = "visibility_custom", nullable = false)
+    private boolean visibilityCustom;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "community_id")
     private Community community;

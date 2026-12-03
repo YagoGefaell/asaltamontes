@@ -23,6 +23,8 @@ import './EventForm.css'
 
 // T94: who sees it, in one short line (the setting is explained where it is changed)
 const WHO_SEES = { PUBLIC: 'todas', FOLLOWERS: 'tus seguidoras', FRIENDS: 'tus amigas', COMMUNITY: 'miembros' }
+// T95: choosing it for one event
+const VISIBILITY_CHIPS = { PUBLIC: 'Todas', FOLLOWERS: 'Seguidoras', FRIENDS: 'Amigas', COMMUNITY: 'Miembros' }
 
 // Below this zoom the map shows a region too wide to rank place suggestions by
 const NEAR_MIN_ZOOM = 9
@@ -141,19 +143,42 @@ export default function EventForm({
   const community = communities.find((c) => String(c.id) === values.communityId)
   const customDuration = values.durationMin !== '' && !DURATION_CHOICES.includes(Number(values.durationMin))
   const [otherDuration, setOtherDuration] = useState(customDuration)
+  const [choosingVisibility, setChoosingVisibility] = useState(false)
 
-  // T94 (D-075): who sees it is a setting of the community or of her own, not a choice here; the form only tells it.
-  // Creating, it is the setting; editing, the visibility the event has (it already follows the setting)
+  // T94 (D-075): who sees it follows the setting of the community or of her own. T95 (D-076): she can choose it for this
+  // event («Cambiar»), and then a later change of the setting keeps it
   const personal = !(mode === 'create' ? values.communityId : communityName)
-  const visibility = mode === 'edit' ? values.visibility : personal
-    ? (myEventVisibility || 'PUBLIC')
-    : (community?.eventVisibility || 'PUBLIC')
+  const setting = personal ? (myEventVisibility || 'PUBLIC') : (community?.eventVisibility || 'PUBLIC')
+  const visibility = mode === 'edit' || values.visibilityCustom ? values.visibility : setting
   const shownCommunity = mode === 'create' ? community?.name : communityName
+  const captain = community && (community.role === 'OWNER' || community.role === 'MODERATOR')
+  // Opening an event of a members-only community is up to its captains (the server checks it too)
+  const choices = personal ? ['PUBLIC', 'FOLLOWERS', 'FRIENDS']
+    : mode === 'create' && setting === 'COMMUNITY' && !captain ? ['COMMUNITY'] : ['PUBLIC', 'COMMUNITY']
   const whoSees = (
-    <p className="event-form__hint" data-testid="who-sees-setting">
-      La ven: {WHO_SEES[visibility] ?? WHO_SEES.PUBLIC}{visibility === 'COMMUNITY' && shownCommunity ? ` de ${shownCommunity}` : ''}
-      {personal && <> · <Link to="/settings/privacy/events">Cambiar</Link></>}
-    </p>
+    <div className="event-form__who-sees">
+      <p className="event-form__hint" data-testid="who-sees-setting">
+        La ven: {WHO_SEES[visibility] ?? WHO_SEES.PUBLIC}{visibility === 'COMMUNITY' && shownCommunity ? ` de ${shownCommunity}` : ''}
+        {choices.length > 1 && !choosingVisibility && (
+          <> · <button type="button" className="event-form__inline-link" onClick={() => setChoosingVisibility(true)}>Cambiar</button></>
+        )}
+      </p>
+      {choosingVisibility && (
+        <>
+          <div className="event-form__chips" role="group" aria-label="Quién la ve">
+            {choices.map((value) => (
+              <Chip key={value} selected={visibility === value}
+                onClick={() => set({ visibility: value, visibilityCustom: true })}>
+                {VISIBILITY_CHIPS[value]}
+              </Chip>
+            ))}
+          </div>
+          {personal && (
+            <p className="event-form__hint">Solo esta quedada. <Link to="/settings/privacy/events">Para todas, en Ajustes</Link></p>
+          )}
+        </>
+      )}
+    </div>
   )
   // T73: who organizes is chosen once; editing, it is only told
   const organizedBy = !communityName
@@ -171,7 +196,11 @@ export default function EventForm({
           <OrganizerPicker
             communities={communities}
             values={values}
-            onSelect={(option) => set({ communityId: option.communityId, hostedByCommunity: option.hostedByCommunity })}
+            // Another place to organize it has another setting: what she chose for the old one does not carry over
+            onSelect={(option) => {
+              set({ communityId: option.communityId, hostedByCommunity: option.hostedByCommunity, visibilityCustom: false })
+              setChoosingVisibility(false)
+            }}
           />
         ) : (
           <p className="event-form__organized-by">{organizedBy}</p>

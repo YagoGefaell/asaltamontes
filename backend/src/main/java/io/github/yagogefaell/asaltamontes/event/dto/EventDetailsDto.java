@@ -72,5 +72,7 @@ public record EventDetailsDto(
     // Her own answer (or the organizer's mark about her): null without confirming
     Boolean myAttended,
     // She sees and marks who went (the organizer, or the captains on a signed event)
-    boolean canMarkAttendance
+    boolean canMarkAttendance,
+    // T95 (D-076): its visibility was chosen for it, so a change of the setting does not touch it
+    boolean customVisibility
 ) {}
