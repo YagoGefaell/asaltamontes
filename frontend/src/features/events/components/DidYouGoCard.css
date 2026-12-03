@@ -1,0 +1,33 @@
+.did-you-go {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--action-soft);
+}
+
+.did-you-go__title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.did-you-go__hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.did-you-go__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.did-you-go__answered {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}

@@ -139,6 +139,27 @@ export async function leaveEventRequest(eventId) {
   }
 }
 
+// -------- ATTENDANCE (T79, D-063) --------
+/** «¿Fuiste?»: her own answer. Returns the updated event (myAttended, attendedCount). */
+export async function markMyAttendanceRequest(eventId, attended) {
+  try {
+    return await apiClient.put(`/api/events/${encodeURIComponent(eventId)}/attendance`, { attended })
+  } catch (error) {
+    throw new Error(error.message || 'No se ha podido guardar tu respuesta')
+  }
+}
+
+/** The organizer (or the captains of a signed event) marks whether someone went. No body back. */
+export async function markAttendanceRequest(eventId, username, attended) {
+  try {
+    await apiClient.put(
+      `/api/events/${encodeURIComponent(eventId)}/attendees/${encodeURIComponent(username)}/attendance`, { attended },
+    )
+  } catch (error) {
+    throw new Error(error.message || 'No se ha podido guardar la asistencia')
+  }
+}
+
 // -------- CANCEL --------
 // Organizer or community staff; returns the updated event (status CANCELLED). The reason is optional (max 500).
 export async function cancelEventRequest(eventId, reason) {
