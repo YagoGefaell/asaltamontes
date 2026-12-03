@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PrivacySettings from './PrivacySettings.jsx'
 import DmPolicySettings from './DmPolicySettings.jsx'
 import BlockedUsers from './BlockedUsers.jsx'
+import EventVisibilitySettings from './EventVisibilitySettings.jsx'
 import { getBlockedUsersRequest, unblockUserRequest } from '../../features/users/services/users.service'
 
 const updateUserProfile = vi.fn()
@@ -116,5 +117,19 @@ describe('BlockedUsers', () => {
 
     await waitFor(() => expect(unblockUserRequest).toHaveBeenCalledWith('marta'))
     await waitFor(() => expect(screen.queryByText('@marta')).toBeNull())
+  })
+
+  it('has who sees her events as a row, and choosing saves it and goes back (T94, D-075)', async () => {
+    profile.value = { dmPolicy: 'EVERYONE', isPublicProfile: true, eventVisibility: 'FRIENDS' }
+    getBlockedUsersRequest.mockResolvedValue({ content: [], last: true, totalElements: 0 })
+    renderIn(<PrivacySettings />)
+    expect(screen.getByRole('link', { name: /Quién ve mis quedadas/ })).toHaveTextContent('Amigas')
+
+    updateUserProfile.mockResolvedValue({})
+    renderIn(<EventVisibilitySettings />)
+    expect(screen.getByText('Mis seguidoras')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Todas las usuarias'))
+    await waitFor(() => expect(updateUserProfile).toHaveBeenCalledWith({ eventVisibility: 'PUBLIC' }))
+    expect(navigate).toHaveBeenCalledWith('/settings/privacy')
   })
 })

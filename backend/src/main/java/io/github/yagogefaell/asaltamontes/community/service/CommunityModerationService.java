@@ -134,6 +134,18 @@ public class CommunityModerationService {
                 changed.add("visibility");
             }
         }
+        if (body.has("eventVisibility")) {
+            // T94 (D-075): who sees the events of the community; only the owner, like its own visibility
+            io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility = eventVisibility(body.get("eventVisibility"));
+            if (eventVisibility != community.getEventVisibility()) {
+                if (actor.getRole() != CommunityRole.OWNER) {
+                    throw new ForbiddenException("Solo la propietaria puede cambiar quién ve las quedadas");
+                }
+                community.setEventVisibility(eventVisibility);
+                eventPublisher.publishEvent(new CommunityEventVisibilityChanged(communityId, eventVisibility));
+                changed.add("eventVisibility");
+            }
+        }
         if (body.has("chatEnabled")) {
             // Only the owner switches the chat (decision of Yago, 2026-10-29)
             if (actor.getRole() != CommunityRole.OWNER) {
@@ -186,7 +198,8 @@ public class CommunityModerationService {
 
     private CommunityDetailsDto details(Community c, CommunityMember actor) {
         return new CommunityDetailsDto(c.getPublicId(), c.getName(), c.getSlug(), c.getDescription(), c.getImageUrl(),
-                actor.getRole(), c.getMemberCount(), c.getVisibility(), c.getCity(), c.getProvince(), false, c.getVerifiedAt() != null);
+                actor.getRole(), c.getMemberCount(), c.getVisibility(), c.getCity(), c.getProvince(), false, c.getVerifiedAt() != null,
+                c.getEventVisibility());
     }
 
     // ---- Roles, mute, ban, ownership ----
@@ -530,6 +543,16 @@ public class CommunityModerationService {
         }
         String text = requiredText(body, field, max);
         return text.isBlank() ? null : text.strip();
+    }
+
+    private static io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility(JsonNode node) {
+        if (node != null && node.isTextual()) {
+            String value = node.asText();
+            if (value.equals("PUBLIC") || value.equals("COMMUNITY")) {
+                return io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.valueOf(value);
+            }
+        }
+        throw new BadRequestException("Las quedadas de la comunidad pueden ser para todas o solo para sus miembros");
     }
 
     private static CommunityVisibility visibility(JsonNode node) {

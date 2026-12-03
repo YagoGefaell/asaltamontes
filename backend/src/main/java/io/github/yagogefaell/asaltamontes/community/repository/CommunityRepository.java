@@ -35,6 +35,14 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
     @Query("SELECT c.id FROM Community c WHERE c.slug = :slug")
     Optional<Long> findIdBySlug(@Param("slug") String slug);
 
+    /**
+     * Shared lock to create an event in it (T94): a change of who sees its events (under lockById) cannot slip between
+     * reading the setting and inserting the event, which would leave a public event in a members-only community.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("SELECT c FROM Community c WHERE c.publicId = :publicId")
+    Optional<Community> findForShareByPublicId(@Param("publicId") java.util.UUID publicId);
+
     /** Row lock for the actions that change the community itself (edit, transfer), so two cannot interleave. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Community c WHERE c.id = :id")
@@ -108,7 +116,8 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
             c.province,
             (CASE WHEN EXISTS (SELECT 1 FROM CommunityJoinRequest r WHERE r.communityId = c.id AND r.userId = :userId)
                   THEN true ELSE false END),
-            (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END)
+            (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END),
+            c.eventVisibility
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
@@ -131,7 +140,8 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
             c.province,
             (CASE WHEN EXISTS (SELECT 1 FROM CommunityJoinRequest r WHERE r.communityId = c.id AND r.userId = :userId)
                   THEN true ELSE false END),
-            (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END)
+            (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END),
+            c.eventVisibility
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED

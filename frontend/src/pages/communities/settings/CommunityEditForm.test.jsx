@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import CommunityEditForm from './CommunityEditForm.jsx'
+import { updateCommunityRequest } from '../../../features/communities/services/communities.service'
 
 vi.mock('../../../features/communities/services/communities.service', () => ({ updateCommunityRequest: vi.fn() }))
 
@@ -24,5 +25,19 @@ describe('CommunityEditForm', () => {
     expect(screen.queryByText(/dejará de estar verificada/)).toBeNull()
     rerender(<CommunityEditForm community={{ ...community, verified: true }} />)
     expect(screen.getByText('Si cambias el nombre, la comunidad dejará de estar verificada.')).toBeInTheDocument()
+  })
+
+  it('the owner decides who sees its events, and is told the programmed ones follow (T94, D-075)', async () => {
+    updateCommunityRequest.mockResolvedValue({ ...community, eventVisibility: 'COMMUNITY' })
+    render(<CommunityEditForm community={{ ...community, eventVisibility: 'PUBLIC' }} />)
+    fireEvent.change(screen.getByLabelText('Quién ve sus quedadas'), { target: { value: 'COMMUNITY' } })
+    expect(screen.getByText('También cambia las ya programadas.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(updateCommunityRequest).toHaveBeenCalledWith('c1', { eventVisibility: 'COMMUNITY' }))
+  })
+
+  it('a moderator sees it but cannot change it', () => {
+    render(<CommunityEditForm community={{ ...community, role: 'MODERATOR', eventVisibility: 'COMMUNITY' }} />)
+    expect(screen.getByLabelText('Quién ve sus quedadas')).toBeDisabled()
   })
 })

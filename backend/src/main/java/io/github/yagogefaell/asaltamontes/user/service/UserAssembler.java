@@ -28,7 +28,8 @@ public class UserAssembler {
                 profile.getFollowersCount(),
                 profile.getFollowingCount(),
                 profile.getHomeLat() == null ? null
-                        : new HomeZoneDto(profile.getCity(), profile.getHomeLat(), profile.getHomeLng())
+                        : new HomeZoneDto(profile.getCity(), profile.getHomeLat(), profile.getHomeLng()),
+                profile.getEventVisibility().name()
         );
     }
 

@@ -22,6 +22,8 @@ public record MyCommunityDto(
     String city,
     String province,
     boolean verified,
+    // T94 (D-075): who sees its events; the event form tells it, it is not chosen there
+    io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility,
     Chat chat,
     NextEvent nextEvent
 ) {

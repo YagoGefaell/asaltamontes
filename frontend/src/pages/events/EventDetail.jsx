@@ -301,6 +301,7 @@ export default function EventDetail() {
           )}
           {/* T72 (D-059) */}
           {event.visibility === 'FRIENDS' && <span className="event-detail__organizer-label">Solo amigas</span>}
+          {event.visibility === 'FOLLOWERS' && <span className="event-detail__organizer-label">Solo seguidoras</span>}
         </p>
         {/* T79b (D-063): once it is over, those who were going say whether they went */}
         <DidYouGoCard event={event} onAnswered={setEvent} />

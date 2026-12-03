@@ -87,7 +87,7 @@ describe('validateEventForm (mirror of the API)', () => {
 describe('payloads', () => {
   it('create sends the instant, the zone and only the fields she filled', () => {
     expect(toCreatePayload(valid, ZONE)).toEqual({
-      title: 'Rodaje', type: 'MEETUP', startsAt: '2026-11-02T08:30:00.000Z', timezone: ZONE, visibility: 'PUBLIC',
+      title: 'Rodaje', type: 'MEETUP', startsAt: '2026-11-02T08:30:00.000Z', timezone: ZONE,
       noOneLeftBehind: false,
     })
     const full = toCreatePayload({
@@ -96,23 +96,15 @@ describe('payloads', () => {
     }, ZONE)
     expect(full).toMatchObject({
       title: 'Rodaje', description: 'Suave', endsAt: '2026-11-02T10:30:00.000Z', latitude: 40.1, longitude: -3.7,
-      distanceKm: 12.5, elevationGainM: 300, capacity: 12, communityId: COMMUNITY, visibility: 'COMMUNITY',
+      distanceKm: 12.5, elevationGainM: 300, capacity: 12, communityId: COMMUNITY,
     })
   })
 
-  it('a visibility without community goes out as PUBLIC', () => {
-    expect(toCreatePayload({ ...valid, visibility: 'COMMUNITY' }, ZONE).visibility).toBe('PUBLIC')
-  })
-
-  it('«Solo amigas» goes out without a community, and never with one (T72)', () => {
-    expect(toCreatePayload({ ...valid, visibility: 'FRIENDS' }, ZONE).visibility).toBe('FRIENDS')
-    expect(toCreatePayload({ ...valid, visibility: 'FRIENDS', communityId: COMMUNITY }, ZONE).visibility).toBe('FRIENDS')
-  })
-
-  it('edit of a personal event sends a change between «Todas» and «Solo amigas» (T72)', () => {
+  it('never sends who sees it: it is the setting of the community or of her own (T94, D-075)', () => {
+    expect(toCreatePayload({ ...valid, visibility: 'FRIENDS' }, ZONE)).not.toHaveProperty('visibility')
+    expect(toCreatePayload({ ...valid, visibility: 'COMMUNITY', communityId: COMMUNITY }, ZONE)).not.toHaveProperty('visibility')
     const original = formFromEvent({ title: 'Rodaje', type: 'MEETUP', startsAt: '2026-11-02T08:30:00Z', timezone: ZONE, visibility: 'PUBLIC' })
-    expect(toUpdatePayload({ ...original, visibility: 'FRIENDS' }, original, ZONE)).toEqual({ visibility: 'FRIENDS' })
-    expect(toUpdatePayload(original, original, ZONE)).toEqual({})
+    expect(toUpdatePayload({ ...original, visibility: 'FRIENDS' }, original, ZONE)).toEqual({})
   })
 
   it('edit sends only what changed, and never community or visibility', () => {

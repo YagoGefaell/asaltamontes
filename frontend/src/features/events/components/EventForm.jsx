@@ -1,4 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import OrganizerPicker from './OrganizerPicker.jsx'
 import { FaLocationArrow } from 'react-icons/fa'
 import Input from '../../../shared/forms/Input.jsx'
@@ -12,13 +13,16 @@ import {
 } from '../utils/eventFormat.js'
 import {
   CITY_MAX, DESCRIPTION_MAX, DURATION_CHOICES, LINK_MAX, MEETING_POINT_MAX, PACE_CHOICES, TITLE_MAX, browserTimeZone,
-  missingToPublish, roundCoordinate, validateEventForm, whoSeesThePoint,
+  missingToPublish, roundCoordinate, validateEventForm,
 } from '../utils/eventForm.js'
 import { zoneLabel } from '../utils/timeZones.js'
 import { useHomeArea } from '../hooks/useHomeArea.js'
 import PlaceAutocomplete from './PlaceAutocomplete.jsx'
 import TimeZoneSelect from './TimeZoneSelect.jsx'
 import './EventForm.css'
+
+// T94: who sees it, in one short line (the setting is explained where it is changed)
+const WHO_SEES = { PUBLIC: 'todas', FOLLOWERS: 'tus seguidoras', FRIENDS: 'tus amigas', COMMUNITY: 'miembros' }
 
 // Below this zoom the map shows a region too wide to rank place suggestions by
 const NEAR_MIN_ZOOM = 9
@@ -60,7 +64,7 @@ const LocationPicker = lazy(() => import('./LocationPicker.jsx'))
  * sending; without it (a published event being edited) it just saves.
  */
 export default function EventForm({
-  values, onChange, onSubmit, submitting = false, mode = 'create', communities = [], communityName = null,
+  values, onChange, onSubmit, submitting = false, mode = 'create', communities = [], communityName = null, myEventVisibility = 'PUBLIC',
   original = null, serverErrors = {}, formError = null, submitLabel, publishing = mode === 'create', footer = null,
 }) {
   const formRef = useRef(null)
@@ -138,26 +142,18 @@ export default function EventForm({
   const customDuration = values.durationMin !== '' && !DURATION_CHOICES.includes(Number(values.durationMin))
   const [otherDuration, setOtherDuration] = useState(customDuration)
 
-  // T72 (D-059): on her own, everyone or her friends; in a community, everyone or its members. Chips, not a drop-down
+  // T94 (D-075): who sees it is a setting of the community or of her own, not a choice here; the form only tells it.
+  // Creating, it is the setting; editing, the visibility the event has (it already follows the setting)
   const personal = !(mode === 'create' ? values.communityId : communityName)
-  const visibilityChoices = personal
-    ? [['PUBLIC', 'Todas'], ['FRIENDS', 'Solo amigas']]
-    : [['PUBLIC', 'Todas'], ['COMMUNITY', 'Solo miembros']]
-  const canChooseVisibility = mode === 'create' || personal
-  const visibilityChoice = canChooseVisibility && (
-    <fieldset className="event-form__group">
-      <legend>Quién puede verla</legend>
-      <div className="event-form__chips">
-        {visibilityChoices.map(([value, label]) => (
-          <Chip key={value} selected={values.visibility === value} onClick={() => set({ visibility: value })}>{label}</Chip>
-        ))}
-      </div>
-      {values.visibility === 'FRIENDS' && <p className="event-form__hint">Personas a las que sigues y que te siguen.</p>}
-      {/* Whoever is already in keeps it (T72): she must not think closing it sends them away */}
-      {mode === 'edit' && original?.visibility === 'PUBLIC' && values.visibility === 'FRIENDS' && (
-        <p className="event-form__hint">Quienes ya se han apuntado o han marcado «Puede que sí» la seguirán viendo.</p>
-      )}
-    </fieldset>
+  const visibility = mode === 'edit' ? values.visibility : personal
+    ? (myEventVisibility || 'PUBLIC')
+    : (community?.eventVisibility || 'PUBLIC')
+  const shownCommunity = mode === 'create' ? community?.name : communityName
+  const whoSees = (
+    <p className="event-form__hint" data-testid="who-sees-setting">
+      La ven: {WHO_SEES[visibility] ?? WHO_SEES.PUBLIC}{visibility === 'COMMUNITY' && shownCommunity ? ` de ${shownCommunity}` : ''}
+      {personal && <> · <Link to="/settings/privacy/events">Cambiar</Link></>}
+    </p>
   )
   // T73: who organizes is chosen once; editing, it is only told
   const organizedBy = !communityName
@@ -175,21 +171,12 @@ export default function EventForm({
           <OrganizerPicker
             communities={communities}
             values={values}
-            onSelect={(option) => set({
-              communityId: option.communityId,
-              hostedByCommunity: option.hostedByCommunity,
-              // «Solo amigas» is personal and «Solo miembros» needs the community: each falls back to «Todas»
-              visibility: (option.communityId ? values.visibility === 'FRIENDS' : values.visibility === 'COMMUNITY')
-                ? 'PUBLIC' : values.visibility,
-            })}
+            onSelect={(option) => set({ communityId: option.communityId, hostedByCommunity: option.hostedByCommunity })}
           />
         ) : (
           <p className="event-form__organized-by">{organizedBy}</p>
         )}
-        {visibilityChoice}
-        {mode === 'edit' && communityName && (
-          <p className="event-form__hint">Quién la organiza y quién puede verla no se pueden cambiar en una quedada de comunidad.</p>
-        )}
+        {whoSees}
         <FormError message={errors.communityId} />
       </fieldset>
 
@@ -267,14 +254,6 @@ export default function EventForm({
           </div>
         )}
         <FormError message={errors.location} />
-        {/* T61 (D-056): before publishing she knows who will see the exact point, and how to limit it */}
-        <p className="event-form__hint" data-testid="who-sees">
-          {whoSeesThePoint({
-            communityName: mode === 'create' ? community?.name : communityName,
-            visibility: values.visibility,
-            canOrganizeInCommunity: mode === 'create' && communities.length > 0,
-          })}
-        </p>
       </fieldset>
 
       <div data-field="distanceKm">

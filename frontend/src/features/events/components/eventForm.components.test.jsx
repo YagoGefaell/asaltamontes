@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
 import EventForm from './EventForm.jsx'
 import { EMPTY_FORM } from '../utils/eventForm.js'
 import { locateCity, searchPlaces } from '../services/places.service.js'
@@ -31,7 +32,7 @@ function Harness({ onSubmit, initial = EMPTY_FORM, ...props }) {
 // Most cases are not about publishing: without `publishing` the form does not ask for point, distance, level and terrain
 async function renderForm(props = {}) {
   const onSubmit = vi.fn()
-  render(<Harness onSubmit={onSubmit} publishing={false} {...props} />)
+  render(<MemoryRouter><Harness onSubmit={onSubmit} publishing={false} {...props} /></MemoryRouter>)
   await screen.findByText('mapa', {}, SLOW)
   return onSubmit
 }
@@ -290,54 +291,28 @@ describe('EventForm', () => {
     expect(screen.getByRole('radio', { name: /^Yo, en Cinco/ })).toBeChecked()
   })
 
-  it('says who will see the event and its exact point, as the visibility changes (T61, D-056)', async () => {
-    await renderForm({ communities: [{ id: 4, name: 'Trail Madrid' }] })
-    const who = screen.getByTestId('who-sees')
-    expect(who).toHaveTextContent('Es pública: cualquiera con cuenta la verá, con el punto exacto. Para que solo la vean las de tu comunidad, organízala en ella.')
+  it('says in one line who will see it, from the setting of the community or of her own (T94)', async () => {
+    await renderForm({ communities: [{ id: 4, name: 'Trail Madrid', eventVisibility: 'COMMUNITY' }], myEventVisibility: 'FOLLOWERS' })
+    const setting = screen.getByTestId('who-sees-setting')
+    expect(setting).toHaveTextContent(/^La ven: tus seguidoras · Cambiar$/)
+    expect(screen.getByRole('link', { name: 'Cambiar' })).toHaveAttribute('href', '/settings/privacy/events')
     fireEvent.click(screen.getByRole('radio', { name: /^Yo, en Trail Madrid/ }))
-    expect(who).toHaveTextContent('Cualquiera con cuenta verá la quedada y el punto exacto.')
-    fireEvent.click(screen.getByRole('button', { name: 'Solo miembros' }))
-    expect(who).toHaveTextContent('Solo las miembros de Trail Madrid verán la quedada y el punto.')
+    expect(setting).toHaveTextContent(/^La ven: miembros de Trail Madrid$/)
   })
 
-  it('without communities, or editing her own, does not suggest a community she cannot choose', async () => {
-    await renderForm()
-    expect(screen.getByTestId('who-sees')).toHaveTextContent(/^Es pública: cualquiera con cuenta la verá, con el punto exacto\.$/)
-    cleanup()
-    await renderForm({ mode: 'edit', communityName: 'Trail Madrid', initial: { ...EMPTY_FORM, visibility: 'COMMUNITY' } })
-    expect(screen.getByTestId('who-sees')).toHaveTextContent('Solo las miembros de Trail Madrid verán la quedada y el punto.')
-  })
-
-  it('on her own, she can keep it for her friends; in a community, not (T72)', async () => {
+  it('has nothing to choose who sees it: no chips, no drop-down (T94, D-075)', async () => {
     await renderForm({ communities: [{ id: 4, name: 'Trail Madrid' }] })
-    const who = screen.getByTestId('who-sees')
-    fireEvent.click(screen.getByRole('button', { name: 'Solo amigas' }))
-    expect(screen.getByText('Personas a las que sigues y que te siguen.')).toBeInTheDocument()
-    expect(who).toHaveTextContent('Solo tus amigas (os seguís mutuamente) verán la quedada y el punto.')
-    fireEvent.click(screen.getByRole('radio', { name: /^Yo, en Trail Madrid/ }))
     expect(screen.queryByRole('button', { name: 'Solo amigas' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Todas' })).toHaveAttribute('aria-pressed', 'true')
-    expect(who).toHaveTextContent('Cualquiera con cuenta verá la quedada y el punto exacto.')
+    expect(screen.queryByRole('button', { name: 'Solo miembros' })).not.toBeInTheDocument()
+    expect(screen.getByTestId('who-sees-setting')).toHaveTextContent('La ven: todas')
   })
 
-  it('offers «Solo amigas» without communities and when editing her own, not when editing a community one', async () => {
-    await renderForm()
-    expect(screen.getByRole('button', { name: 'Solo amigas' })).toBeInTheDocument()
-    cleanup()
+  it('editing, tells the visibility the event has', async () => {
     await renderForm({ mode: 'edit', initial: { ...EMPTY_FORM, visibility: 'FRIENDS' } })
-    expect(screen.getByRole('button', { name: 'Solo amigas' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('who-sees-setting')).toHaveTextContent('La ven: tus amigas')
     cleanup()
     await renderForm({ mode: 'edit', communityName: 'Trail Madrid', initial: { ...EMPTY_FORM, visibility: 'COMMUNITY' } })
-    expect(screen.queryByRole('button', { name: 'Solo amigas' })).not.toBeInTheDocument()
-  })
-
-  it('closing a public one to friends says that whoever is in keeps seeing it (T72)', async () => {
-    const original = { ...EMPTY_FORM, visibility: 'PUBLIC' }
-    await renderForm({ mode: 'edit', original, initial: original })
-    const notice = /Quienes ya se han apuntado o han marcado «Puede que sí» la seguirán viendo/
-    expect(screen.queryByText(notice)).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Solo amigas' }))
-    expect(screen.getByText(notice)).toBeInTheDocument()
+    expect(screen.getByTestId('who-sees-setting')).toHaveTextContent('La ven: miembros de Trail Madrid')
   })
 
   it('editing, says who organizes and does not let her change it (T73)', async () => {
@@ -345,7 +320,6 @@ describe('EventForm', () => {
       initial: { ...EMPTY_FORM, visibility: 'COMMUNITY', hostedByCommunity: true } })
     expect(screen.queryByRole('radio', { name: /Trail Madrid/ })).not.toBeInTheDocument()
     expect(screen.getByText('Trail Madrid, en nombre de la comunidad')).toBeInTheDocument()
-    expect(screen.getByText(/no se pueden cambiar/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument()
   })
 

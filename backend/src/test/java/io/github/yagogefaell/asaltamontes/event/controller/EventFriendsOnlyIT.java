@@ -180,27 +180,15 @@ class EventFriendsOnlyIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void aPersonalEvent_goesBetweenEveryoneAndFriends_butACommunityOneDoesNot() throws Exception {
+    void editingAnEvent_doesNotChangeWhoSeesIt_itFollowsTheSetting_T94() throws Exception {
         UserAccount org = testData.createUser();
         UserAccount stranger = testData.createUser();
-        String title = testData.uniqueName("Cambia");
+        String title = testData.uniqueName("No cambia");
         UUID id = create(org, friendsOnly(title));
 
-        edit(org, id, Map.of("visibility", "PUBLIC")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.visibility").value("PUBLIC"));
-        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(stranger))).andExpect(status().isOk());
-        edit(org, id, Map.of("visibility", "FRIENDS")).andExpect(status().isOk());
+        edit(org, id, Map.of("visibility", "PUBLIC", "title", title)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.visibility").value("FRIENDS"));
         doesNotSee(stranger, id, title);
-        edit(org, id, Map.of("visibility", "COMMUNITY")).andExpect(status().isBadRequest());
-        Map<String, Object> clear = new LinkedHashMap<>();
-        clear.put("visibility", null);
-        edit(org, id, clear).andExpect(status().isBadRequest());
-
-        Community community = testData.createCommunity(org);
-        UUID inCommunity = create(org, inCommunity(event(testData.uniqueName("De comunidad")), community));
-        edit(org, inCommunity, Map.of("visibility", "FRIENDS")).andExpect(status().isBadRequest());
-        edit(org, inCommunity, Map.of("visibility", "PUBLIC")).andExpect(status().isBadRequest());
-        edit(org, inCommunity, Map.of("visibility", "COMMUNITY")).andExpect(status().isOk());
     }
 
     @Test

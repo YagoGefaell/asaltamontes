@@ -8,5 +8,21 @@ package io.github.yagogefaell.asaltamontes.event.domain;
 public enum EventVisibility {
     PUBLIC,
     COMMUNITY,
-    FRIENDS
+    // T94 (Yago, #417): a personal event for the accounts that follow her (accepted; a pending request does not count)
+    FOLLOWERS,
+    FRIENDS;
+
+    /** Personal only: no community. */
+    public boolean isPersonal() {
+        return this == FOLLOWERS || this == FRIENDS;
+    }
+
+    /** How narrow it is: a request can only make an event narrower than its setting (T94). */
+    public int narrowness() {
+        return switch (this) {
+            case PUBLIC -> 0;
+            case COMMUNITY, FOLLOWERS -> 1;
+            case FRIENDS -> 2;
+        };
+    }
 }

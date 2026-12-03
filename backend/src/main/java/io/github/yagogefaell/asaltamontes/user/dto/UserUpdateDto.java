@@ -27,5 +27,7 @@ public record UserUpdateDto(
     UUID avatarMediaId,
     Boolean isPublicProfile,
     // Who can start a new private chat with her (T13)
-    DmPolicy dmPolicy
+    DmPolicy dmPolicy,
+    // T94 (D-075): who sees her personal events, PUBLIC or FRIENDS; her future ones follow
+    io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility
 ) {}

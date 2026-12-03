@@ -459,6 +459,7 @@
                     "phoneNumber": { "type": "string", "example": "+34600000000" },
                     "isPublicProfile": { "type": "boolean", "example": true },
                     "dmPolicy": { "type": "string", "enum": ["EVERYONE", "FOLLOWING", "MUTUALS", "NOBODY"], "description": "T13: who can start a NEW private chat with her (existing chats are not affected). Default EVERYONE (D-018)" },
+                    "eventVisibility": { "type": "string", "enum": ["PUBLIC", "FOLLOWERS", "FRIENDS"], "description": "T94 (D-075): who sees her personal events (outside a community): everyone, her accepted followers, or her friends (mutual follow). Her future ones, published or drafts, follow; whoever is in one keeps seeing it. COMMUNITY is a 400. Also returned by GET /api/users/me" },
                     "followersCount": { "type": "integer", "example": 150 },
                     "followingCount": { "type": "integer", "example": 200 },
                     "homeZone": {
@@ -1643,7 +1644,7 @@
     "/api/communities/{ref}": {
       "patch": {
         "summary": "Edit a community (T19, D-020)",
-        "description": "ref is the slug or the public id. Absent field = unchanged; explicit null clears an optional one (description, city, province, image). name cannot be null or blank. Owner and moderators edit everything except visibility, which only the owner changes. The slug does not change on rename. Fields: name, description, city, province, visibility (PUBLIC|PRIVATE), chatEnabled (boolean, T20: switches the community chat off or on; history stays readable; only the owner, a moderator gets 403), coverMediaId / imageUrl (as in POST). Returns the community detail (id, name, slug, description, imageUrl, role, memberCount, visibility, city, province, joinRequested).",
+        "description": "ref is the slug or the public id. Absent field = unchanged; explicit null clears an optional one (description, city, province, image). name cannot be null or blank. Owner and moderators edit everything except visibility, which only the owner changes. The slug does not change on rename. Fields: name, description, city, province, visibility (PUBLIC|PRIVATE), chatEnabled (boolean, T20: switches the community chat off or on; history stays readable; only the owner, a moderator gets 403), eventVisibility (T94, D-075: PUBLIC or COMMUNITY, who sees its events; only the owner, a moderator gets 403; its future events, published or drafts, follow; whoever is in one keeps seeing it), coverMediaId / imageUrl (as in POST). Returns the community detail (id, name, slug, description, imageUrl, role, memberCount, visibility, city, province, joinRequested, verified, eventVisibility). The detail by slug (GET) and the items of GET /api/communities/me also carry eventVisibility (T94).",
         "tags": [
           "Communities"
         ],
@@ -2332,7 +2333,7 @@
         }
       },
       "patch": {
-        "summary": "Edit an event (D-020): absent field = unchanged, explicit null = clears an optional field; the community cannot change, the visibility only between PUBLIC and FRIENDS on a personal event (T72)",
+        "summary": "Edit an event (D-020): absent field = unchanged, explicit null = clears an optional field; the community and the visibility cannot change (the visibility follows the setting, T94)",
         "description": "Optional fields that null clears: description, endsAt, meetingPointName, latitude + longitude (both or none), city, distanceKm, elevationGainM, capacity (null = no limit; the waitlist moves up). Required fields (title, type, startsAt, timezone) with null give 400. Body: UpdateEvent. Concurrency (@Version) unchanged: a concurrent edit gives 409.",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateEvent" } } } },
         "tags": ["Events"],
@@ -3586,7 +3587,7 @@
           "distanceKm": { "type": "number" },
           "elevationGainM": { "type": "integer" },
           "capacity": { "type": "integer", "minimum": 1, "maximum": 500, "nullable": true },
-          "visibility": { "type": "string", "enum": ["PUBLIC", "COMMUNITY", "FRIENDS"], "description": "COMMUNITY needs communityId. FRIENDS (T72, D-059) only without communityId (400 otherwise): seen by the organizer, the accounts she follows that follow her back (a pending request does not count) and whoever is already in it (GOING, WAITLIST or MAYBE), everywhere an event comes out" },
+          "visibility": { "type": "string", "enum": ["PUBLIC", "COMMUNITY", "FOLLOWERS", "FRIENDS"], "description": "T94 (D-075): FOLLOWERS (her accepted followers) only without communityId, like FRIENDS. who sees a new event is the setting of its community (eventVisibility) or, without one, of the organizer; this field can only narrow it (PUBLIC, or absent, takes the setting). COMMUNITY needs communityId. FRIENDS (T72, D-059) only without communityId (400 otherwise): seen by the organizer, the accounts she follows that follow her back (a pending request does not count) and whoever is already in it (GOING, WAITLIST or MAYBE), everywhere an event comes out" },
           "communityId": { "type": "string", "format": "uuid", "description": "Public id of the community (the id of GET /api/communities). Any ACTIVE member may set it (T57a); not a member, muted or banned: 403" },
           "level": { "type": "string", "enum": ["BEGINNER", "INTERMEDIATE", "ADVANCED", "ALL"], "description": "D-052.2 (reverts D-045 for events). Required to publish from T57b on" },
           "terrain": { "type": "string", "enum": ["ROAD", "TRACK", "TRAIL", "MIXED"] },
@@ -3602,7 +3603,7 @@
       },
       "UpdateEvent": {
         "type": "object",
-        "description": "PATCH body (D-020). Every property is optional: absent = unchanged; explicit null clears it if the field is optional (400 if it is title, type, startsAt or timezone). Same constraints as CreateEvent; communityId and hostedByCommunity are ignored. visibility (T72): a personal event (no community) goes between PUBLIC and FRIENDS; COMMUNITY there, or any change on a community event, is a 400; null is a 400. noOneLeftBehind cannot be null.",
+        "description": "PATCH body (D-020). Every property is optional: absent = unchanged; explicit null clears it if the field is optional (400 if it is title, type, startsAt or timezone). Same constraints as CreateEvent; communityId and hostedByCommunity are ignored. visibility is ignored (T94, D-075): it follows the setting of the community or of the organizer. noOneLeftBehind cannot be null.",
         "properties": {
           "title": { "type": "string", "maxLength": 120, "nullable": false },
           "description": { "type": "string", "maxLength": 4000, "nullable": true },
@@ -3624,8 +3625,7 @@
           "noOneLeftBehind": { "type": "boolean", "nullable": false },
           "durationMin": { "type": "integer", "minimum": 1, "maximum": 10080, "nullable": true, "description": "Wins over endsAt. Without either in the body, a change of startsAt moves the end with it" },
           "routeUrl": { "type": "string", "maxLength": 500, "nullable": true },
-          "externalUrl": { "type": "string", "maxLength": 500, "nullable": true },
-          "visibility": { "type": "string", "enum": ["PUBLIC", "COMMUNITY", "FRIENDS"], "nullable": false }
+          "externalUrl": { "type": "string", "maxLength": 500, "nullable": true }
         }
       },
       "EventDetails": {

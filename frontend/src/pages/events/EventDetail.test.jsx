@@ -127,6 +127,12 @@ describe('EventDetail (T29m)', () => {
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 
+  it('says when only her followers can see it (T94)', async () => {
+    renderPage({ visibility: 'FOLLOWERS' })
+    expect(screen.getByText('Solo seguidoras')).toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
   it('says when only her friends can see it (T72)', async () => {
     renderPage({ visibility: 'FRIENDS' })
     expect(screen.getByText('Solo amigas')).toBeInTheDocument()

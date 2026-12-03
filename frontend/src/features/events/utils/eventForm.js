@@ -227,7 +227,6 @@ export function toCreatePayload(values, timeZone = values.timezone || browserTim
     type: values.type,
     startsAt: zonedLocalToIso(values.startsAt, timeZone),
     timezone: timeZone,
-    visibility: personalVisibility(values),
   }
   const optional = {
     description: orNull(values.description),
@@ -256,14 +255,8 @@ export function toCreatePayload(values, timeZone = values.timezone || browserTim
   return payload
 }
 
-/** In a community, «Todas» or «Solo miembros»; on her own (T72), «Todas» or «Solo amigas». */
-function personalVisibility(values) {
-  if (values.communityId) return values.visibility
-  return values.visibility === 'FRIENDS' ? 'FRIENDS' : 'PUBLIC'
-}
-
-// The community and who signs it are chosen once, when creating it. So is the visibility of a community event; a
-// personal one goes between «Todas» and «Solo amigas» (T72)
+// The community and who signs it are chosen once, when creating it. Who sees it is not sent: it is the setting of the
+// community or of the organizer (T94, D-075)
 const KEPT_OUT_OF_PATCH = ['communityId', 'hostedByCommunity']
 
 /**
@@ -277,21 +270,9 @@ export function toUpdatePayload(values, original, timeZone = values.timezone || 
   const before = toCreatePayload(original, original.timezone || timeZone)
   const payload = {}
   for (const key of new Set([...Object.keys(full), ...Object.keys(before)])) {
-    if (KEPT_OUT_OF_PATCH.includes(key) || (key === 'visibility' && original.communityId)) continue
+    if (KEPT_OUT_OF_PATCH.includes(key)) continue
     if (full[key] !== before[key]) payload[key] = full[key] ?? null
   }
   return payload
 }
 
-/**
- * Who will see the event and its exact point (T61, D-056): the point is never hidden, what protects is who can see the
- * event. `canOrganizeInCommunity`: she could still put it in one of her communities (create, with communities).
- */
-export function whoSeesThePoint({ communityName, visibility, canOrganizeInCommunity = false }) {
-  if (communityName && visibility === 'COMMUNITY') return `Solo las miembros de ${communityName} verán la quedada y el punto.`
-  if (!communityName && visibility === 'FRIENDS') return 'Solo tus amigas (os seguís mutuamente) verán la quedada y el punto.'
-  if (communityName) return 'Cualquiera con cuenta verá la quedada y el punto exacto.'
-  return canOrganizeInCommunity
-    ? 'Es pública: cualquiera con cuenta la verá, con el punto exacto. Para que solo la vean las de tu comunidad, organízala en ella.'
-    : 'Es pública: cualquiera con cuenta la verá, con el punto exacto.'
-}
