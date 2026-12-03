@@ -1,6 +1,6 @@
 # BUG-154 — Se puede salir de una quedada ya terminada, y eso sube a la lista de espera
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-154-leave-finished-event`)
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** backend/event
@@ -26,3 +26,10 @@ Lo que no evita es la salida en sí ni la promoción.
 
 ## Arreglo propuesto
 En `leave()`, devolver 409 («La quedada ya ha empezado») cuando `!event.getStartsAt().isAfter(now)`, igual que `requireJoinable` para apuntarse. Antes, comprobar que ninguna pantalla del front ofrece «Salir» en una quedada empezada. Test: salir después del inicio da 409 y nadie sube de la lista de espera.
+
+## Resolución
+El front permite a propósito salir de una quedada **en curso** («Cancelar», «Salir», quitar «Puede que sí»), así que no se bloquea salir al empezar. En su lugar:
+- una vez empezada, salir **no sube a nadie** de la lista de espera (`cancelAttendance`; vale también para expulsiones y bloqueos);
+- una vez celebrada (ya se preguntó «¿Fuiste?») o terminada, salir da **409**, y la barra de acción ya no se muestra.
+
+Test: `EventLeaveAfterStartIT` (falla sin el arreglo) y `EventActionBar`.

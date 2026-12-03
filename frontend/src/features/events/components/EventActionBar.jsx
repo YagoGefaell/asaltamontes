@@ -21,6 +21,8 @@ export default function EventActionBar({ event, isOrganizer = false, pending = f
   const cheer = joinedAt != null && status === 'GOING'
 
   if (isOrganizer || ['DRAFT', 'CANCELLED', 'FINISHED'].includes(event.status)) return null
+  // BUG-154: once it was celebrated there is nothing to join or leave; «¿Fuiste?» takes over (T79)
+  if (event.celebratedAt) return null
   const inIt = status === 'GOING' || status === 'WAITLIST' || status === 'MAYBE'
   if (hasStarted(event) && !inIt) return null
 
