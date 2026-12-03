@@ -24,6 +24,7 @@ export default function CommunityEditForm({ community, onSaved }) {
   const [province, setProvince] = useState(community.province || "");
   const [visibility, setVisibility] = useState(community.visibility || "PUBLIC");
   const [eventVisibility, setEventVisibility] = useState(community.eventVisibility || "PUBLIC");
+  const [membersOpenEvents, setMembersOpenEvents] = useState(Boolean(community.membersOpenEvents));
   const [imageUrl, setImageUrl] = useState(community.imageUrl || "");
   const [coverMediaId, setCoverMediaId] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -44,6 +45,7 @@ export default function CommunityEditForm({ community, onSaved }) {
     if (orNull(province) !== (community.province || null)) changes.province = orNull(province);
     if (isOwner && visibility !== community.visibility) changes.visibility = visibility;
     if (isOwner && eventVisibility !== (community.eventVisibility || "PUBLIC")) changes.eventVisibility = eventVisibility;
+    if (isOwner && membersOpenEvents !== Boolean(community.membersOpenEvents)) changes.membersOpenEvents = membersOpenEvents;
     if (coverMediaId) changes.coverMediaId = coverMediaId;
     if (Object.keys(changes).length === 0) {
       setError("No has cambiado nada.");
@@ -135,6 +137,20 @@ export default function CommunityEditForm({ community, onSaved }) {
         </Input>
         {isOwner && eventVisibility !== (community.eventVisibility || "PUBLIC") && (
           <p className="moderation-hint">También cambia las ya programadas.</p>
+        )}
+        {/* T95: with members-only events, who may open one to everyone */}
+        {eventVisibility === "COMMUNITY" && (
+          <Input
+            as="select"
+            id="community-edit-members-open"
+            label="Quién puede abrir una quedada a todas"
+            value={membersOpenEvents ? "MEMBERS" : "CAPTAINS"}
+            onChange={(e) => setMembersOpenEvents(e.target.value === "MEMBERS")}
+            disabled={saving || !isOwner}
+          >
+            <option value="CAPTAINS">Solo las capitanas</option>
+            <option value="MEMBERS">Cualquier miembro</option>
+          </Input>
         )}
         {!isOwner && <p className="moderation-hint">Solo la propietaria puede cambiar la visibilidad.</p>}
         {isOwner && visibility === "PRIVATE" && (

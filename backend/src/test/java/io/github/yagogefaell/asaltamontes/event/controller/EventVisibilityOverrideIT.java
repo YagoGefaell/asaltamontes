@@ -21,6 +21,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
+import io.github.yagogefaell.asaltamontes.community.domain.CommunityRole;
+import io.github.yagogefaell.asaltamontes.community.service.CommunityModerationService;
 import io.github.yagogefaell.asaltamontes.community.service.CommunityService;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
@@ -32,6 +34,7 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 class EventVisibilityOverrideIT extends AbstractIntegrationTest {
 
     @Autowired private CommunityService communityService;
+    @Autowired private CommunityModerationService moderation;
     @Autowired private JdbcTemplate jdbc;
 
     @Test
@@ -119,6 +122,33 @@ class EventVisibilityOverrideIT extends AbstractIntegrationTest {
         assertThat(visibilityOf(narrowed)).isEqualTo("COMMUNITY"); // the member chose it: opening the community keeps it
         assertThat(visibilityOf(opened)).isEqualTo("PUBLIC");
         assertThat(visibilityOf(following)).isEqualTo("PUBLIC");
+    }
+
+    @Test
+    void theOwnerMayLetAnyMemberOpenItsEvents_notAModerator() throws Exception {
+        UserAccount owner = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        UserAccount member = testData.createUser();
+        communityService.joinCommunity(community.getPublicId(), member);
+        UserAccount moderator = testData.createUser();
+        communityService.joinCommunity(community.getPublicId(), moderator);
+        moderation.changeRole(community.getPublicId(), moderator.getUsername(), CommunityRole.MODERATOR, owner);
+        community(owner, community, Map.of("eventVisibility", "COMMUNITY")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.membersOpenEvents").value(false));
+
+        community(moderator, community, Map.of("membersOpenEvents", true)).andExpect(status().isForbidden());
+        community(owner, community, Map.of("membersOpenEvents", "sí")).andExpect(status().isBadRequest());
+        community(owner, community, Map.of("membersOpenEvents", true)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.membersOpenEvents").value(true));
+
+        UUID opened = create(member, event(Map.of("communityId", community.getPublicId(), "visibility", "PUBLIC",
+                "customVisibility", true)));
+        assertThat(visibilityOf(opened)).isEqualTo("PUBLIC");
+        UUID following = create(member, event(Map.of("communityId", community.getPublicId())));
+        mockMvc.perform(get("/api/events/" + following).with(auth.bearer(member)))
+                .andExpect(jsonPath("$.visibilityChoices").value(org.hamcrest.Matchers.contains("PUBLIC", "COMMUNITY")));
+        mockMvc.perform(get("/api/communities/me").with(auth.bearer(member)))
+                .andExpect(jsonPath("$.content[0].membersOpenEvents").value(true));
     }
 
     private Map<String, Object> event(Map<String, Object> extra) {

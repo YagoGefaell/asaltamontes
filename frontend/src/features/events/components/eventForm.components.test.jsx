@@ -300,6 +300,14 @@ describe('EventForm', () => {
     expect(setting).toHaveTextContent(/^La ven: miembros de Trail Madrid$/)
   })
 
+  it('a member may open an event of a members-only community if it allows it (T95)', async () => {
+    await renderForm({ communities: [{ id: 4, name: 'Trail Madrid', role: 'MEMBER', eventVisibility: 'COMMUNITY', membersOpenEvents: true }] })
+    fireEvent.click(screen.getByRole('radio', { name: /^Yo, en Trail Madrid/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
+    expect(within(screen.getByRole('group', { name: 'Quién la ve' })).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['Todas', 'Miembros'])
+  })
+
   it('«Cambiar» chooses it for this event only, and a captain may open a members-only one (T95, D-076)', async () => {
     const onSubmit = await renderForm({
       communities: [{ id: 'c1', name: 'Trail Vigo', role: 'OWNER', eventVisibility: 'COMMUNITY' }], myEventVisibility: 'FRIENDS',

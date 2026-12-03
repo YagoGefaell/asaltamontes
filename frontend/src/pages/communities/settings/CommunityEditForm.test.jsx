@@ -40,4 +40,14 @@ describe('CommunityEditForm', () => {
     render(<CommunityEditForm community={{ ...community, role: 'MODERATOR', eventVisibility: 'COMMUNITY' }} />)
     expect(screen.getByLabelText('Quién ve sus quedadas')).toBeDisabled()
   })
+
+  it('with members-only events, the owner decides who may open one to everyone (T95)', async () => {
+    updateCommunityRequest.mockResolvedValue({ ...community, eventVisibility: 'COMMUNITY', membersOpenEvents: true })
+    const { rerender } = render(<CommunityEditForm community={{ ...community, eventVisibility: 'PUBLIC' }} />)
+    expect(screen.queryByLabelText('Quién puede abrir una quedada a todas')).toBeNull()
+    rerender(<CommunityEditForm key="c" community={{ ...community, eventVisibility: 'COMMUNITY', membersOpenEvents: false }} />)
+    fireEvent.change(screen.getByLabelText('Quién puede abrir una quedada a todas'), { target: { value: 'MEMBERS' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(updateCommunityRequest).toHaveBeenLastCalledWith('c1', { membersOpenEvents: true }))
+  })
 })

@@ -146,6 +146,20 @@ public class CommunityModerationService {
                 changed.add("eventVisibility");
             }
         }
+        if (body.has("membersOpenEvents")) {
+            // T95: whether any member may open one of its events to everyone; only the owner, like eventVisibility
+            if (!body.get("membersOpenEvents").isBoolean()) {
+                throw new BadRequestException("membersOpenEvents debe ser verdadero o falso");
+            }
+            boolean open = body.get("membersOpenEvents").asBoolean();
+            if (open != community.isMembersOpenEvents()) {
+                if (actor.getRole() != CommunityRole.OWNER) {
+                    throw new ForbiddenException("Solo la propietaria puede cambiar quién abre las quedadas");
+                }
+                community.setMembersOpenEvents(open);
+                changed.add("membersOpenEvents");
+            }
+        }
         if (body.has("chatEnabled")) {
             // Only the owner switches the chat (decision of Yago, 2026-10-29)
             if (actor.getRole() != CommunityRole.OWNER) {
@@ -199,7 +213,7 @@ public class CommunityModerationService {
     private CommunityDetailsDto details(Community c, CommunityMember actor) {
         return new CommunityDetailsDto(c.getPublicId(), c.getName(), c.getSlug(), c.getDescription(), c.getImageUrl(),
                 actor.getRole(), c.getMemberCount(), c.getVisibility(), c.getCity(), c.getProvince(), false, c.getVerifiedAt() != null,
-                c.getEventVisibility());
+                c.getEventVisibility(), c.isMembersOpenEvents());
     }
 
     // ---- Roles, mute, ban, ownership ----

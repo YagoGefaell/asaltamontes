@@ -11,7 +11,7 @@
 - **V53:** `events.visibility_custom` (por defecto `false`). Se marcan las existentes cuya visibilidad no coincide con su ajuste actual.
 - **Crear:** con `customVisibility: true`, la `visibility` enviada se respeta aunque sea más abierta que el ajuste. Sin esa marca sigue la regla de T94: solo puede restringir, por compatibilidad con apps antiguas.
 - **Editar:** `visibility` vuelve al PATCH y es elegida; `null` vuelve al ajuste.
-- **Permisos:** abrir a todas una quedada de una comunidad «Solo miembros» solo las capitanas (403).
+- **Permisos:** abrir a todas una quedada de una comunidad «Solo miembros» solo las capitanas (403), salvo que la comunidad permita a cualquier miembro (`communities.members_open_events`, en V53; ajuste «Quién puede abrir una quedada a todas», solo la propietaria).
 - **Cambiar el ajuste** (comunidad o usuaria) no toca las quedadas elegidas.
 - **Detalle:** `customVisibility`.
 - **Front:** «La ven: … · Cambiar» → chips para esta quedada y «Para todas, en Ajustes».

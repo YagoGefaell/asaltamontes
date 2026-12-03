@@ -8,3 +8,6 @@ WHERE e.visibility <> COALESCE(
     (SELECT c.event_visibility FROM communities c WHERE c.id = e.community_id),
     (SELECT p.event_visibility FROM user_profiles p WHERE p.user_id = e.organizer_id AND e.community_id IS NULL),
     'PUBLIC');
+
+-- Yago, #418: whether any member may open (make public) an event of a members-only community, or only its captains
+ALTER TABLE communities ADD COLUMN members_open_events boolean NOT NULL DEFAULT false;

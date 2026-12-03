@@ -599,7 +599,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Decisión (Yago):** el ajuste de la comunidad o de la usuaria (D-075) es **el valor por defecto**. Una quedada puede tener **una visibilidad elegida a propósito** (más abierta o más cerrada: «una usuaria puede querer hacer una quedada pública una vez»). Esa visibilidad **no la pisa** un cambio posterior del ajuste.
 - **Interpretaciones de Claude** (se confirman en la PR):
   - En el formulario, «La ven: … · Cambiar» abre la elección para esa quedada, con un enlace al ajuste para todas. Al editar también se puede elegir.
-  - En una comunidad con «Solo miembros», **abrir una quedada a todas solo pueden las capitanas**; restringir puede cualquiera.
+  - En una comunidad con «Solo miembros», **abrir una quedada a todas solo pueden las capitanas**, salvo que la comunidad lo permita a cualquier miembro (**ajuste de la comunidad, Yago en #418**: «Quién puede abrir una quedada a todas», por defecto «Solo las capitanas», lo cambia la propietaria). Restringir puede cualquiera.
   - `PATCH visibility: null` vuelve a seguir el ajuste.
   - Las quedadas ya existentes cuya visibilidad no coincide con el ajuste actual se marcan como elegidas (antes de T94 cada quedada elegía la suya).
 - **Consecuencias:** T95. Matiza D-075.1 y D-075.2.

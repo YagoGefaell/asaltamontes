@@ -23,5 +23,7 @@ public record CommunityDetailsDto(
     boolean joinRequested,
     boolean verified,
     // T94 (D-075): who sees its events, PUBLIC or COMMUNITY
-    io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility
+    io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility,
+    // T95: any member may open one of its events to everyone (otherwise only its captains)
+    boolean membersOpenEvents
 ) {}

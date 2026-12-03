@@ -152,11 +152,11 @@ export default function EventForm({
   const visibility = mode === 'edit' || values.visibilityCustom ? values.visibility : setting
   const shownCommunity = mode === 'create' ? community?.name : communityName
   const captain = community && (community.role === 'OWNER' || community.role === 'MODERATOR')
-  // Opening an event of a members-only community is up to its captains (the server checks it too)
+  // Opening an event of a members-only community is up to its captains, unless it lets any member (the server checks it)
   // Editing, the server says what she may choose (visibilityChoices of the event)
   const choices = mode === 'edit' ? visibilityChoices
     : personal ? ['PUBLIC', 'FOLLOWERS', 'FRIENDS']
-      : setting === 'COMMUNITY' && !captain ? ['COMMUNITY'] : ['PUBLIC', 'COMMUNITY']
+      : setting === 'COMMUNITY' && !captain && !community?.membersOpenEvents ? ['COMMUNITY'] : ['PUBLIC', 'COMMUNITY']
   const whoSees = (
     <div className="event-form__who-sees">
       <p className="event-form__hint" data-testid="who-sees-setting">

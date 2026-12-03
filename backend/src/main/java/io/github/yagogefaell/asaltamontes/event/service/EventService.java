@@ -463,9 +463,7 @@ public class EventService {
      * whose events are for its members is up to its captains, not to any member.
      */
     private void requireMayChoose(Community community, UserAccount user, EventVisibility visibility) {
-        if (community != null && visibility == EventVisibility.PUBLIC
-                && community.getEventVisibility() == EventVisibility.COMMUNITY
-                && !isCommunityStaff(community.getId(), user.getId())) {
+        if (community != null && visibility == EventVisibility.PUBLIC && !mayOpen(community, user)) {
             throw new ForbiddenException("Solo las capitanas pueden abrir a todas una quedada de esta comunidad");
         }
     }
@@ -479,9 +477,13 @@ public class EventService {
         if (community == null) {
             return List.of(EventVisibility.PUBLIC, EventVisibility.FOLLOWERS, EventVisibility.FRIENDS);
         }
-        boolean mayOpen = community.getEventVisibility() != EventVisibility.COMMUNITY
+        return mayOpen(community, user) ? List.of(EventVisibility.PUBLIC, EventVisibility.COMMUNITY) : List.of(EventVisibility.COMMUNITY);
+    }
+
+    /** Opening an event to everyone: free if its events are public; with members-only, its captains, or any member if it allows it. */
+    private boolean mayOpen(Community community, UserAccount user) {
+        return community.getEventVisibility() != EventVisibility.COMMUNITY || community.isMembersOpenEvents()
                 || isCommunityStaff(community.getId(), user.getId());
-        return mayOpen ? List.of(EventVisibility.PUBLIC, EventVisibility.COMMUNITY) : List.of(EventVisibility.COMMUNITY);
     }
 
     private static Object valueOf(UpdateEventDto changes, String field) {

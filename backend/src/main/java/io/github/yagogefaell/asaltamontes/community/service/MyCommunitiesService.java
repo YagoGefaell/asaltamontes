@@ -81,7 +81,7 @@ public class MyCommunitiesService {
         var nextEvent = next == null ? null
                 : new MyCommunityDto.NextEvent(next.id(), next.title(), next.startsAt(), next.timezone());
         return new MyCommunityDto(r.id(), r.name(), r.slug(), r.imageUrl(), r.role(), r.memberCount(), r.visibility(),
-                r.city(), r.province(), r.verified(), r.eventVisibility(), chat, nextEvent);
+                r.city(), r.province(), r.verified(), r.eventVisibility(), r.membersOpenEvents(), chat, nextEvent);
     }
 
     @Transactional(readOnly = true)

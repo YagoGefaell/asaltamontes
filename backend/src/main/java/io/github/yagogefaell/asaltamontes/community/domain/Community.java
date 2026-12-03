@@ -81,6 +81,10 @@ public class Community extends PublicIdEntity {
     @Column(name = "event_visibility", nullable = false, length = 20)
     private io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility = io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.PUBLIC;
 
+    // T95 (Yago, #418): with members-only events, may any member open one to everyone? By default only its captains
+    @Column(name = "members_open_events", nullable = false)
+    private boolean membersOpenEvents;
+
     /** Set by an admin when she approves the request for the seal (T33); null = not verified. Never leaves the API as a date. */
     @Column(name = "verified_at")
     private java.time.Instant verifiedAt;
