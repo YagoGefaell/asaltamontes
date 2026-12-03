@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -18,6 +18,7 @@ vi.mock('../../features/events/components/EventForm.jsx', () => ({
       <input aria-label="Título" value={values.title} onChange={(e) => onChange({ ...values, title: e.target.value })} />
       <input aria-label="Empieza" value={values.startsAt} onChange={(e) => onChange({ ...values, startsAt: e.target.value })} />
       <button type="button" onClick={onSubmit}>{submitLabel ?? 'Publicar'}</button>
+      <p>comunidad: {values.communityId || 'ninguna'}</p>
       {footer}
     </div>
   ),
@@ -66,6 +67,16 @@ describe('EventEditor (T57c)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
     await waitFor(() => expect(createEventRequest).toHaveBeenCalledWith(expect.objectContaining({ title: 'Escaleras', publish: false })))
     expect(await screen.findByText('lista')).toBeInTheDocument()
+  })
+
+  it('from a community, arrives with it chosen; a community she cannot organize in is ignored (T73)', async () => {
+    getEventCommunitiesRequest.mockResolvedValue([{ id: 'c1', name: 'Trail Lugo', role: 'MEMBER' }])
+    renderAt('/events/new?community=c1')
+    await waitFor(() => expect(getEventCommunitiesRequest).toHaveBeenCalled())
+    expect(screen.getByText('comunidad: c1')).toBeInTheDocument()
+    cleanup()
+    renderAt('/events/new?community=otra')
+    expect(await screen.findByText('comunidad: ninguna')).toBeInTheDocument()
   })
 
   it('going back with only a title saves nothing', async () => {

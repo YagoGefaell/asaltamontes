@@ -1,4 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react'
+import OrganizerPicker from './OrganizerPicker.jsx'
 import { FaLocationArrow } from 'react-icons/fa'
 import Input from '../../../shared/forms/Input.jsx'
 import FormError from '../../../shared/forms/FormError.jsx'
@@ -134,71 +135,63 @@ export default function EventForm({
   }
   const otherZone = timeZone !== browserTimeZone()
   const community = communities.find((c) => String(c.id) === values.communityId)
-  const canSign = community && (community.role === 'OWNER' || community.role === 'MODERATOR')
   const customDuration = values.durationMin !== '' && !DURATION_CHOICES.includes(Number(values.durationMin))
   const [otherDuration, setOtherDuration] = useState(customDuration)
 
-  // T72 (D-059): on her own, she chooses between everyone and her friends
+  // T72 (D-059): on her own, everyone or her friends; in a community, everyone or its members. Chips, not a drop-down
   const personal = !(mode === 'create' ? values.communityId : communityName)
-  const personalChoice = (
-    <div className="event-form__visibility">
-      <Input as="select" label="Quién puede verla" aria-label="Quién puede verla" {...field('visibility')}>
-        <option value="PUBLIC">Todas</option>
-        <option value="FRIENDS">Solo amigas</option>
-      </Input>
+  const visibilityChoices = personal
+    ? [['PUBLIC', 'Todas'], ['FRIENDS', 'Solo amigas']]
+    : [['PUBLIC', 'Todas'], ['COMMUNITY', 'Solo miembros']]
+  const canChooseVisibility = mode === 'create' || personal
+  const visibilityChoice = canChooseVisibility && (
+    <fieldset className="event-form__group">
+      <legend>Quién puede verla</legend>
+      <div className="event-form__chips">
+        {visibilityChoices.map(([value, label]) => (
+          <Chip key={value} selected={values.visibility === value} onClick={() => set({ visibility: value })}>{label}</Chip>
+        ))}
+      </div>
       {values.visibility === 'FRIENDS' && <p className="event-form__hint">Personas a las que sigues y que te siguen.</p>}
       {/* Whoever is already in keeps it (T72): she must not think closing it sends them away */}
       {mode === 'edit' && original?.visibility === 'PUBLIC' && values.visibility === 'FRIENDS' && (
         <p className="event-form__hint">Quienes ya se han apuntado o han marcado «Puede que sí» la seguirán viendo.</p>
       )}
-    </div>
+    </fieldset>
   )
+  // T73: who organizes is chosen once; editing, it is only told
+  const organizedBy = !communityName
+    ? 'Yo, por mi cuenta'
+    : values.hostedByCommunity ? `${communityName}, en nombre de la comunidad` : `Yo, en ${communityName}`
 
   return (
     <form className="event-form" onSubmit={handleSubmit} noValidate ref={formRef}>
       <Input label="Título" aria-label="Título" maxLength={TITLE_MAX} placeholder="Ej.: Rodaje suave por la Casa de Campo" {...field('title')} />
 
-      {mode === 'create' && communities.length > 0 && (
-        <fieldset className="event-form__place">
-          <legend>Comunidad</legend>
-          <Input
-            as="select" label="Organizar en" aria-label="Comunidad" value={values.communityId} error={errors.communityId}
-            onChange={(e) => set({
-              communityId: e.target.value,
+      {/* T73 (D-057.2): who organizes, at a glance and with one tap */}
+      <fieldset className="event-form__group">
+        <legend>¿Quién la organiza?</legend>
+        {mode === 'create' && communities.length > 0 ? (
+          <OrganizerPicker
+            communities={communities}
+            values={values}
+            onSelect={(option) => set({
+              communityId: option.communityId,
+              hostedByCommunity: option.hostedByCommunity,
               // «Solo amigas» is personal and «Solo miembros» needs the community: each falls back to «Todas»
-              visibility: (e.target.value ? values.visibility === 'FRIENDS' : values.visibility === 'COMMUNITY')
+              visibility: (option.communityId ? values.visibility === 'FRIENDS' : values.visibility === 'COMMUNITY')
                 ? 'PUBLIC' : values.visibility,
-              hostedByCommunity: e.target.value ? values.hostedByCommunity : false,
             })}
-          >
-            <option value="">Ninguna (por tu cuenta)</option>
-            {communities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </Input>
-          {personal && personalChoice}
-          {values.communityId && (
-            <Input as="select" label="Quién puede verla" aria-label="Visibilidad" {...field('visibility')}>
-              <option value="PUBLIC">Todas</option>
-              <option value="COMMUNITY">Solo miembros de la comunidad</option>
-            </Input>
-          )}
-          {canSign && (
-            <div className="event-form__switch">
-              <div>
-                <p className="event-form__switch-title">En nombre de la comunidad</p>
-                <p className="event-form__hint">Se verá como «Quedada de {community.name}». Si no, como tuya.</p>
-              </div>
-              <ToggleSwitch
-                as="span" ariaLabel="Publicar en nombre de la comunidad" checked={Boolean(values.hostedByCommunity)}
-                onChange={(e) => set({ hostedByCommunity: e.target.checked })}
-              />
-            </div>
-          )}
-        </fieldset>
-      )}
-      {personal && !(mode === 'create' && communities.length > 0) && personalChoice}
-      {mode === 'edit' && communityName && (
-        <p className="event-form__hint">Comunidad: {communityName}. La comunidad y la visibilidad no se pueden cambiar.</p>
-      )}
+          />
+        ) : (
+          <p className="event-form__organized-by">{organizedBy}</p>
+        )}
+        {visibilityChoice}
+        {mode === 'edit' && communityName && (
+          <p className="event-form__hint">Quién la organiza y quién puede verla no se pueden cambiar en una quedada de comunidad.</p>
+        )}
+        <FormError message={errors.communityId} />
+      </fieldset>
 
 
       <fieldset className="event-form__group">
