@@ -193,7 +193,7 @@ class EventAttendanceConfirmationIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void sheWhoLeaves_afterSayingYes_isNotCounted() throws Exception {
+    void sheWhoIsNoLongerIn_afterSayingYes_isNotCounted() throws Exception {
         UserAccount org = testData.createUser();
         UserAccount going = testData.createUser();
         UUID id = newEvent(org, null);
@@ -202,7 +202,12 @@ class EventAttendanceConfirmationIT extends AbstractIntegrationTest {
         answer(going, id, true).andExpect(status().isOk());
         mockMvc.perform(get("/api/events/" + id).with(auth.bearer(org))).andExpect(jsonPath("$.attendedCount").value(1));
 
-        mockMvc.perform(post("/api/events/" + id + "/leave").with(auth.bearer(going)));
+        // BUG-154: once celebrated she cannot leave it any more...
+        mockMvc.perform(post("/api/events/" + id + "/leave").with(auth.bearer(going))).andExpect(status().isConflict());
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(org))).andExpect(jsonPath("$.attendedCount").value(1));
+        // ...but if her place goes another way (a block cancels it whatever the state, BUG-130), she is not counted
+        jdbc.update("UPDATE event_attendees SET status = 'CANCELLED' WHERE user_id = ? AND event_id = (SELECT id FROM events WHERE public_id = ?)",
+                going.getId(), id);
         mockMvc.perform(get("/api/events/" + id).with(auth.bearer(org))).andExpect(jsonPath("$.attendedCount").value(0));
     }
 
