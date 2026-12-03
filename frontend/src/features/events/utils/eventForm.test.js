@@ -100,6 +100,13 @@ describe('payloads', () => {
     })
   })
 
+  it('sends who sees it only when she chose it for this event (T95, D-076)', () => {
+    expect(toCreatePayload({ ...valid, visibility: 'PUBLIC', visibilityCustom: true }, ZONE))
+      .toMatchObject({ visibility: 'PUBLIC', customVisibility: true })
+    const original = formFromEvent({ title: 'Rodaje', type: 'MEETUP', startsAt: '2026-11-02T08:30:00Z', timezone: ZONE, visibility: 'FRIENDS' })
+    expect(toUpdatePayload({ ...original, visibility: 'PUBLIC', visibilityCustom: true }, original, ZONE)).toEqual({ visibility: 'PUBLIC' })
+  })
+
   it('never sends who sees it: it is the setting of the community or of her own (T94, D-075)', () => {
     expect(toCreatePayload({ ...valid, visibility: 'FRIENDS' }, ZONE)).not.toHaveProperty('visibility')
     expect(toCreatePayload({ ...valid, visibility: 'COMMUNITY', communityId: COMMUNITY }, ZONE)).not.toHaveProperty('visibility')

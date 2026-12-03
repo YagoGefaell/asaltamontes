@@ -96,8 +96,23 @@ public record CreateEventDto(
 
     Boolean hostedByCommunity,
 
-    Boolean publish
+    Boolean publish,
+
+    // T95 (D-076): true = the visibility was chosen for this event (it may differ from the setting either way, within
+    // what she may choose); absent = the old rule of T94, a visibility can only narrow the setting
+    Boolean customVisibility
 ) {
+
+    /** The fields before T95: the visibility can only narrow the setting. */
+    public CreateEventDto(String title, String description, EventType type, Instant startsAt, Instant endsAt,
+            String timezone, String meetingPointName, Double latitude, Double longitude, String city,
+            BigDecimal distanceKm, Integer elevationGainM, Integer capacity, EventVisibility visibility, UUID communityId,
+            EventLevel level, EventTerrain terrain, Integer paceMinSPerKm, Integer paceMaxSPerKm, Boolean noOneLeftBehind,
+            Integer durationMin, String routeUrl, String externalUrl, Boolean hostedByCommunity, Boolean publish) {
+        this(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude, longitude, city,
+                distanceKm, elevationGainM, capacity, visibility, communityId, level, terrain, paceMinSPerKm, paceMaxSPerKm,
+                noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity, publish, null);
+    }
 
     /** The fields before T57a; the new ones stay empty. */
     public CreateEventDto(String title, String description, EventType type, Instant startsAt, Instant endsAt,

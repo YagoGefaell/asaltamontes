@@ -180,18 +180,6 @@ class EventFriendsOnlyIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void editingAnEvent_doesNotChangeWhoSeesIt_itFollowsTheSetting_T94() throws Exception {
-        UserAccount org = testData.createUser();
-        UserAccount stranger = testData.createUser();
-        String title = testData.uniqueName("No cambia");
-        UUID id = create(org, friendsOnly(title));
-
-        edit(org, id, Map.of("visibility", "PUBLIC", "title", title)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.visibility").value("FRIENDS"));
-        doesNotSee(stranger, id, title);
-    }
-
-    @Test
     void aMemberOfHerCommunity_doesNotSeeIt_forThat() throws Exception {
         UserAccount org = testData.createUser();
         Community community = testData.createCommunity(org);

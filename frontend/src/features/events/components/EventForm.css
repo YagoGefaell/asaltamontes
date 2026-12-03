@@ -227,3 +227,21 @@
   color: var(--action-text);
   font-weight: 600;
 }
+
+/* T95: «La ven: … · Cambiar» and the chips to choose it for this event */
+.event-form__who-sees {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.event-form__inline-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--action-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}

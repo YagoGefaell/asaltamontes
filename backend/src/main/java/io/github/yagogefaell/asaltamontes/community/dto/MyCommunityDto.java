@@ -24,6 +24,8 @@ public record MyCommunityDto(
     boolean verified,
     // T94 (D-075): who sees its events; the event form tells it, it is not chosen there
     io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility,
+    // T95: any member may open one of its events to everyone (the event form offers «Todas» then)
+    boolean membersOpenEvents,
     Chat chat,
     NextEvent nextEvent
 ) {
