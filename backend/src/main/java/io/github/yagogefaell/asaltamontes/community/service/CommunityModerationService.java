@@ -79,8 +79,44 @@ public class CommunityModerationService {
     private final CommunityChatService communityChat;
     private final EventService eventService;
     private final CommunityVerificationService verification;
+    private final io.github.yagogefaell.asaltamontes.admin.repository.AdminAuditLogRepository adminAuditLog;
 
     // ---- Edit the community ----
+
+    /**
+     * T75 (D-077): the administration renames a community and its seal stays («Oficial Asaltamontes» is the
+     * association's decision, unlike a rename by its owner). Needed for the merge of Vigo (D-052.16). The slug does not
+     * change, as on any rename; it goes to admin_audit_log.
+     */
+    @Transactional
+    public void renameByAdmin(UserAccount actor, String slug, String rawName) {
+        if (actor == null || actor.getRole() != io.github.yagogefaell.asaltamontes.user.domain.UserAccountRole.ADMIN) {
+            throw new ForbiddenException("No tienes permiso para esto");
+        }
+        Long communityId = communityRepository.findIdBySlug(slug).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        Community community = communityRepository.lockById(communityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        String name = rawName == null ? "" : SlugGenerator.normalizeName(rawName.strip());
+        if (name.isBlank() || name.length() > NAME_MAX) {
+            throw new BadRequestException("El nombre de la comunidad debe tener entre 1 y " + NAME_MAX + " caracteres");
+        }
+        if (name.equals(community.getName())) {
+            return;
+        }
+        if (!name.equalsIgnoreCase(community.getName()) && communityRepository.existsByNameIgnoreCase(name)) {
+            throw new ConflictException("Ya existe una comunidad con ese nombre");
+        }
+        String previous = community.getName();
+        community.setName(name);
+        communityRepository.save(community);
+        communityChat.syncProfile(community);
+        io.github.yagogefaell.asaltamontes.admin.domain.AdminAuditLog entry = new io.github.yagogefaell.asaltamontes.admin.domain.AdminAuditLog();
+        entry.setActorId(actor.getId());
+        entry.setAction(io.github.yagogefaell.asaltamontes.admin.domain.AdminAction.COMMUNITY_RENAMED);
+        entry.setTargetType(io.github.yagogefaell.asaltamontes.report.domain.ReportTargetType.COMMUNITY);
+        entry.setTargetPublicId(community.getPublicId());
+        entry.setNote(previous + " → " + name);
+        adminAuditLog.save(entry);
+    }
 
     /**
      * PATCH (D-020): an absent field stays, an explicit null clears it if optional. The owner and the moderators edit

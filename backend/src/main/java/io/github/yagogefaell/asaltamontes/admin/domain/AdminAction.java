@@ -23,5 +23,7 @@ public enum AdminAction {
     INVITE_CREATED,
     INVITE_REVOKED,
     /** T46b: an admin opened the detail of a user (email included). Target = that user; nothing else is stored. */
-    ADMIN_VIEW_USER
+    ADMIN_VIEW_USER,
+    /** T75 (D-077): an admin renamed a community; the seal stays (note = old → new name). */
+    COMMUNITY_RENAMED
 }
