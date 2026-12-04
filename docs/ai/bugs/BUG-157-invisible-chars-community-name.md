@@ -1,6 +1,6 @@
 # BUG-157 — Nombres de comunidad iguales a la vista con caracteres invisibles
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-157-invisible-chars`)
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** backend/community
@@ -15,3 +15,6 @@ En Java, `\s` no incluye el espacio duro (NBSP, U+00A0) ni los caracteres de anc
 
 ## Arreglo propuesto
 En `normalizeName`, quitar los caracteres de formato (`\p{Cf}`) y tratar como espacio cualquier `\p{Z}` (o normalizar a NFKC) antes de colapsar espacios. Test: crear «Asaltamontes Vigo» y luego la misma con NBSP o U+200B → 409.
+
+## Resolución
+`normalizeName` normaliza a NFKC, quita los caracteres de formato (`\p{Cf}`) y trata cualquier espacio (`\s`, `\p{Z}`) como espacio antes de colapsar. Se aplica al crear, renombrar (propietaria y panel), buscar y resolver por nombre. Tests: `SlugGeneratorTest` y `CommunityLookAlikeNameIT`. Los nombres ya guardados no se reescriben (no hay ninguno conocido con estos caracteres).
