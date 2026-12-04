@@ -75,6 +75,7 @@
 | 3 | [T79a Asistencia (backend)](tasks/T79-attendance-confirmation.md) | — | T72, T75 | `security-reviewer`. **Desde que está en producción cuenta la puerta A** |
 | 3 | [T75 «Oficial Asaltamontes»](tasks/T75-official-badge.md) | — | T79a | `security-reviewer`; D-060 |
 | 4 | [T79b Asistencia (front)](tasks/T79-attendance-confirmation.md) | T79a | T60a | — |
+| 4 | [T79c «¿Fuiste?» en Inicio](tasks/T79-attendance-confirmation.md) | T79b (hecha) | T60b | Endpoint de pendientes + tarjeta compacta |
 | 5 | [T60a/b Enlace público](tasks/T60-public-event-link.md) | T58b (hecha) | T79b | `security-reviewer` en T60a; sin `PRIVATE` (D-074.2). T60c: **OK de Yago a la spec** (D-012) |
 | 6 | [T64a Formulario guiado](tasks/T64-guided-event-creation.md) → T64b Duplicar | T73, T57c, T58b, T63 | T65c | Empujón de ritmo (D-068); sin recurrencia |
 | 7 | [T65c Chat de comunidad archivado](tasks/T65-community-page-and-wall.md) → [T66 Fusión](tasks/T66-merge-communities.md) | — / T65c | T64 | `security-reviewer`; la fusión de Vigo la ejecuta Yago |

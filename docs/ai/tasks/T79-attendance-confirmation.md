@@ -1,6 +1,6 @@
 # T79 — Confirmación de asistencia («¿Fuiste?»)
 
-- **Estado:** hecho (T79a backend, T79b frontend; la tarjeta en la franja de Inicio queda para T79c)
+- **Estado:** en curso (T79a y T79b hechas; falta T79c, la tarjeta en Inicio)
 - **Fase:** A (la primera de la fase) · **Área:** quedadas, métricas · **Prioridad:** alta · **Tipo:** feature
 - **Propuesta:** P2 (brief D-1) · **Decisión:** D-063, D-052.11
 - **Depende de:** —
@@ -36,3 +36,27 @@ Saber quién fue de verdad. Es el requisito de todas las métricas (`METRICAS.md
 
 ## Tests requeridos
 - IT de la tarea (una sola notificación, también con dos réplicas: bloqueo o `UPDATE … WHERE celebrated_at IS NULL`), de los dos endpoints (plazos, prioridad, permisos) y de la visibilidad de la lista. Componentes. `/ui-review`.
+
+## T79c — «¿Fuiste?» en Inicio (refinada 2026-12-04)
+La notificación lleva a la ficha, pero quien no la abre se olvida. Inicio debe recordarlo sin ocupar sitio cuando no toca.
+
+### Backend
+- `GET /api/events/attendance/pending`: las quedadas en las que ella estaba `GOING`, ya **celebradas** (`celebrated_at`), **sin cancelar**, dentro de los **7 días** para contestar y **sin respuesta** (`attended IS NULL`). Como mucho 3, de la más reciente a la más antigua. Mismas reglas de visibilidad que la ficha (`canView`, bloqueos).
+- Respuesta mínima: `[{ id, title, startsAt, timezone }]`. Nada de asistentes ni cifras.
+- Una sola consulta, con índice parcial si hace falta (`event_attendees (user_id) WHERE status = 'GOING' AND attended IS NULL`). Medirla.
+
+### Frontend
+- En Inicio, encima de la franja «Próximas cerca de ti»: una tarjeta compacta por quedada pendiente, «¿Fuiste a «Rodaje del sábado»?» con **Sí, fui** / **No pude ir** (el mismo `PUT /attendance` de T79a). Al contestar desaparece.
+- Sin quedadas pendientes no sale nada (D-053.2: en Inicio no hay estados vacíos).
+- Reutiliza `DidYouGoCard` en su versión compacta; textos mínimos (D-075.4).
+
+### Fuera de alcance
+- Recordatorio push a los X días (si las métricas lo piden).
+
+### Criterios de aceptación
+- [ ] Una quedada celebrada sin contestar aparece en Inicio; al contestar (en Inicio o en la ficha) desaparece.
+- [ ] No aparecen las de hace más de 7 días, las canceladas, las de «Puede que sí» ni las ya contestadas (por ella o por la organizadora).
+
+### Tests requeridos
+- IT del endpoint: los cinco casos de arriba, más bloqueo con la organizadora y cuenta de la organizadora en borrado.
+- Componente de Inicio: con 0, 1 y 3 pendientes; contestar quita la tarjeta.
