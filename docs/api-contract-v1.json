@@ -2494,7 +2494,7 @@
     },
     "/q/{eventId}": {
       "get": {
-        "summary": "T60a: the HTML page of a shared link (nginx sends /q/ to the backend). Open Graph tags written and escaped (og:title, og:description «Sáb 7 de marzo · 9:30 · Vigo · 8 km · Todos los niveles», og:image a fixed brand image, og:url), noindex, and a script that takes a person on to /events/{id}. 404 page for anything not public. Same limit and cache as the API",
+        "summary": "T60a: the HTML page of a shared link (nginx sends /q/ to the backend). Open Graph tags written and escaped (og:title, og:description «Sáb 7 de marzo · 9:30 · Vigo · 8 km · Todos los niveles», og:image a fixed brand image, og:url), noindex, and a script that takes a person on to the public page /quedada/{id} of the app (T60b; with a session it goes on to /events/{id}). 404 page for anything not public. Same limit and cache as the API",
         "tags": ["Events"],
         "security": [],
         "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string" } }],

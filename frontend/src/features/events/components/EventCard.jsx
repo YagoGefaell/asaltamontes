@@ -16,6 +16,11 @@ const TERRAIN_ICONS = { ROAD: 'road', TRACK: 'track', TRAIL: 'mountain', MIXED: 
 const firstName = (person) => (person?.fullName || person?.username || '').trim().split(/\s+/)[0]
 
 /** «Quedada de Asaltamontes Vigo ✓» when the community signs it, «Quedada de Irene» otherwise (A-2). */
+/** T60b: the public page shows the card without a link (the event itself needs a session). */
+function Main({ asLink, to, className, children }) {
+  return asLink ? <Link to={to} className={className}>{children}</Link> : <div className={className}>{children}</div>
+}
+
 function Organizer({ event }) {
   if (event.hostedByCommunity && event.communityName) {
     return (
@@ -147,7 +152,7 @@ function CardAction({ event, onChange }) {
  * day in a header, so the block gives the time. `draft` (T57c): one of her drafts. `onChange` gets the event after
  * joining or leaving; without it the card keeps the change itself. Without a session, only the number of people.
  */
-export default function EventCard({ event: given, onChange, grouped = false, draft = false, variant = 'full' }) {
+export default function EventCard({ event: given, onChange, grouped = false, draft = false, variant = 'full', asLink = true }) {
   const currentUser = useAuth()?.currentUser
   const [own, setOwn] = useState(null)
   const event = !onChange && own?.id === given.id ? own : given
@@ -169,7 +174,7 @@ export default function EventCard({ event: given, onChange, grouped = false, dra
 
   return (
     <article className={className}>
-      <Link to={`/events/${event.id}`} className="event-card__main">
+      <Main asLink={asLink} to={`/events/${event.id}`} className="event-card__main">
         <div className={`event-card__date${event.inProgress ? ' event-card__date--live' : ''}`} aria-hidden="true">
           {event.inProgress ? (
             <span className="event-card__live">Ahora</span>
@@ -197,7 +202,7 @@ export default function EventCard({ event: given, onChange, grouped = false, dra
           <Organizer event={event} />
         </div>
         <Chips event={event} compact={compact} />
-      </Link>
+      </Main>
       <div className="event-card__foot">
         <Who event={event} anon={anon} draft={draft} />
         {action}
