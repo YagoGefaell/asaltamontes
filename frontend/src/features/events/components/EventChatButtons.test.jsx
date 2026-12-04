@@ -81,24 +81,35 @@ describe('ShareEventButton', () => {
 
   it('uses the Web Share API when the browser has it', async () => {
     navigator.share = vi.fn().mockResolvedValue()
-    render(<ShareEventButton event={event} />)
+    render(<ShareEventButton event={{ ...event, visibility: 'PUBLIC', status: 'SCHEDULED' }} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Compartir la quedada' }))
 
     await waitFor(() => expect(navigator.share).toHaveBeenCalledWith({
-      title: 'Trail nocturno', url: `${window.location.origin}/events/e-1`,
+      title: 'Trail nocturno', url: `${window.location.origin}/q/e-1`,
     }))
+  })
+
+  it('shares the link of the app for an event that is not public, or not published (T60a)', async () => {
+    navigator.share = vi.fn().mockResolvedValue()
+    const { rerender } = render(<ShareEventButton event={{ ...event, visibility: 'COMMUNITY', status: 'SCHEDULED' }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Compartir la quedada' }))
+    await waitFor(() => expect(navigator.share).toHaveBeenLastCalledWith({ title: 'Trail nocturno', url: `${window.location.origin}/events/e-1` }))
+    rerender(<ShareEventButton event={{ ...event, visibility: 'PUBLIC', status: 'DRAFT' }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Compartir la quedada' }))
+    await waitFor(() => expect(navigator.share).toHaveBeenCalledTimes(2))
+    expect(navigator.share).toHaveBeenLastCalledWith({ title: 'Trail nocturno', url: `${window.location.origin}/events/e-1` })
   })
 
   it('copies the link and says so in place when there is no Web Share API', async () => {
     const writeText = vi.fn().mockResolvedValue()
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    render(<ShareEventButton event={event} />)
+    render(<ShareEventButton event={{ ...event, visibility: 'PUBLIC', status: 'SCHEDULED' }} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Compartir la quedada' }))
 
     expect(await screen.findByText('Enlace copiado')).toBeTruthy()
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/events/e-1`)
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/q/e-1`)
   })
 
   it('does not report an error when she closes the share sheet', async () => {

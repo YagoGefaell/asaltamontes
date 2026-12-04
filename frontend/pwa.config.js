@@ -3,7 +3,8 @@
 // El manifest sigue siendo el estático de public/ (T26a).
 
 // Rutas que el service worker no debe tocar ni siquiera como navegación (fallback al index.html).
-export const NEVER_CACHED = [/^\/api\//, /^\/auth\//, /^\/ws-asaltamontes/, /^\/actuator\//, /^\/media\//]
+// T60a: /q/ is the page of a shared link, written by the backend (Open Graph), not the SPA
+export const NEVER_CACHED = [/^\/api\//, /^\/auth\//, /^\/ws-asaltamontes/, /^\/actuator\//, /^\/media\//, /^\/q\//]
 
 export function pwaOptions(env = {}) {
   return {

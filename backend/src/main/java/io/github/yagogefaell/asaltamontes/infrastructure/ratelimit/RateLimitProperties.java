@@ -89,4 +89,7 @@ public class RateLimitProperties {
 
     /** Per user: reads of recommendations (T32), the most expensive queries of the API. */
     private int recommendationsPerMinute = 30;
+
+    /** T60a: reads of a public event (API or link page) per IP, without a session. */
+    private int publicEventReadsPerMinute = 60;
 }

@@ -2483,6 +2483,24 @@
         "responses": { "200": { "description": "Spring Page of { username, fullName, profilePictureUrl, status, waitlistPosition, joinedAt, attended }. attended (T79a): true, false or null (without confirming); only for the organizer, or the captains on an event signed by the community; null for everybody else" }, "400": { "description": "status=CANCELLED: those who left or were removed are not listed (BUG-120)" } }
       }
     },
+    "/api/public/events/{eventId}": {
+      "get": {
+        "summary": "T60a: a public event without a session, for a shared link. Only published (SCHEDULED), PUBLIC, not over, of an account that is not leaving; anything else (community, friends, followers, draft, cancelled, past, unknown) is the same 404. Limited per IP (60/min); Cache-Control public, 1 min",
+        "tags": ["Events"],
+        "security": [],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "{ id, title, type, startsAt, timezone, durationMin, city, distanceKm, elevationGainM, level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, capacity, attendeeCount, communityName, communitySlug }. No faces, names, waitlist or meeting point (only the city, D-056.3); communityName/communitySlug only for an event signed by an official community (D-067.2), null otherwise" }, "404": { "description": "Not public" }, "429": { "description": "Too many reads from this IP" } }
+      }
+    },
+    "/q/{eventId}": {
+      "get": {
+        "summary": "T60a: the HTML page of a shared link (nginx sends /q/ to the backend). Open Graph tags written and escaped (og:title, og:description «Sáb 7 de marzo · 9:30 · Vigo · 8 km · Todos los niveles», og:image a fixed brand image, og:url), noindex, and a script that takes a person on to /events/{id}. 404 page for anything not public. Same limit and cache as the API",
+        "tags": ["Events"],
+        "security": [],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "text/html;charset=UTF-8" }, "404": { "description": "text/html: not available" } }
+      }
+    },
     "/ws-asaltamontes": {
       "get": {
         "summary": "WebSocket STOMP handshake endpoint",
