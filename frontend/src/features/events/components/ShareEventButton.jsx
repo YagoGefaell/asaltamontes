@@ -14,7 +14,8 @@ export default function ShareEventButton({ event, onError }) {
 
   const handleShare = async () => {
     onError?.('')
-    const url = `${window.location.origin}/events/${event.id}`
+    // T60a: the public link: its preview (WhatsApp) shows the event, and it opens without an account
+    const url = `${window.location.origin}/q/${event.id}`
     try {
       if (navigator.share) {
         await navigator.share({ title: event.title, url })

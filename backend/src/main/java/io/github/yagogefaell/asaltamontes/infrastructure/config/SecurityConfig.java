@@ -45,6 +45,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/legal/versions").permitAll()
+                        // T60a: a shared link of a public event works without a session (only what PublicEventDto has)
+                        .requestMatchers(HttpMethod.GET, "/api/public/events/*", "/q/*").permitAll()
                         .requestMatchers("/ws-asaltamontes/**").permitAll()
                         .requestMatchers("/internal/media-auth").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()

@@ -179,6 +179,13 @@ public class UserActionLimiter {
         }
     }
 
+    /** T60a: a public event read without a session, per IP (IPv6 cut to its /64). Without a request, not limited. */
+    public void publicEventRead(String ip) {
+        if (ip != null) {
+            check("public-event", ClientIp.key(ip), properties.getPublicEventReadsPerMinute(), MINUTE);
+        }
+    }
+
     private void check(String action, String key, int limit, Duration period) {
         if (!properties.isEnabled()) {
             return;

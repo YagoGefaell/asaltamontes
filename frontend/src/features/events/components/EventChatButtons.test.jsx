@@ -86,7 +86,7 @@ describe('ShareEventButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Compartir la quedada' }))
 
     await waitFor(() => expect(navigator.share).toHaveBeenCalledWith({
-      title: 'Trail nocturno', url: `${window.location.origin}/events/e-1`,
+      title: 'Trail nocturno', url: `${window.location.origin}/q/e-1`,
     }))
   })
 
@@ -98,7 +98,7 @@ describe('ShareEventButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Compartir la quedada' }))
 
     expect(await screen.findByText('Enlace copiado')).toBeTruthy()
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/events/e-1`)
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/q/e-1`)
   })
 
   it('does not report an error when she closes the share sheet', async () => {
