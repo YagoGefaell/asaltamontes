@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { useGoogleEntry } from "../../features/auth/hooks/useGoogleEntry.js";
+import { keepReturnTo, returnTo } from "../../features/auth/returnTo.js";
 import LoginForm from "../../features/auth/components/LoginForm.jsx";
 import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx';
 import LegalLinks from "../../features/legal/LegalLinks.jsx";
@@ -12,13 +13,14 @@ function Login() {
   const { login } = useAuth();
   const enterWithGoogle = useGoogleEntry();
   const navigate = useNavigate();
+  const state = useLocation().state;
   const [errorMessage, setErrorMessage] = useState("");
 
   const handleLogin = async ({ username, password }) => {
     try {
       await login(username, password);
       setErrorMessage("");
-      navigate("/home");
+      navigate(returnTo(state));
     } catch (err) {
       setErrorMessage(err.message);
     }
@@ -28,7 +30,7 @@ function Login() {
   const handleGoogleError = (err) => setErrorMessage(err.message);
 
   const handleRegisterRedirect = () => {
-    navigate("/register");
+    navigate("/register", { state: keepReturnTo(state) });
   };
 
   return (
