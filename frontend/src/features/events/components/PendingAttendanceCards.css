@@ -1,0 +1,31 @@
+.pending-attendance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) 0;
+}
+
+.pending-attendance__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--action-soft);
+}
+
+.pending-attendance__title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.pending-attendance__title a {
+  color: inherit;
+}
+
+.pending-attendance__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}

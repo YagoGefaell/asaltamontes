@@ -1,6 +1,6 @@
 # T79 — Confirmación de asistencia («¿Fuiste?»)
 
-- **Estado:** en curso (T79a y T79b hechas; falta T79c, la tarjeta en Inicio)
+- **Estado:** hecho (T79a, T79b y T79c)
 - **Fase:** A (la primera de la fase) · **Área:** quedadas, métricas · **Prioridad:** alta · **Tipo:** feature
 - **Propuesta:** P2 (brief D-1) · **Decisión:** D-063, D-052.11
 - **Depende de:** —

@@ -160,6 +160,16 @@ export async function markAttendanceRequest(eventId, username, attended) {
   }
 }
 
+/** T79c: the celebrated events that still wait for her «¿Fuiste?» (at most 3). */
+export async function getPendingAttendanceRequest() {
+  try {
+    const list = await apiClient.get('/api/events/attendance/pending')
+    return Array.isArray(list) ? list : []
+  } catch (error) {
+    throw new Error(error.message || 'Error obteniendo las quedadas por contestar')
+  }
+}
+
 // -------- CANCEL --------
 // Organizer or community staff; returns the updated event (status CANCELLED). The reason is optional (max 500).
 export async function cancelEventRequest(eventId, reason) {

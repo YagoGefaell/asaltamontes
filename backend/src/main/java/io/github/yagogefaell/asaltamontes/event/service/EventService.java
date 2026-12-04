@@ -226,6 +226,25 @@ public class EventService {
         }
     }
 
+    /** T79c: at most this many «¿Fuiste?» cards on Home. */
+    static final int PENDING_ATTENDANCE_LIMIT = 3;
+
+    /**
+     * T79c: the celebrated events she was going to that still wait for her answer, the most recent first, at most 3, only
+     * those she can still see (visibility, blocks with the organizer, an organizer leaving).
+     */
+    @Transactional(readOnly = true)
+    public List<io.github.yagogefaell.asaltamontes.event.dto.PendingAttendanceDto> pendingAttendance(UserAccount user) {
+        Instant since = Instant.now().minus(ATTENDANCE_WINDOW);
+        return attendeeRepository.findPendingAttendance(user.getId(), since, Limit.of(PENDING_ATTENDANCE_LIMIT * 3)).stream()
+                .map(id -> eventRepository.findById(id).orElse(null))
+                .filter(event -> event != null && canView(event, user) && !isBlockedFromEvent(event, user))
+                .limit(PENDING_ATTENDANCE_LIMIT)
+                .map(event -> new io.github.yagogefaell.asaltamontes.event.dto.PendingAttendanceDto(
+                        event.getPublicId(), event.getTitle(), event.getStartsAt(), event.getTimezone()))
+                .toList();
+    }
+
     /** Her drafts (T57b), soonest first: only the ones she organizes, which nobody else sees. */
     @Transactional(readOnly = true)
     public Page<EventSummaryDto> drafts(UserAccount user, Pageable pageable) {
