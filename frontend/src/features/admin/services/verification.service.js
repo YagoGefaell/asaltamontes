@@ -22,6 +22,10 @@ export const approveVerificationRequest = (id) =>
 export const rejectVerificationRequest = (id, note) =>
   apiClient.post(`/api/admin/verification-requests/${encodeURIComponent(id)}/reject`, { note: note.trim() })
 
+/** T75: renames a community; the seal stays. */
+export const renameCommunityRequest = (slug, name) =>
+  apiClient.patch(`/api/admin/communities/${encodeURIComponent(slug)}/name`, { name })
+
 /** Removes the seal by hand (a mistaken approval). */
 export const unverifyCommunityRequest = (slug) =>
   apiClient.post(`/api/admin/communities/${encodeURIComponent(slug)}/unverify`, {})

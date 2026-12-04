@@ -62,19 +62,35 @@ class CommunityEventNoticeIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void anEventOfHerOwnInTheCommunity_orADraft_tellsNobody_untilTheDraftIsPublished() throws Exception {
+    void aMembersOwnEvent_orADraft_tellsNobody_untilTheDraftIsPublished() throws Exception {
         UserAccount owner = testData.createUser();
         Community community = testData.createCommunity(owner);
+        UserAccount member = testData.createUser();
         UserAccount ana = testData.createUser();
+        join(community, member);
         join(community, ana);
 
-        hosted(community, owner, false, null);                      // hers, not the community's
-        UUID draft = hosted(community, owner, true, Boolean.FALSE);   // a draft of the community
+        hosted(community, member, false, null);                     // a member's own event: not announced
+        UUID draft = hosted(community, owner, true, Boolean.FALSE);  // a draft of the community
         Thread.sleep(500);
         assertThat(notices(ana)).isZero();
 
         mockMvc.perform(post("/api/events/" + draft + "/publish").with(auth.bearer(owner))).andExpect(status().isOk());
         awaitNotices(ana, 1);
+    }
+
+    @Test
+    void aCaptainsOwnEvent_isAnnounced_too_asHers() throws Exception {
+        UserAccount owner = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        UserAccount ana = testData.createUser();
+        join(community, ana);
+
+        hosted(community, owner, false, null);
+
+        awaitNotices(ana, 1); // T75, D-077
+        assertThat(jdbc.queryForObject("SELECT payload->>'hosted' FROM notifications WHERE recipient_id = ? AND type = 'COMMUNITY_EVENT_PUBLISHED'",
+                String.class, ana.getId())).isEqualTo("false");
     }
 
     @Test

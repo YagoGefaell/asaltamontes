@@ -92,7 +92,10 @@ export function notificationText(notification, options = {}) {
     // T59d (V-3)
     case 'COMMUNITY_EVENT_PUBLISHED':
       return {
-        text: `«${payload.communityName || 'Tu comunidad'}» ha publicado ${quoted(payload.title)}`,
+        // T75: a captain's own event in the community speaks as her, not as the community
+        text: payload.hosted === false
+          ? `${who} ha publicado ${quoted(payload.title)} en «${payload.communityName || 'tu comunidad'}»`
+          : `«${payload.communityName || 'Tu comunidad'}» ha publicado ${quoted(payload.title)}`,
         detail: eventWhen(payload, options),
       }
     case 'EVENT_MOVED_TO_DRAFT':

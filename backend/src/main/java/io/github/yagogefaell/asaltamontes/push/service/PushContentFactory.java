@@ -95,7 +95,11 @@ public class PushContentFactory {
             }
             case COMMUNITY_EVENT_PUBLISHED -> {
                 title = community;
-                body = showPreview ? "Nueva quedada: " + eventTitle : "Nueva quedada en tu comunidad";
+                // T75: her own event in the community is hers, not the community's (no «hosted» payload = signed, as before)
+                boolean signed = !Boolean.FALSE.equals(payload.get("hosted"));
+                body = signed
+                        ? (showPreview ? "Nueva quedada: " + eventTitle : "Nueva quedada en tu comunidad")
+                        : who + (showPreview ? " ha publicado " + joinedEvent : " ha publicado una quedada");
             }
             case EVENT_MOVED_TO_DRAFT -> {
                 title = eventTitle;

@@ -8,6 +8,7 @@ vi.mock('../../features/admin/services/verification.service.js', () => ({
   approveVerificationRequest: vi.fn(),
   rejectVerificationRequest: vi.fn(),
   unverifyCommunityRequest: vi.fn(),
+  renameCommunityRequest: vi.fn(),
 }))
 
 const request = (over = {}) => ({
@@ -101,5 +102,18 @@ describe('AdminVerifications (T33b)', () => {
 
     await waitFor(() => expect(service.unverifyCommunityRequest).toHaveBeenCalledWith('trail-vigo'))
     expect(await screen.findByText(/Se ha retirado el sello/)).toBeInTheDocument()
+  })
+
+  it('renames a community keeping its seal (T75)', async () => {
+    service.getVerificationRequestsRequest.mockResolvedValue(page([]))
+    service.renameCommunityRequest.mockResolvedValue(null)
+    render(<AdminVerifications />)
+
+    fireEvent.change(await screen.findByLabelText('Comunidad a renombrar (identificador)'), { target: { value: 'trail-vigo' } })
+    fireEvent.change(screen.getByLabelText('Nombre nuevo'), { target: { value: 'Asaltamontes Vigo' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Renombrar' }))
+
+    await waitFor(() => expect(service.renameCommunityRequest).toHaveBeenCalledWith('trail-vigo', 'Asaltamontes Vigo'))
+    expect(await screen.findByText('Ahora se llama «Asaltamontes Vigo».')).toBeInTheDocument()
   })
 })

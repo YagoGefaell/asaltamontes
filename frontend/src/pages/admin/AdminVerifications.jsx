@@ -3,11 +3,13 @@ import { useAdminVerifications } from '../../features/admin/hooks/useAdminVerifi
 import {
   approveVerificationRequest,
   rejectVerificationRequest,
+  renameCommunityRequest,
   unverifyCommunityRequest,
 } from '../../features/admin/services/verification.service.js'
 import { formatDate } from '../../features/admin/utils/inviteLabels.js'
 import Button from '../../shared/forms/Button.jsx'
 import Input from '../../shared/forms/Input.jsx'
+import FormError from '../../shared/forms/FormError.jsx'
 import ConfirmSheet from '../../shared/ui/ConfirmSheet.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
 import SectionCard from '../../shared/ui/SectionCard.jsx'
@@ -41,6 +43,45 @@ function RequestRow({ request, onApprove, onReject, busy, error }) {
         <Button variant="secondary" size="small" disabled={busy} onClick={() => onReject(request)}>Rechazar</Button>
       </div>
     </li>
+  )
+}
+
+/** T75 (D-077): renames a community from the panel; unlike a rename by its owner, the seal stays. */
+function RenameCard() {
+  const [slug, setSlug] = useState('')
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState('')
+
+  const rename = async () => {
+    setBusy(true)
+    setError('')
+    try {
+      await renameCommunityRequest(slug.trim(), name.trim())
+      setDone(name.trim())
+      setSlug('')
+      setName('')
+    } catch (err) {
+      setError(err.status === 404 ? 'No existe ninguna comunidad con ese identificador.'
+        : err.status === 409 ? 'Ya existe una comunidad con ese nombre.'
+          : 'No se ha podido renombrar. Inténtalo de nuevo.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <SectionCard title="Renombrar una comunidad" className="admin-verification__unverify">
+      <p className="admin-row__meta">Mantiene el sello. El identificador no cambia.</p>
+      <Input id="rename-slug" label="Comunidad a renombrar (identificador)" value={slug} autoCapitalize="none" autoCorrect="off"
+        onChange={(event) => { setSlug(event.target.value); setDone('') }} />
+      <Input id="rename-name" label="Nombre nuevo" value={name} maxLength={100}
+        onChange={(event) => { setName(event.target.value); setDone('') }} />
+      {done && <p className="admin-row__meta">Ahora se llama «{done}».</p>}
+      <FormError message={error} />
+      <Button variant="secondary" loading={busy} disabled={!slug.trim() || !name.trim()} onClick={rename}>Renombrar</Button>
+    </SectionCard>
   )
 }
 
@@ -195,6 +236,7 @@ export default function AdminVerifications() {
         </div>
       )}
 
+      <RenameCard />
       <UnverifyCard />
 
       <ConfirmSheet

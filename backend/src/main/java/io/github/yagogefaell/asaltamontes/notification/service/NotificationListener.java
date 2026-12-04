@@ -149,6 +149,8 @@ public class NotificationListener {
             Map<String, Object> payload = eventPayload(info);
             payload.put("communityName", event.communityName());
             payload.put("communitySlug", event.communitySlug());
+            // T75: signed by the community, or her own event in it (the notice then speaks as her, the actor)
+            payload.put("hosted", event.hosted());
             deliver(new NewNotification(NotificationType.COMMUNITY_EVENT_PUBLISHED, event.actorId(), NotificationTargetType.EVENT,
                     info.publicId().toString(), payload), eventSource.activeMemberIds(event.communityId()));
         }));

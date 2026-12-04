@@ -76,6 +76,12 @@ describe('notificationText', () => {
     expect(NOTIFICATION_TYPE_LABELS.COMMUNITY_EVENT_PUBLISHED).toBe('Una comunidad mía publica una quedada')
   })
 
+  it('a captain\'s own event in the community speaks as her, not as the community (T75)', () => {
+    const n = { type: 'COMMUNITY_EVENT_PUBLISHED', actor: { username: 'lucia', fullName: 'Lucía' },
+      payload: { title: 'Escaleras', communityName: 'Trail Vigo', hosted: false } }
+    expect(notificationText(n).text).toBe('Lucía ha publicado «Escaleras» en «Trail Vigo»')
+  })
+
   it('cancelled event shows the reason', () => {
     expect(notificationText({ type: 'EVENT_CANCELLED', payload: { title: 'Trail', reason: 'Viento' } }))
       .toEqual({ text: '«Trail» se ha cancelado', detail: 'Viento' })

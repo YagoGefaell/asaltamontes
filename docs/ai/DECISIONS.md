@@ -461,6 +461,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** modifica D-057.1 y sus interpretaciones sobre «seguidoras». T72 se reajusta (valor de la enumeración y texto del selector «Solo amigas»).
 
 ## D-060 · «Oficial Asaltamontes» = comunidad verificada; solo las oficiales firman quedadas (2026-12-02)
+- **Sustituida por D-077 (2026-12-04)** salvo el punto 6 (renombrar desde la administración no quita el sello), que sigue.
 - **Contexto:** la guía pide un único distintivo (T5). La verificación de T33 ya la concede y retira la administración. Hoy cualquier comunidad, verificada o no, puede firmar «Quedada de X ✓» (`hosted_by_community`, D-054), y V46 marcó como firmadas todas las quedadas de comunidad anteriores. Según Yago, hoy **no hay ninguna comunidad verificada** y hay pocas en total: el impacto en datos es mínimo (lo confirmará con una consulta).
 - **Decisión (Yago):**
   1. La verificación pasa a llamarse **«Oficial Asaltamontes»** en toda la interfaz; un solo distintivo.
@@ -603,3 +604,13 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - `PATCH visibility: null` vuelve a seguir el ajuste.
   - Las quedadas ya existentes cuya visibilidad no coincide con el ajuste actual se marcan como elegidas (antes de T94 cada quedada elegía la suya).
 - **Consecuencias:** T95. Matiza D-075.1 y D-075.2.
+
+## D-077 · El ✓ de la comunidad basta: sin «Oficial Asaltamontes» ni firma restringida (2026-12-04)
+- **Contexto:** Yago, al revisar #421 (T75 según D-060).
+- **Decisión (Yago):** el ✓ junto al nombre de la comunidad ya dice que está verificada, y con él, sus quedadas («Quedada de Trail Vigo ✓» o «… en Trail Vigo»). No hace falta el rótulo «Oficial Asaltamontes» ni restringir quién firma.
+  1. El sello sigue llamándose **«Verificada»** y se muestra con el ✓, como hasta ahora. Cualquier capitana firma como la comunidad (D-054); el ✓ sale solo si la comunidad está verificada.
+  2. No hay migración: nada se desfirma.
+  3. Sigue de D-060: **renombrar desde la administración no quita el sello** (para la fusión de Vigo).
+  4. Sigue de D-060: el aviso a las miembros (V-3) salta cuando **cualquier capitana** publica en la comunidad, firmada o no. El texto dice quién: la comunidad si va firmada, ella si es suya.
+- **Pendiente (Yago, sin prioridad):** el icono del ✓ no le convence.
+- **Consecuencias:** T75 se reduce a lo anterior. T77 (distintivo de cuenta) y T76 (coordinadoras), que partían de D-060, se revisan antes de empezarlas.

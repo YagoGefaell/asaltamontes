@@ -214,12 +214,15 @@ public class EventService {
         return toDetails(event, user, attendeeRepository.findStatus(event.getId(), user.getId()).orElse(null));
     }
 
-    /** T59d (V-3): an event signed by its community, just published, is announced to its members. */
+    /**
+     * T59d (V-3): an event of a community, just published, is announced to its members when one of its captains publishes
+     * it, signed by the community or not (T75, D-077). The notice says which.
+     */
     private void announceToMembers(Event event, Long actorId) {
         Community community = event.getCommunity();
-        if (event.isHostedByCommunity() && community != null) {
+        if (community != null && isCommunityStaff(community.getId(), actorId)) {
             eventPublisher.publishEvent(new CommunityEventPublished(event.getId(), actorId, community.getId(),
-                    community.getSlug(), community.getName()));
+                    community.getSlug(), community.getName(), event.isHostedByCommunity()));
         }
     }
 

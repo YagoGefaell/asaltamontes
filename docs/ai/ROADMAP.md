@@ -73,12 +73,12 @@
 | 1 | [T72 «Solo amigas»](tasks/T72-followers-only-events.md) | T61 (hecha) | T79a | `security-reviewer`; D-059 |
 | 2 | [T73 Quién organiza](tasks/T73-who-organizes-picker.md) | T72 | T75 | — |
 | 3 | [T79a Asistencia (backend)](tasks/T79-attendance-confirmation.md) | — | T72, T75 | `security-reviewer`. **Desde que está en producción cuenta la puerta A** |
-| 3 | [T75 «Oficial Asaltamontes»](tasks/T75-official-badge.md) | — | T79a | `security-reviewer`; D-060 |
+| 3 | [T75 Renombrar sin perder el sello y aviso de capitana](tasks/T75-official-badge.md) | — | T79a | D-077 (sustituye a D-060) |
 | 4 | [T79b Asistencia (front)](tasks/T79-attendance-confirmation.md) | T79a | T60a | — |
 | 5 | [T60a/b Enlace público](tasks/T60-public-event-link.md) | T58b (hecha) | T79b | `security-reviewer` en T60a; sin `PRIVATE` (D-074.2). T60c: **OK de Yago a la spec** (D-012) |
 | 6 | [T64a Formulario guiado](tasks/T64-guided-event-creation.md) → T64b Duplicar | T73, T57c, T58b, T63 | T65c | Empujón de ritmo (D-068); sin recurrencia |
 | 7 | [T65c Chat de comunidad archivado](tasks/T65-community-page-and-wall.md) → [T66 Fusión](tasks/T66-merge-communities.md) | — / T65c | T64 | `security-reviewer`; la fusión de Vigo la ejecuta Yago |
-| 8 | [T76 Coordinadoras](tasks/T76-coordinators-panel.md) · [T77 Distintivo de cuenta](tasks/T77-official-account-badge.md) | T75 | entre sí | `security-reviewer` |
+| 8 | [T76 Coordinadoras](tasks/T76-coordinators-panel.md) · [T77 Distintivo de cuenta](tasks/T77-official-account-badge.md) | T75 | entre sí | `security-reviewer`; **revisar con D-077 antes de empezar** |
 | 9 | [T74b Sello, coordinadoras y fusión](tasks/T74-launch-setup.md) | T66, T75, T76 | — | Operativa (Yago) |
 
 ### 3. Fase A — Base del ciclo y orden
