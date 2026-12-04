@@ -42,4 +42,22 @@ class GlobalExceptionHandlerLoggingTest {
             logger.detachAppender(appender);
         }
     }
+
+    @Test
+    void theUniqueNameOfACommunity_isAConflictThatSaysSo_BUG158() {
+        var other = new DataIntegrityViolationException("x",
+                new ConstraintViolationException("x", new SQLException("x"), "uq_users_username"));
+        var name = new DataIntegrityViolationException("x",
+                new ConstraintViolationException("x", new SQLException("x"), "ux_communities_name_lower"));
+        var legacy = new DataIntegrityViolationException("x",
+                new ConstraintViolationException("x", new SQLException("x"), "UK_COMMUNITIES_NAME"));
+        GlobalExceptionHandler handler = new GlobalExceptionHandler();
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/communities");
+
+        assertThat(handler.handleDataIntegrityViolation(name, request).getDetail()).isEqualTo("Ya existe una comunidad con ese nombre");
+        assertThat(handler.handleDataIntegrityViolation(legacy, request).getDetail()).isEqualTo("Ya existe una comunidad con ese nombre");
+        assertThat(handler.handleDataIntegrityViolation(name, request).getStatus()).isEqualTo(HttpStatus.CONFLICT.value());
+        assertThat(handler.handleDataIntegrityViolation(other, request).getDetail())
+                .isEqualTo("La operación entra en conflicto con datos existentes");
+    }
 }
