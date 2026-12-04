@@ -138,10 +138,11 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
     int resetCelebration(@Param("id") Long id);
 
     // T94: the setting of the community changed; its future events (published or drafts) follow it, except those with a
-    // visibility chosen on purpose (T95)
+    // visibility chosen on purpose (T95). The version goes up (BUG-155): an edit that loaded the event before fails with
+    // a 409 instead of writing the old visibility back
     @Modifying(flushAutomatically = true)
     @Query(value = """
-        UPDATE events SET visibility = :visibility
+        UPDATE events SET visibility = :visibility, version = version + 1
         WHERE community_id = :communityId AND status IN ('SCHEDULED', 'DRAFT') AND starts_at > :now AND visibility <> :visibility
           AND NOT visibility_custom
         """, nativeQuery = true)
@@ -151,7 +152,7 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
     // T94: her setting changed; her future personal events (outside a community) follow it, except the chosen ones (T95)
     @Modifying(flushAutomatically = true)
     @Query(value = """
-        UPDATE events SET visibility = :visibility
+        UPDATE events SET visibility = :visibility, version = version + 1
         WHERE organizer_id = :userId AND community_id IS NULL AND status IN ('SCHEDULED', 'DRAFT') AND starts_at > :now
           AND visibility <> :visibility AND NOT visibility_custom
         """, nativeQuery = true)
