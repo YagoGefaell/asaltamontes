@@ -71,8 +71,11 @@ class PublicEventIT extends AbstractIntegrationTest {
         UserAccount leaving = testData.createUser();
         UUID ofLeaving = create(leaving, event("De quien se va", Map.of()));
         jdbc.update("UPDATE users SET deletion_requested_at = now() WHERE id = ?", leaving.getId());
+        UserAccount suspended = testData.createUser();
+        UUID ofSuspended = create(suspended, event("De una suspendida", Map.of()));
+        jdbc.update("UPDATE users SET suspended_permanently = true WHERE id = ?", suspended.getId());
 
-        for (UUID id : List.of(membersOnly, friends, draft, cancelled, past, ofLeaving, UUID.randomUUID())) {
+        for (UUID id : List.of(membersOnly, friends, draft, cancelled, past, ofLeaving, ofSuspended, UUID.randomUUID())) {
             mockMvc.perform(get("/api/public/events/" + id)).andExpect(status().isNotFound());
             mockMvc.perform(get("/q/" + id)).andExpect(status().isNotFound());
         }

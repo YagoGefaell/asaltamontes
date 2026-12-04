@@ -36,6 +36,8 @@ public class PublicEventService {
                 && event.getVisibility() == EventVisibility.PUBLIC
                 && event.getOrganizer().getDeletionRequestedAt() == null
                 && event.getOrganizer().getDeletedAt() == null
+                // Suspended by the administration: not open to the whole internet (nor, with T60c, an invitation)
+                && !event.getOrganizer().isSuspended()
                 && !EventSchedule.isOver(event.getStartsAt(), event.getEndsAt(), Instant.now());
     }
 
