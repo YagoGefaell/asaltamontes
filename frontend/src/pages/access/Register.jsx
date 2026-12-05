@@ -27,7 +27,7 @@ const TERMS_MESSAGE = "Para crear la cuenta tienes que aceptar los términos y l
 const Register = () => {
   const state = useLocation().state;
   if (state?.googleSignup?.signupToken) {
-    return <RegisterFromGoogle pending={state.googleSignup} initialInviteCode={state.inviteCode ?? ""} />;
+    return <RegisterFromGoogle pending={state.googleSignup} initialInviteCode={state.inviteCode ?? ""} routerState={state} />;
   }
   return <PasswordRegister googleExpired={state?.googleExpired === true} routerState={state} />;
 };
