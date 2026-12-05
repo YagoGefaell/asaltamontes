@@ -1,6 +1,6 @@
 # T64 — Crear quedada en 3 pasos con vista previa, «Repetir la última» y «Duplicar»
 
-- **Estado:** pendiente
+- **Estado:** pendiente (T64a hecho)
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T57c, T58a (maqueta validada), T58b, T63; los textos de «quién ve el punto» de T61 (D-056)
 - **Rama sugerida:** `feat/T64a-guided-event-form`, `feat/T64b-repeat-duplicate`
@@ -24,6 +24,15 @@ Que una capitana cree una quedada completa en menos de 30 segundos y la comparta
 - «Publicar» dice qué falta (Q-4) y salta al paso correspondiente. Sin botón de borrador: al salir con algo escrito se guarda sola (D-053.4).
 - Al publicar se entra en la quedada, que la primera vez muestra arriba la tarjeta final y **«Compartir por WhatsApp»** destacado (UX-8; sin pop-up, D-052 interpretaciones).
 - La edición usa el mismo formulario (todos los pasos navegables).
+#### Cómo quedó T64a (`feat/T64a-guided-event-form`, solo frontend)
+- `EventForm` en 3 pasos con barra de progreso tocable (crear y editar) y la `EventCard` en modo `preview` arriba de cada paso («Así la verán»; sin enlace, «Organizas», «Ritmo: todos» si no hay ritmo, sin fecha muestra «–»).
+- Crear (y un borrador): «Siguiente: dónde/cómo» valida el paso y «Publicar» va en el último; si falta algo, lleva al paso y al campo. Editar una publicada: «Guardar cambios» en todos los pasos.
+- Día y hora en dos campos (`startsAt` puede quedar a medias: «Falta la hora»). Distancia y plazas con `shared/ui/NumberStepper` (plazas vacías = «Sin límite»). Nivel y terreno con su icono. Ritmo: un chip por nivel (principiante 7:00–8:00, medio 6:00–7:00, avanzado 5:00–6:00; los tres si es «Todos» o aún no hay nivel), «Sin ritmo fijo» y «Otro» (los dos selectores de antes).
+- **Valores por defecto** (`defaultValues`): su última quedada, leída del servidor (`GET /api/users/{yo}/events`: la última empezada en 90 días o, sin ella, la próxima; después su ficha). De ella: comunidad (y firma solo si sigue siendo capitana), mismo día de la semana y hora la próxima vez, duración, punto y ritmo. Sin última quedada: su única comunidad. Solo rellena lo que ella no ha tocado y no pisa la comunidad de `?community=`.
+- **Mapa** (Q-3): la zona de la comunidad elegida (su ciudad localizada con Photon), su zona guardada (`homeZone`) o la ciudad del perfil, y si no, el último punto. Sin ninguna referencia no se pinta el mapa de España: «Busca el sitio o usa tu ubicación para ver el mapa». Chip «Último: …» si el punto actual no es el último.
+- Al publicar se entra en la ficha con `state.published`: arriba, «Publicada», la tarjeta final, «Compartir por WhatsApp» (`wa.me`, enlace público si la quedada es pública) y «Copiar enlace». Solo esa vez: la marca se quita del historial.
+- Fuera: el interruptor «Punto exacto» de la maqueta (D-056 lo dejó sin sentido) y la recurrencia (T80b).
+
 ### T64b — «Repetir la última» y «Duplicar»
 - En el menú «+ Crear» y en la ficha (⋯ de la organizadora): copian todo menos fecha y estado; «Repetir la última» propone la misma franja la semana siguiente.
 

@@ -73,6 +73,27 @@ export async function getUserEventsRequest(username, { page = 0, size = EVENTS_P
   }
 }
 
+// How far back «her last event» is looked for (T64a)
+export const LAST_EVENT_DAYS = 90
+
+/**
+ * Her last event (T64a), with every field (GET /api/events/{id}): the latest one that has started in the last
+ * LAST_EVENT_DAYS days or, without one, her next one. Null if she has none. The listing is oldest first, so the
+ * latest is read as the last page of size 1.
+ */
+export async function getMyLastEventRequest(username, now = new Date()) {
+  const path = `/api/users/${encodeURIComponent(username)}/events`
+  const query = (params) => apiClient.get(`${path}?${new URLSearchParams({ size: '1', ...params })}`)
+  const since = new Date(now.getTime() - LAST_EVENT_DAYS * 86400000).toISOString()
+  const past = await query({ from: since, to: now.toISOString(), page: '0' })
+  const total = Number.isInteger(past?.totalElements) ? past.totalElements : 0
+  let last
+  if (total > 1) last = (await query({ from: since, to: now.toISOString(), page: String(total - 1) }))?.content?.[0]
+  else if (total === 1) last = past.content?.[0]
+  else last = (await query({ from: now.toISOString(), page: '0' }))?.content?.[0]
+  return last ? getEventRequest(last.id) : null
+}
+
 // Pins per request: the map shows the soonest ones of the area and asks to zoom in for the rest
 export const MAP_EVENTS_LIMIT = 50
 

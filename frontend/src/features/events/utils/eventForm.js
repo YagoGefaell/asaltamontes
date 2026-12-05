@@ -147,7 +147,10 @@ export function validateEventForm(values, { timeZone = values.timezone || browse
   if (!values.type) errors.type = 'El tipo de evento es obligatorio'
 
   const startsIso = zonedLocalToIso(values.startsAt, timeZone)
-  if (!values.startsAt) errors.startsAt = 'La fecha de inicio es obligatoria'
+  // T64a: day and time are two fields, so one of them can be missing ("2026-12-08T" / "T19:30")
+  const [startDate, startTime] = (values.startsAt || '').split('T')
+  if (!startDate) errors.startsAt = 'La fecha de inicio es obligatoria'
+  else if (!startTime) errors.startsAt = 'Falta la hora'
   else if (!startsIso) errors.startsAt = 'Fecha de inicio no válida'
   else if (new Date(startsIso) <= now && (!original || values.startsAt !== original.startsAt || values.timezone !== original.timezone)) {
     errors.startsAt = 'El evento tiene que empezar en el futuro'

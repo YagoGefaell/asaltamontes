@@ -268,3 +268,36 @@ describe('EventDetail (T29m)', () => {
     })
   })
 })
+
+describe('EventDetail right after publishing (T64a, UX-8)', () => {
+  const published = { ...event, status: 'SCHEDULED', visibility: 'PUBLIC', organizerUsername: 'ana', canEdit: true }
+
+  function renderAfterPublish(state) {
+    useAuth.mockReturnValue({ currentUser: { username: 'ana' } })
+    useEvent.mockReturnValue({ event: published, setEvent, loading: false, error: null, refetch: vi.fn() })
+    return render(
+      <MemoryRouter initialEntries={[{ pathname: '/events/e-1', state }]}>
+        <Routes><Route path="events/:id" element={<EventDetail />} /></Routes>
+      </MemoryRouter>,
+    )
+  }
+
+  it('shows the final card and «Compartir por WhatsApp» with the public link, without a pop-up', async () => {
+    renderAfterPublish({ published: true })
+    const panel = screen.getByRole('region', { name: 'Publicada' })
+    expect(within(panel).getByRole('heading', { name: 'Trail nocturno' })).toBeInTheDocument()
+    const whatsapp = within(panel).getByRole('link', { name: 'Compartir por WhatsApp' })
+    expect(whatsapp.getAttribute('href')).toBe(
+      `https://wa.me/?text=${encodeURIComponent(`Trail nocturno ${window.location.origin}/q/e-1`)}`,
+    )
+    expect(within(panel).getByRole('button', { name: 'Copiar enlace' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
+  it('only the first time: opening the event again shows it plain', async () => {
+    renderAfterPublish(null)
+    expect(screen.queryByRole('region', { name: 'Publicada' })).not.toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+})

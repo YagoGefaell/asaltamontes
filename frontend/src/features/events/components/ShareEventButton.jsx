@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { FaShareAlt } from 'react-icons/fa'
+import { shareUrl } from '../utils/eventFormat.js'
 import './EventActions.css'
 
 /**
@@ -14,10 +15,7 @@ export default function ShareEventButton({ event, onError }) {
 
   const handleShare = async () => {
     onError?.('')
-    // T60a: a public, published event shares the public link (its preview shows the event, it opens without an
-    // account); any other keeps the link of the app, which asks for a session and checks who can see it
-    const shareable = event.visibility === 'PUBLIC' && !['DRAFT', 'CANCELLED', 'FINISHED'].includes(event.status)
-    const url = `${window.location.origin}/${shareable ? 'q' : 'events'}/${event.id}`
+    const url = shareUrl(event)
     try {
       if (navigator.share) {
         await navigator.share({ title: event.title, url })

@@ -199,6 +199,113 @@
   color: var(--text-muted);
 }
 
+/* T64a: three steps with their progress (UX-6). The form scrolls back to them below the sticky header */
+.event-form {
+  scroll-margin-top: calc(56px + var(--space-2));
+}
+
+.event-steps__bars {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-steps__bars li {
+  flex: 1;
+}
+
+/* A 4 px bar inside a taller button, easier to tap */
+.event-steps__bar {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.event-steps__bar::before {
+  content: "";
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-2);
+}
+
+.event-steps__bar--on::before {
+  background: var(--action);
+}
+
+.event-steps__bar:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+}
+
+.event-steps__label {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.event-steps__label b {
+  color: var(--text-color);
+}
+
+/* UX-6: the card as the others will see it */
+.event-form__preview {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.event-form__preview-label {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Day and time: two short fields, side by side also at 360 px */
+.event-form__when {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: var(--space-2);
+}
+
+.event-form__when > * {
+  min-width: 0;
+}
+
+/* Chips with an icon: level bars, terrain, «Usar mi ubicación», «Último: …» */
+.chip.event-form__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.event-form__chip .event-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.event-form__optional {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.event-form__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
 /* T73: who organizes */
 .organizer-picker__avatar {
   flex: none;

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import EventForm from './EventForm.jsx'
 import { EMPTY_FORM } from '../utils/eventForm.js'
+import { nextSameSlot } from '../utils/eventFormSteps.js'
 import { locateCity, searchPlaces } from '../services/places.service.js'
 
 // Under a loaded CI/Pi the debounce plus the mocked answer can exceed the default 1 s (BUG-94)
@@ -21,6 +22,8 @@ vi.mock('./LocationPicker.jsx', () => ({
   ),
 }))
 vi.mock('../services/places.service.js', () => ({ searchPlaces: vi.fn(), locateCity: vi.fn() }))
+// A saved zone (T59a): the map opens on it (never on the whole country, T64a)
+const ZONE = { city: 'Madrid', latitude: 40.42, longitude: -3.7 }
 const session = vi.hoisted(() => ({ currentUser: { username: 'yo', city: '' } }))
 vi.mock('../../auth/hooks/useAuth', () => ({ useAuth: () => session }))
 
@@ -29,25 +32,50 @@ function Harness({ onSubmit, initial = EMPTY_FORM, ...props }) {
   return <EventForm values={values} onChange={setValues} onSubmit={() => onSubmit(values)} {...props} />
 }
 
-// Most cases are not about publishing: without `publishing` the form does not ask for point, distance, level and terrain
+// Most cases are not about publishing: without `publishing` the form does not ask for point, distance, level and terrain,
+// and every step has the submit button
 async function renderForm(props = {}) {
   const onSubmit = vi.fn()
   render(<MemoryRouter><Harness onSubmit={onSubmit} publishing={false} {...props} /></MemoryRouter>)
-  await screen.findByText('mapa', {}, SLOW)
+  await screen.findByLabelText('Título')
   return onSubmit
 }
+
+// T64a: the steps are «Qué y cuándo», «Dónde» and «Cómo»; any of them opens with a tap on its bar
+async function goToStep(number) {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Paso ${number}:`) }))
+  if (number === 2) await screen.findByText('mapa', {}, SLOW)
+}
+
+function setStart(local) {
+  const [date, time] = local.split('T')
+  fireEvent.change(screen.getByLabelText('Día'), { target: { value: date } })
+  fireEvent.change(screen.getByLabelText('Hora'), { target: { value: time } })
+}
+
+beforeEach(() => {
+  session.currentUser.homeZone = ZONE
+})
 
 describe('EventForm', () => {
   it('to publish, says what is missing in the order of the form and does not send (Q-4)', async () => {
     const onSubmit = await renderForm({
       publishing: true, initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30', meetingPointName: 'Por definir' },
     })
+    // Creating, the steps lead to «Publicar», on the last one, which says everything that is missing
+    expect(screen.queryByRole('button', { name: 'Publicar' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente: dónde' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cómo' }))
     expect(screen.getByText('Falta: punto en el mapa, nombre del punto de encuentro, distancia, nivel, terreno')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(onSubmit).not.toHaveBeenCalled()
+    // …and takes her to the step of the first one, which says what is missing there
+    expect(await screen.findByText('mapa', {}, SLOW)).toBeInTheDocument()
+    expect(screen.getByText('Falta: punto en el mapa, nombre del punto de encuentro')).toBeInTheDocument()
 
     fireEvent.click(screen.getByText('mapa'))
     fireEvent.change(screen.getByRole('combobox', { name: 'Lugar' }), { target: { value: 'Castrelos' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cómo' }))
     fireEvent.change(screen.getByLabelText('Distancia'), { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Todos los niveles' }))
     expect(screen.getByText('Falta: terreno')).toBeInTheDocument()
@@ -61,7 +89,9 @@ describe('EventForm', () => {
     const onSubmit = await renderForm({ initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
     expect(screen.getByText('Cualquiera puede apuntarse')).toBeInTheDocument()
     fireEvent.click(screen.getByLabelText(/Carrera/))
+    await goToStep(3)
     expect(screen.getByLabelText('Enlace de inscripción')).toBeInTheDocument()
+    await goToStep(1)
     fireEvent.click(screen.getByRole('button', { name: '1 h 30' }))
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'RACE', durationMin: '90' }))
@@ -74,6 +104,7 @@ describe('EventForm', () => {
 
   it('shows the optional fields in a visible section, not folded away (Q-2)', async () => {
     await renderForm()
+    await goToStep(3)
     expect(screen.getByRole('heading', { name: /Más detalles/ })).toBeInTheDocument()
     expect(screen.getByLabelText('Desnivel')).toBeVisible()
     expect(screen.getByLabelText('Ruta')).toBeVisible()
@@ -82,6 +113,8 @@ describe('EventForm', () => {
 
   it('checks the pace range and the links', async () => {
     const onSubmit = await renderForm({ initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
+    await goToStep(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Otro' }))
     fireEvent.change(screen.getByLabelText('Ritmo más rápido'), { target: { value: '420' } })
     fireEvent.change(screen.getByLabelText('Ritmo más lento'), { target: { value: '390' } })
     fireEvent.change(screen.getByLabelText('Ruta'), { target: { value: 'http://strava.com/r/1' } })
@@ -113,15 +146,20 @@ describe('EventForm', () => {
     }
   })
 
-  it('associates every visible label with its field', async () => {
+  it('associates every visible label with its field, in every step', async () => {
     await renderForm()
-    const labels = [...document.querySelectorAll('.input-group > label')]
-    expect(labels.length).toBeGreaterThan(5)
-    for (const label of labels) {
-      const field = label.htmlFor && document.getElementById(label.htmlFor)
-      expect(field, label.textContent).toBeTruthy()
-      expect(label.control).toBe(field)
+    let count = 0
+    for (const number of [1, 2, 3]) {
+      await goToStep(number)
+      const labels = [...document.querySelectorAll('.input-group > label, .number-stepper > label')]
+      count += labels.length
+      for (const label of labels) {
+        const field = label.htmlFor && document.getElementById(label.htmlFor)
+        expect(field, label.textContent).toBeTruthy()
+        expect(label.control).toBe(field)
+      }
     }
+    expect(count).toBeGreaterThan(5)
   })
 
   it('shows the API-mirrored errors and does not submit an invalid form', async () => {
@@ -135,7 +173,8 @@ describe('EventForm', () => {
   it('submits the typed values and the point picked on the map', async () => {
     const onSubmit = await renderForm()
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
-    fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: '2999-01-02T09:30' } })
+    setStart('2999-01-02T09:30')
+    await goToStep(2)
     fireEvent.click(screen.getByText('mapa'))
     expect(screen.getByText('40.50000, -3.70000')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
@@ -147,11 +186,12 @@ describe('EventForm', () => {
       { id: 'W1', name: 'Centro Comercial Vialia', detail: 'Vigo, Galicia, España', city: 'Vigo', latitude: 42.2338, longitude: -8.7114 },
     ])
     const onSubmit = await renderForm()
+    await goToStep(2)
     const field = screen.getByRole('combobox', { name: 'Lugar' })
     fireEvent.focus(field)
     fireEvent.change(field, { target: { value: 'vialia' } })
     const option = await screen.findByRole('option', { name: /Centro Comercial Vialia/ }, SLOW)
-    expect(searchPlaces).toHaveBeenCalledWith('vialia', expect.objectContaining({ near: null }))
+    expect(searchPlaces).toHaveBeenCalledWith('vialia', expect.objectContaining({ near: { latitude: 40.42, longitude: -3.7 } }))
 
     fireEvent.click(option)
     expect(field).toHaveValue('Centro Comercial Vialia')
@@ -160,8 +200,9 @@ describe('EventForm', () => {
     expect(screen.getByText('mapa centrado en 42.2338, -8.7114')).toBeInTheDocument()
     expect(screen.queryByRole('listbox')).toBeNull()
 
+    await goToStep(1)
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
-    fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: '2999-01-02T09:30' } })
+    setStart('2999-01-02T09:30')
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
       meetingPointName: 'Centro Comercial Vialia', city: 'Vigo', latitude: 42.2338, longitude: -8.7114,
@@ -171,6 +212,7 @@ describe('EventForm', () => {
   it('keeps a free-text place, picks with the keyboard and says when nothing is found', async () => {
     searchPlaces.mockResolvedValueOnce([])
     await renderForm()
+    await goToStep(2)
     const field = screen.getByRole('combobox', { name: 'Lugar' })
     fireEvent.focus(field)
     fireEvent.change(field, { target: { value: 'Fuente de la Teja' } })
@@ -190,10 +232,12 @@ describe('EventForm', () => {
 
   it('ranks the suggestions near the city of her profile until she marks a point', async () => {
     session.currentUser.city = 'Vigo'
+    session.currentUser.homeZone = null
     locateCity.mockResolvedValue({ latitude: 42.23, longitude: -8.72 })
     searchPlaces.mockResolvedValue([])
     try {
       await renderForm()
+      await goToStep(2)
       await waitFor(() => expect(locateCity).toHaveBeenCalledWith('Vigo', expect.anything()))
       const field = screen.getByRole('combobox', { name: 'Lugar' })
       fireEvent.focus(field)
@@ -221,6 +265,7 @@ describe('EventForm', () => {
     it('marks her position on the map', async () => {
       getCurrentPosition.mockImplementation((ok) => ok({ coords: { latitude: 42.2345678, longitude: -8.7123456 } }))
       await renderForm()
+      await goToStep(2)
       fireEvent.click(screen.getByRole('button', { name: 'Usar mi ubicación' }))
       expect(screen.getByText('42.23457, -8.71235')).toBeInTheDocument()
       expect(screen.getByText('mapa centrado en 42.234568, -8.712346')).toBeInTheDocument()
@@ -229,6 +274,7 @@ describe('EventForm', () => {
     it('explains when she denies the permission', async () => {
       getCurrentPosition.mockImplementation((ok, fail) => fail({ code: 1 }))
       await renderForm()
+      await goToStep(2)
       fireEvent.click(screen.getByRole('button', { name: 'Usar mi ubicación' }))
       expect(screen.getByText(/Has denegado el permiso de ubicación/)).toBeInTheDocument()
     })
@@ -236,11 +282,13 @@ describe('EventForm', () => {
 
   it('hides "Usar mi ubicación" when the browser cannot locate her', async () => {
     await renderForm()
+    await goToStep(2)
     expect(screen.queryByRole('button', { name: 'Usar mi ubicación' })).toBeNull()
   })
 
   it('defaults to the device zone and lets her pick another in «Más detalles» with a search box', async () => {
     const onSubmit = await renderForm()
+    await goToStep(3)
     const device = Intl.DateTimeFormat().resolvedOptions().timeZone
     const select = screen.getByLabelText('Zona horaria')
     expect(select.value).toBe(device)
@@ -248,14 +296,17 @@ describe('EventForm', () => {
     expect(screen.getByRole('option', { name: 'Asia/Tokyo' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'America/Lima' })).not.toBeInTheDocument()
     fireEvent.change(select, { target: { value: 'Asia/Tokyo' } })
+    await goToStep(1)
+    expect(screen.getByText(/la zona de la quedada/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
-    fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: '2999-01-02T09:30' } })
+    setStart('2999-01-02T09:30')
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'Asia/Tokyo' }))
   })
 
   it('removes the point', async () => {
     await renderForm({ initial: { ...EMPTY_FORM, latitude: 40.5, longitude: -3.7 } })
+    await goToStep(2)
     fireEvent.click(screen.getByRole('button', { name: 'Quitar punto' }))
     expect(screen.queryByText('40.50000, -3.70000')).not.toBeInTheDocument()
   })
@@ -263,7 +314,7 @@ describe('EventForm', () => {
   it('each way of organizing sets the community and who signs it, with one tap (T73)', async () => {
     const onSubmit = await renderForm({ communities: [{ id: 'c1', name: 'Asaltamontes Vigo', role: 'OWNER' }] })
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
-    fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: '2999-01-02T09:30' } })
+    setStart('2999-01-02T09:30')
     fireEvent.click(screen.getByRole('radio', { name: /Quedada de Asaltamontes Vigo/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ communityId: 'c1', hostedByCommunity: true }))
@@ -313,7 +364,7 @@ describe('EventForm', () => {
       communities: [{ id: 'c1', name: 'Trail Vigo', role: 'OWNER', eventVisibility: 'COMMUNITY' }], myEventVisibility: 'FRIENDS',
     })
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
-    fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: '2999-01-02T09:30' } })
+    setStart('2999-01-02T09:30')
     fireEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
     const chips = screen.getByRole('group', { name: 'Quién la ve' })
     expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['Todas', 'Seguidoras', 'Amigas'])
@@ -373,9 +424,11 @@ describe('EventForm', () => {
 
   it('opens the map on the city of her profile', async () => {
     session.currentUser.city = 'Vigo'
+    session.currentUser.homeZone = null
     locateCity.mockResolvedValue({ latitude: 42.23, longitude: -8.72 })
     try {
       await renderForm()
+      await goToStep(2)
       expect(await screen.findByText('mapa abre en 42.23, -8.72', {}, SLOW)).toBeInTheDocument()
     } finally {
       session.currentUser.city = ''
@@ -385,5 +438,164 @@ describe('EventForm', () => {
   it('shows the field errors that come from the API', async () => {
     await renderForm({ serverErrors: { title: 'El título ya existe' } })
     expect(screen.getByText('El título ya existe')).toBeInTheDocument()
+  })
+
+  describe('in three steps (T64a)', () => {
+    const preview = () => screen.getByRole('region', { name: 'Vista previa' })
+
+    it('«Siguiente» checks the step and stays on it while something is wrong', async () => {
+      await renderForm({ publishing: true })
+      expect(screen.getByText('Paso 1 de 3 ·')).toHaveTextContent('Paso 1 de 3 · Qué y cuándo')
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: dónde' }))
+      expect(screen.getByText('El título es obligatorio')).toBeInTheDocument()
+      expect(screen.getByText('La fecha de inicio es obligatoria')).toBeInTheDocument()
+      expect(screen.getByLabelText('Título')).toBeInTheDocument()
+
+      fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Escaleras' } })
+      fireEvent.change(screen.getByLabelText('Día'), { target: { value: '2999-01-02' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: dónde' }))
+      expect(screen.getByText('Falta la hora')).toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText('Hora'), { target: { value: '19:30' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: dónde' }))
+      expect(await screen.findByText('mapa', {}, SLOW)).toBeInTheDocument()
+      expect(screen.getByText('Paso 2 de 3 ·')).toHaveTextContent('Dónde')
+      expect(screen.getByRole('button', { name: 'Paso 2: Dónde' })).toHaveAttribute('aria-current', 'step')
+    })
+
+    it('the tap that opens the last step does not publish it', async () => {
+      const onSubmit = await renderForm({
+        publishing: true,
+        initial: {
+          ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30', meetingPointName: 'Castrelos', latitude: 42.2, longitude: -8.7,
+          distanceKm: '5', level: 'ALL', terrain: 'MIXED',
+        },
+      })
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: dónde' }))
+      await screen.findByText('mapa', {}, SLOW)
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cómo' }))
+      expect(screen.getByText('Paso 3 de 3 ·')).toBeInTheDocument()
+      expect(onSubmit).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+      expect(onSubmit).toHaveBeenCalledTimes(1)
+    })
+
+    it('«Publicar» takes her back to the step of the first field to fix', async () => {
+      const onSubmit = await renderForm({ initial: { ...EMPTY_FORM, startsAt: '2999-01-02T09:30' } })
+      await goToStep(3)
+      fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+      expect(onSubmit).not.toHaveBeenCalled()
+      expect(screen.getByText('Paso 1 de 3 ·')).toBeInTheDocument()
+      expect(screen.getByText('El título es obligatorio')).toBeInTheDocument()
+    })
+
+    it('shows the card live as the others will see it, «Ritmo: todos» without a pace (UX-6, D-068)', async () => {
+      session.currentUser.fullName = 'Irene Pérez'
+      try {
+        await renderForm({ initial: { ...EMPTY_FORM, startsAt: '2999-01-02T09:30' } })
+        expect(within(preview()).getByRole('heading', { name: 'Tu quedada' })).toBeInTheDocument()
+        fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Escaleras + trote 25 min' } })
+        expect(within(preview()).getByRole('heading', { name: 'Escaleras + trote 25 min' })).toBeInTheDocument()
+        expect(within(preview()).getByText('Irene')).toBeInTheDocument()
+        expect(within(preview()).getByText('Organizas')).toBeInTheDocument()
+        expect(within(preview()).getByText('Ritmo: todos')).toBeInTheDocument()
+        expect(within(preview()).queryByRole('link')).toBeNull()
+
+        await goToStep(3)
+        fireEvent.click(screen.getByRole('button', { name: 'Más distancia' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Trail' }))
+        expect(within(preview()).getByText('5 km')).toBeInTheDocument()
+        expect(within(preview()).getByText('Trail')).toBeInTheDocument()
+      } finally {
+        delete session.currentUser.fullName
+      }
+    })
+
+    it('suggests the pace by level, with «Sin ritmo fijo» and «Otro» (D-068)', async () => {
+      const onSubmit = await renderForm({ initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
+      await goToStep(3)
+      expect(screen.getByText('Ayuda a que sepan si encajan.')).toBeInTheDocument()
+      // No level yet: the three ranges
+      expect(screen.getByRole('button', { name: '5:00–6:00' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Principiante' }))
+      expect(screen.queryByRole('button', { name: '5:00–6:00' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: '7:00–8:00' }))
+      expect(screen.getByRole('button', { name: '7:00–8:00' })).toHaveAttribute('aria-pressed', 'true')
+      expect(within(preview()).getByText('7:00–8:00 min/km')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+      expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ paceMinSPerKm: '420', paceMaxSPerKm: '480' }))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Sin ritmo fijo' }))
+      expect(screen.getByRole('button', { name: 'Sin ritmo fijo' })).toHaveAttribute('aria-pressed', 'true')
+      expect(within(preview()).getByText('Ritmo: todos')).toBeInTheDocument()
+      expect(screen.queryByLabelText('Ritmo más rápido')).toBeNull()
+    })
+
+    it('shows a pace that is not a chip in its two fields (her last one, another level)', async () => {
+      await renderForm({ initial: { ...EMPTY_FORM, level: 'BEGINNER', paceMinSPerKm: '330', paceMaxSPerKm: '345' } })
+      await goToStep(3)
+      expect(screen.getByRole('button', { name: 'Otro' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByLabelText('Ritmo más rápido')).toHaveValue('330')
+    })
+
+    it('places: stepper for the distance, «Sin límite» when empty (D-068)', async () => {
+      const onSubmit = await renderForm({ initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
+      await goToStep(3)
+      expect(screen.getByPlaceholderText('Sin límite')).toHaveValue('')
+      fireEvent.click(screen.getByRole('button', { name: 'Más plazas' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Más plazas' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+      expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ capacity: '11' }))
+    })
+
+    it('tells the slot it starts with, from her last event', async () => {
+      const lastEvent = { id: 'e-9', startsAt: '2026-12-01T18:30:00Z', timezone: 'Europe/Madrid' }
+      const startsAt = nextSameSlot(lastEvent.startsAt, 'Europe/Madrid')
+      await renderForm({ lastEvent, initial: { ...EMPTY_FORM, timezone: 'Europe/Madrid', startsAt } })
+      expect(screen.getByText('Tu última quedada fue un martes a las 19:30.')).toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText('Hora'), { target: { value: '20:00' } })
+      expect(screen.queryByText(/Tu última quedada/)).toBeNull()
+    })
+
+    it('offers the last place and, without a zone, opens the map there (Q-3)', async () => {
+      session.currentUser.homeZone = null
+      const lastEvent = { id: 'e-9', startsAt: '2026-12-01T18:30:00Z', meetingPointName: 'Castrelos', city: 'Vigo', latitude: 42.21, longitude: -8.73 }
+      await renderForm({ lastEvent })
+      await goToStep(2)
+      expect(screen.getByText('mapa abre en 42.21, -8.73')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: /Último: Castrelos/ }))
+      expect(screen.getByRole('combobox', { name: 'Lugar' })).toHaveValue('Castrelos')
+      expect(screen.getByLabelText('Ciudad')).toHaveValue('Vigo')
+      expect(screen.getByText('42.21000, -8.73000')).toBeInTheDocument()
+      // Already there: the chip goes
+      expect(screen.queryByRole('button', { name: /Último:/ })).toBeNull()
+    })
+
+    it('never opens the map on the whole country: without any reference it waits for a place (Q-3)', async () => {
+      session.currentUser.homeZone = null
+      await renderForm()
+      fireEvent.click(screen.getByRole('button', { name: 'Paso 2: Dónde' }))
+      expect(screen.getByText('Busca el sitio o usa tu ubicación para ver el mapa.')).toBeInTheDocument()
+      expect(screen.queryByText('mapa')).toBeNull()
+    })
+
+    it('opens the map on the zone of the community she chose (Q-3)', async () => {
+      locateCity.mockResolvedValue({ latitude: 43.01, longitude: -7.55 })
+      await renderForm({ communities: [{ id: 'c1', name: 'Trail Lugo', role: 'MEMBER', city: 'Lugo' }] })
+      fireEvent.click(screen.getByRole('radio', { name: /^Yo, en Trail Lugo/ }))
+      await goToStep(2)
+      expect(await screen.findByText('mapa abre en 43.01, -7.55', {}, SLOW)).toBeInTheDocument()
+      expect(locateCity).toHaveBeenCalledWith('Lugo', expect.anything())
+    })
+
+    it('editing, every step can be opened and saved', async () => {
+      const onSubmit = await renderForm({ mode: 'edit', initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
+      expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: dónde' }))
+      expect(await screen.findByText('mapa', {}, SLOW)).toBeInTheDocument()
+      await goToStep(3)
+      expect(screen.queryByRole('button', { name: /^Siguiente/ })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+      expect(onSubmit).toHaveBeenCalled()
+    })
   })
 })

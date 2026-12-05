@@ -2,10 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import EventForm from '../../features/events/components/EventForm.jsx'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
-import { createEventRequest, publishEventRequest, updateEventRequest } from '../../features/events/services/events.service.js'
+import {
+  createEventRequest, getMyLastEventRequest, publishEventRequest, updateEventRequest,
+} from '../../features/events/services/events.service.js'
 import {
   EMPTY_FORM, formFromEvent, toCreatePayload, toUpdatePayload, validateEventForm,
 } from '../../features/events/utils/eventForm.js'
+import { defaultValues } from '../../features/events/utils/eventFormSteps.js'
+import { useAuth } from '../../features/auth/hooks/useAuth'
 import { getEventCommunitiesRequest } from '../../features/communities/services/communities.service.js'
 import { useUserProfile } from '../../features/users/hooks/useUserProfile'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
@@ -69,37 +73,77 @@ function useSave(save, onDone) {
   return { submitting, serverErrors, formError, submit }
 }
 
+// T64a (UX-8): the event opens with the final card and «Compartir por WhatsApp» on top, the first time
+const PUBLISHED = { published: true }
+
+/**
+ * Fills what she has not touched yet with the values a new event starts with (T64a). `touched` are the fields she has
+ * changed; the community of a link (`?community=`) is not replaced either.
+ */
+function withDefaults(values, defaults, touched, fromLink) {
+  const next = { ...values }
+  for (const [key, value] of Object.entries(defaults)) {
+    if (touched.has(key)) continue
+    if ((key === 'communityId' || key === 'hostedByCommunity') && (fromLink || touched.has('communityId'))) continue
+    next[key] = value
+  }
+  return next
+}
+
 function CreateEvent() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const [values, setValues] = useState({ ...EMPTY_FORM, communityId: searchParams.get('community') ?? '' })
+  const fromLink = searchParams.get('community') ?? ''
+  const [values, setValues] = useState({ ...EMPTY_FORM, communityId: fromLink })
   const [communities, setCommunities] = useState([])
+  const [lastEvent, setLastEvent] = useState(null)
   // T94: who sees her personal events, to tell it in the form
   const { userProfile } = useUserProfile()
+  const { currentUser } = useAuth()
+  const username = currentUser?.username
   const [loadError, setLoadError] = useState(null)
   const done = useRef(false)
+  const touched = useRef(new Set())
+
+  const change = (next) => {
+    setValues((prev) => {
+      for (const key of Object.keys(next)) if (next[key] !== prev[key]) touched.current.add(key)
+      return next
+    })
+  }
 
   useEffect(() => {
     let active = true
-    getEventCommunitiesRequest()
+    const mine = getEventCommunitiesRequest()
       .then((list) => {
-        if (!active) return
+        if (!active) return list
         setCommunities(list)
         // A community id in the link only counts if she can organize in it
         setValues((prev) => (list.some((c) => String(c.id) === prev.communityId) ? prev : { ...prev, communityId: '' }))
+        return list
       })
-      .catch(() => active && setLoadError('No se han podido cargar tus comunidades: la quedada será abierta.'))
+      .catch(() => {
+        if (active) setLoadError('No se han podido cargar tus comunidades: la quedada será abierta.')
+        return []
+      })
+    // Without her last event the form just starts empty
+    const last = username ? getMyLastEventRequest(username).catch(() => null) : Promise.resolve(null)
+    Promise.all([mine, last]).then(([list, event]) => {
+      if (!active) return
+      setLastEvent(event)
+      const linked = list.some((c) => String(c.id) === fromLink)
+      setValues((prev) => withDefaults(prev, defaultValues({ lastEvent: event, communities: list }), touched.current, linked))
+    })
     return () => {
       active = false
     }
-     
-  }, [])
+  }, [username, fromLink])
 
   const { submitting, serverErrors, formError, submit } = useSave(
     () => createEventRequest({ ...toCreatePayload(values), publish: true }),
     (event) => {
       done.current = true
-      navigate(`/events/${event.id}`, { replace: true })
+      navigate(`/events/${event.id}`, { replace: true, state: PUBLISHED })
     },
   )
 
@@ -116,10 +160,11 @@ function CreateEvent() {
       <EventForm
         myEventVisibility={userProfile?.eventVisibility}
         values={values}
-        onChange={setValues}
+        onChange={change}
         onSubmit={submit}
         submitting={submitting}
         communities={communities}
+        lastEvent={lastEvent}
         serverErrors={serverErrors}
         formError={formError || loadError}
         footer={AUTOSAVE_NOTE}
@@ -146,7 +191,7 @@ function EditForm({ event, onLeaveRef }) {
       return result
     },
     () => {
-      navigate(`/events/${event.id}`, { replace: true })
+      navigate(`/events/${event.id}`, { replace: true, state: isDraft ? PUBLISHED : undefined })
     },
   )
 
@@ -171,6 +216,7 @@ function EditForm({ event, onLeaveRef }) {
       submitting={submitting}
       original={original}
       communityName={event.communityName}
+      previewBase={event}
       visibilityChoices={event.visibilityChoices ?? []}
       serverErrors={serverErrors}
       formError={formError}

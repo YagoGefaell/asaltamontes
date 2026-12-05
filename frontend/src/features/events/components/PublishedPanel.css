@@ -1,0 +1,62 @@
+/* T64a (UX-8): on top of the event right after publishing */
+.published-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--action-soft);
+  text-align: center;
+}
+
+.published-panel__title {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-weight: 700;
+  color: var(--action-text);
+}
+
+.published-panel__title .event-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.published-panel__text {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-color);
+}
+
+.published-panel .event-card {
+  text-align: left;
+}
+
+.btn.published-panel__whatsapp,
+.btn.published-panel__copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  text-decoration: none;
+}
+
+.btn.published-panel__whatsapp {
+  background-color: var(--action);
+  color: var(--on-primary);
+}
+
+.btn.published-panel__copy {
+  margin-top: calc(-1 * var(--space-2));
+  font-size: var(--text-base);
+  color: var(--action-text);
+}
+
+.published-panel__whatsapp svg {
+  width: 22px;
+  height: 22px;
+}

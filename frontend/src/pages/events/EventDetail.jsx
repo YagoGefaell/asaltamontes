@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { FaRegMap } from 'react-icons/fa'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
@@ -12,6 +12,7 @@ import { EventIcon, LevelBars } from '../../features/events/components/EventIcon
 import AddToCalendarButton from '../../features/events/components/AddToCalendarButton.jsx'
 import EventChatButton from '../../features/events/components/EventChatButton.jsx'
 import ShareEventButton from '../../features/events/components/ShareEventButton.jsx'
+import PublishedPanel from '../../features/events/components/PublishedPanel.jsx'
 import {
   EVENT_LEVELS, EVENT_TERRAINS, EVENT_TYPES, directionsUrl, formatDateBadge, formatDistance, formatDuration,
   formatEventDateTime, formatPaceRange, formatTime, formatViewerDateTime, formatWhen,
@@ -134,6 +135,13 @@ export default function EventDetail() {
   const goBack = useBack('/events')
   const { currentUser } = useAuth()
   const { event, setEvent, loading, error, refetch } = useEvent(id)
+  // T64a (UX-8): right after publishing, the final card and «Compartir por WhatsApp» on top. Only that first time: the
+  // mark is taken out of the history entry, so going back to it or reloading shows the plain event
+  const location = useLocation()
+  const [justPublished] = useState(() => Boolean(location.state?.published))
+  useEffect(() => {
+    if (location.state?.published) navigate(location.pathname, { replace: true, state: null })
+  }, [location.state, location.pathname, navigate])
   const [attendError, setAttendError] = useState('')
   const [actionError, setActionError] = useState('')
   const [confirmingCancel, setConfirmingCancel] = useState(false)
@@ -249,6 +257,8 @@ export default function EventDetail() {
       {event.imageUrl && <img className="event-detail__cover" src={event.imageUrl} alt="" />}
 
       <div className="event-detail__content">
+        {justPublished && event.status === 'SCHEDULED' && <PublishedPanel event={event} />}
+
         {event.status === 'DRAFT' && (
           <div className="event-detail__draft" role="status">
             <p>Borrador: aún no está publicada. Se publica con punto en el mapa, distancia, nivel y terreno.</p>

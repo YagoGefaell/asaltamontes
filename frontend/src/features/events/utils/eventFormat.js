@@ -198,6 +198,20 @@ export function directionsUrl(latitude, longitude) {
   return `https://www.google.com/maps/dir/?api=1&destination=${latitude},${longitude}`
 }
 
+/**
+ * The link to share an event (T60a): a public, published event shares the public link (its preview shows the event, it
+ * opens without an account); any other keeps the link of the app, which asks for a session and checks who can see it.
+ */
+export function shareUrl(event, origin = window.location.origin) {
+  const shareable = event.visibility === 'PUBLIC' && !['DRAFT', 'CANCELLED', 'FINISHED'].includes(event.status)
+  return `${origin}/${shareable ? 'q' : 'events'}/${event.id}`
+}
+
+/** «Compartir por WhatsApp» (UX-8): wa.me opens the app on the phone, or WhatsApp Web, with the title and the link. */
+export function whatsappUrl(event, origin) {
+  return `https://wa.me/?text=${encodeURIComponent(`${event.title} ${shareUrl(event, origin)}`)}`
+}
+
 /** "10:00" at the event's place. */
 export function formatTime(iso, timeZone, locale) {
   return formatIn(new Date(iso), timeZone, { hour: '2-digit', minute: '2-digit' }, locale)
