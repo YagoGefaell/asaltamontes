@@ -10,6 +10,7 @@ import TermsCheckbox from "../../features/legal/TermsCheckbox.jsx";
 import LegalLinks from "../../features/legal/LegalLinks.jsx";
 import CookieNotice from "../../features/legal/CookieNotice.jsx";
 import { TERMS_VERSION } from "../../features/legal/legalDocuments.js";
+import { keepReturnTo, returnTo } from "../../features/auth/returnTo.js";
 import { validators } from "../../utils/validation.js";
 import "./Register.css";
 
@@ -24,7 +25,7 @@ const ACCOUNT_EXISTS_MESSAGE = "Ya existe una cuenta con este email. Vuelve a pu
  * with what Google gave us. The account does not exist until she sends it with the invitation code (INVITE_ONLY) and
  * the terms accepted. `pending` is { signupToken, email, fullName, suggestedUsername }.
  */
-export default function RegisterFromGoogle({ pending, initialInviteCode = "" }) {
+export default function RegisterFromGoogle({ pending, initialInviteCode = "", routerState }) {
   const navigate = useNavigate();
   const { completeGoogleSignup } = useAuth();
   const mode = useRegistrationMode();
@@ -42,7 +43,7 @@ export default function RegisterFromGoogle({ pending, initialInviteCode = "" }) 
   const showInvite = mode === "INVITE_ONLY" || inviteCode !== "";
   const cleanCode = () => inviteCode.replace(/\s+/g, "");
 
-  const backToRegister = (state) => navigate("/register", { replace: true, state });
+  const backToRegister = (state) => navigate("/register", { replace: true, state: { ...state, ...keepReturnTo(routerState) } });
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -72,7 +73,7 @@ export default function RegisterFromGoogle({ pending, initialInviteCode = "" }) 
         inviteCode: cleanCode(),
         acceptedTermsVersion: TERMS_VERSION,
       });
-      navigate("/home");
+      navigate(returnTo(routerState));
     } catch (err) {
       if (isGoogleSignupExpired(err)) {
         // The token lasts a few minutes: she has to go through Google again

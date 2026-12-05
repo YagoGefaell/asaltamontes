@@ -52,6 +52,7 @@ const open = (start) => render(
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/home" element={<h1>Inicio</h1>} />
+      <Route path="/events/:id" element={<h1>Quedada</h1>} />
     </Routes>
     <Where />
   </MemoryRouter>,
@@ -230,5 +231,16 @@ describe('Google sign-up from Access and Login (BUG-112)', () => {
 
     expect(await screen.findByRole('heading', { name: 'Crear Cuenta' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Termina tu registro' })).toBeNull()
+  })
+
+  it('coming from the public page of an event, the new account lands on that event (T60b)', async () => {
+    const from = '/events/01a18240-696f-77af-af2f-ba9d6b6e5e6b'
+    completeGoogleSignup.mockResolvedValue()
+    await arriveFromGoogle({ pathname: '/login', state: { from } }, 'OPEN')
+    tick()
+    submit()
+
+    expect(await screen.findByRole('heading', { name: 'Quedada' })).toBeInTheDocument()
+    expect(screen.getByTestId('where')).toHaveTextContent(from)
   })
 })
