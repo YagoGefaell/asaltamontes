@@ -57,6 +57,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
     // participations of the user (idx_conversation_participants_user) and sorts only her chats: no index on
     // conversations helps here, and one on last_message_at would slow down every message (EXPLAIN in #44).
     // Three queries instead of optional parameters, so PostgreSQL always gets typed ones (as in MessageRepository).
+    // Archived chats (T65c) are read from where they belong, not from the list.
     @Query("""
         SELECT new io.github.yagogefaell.asaltamontes.message.dto.ChatSummaryDto(
             c.publicId,
@@ -83,7 +84,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             AND c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.INDIVIDUAL
         LEFT JOIN other.user otherUser
         LEFT JOIN otherUser.profile otherProfile
-        WHERE me.user.username = :username
+        WHERE me.user.username = :username AND c.archivedAt IS NULL
         ORDER BY c.lastMessageAt DESC NULLS LAST, c.id DESC
     """)
     List<ChatSummaryDto> findChatsForUser(@Param("username") String username, Limit limit);
@@ -114,7 +115,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             AND c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.INDIVIDUAL
         LEFT JOIN other.user otherUser
         LEFT JOIN otherUser.profile otherProfile
-        WHERE me.user.username = :username
+        WHERE me.user.username = :username AND c.archivedAt IS NULL
           AND (c.lastMessageAt < :beforeAt
                OR (c.lastMessageAt = :beforeAt AND c.id < :beforeId)
                OR c.lastMessageAt IS NULL)
@@ -149,7 +150,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             AND c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.INDIVIDUAL
         LEFT JOIN other.user otherUser
         LEFT JOIN otherUser.profile otherProfile
-        WHERE me.user.username = :username
+        WHERE me.user.username = :username AND c.archivedAt IS NULL
           AND c.lastMessageAt IS NULL AND c.id < :beforeId
         ORDER BY c.lastMessageAt DESC NULLS LAST, c.id DESC
     """)
@@ -190,6 +191,10 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
         WHERE c.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.COMMUNITY AND c.managedRefId = :communityId
     """)
     Optional<UUID> findCommunityChatPublicId(@Param("communityId") Long communityId);
+
+    /** T65c: an archived chat is read only for everybody. One cheap lookup per message sent. */
+    @Query("SELECT CASE WHEN c.archivedAt IS NOT NULL THEN true ELSE false END FROM Conversation c WHERE c.id = :conversationId")
+    boolean isArchived(@Param("conversationId") Long conversationId);
 
     /** Who writes in this conversation (T37). One cheap lookup per message sent. */
     @Query("SELECT c.writeMode FROM Conversation c WHERE c.id = :conversationId")

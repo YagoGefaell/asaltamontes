@@ -111,10 +111,11 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
     int resetUnread(@Param("conversationId") Long conversationId, @Param("userId") Long userId);
 
     // Badge of the navigation bar: chats with something unread, including those not loaded yet (T10b). Muted ones
-    // do not count (T55c, D-049); `now` comes from Java, the same clock that set the mute
+    // do not count (T55c, D-049), nor archived ones (T65c); `now` comes from Java, the same clock that set the mute
     @Query("""
         SELECT COUNT(p) FROM ConversationParticipant p WHERE p.user.username = :username AND p.unreadCount > 0
           AND (p.mutedUntil IS NULL OR p.mutedUntil <= :now)
+          AND p.conversation.archivedAt IS NULL
     """)
     long countUnreadChats(@Param("username") String username, @Param("now") java.time.Instant now);
 
@@ -122,6 +123,7 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
     @Query("""
         SELECT COUNT(p) FROM ConversationParticipant p WHERE p.user.id = :userId AND p.unreadCount > 0
           AND (p.mutedUntil IS NULL OR p.mutedUntil <= :now)
+          AND p.conversation.archivedAt IS NULL
     """)
     long countUnreadChatsByUserId(@Param("userId") Long userId, @Param("now") java.time.Instant now);
 
@@ -139,31 +141,14 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
     @Query("SELECT p.user.id FROM ConversationParticipant p WHERE p.conversation.id = :conversationId")
     List<Long> findUserIdsByConversationId(@Param("conversationId") Long conversationId);
 
-    // Idempotent: joining twice, or racing with the creation of the chat, leaves one participation
-    @Modifying
-    // Only if she is a member of the community and not expelled, decided in the same statement (an expulsion
-    // committed a moment ago cannot be undone by a concurrent access)
-    @Query(value = """
-        INSERT INTO conversation_participants (conversation_id, user_id, role, unread_count, joined_at)
-        SELECT :conversationId, m.user_account_id, 'MEMBER', 0, :joinedAt
-        FROM community_members m
-        WHERE m.community_id = :communityId AND m.user_account_id = :userId AND m.status <> 'BANNED'
-        ON CONFLICT (conversation_id, user_id) DO NOTHING
-    """, nativeQuery = true)
-    int addCommunityMemberIfAbsent(@Param("conversationId") Long conversationId, @Param("communityId") Long communityId,
-                                   @Param("userId") Long userId, @Param("joinedAt") java.time.LocalDateTime joinedAt);
-
-    // The whole membership in one statement (never one query per member): active and muted, not the expelled
-    @Modifying
-    @Query(value = """
-        INSERT INTO conversation_participants (conversation_id, user_id, role, unread_count, joined_at)
-        SELECT :conversationId, m.user_account_id, 'MEMBER', 0, :joinedAt
-        FROM community_members m
-        WHERE m.community_id = :communityId AND m.status <> 'BANNED'
-        ON CONFLICT (conversation_id, user_id) DO NOTHING
-    """, nativeQuery = true)
-    int addCommunityMembers(@Param("conversationId") Long conversationId, @Param("communityId") Long communityId,
-                            @Param("joinedAt") java.time.LocalDateTime joinedAt);
+    // T65c: she is still in the archived chat of the community and it has messages to read
+    @Query("""
+        SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END FROM ConversationParticipant p
+        WHERE p.user.id = :userId
+          AND p.conversation.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.COMMUNITY
+          AND p.conversation.managedRefId = :communityId AND p.conversation.lastMessageAt IS NOT NULL
+    """)
+    boolean hasArchivedCommunityChat(@Param("communityId") Long communityId, @Param("userId") Long userId);
 
     // --- Chats managed by an event (T21): the participants are the GOING attendees ---
 

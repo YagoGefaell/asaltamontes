@@ -50,7 +50,7 @@ class CommunityChatMigrationIT extends AbstractIntegrationTest {
                         (4, 2, 4, 'OWNER', 'ACTIVE', now())
                     """);
 
-            Flyway.configure().dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword()).load().migrate();
+            Flyway.configure().dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword()).target("15").load().migrate();
 
             assertThat(single(statement, "SELECT count(*) FROM conversations WHERE managed_by = 'COMMUNITY'")).isEqualTo("2");
             assertThat(single(statement, "SELECT group_name || '|' || group_image || '|' || chat_type FROM conversations WHERE managed_ref_id = 1"))

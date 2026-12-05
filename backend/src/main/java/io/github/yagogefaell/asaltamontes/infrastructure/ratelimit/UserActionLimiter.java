@@ -49,15 +49,6 @@ public class UserActionLimiter {
         check("follow", userId, properties.getFollowsPerHour(), HOUR);
     }
 
-    public void communityMessage(Long userId) {
-        check("community-message", userId, properties.getCommunityMessagesPerMinute(), MINUTE);
-    }
-
-    /** Cap per chat, not per user: several members writing at once still make the same fan-out (BUG-073). */
-    public void communityChatMessage(Long conversationId) {
-        check("community-chat-message", conversationId, properties.getCommunityChatMessagesPerMinute(), MINUTE);
-    }
-
     public void eventMessage(Long userId) {
         check("event-message", userId, properties.getEventMessagesPerMinute(), MINUTE);
     }

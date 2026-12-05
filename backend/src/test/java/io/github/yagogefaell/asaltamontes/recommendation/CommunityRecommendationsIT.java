@@ -20,8 +20,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.service.CommunityModerationService;
 import io.github.yagogefaell.asaltamontes.community.service.CommunityService;
-import io.github.yagogefaell.asaltamontes.message.service.CommunityChatService;
-import io.github.yagogefaell.asaltamontes.message.service.MessageService;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
@@ -32,8 +30,6 @@ class CommunityRecommendationsIT extends AbstractIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private CommunityService communityService;
     @Autowired private CommunityModerationService moderation;
-    @Autowired private CommunityChatService communityChat;
-    @Autowired private MessageService messages;
     @Autowired private BlockService blocks;
     @Autowired private CommunityActivityStatsJob job;
 
@@ -203,9 +199,10 @@ class CommunityRecommendationsIT extends AbstractIntegrationTest {
         jdbc.update("INSERT INTO events (public_id, title, type, status, starts_at, timezone, visibility, community_id, organizer_id, created_at) "
                 + "VALUES (gen_random_uuid(), 'c', 'MEETUP', 'CANCELLED', now() + interval '3 days', 'Europe/Madrid', 'COMMUNITY', ?, ?, now())",
                 c.getId(), owner.getId());
-        var chat = communityChat.open(c.getPublicId(), owner).conversationId();
-        messages.processIncomingMessage(chat, owner.getId(), "uno");
-        messages.processIncomingMessage(chat, owner.getId(), "dos");
+        // Archived since T65c, but what was written in the last 30 days still counts
+        var chat = testData.createArchivedCommunityChat(c);
+        testData.addArchivedMessage(chat, owner, "uno");
+        testData.addArchivedMessage(chat, owner, "dos");
 
         Instant now = Instant.now();
         job.refresh(now);

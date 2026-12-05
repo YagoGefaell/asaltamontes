@@ -17,7 +17,6 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.message.service.MessageService;
 import io.github.yagogefaell.asaltamontes.push.service.PushMessage;
 import io.github.yagogefaell.asaltamontes.push.service.PushSender.Result;
@@ -163,37 +162,6 @@ class PushDispatcherIT extends AbstractIntegrationTest {
         awaitMessages(controlDevice, 1);
         assertThat(messagesOf(leavingDevice)).isEmpty();
         assertThat(messagesOf(suspendedDevice)).isEmpty();
-    }
-
-    @Test
-    void aCommunityChat_pushesAtMostOncePerPersonEveryFiveMinutes_whileAGroupPushesEveryMessage() throws Exception {
-        UserAccount owner = testData.createUser();
-        UserAccount member = testData.createUser();
-        Community community = testData.createCommunity(owner);
-        mockMvc.perform(post("/api/communities/" + community.getPublicId() + "/join").with(auth.bearer(member))).andExpect(status().isCreated());
-        UUID chat = UUID.fromString(objectMapper.readTree(mockMvc.perform(get("/api/communities/" + community.getPublicId() + "/chat")
-                .with(auth.bearer(owner))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("conversationId").asText());
-        String memberDevice = device(member);
-
-        messageService.processIncomingMessage(chat, owner.getId(), "primero");
-        awaitMessages(memberDevice, 1);
-
-        // Someone who joins afterwards has not been pushed yet: she is the control that the second dispatch was done
-        UserAccount late = testData.createUser();
-        mockMvc.perform(post("/api/communities/" + community.getPublicId() + "/join").with(auth.bearer(late))).andExpect(status().isCreated());
-        String lateDevice = device(late);
-        messageService.processIncomingMessage(chat, owner.getId(), "segundo");
-        awaitMessages(lateDevice, 1);
-        assertThat(messagesOf(memberDevice)).hasSize(1);
-
-        // A manual group is not throttled
-        UserAccount ana = testData.createUser();
-        UserAccount bea = testData.createUser();
-        UUID group = testData.createGroup(ana, bea);
-        String beaDevice = device(bea);
-        messageService.processIncomingMessage(group, ana.getId(), "uno");
-        messageService.processIncomingMessage(group, ana.getId(), "dos");
-        awaitMessages(beaDevice, 2);
     }
 
     @Test

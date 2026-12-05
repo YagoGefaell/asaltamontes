@@ -1,6 +1,6 @@
 # T65 — Ficha de comunidad, Muro y chat de comunidad archivado
 
-- **Estado:** pendiente
+- **Estado:** pendiente (T65c hecho)
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T58a (maqueta validada), T58b
 - **Rama sugerida:** `feat/T65a-community-page`, `feat/T65b-community-wall`, `feat/T65c-archive-community-chat`
@@ -29,6 +29,7 @@ Que la ficha de una comunidad diga de un vistazo cuándo quedan y lleve a la pr�
 - Fuera el botón de chat de la ficha y el ajuste `chat_enabled`; el mensaje histórico sigue accesible desde Ajustes de la comunidad → «Chat archivado».
 - El modo de escritura de T37 deja de aplicarse a comunidades (se mantiene en grupo y quedada).
 - Ya no se crean chats de comunidad nuevos ni se añaden participantes al unirse.
+- **Hecho (T65c, V54):** `conversations.archived_at` + `CHECK` que impide un chat de comunidad sin archivar. Fuera de la bandeja, de `unreadChats`, del globo del icono y de la pestaña Comunidades (ya no lleva vista previa ni botón de chat; el orden por defecto pasa a ser la fecha de unión). Enviar → `403`, cambiar el modo → `409`. `chatEnabled` se ignora si llega (la columna queda sin uso). Salir o ser expulsada saca del chat; volver no lo devuelve. La moderación sigue pudiendo borrar mensajes. «Chat archivado» en Ajustes para quien sigue en él y tiene mensajes que leer (también miembros sin cargo: para ellas Ajustes solo muestra esa fila).
 
 ## Fuera de alcance
 Zona en mapa, días habituales, niveles y formulario de creación (C-4, C-5, Fase 2), álbumes (Fase 2), fusión (T66).
@@ -36,8 +37,8 @@ Zona en mapa, días habituales, niveles y formulario de creación (C-4, C-5, Fas
 ## Criterios de aceptación
 - [ ] La ficha muestra la próxima quedada como primer elemento (V-4) y el orden de C-1.
 - [ ] Sin pestañas: próximas quedadas y muro en una lista; miembros desde la cabecera; solo las capitanas publican avisos (comprobado en el backend).
-- [ ] Ningún chat de comunidad admite mensajes nuevos ni aparece en la bandeja; su historial se puede leer.
-- [ ] La migración se prueba sobre una BD con chats de comunidad con mensajes.
+- [x] Ningún chat de comunidad admite mensajes nuevos ni aparece en la bandeja; su historial se puede leer.
+- [x] La migración se prueba sobre una BD con chats de comunidad con mensajes.
 
 ## Tests requeridos
 - Integración: publicar aviso como miembro (`403`) y como capitana; escribir en un chat archivado (`403`); bandeja sin chats archivados; `events_30d`.
