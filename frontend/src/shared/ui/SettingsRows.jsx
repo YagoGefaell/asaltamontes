@@ -12,12 +12,15 @@ export function SettingsGroup({ title, children }) {
   );
 }
 
-/** Row that opens another screen: the only kind with a chevron. `detail` is the current value, `danger` paints it red. */
-export function SettingsLink({ to, label, detail, danger = false }) {
+/**
+ * Row that opens another screen: the only kind with a chevron. `detail` is the current value, `danger` paints it red,
+ * `state` goes with the navigation (e.g. the chat to open in Messages).
+ */
+export function SettingsLink({ to, label, detail, danger = false, state }) {
   const hasDetail = detail !== undefined && detail !== null && detail !== "";
   return (
     <li>
-      <Link to={to} className={`settings-row${danger ? " settings-row--danger" : ""}`}>
+      <Link to={to} state={state} className={`settings-row${danger ? " settings-row--danger" : ""}`}>
         <span className="settings-row__text">{label}</span>
         {hasDetail && <span className="settings-row__detail">{detail}</span>}
         <span className="settings-row__chevron" aria-hidden="true">›</span>

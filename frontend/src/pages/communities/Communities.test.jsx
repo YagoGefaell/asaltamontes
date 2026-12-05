@@ -25,7 +25,6 @@ import {
 const page = (items, hasMore = false) => ({ items, hasMore })
 const community = (over = {}) => ({
   id: 'c1', name: 'Trail Vigo', slug: 'trail-vigo', role: 'MEMBER', memberCount: 4, imageUrl: null,
-  chat: { conversationId: 'chat-1', lastMessage: 'quedamos', lastSender: 'bea', lastMessageAt: '2020-01-01T10:00:00', unreadCount: 0 },
   nextEvent: null,
   ...over,
 })
@@ -65,33 +64,20 @@ describe('Communities: tus comunidades (T29i)', () => {
     expect(await screen.findByText('Trail Vigo')).toBeInTheDocument()
   })
 
-  it('lists each community with its last message, unread count and next meetup', async () => {
+  it('lists each community with its next meetup, or its members, and no chat (T65c)', async () => {
     getMyCommunitiesRequest.mockResolvedValue(page([
-      community({
-        chat: { conversationId: 'chat-1', lastMessage: 'quedamos', lastSender: 'bea', lastMessageAt: '2020-01-01T10:00:00', unreadCount: 3 },
-        nextEvent: { id: 'e1', title: 'Tirada larga', startsAt: '2030-05-04T08:00:00Z', timezone: 'Europe/Madrid' },
-      }),
+      community({ nextEvent: { id: 'e1', title: 'Tirada larga', startsAt: '2030-05-04T08:00:00Z', timezone: 'Europe/Madrid' } }),
+      community({ id: 'c2', name: 'Trail Lugo', slug: 'trail-lugo', memberCount: 1 }),
     ]))
     renderPage()
     const link = await screen.findByRole('link', { name: /Trail Vigo/ })
     expect(link).toHaveAttribute('href', '/communities/trail-vigo')
-    expect(link).toHaveTextContent('bea: quedamos')
     expect(link).toHaveTextContent('Próxima quedada')
-    expect(link.querySelector('button')).toBeNull()
+    expect(screen.getByRole('link', { name: /Trail Lugo/ })).toHaveTextContent('1 miembro')
+    // The community chats are archived: no chat button nor preview in the list
+    expect(screen.queryByRole('button', { name: /Abrir el chat/ })).not.toBeInTheDocument()
     // T29v: no "Tus comunidades" title over the list
     expect(screen.queryByRole('heading', { name: 'Tus comunidades' })).not.toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir el chat de Trail Vigo, 3 sin leer' }))
-    expect(navigate).toHaveBeenCalledWith('/messages', {
-      state: { selectedConversation: expect.objectContaining({ conversationId: 'chat-1', displayName: 'Trail Vigo' }) },
-    })
-  })
-
-  it('does not show text written by a blocked user', async () => {
-    getMyCommunitiesRequest.mockResolvedValue(page([
-      community({ chat: { conversationId: 'chat-1', lastMessage: null, lastSender: null, lastMessageAt: '2020-01-01T10:00:00', unreadCount: 0 } }),
-    ]))
-    renderPage()
-    expect(await screen.findByText('Mensaje de una usuaria bloqueada')).toBeInTheDocument()
   })
 
   it('hides Pendiente when there is nothing pending', async () => {

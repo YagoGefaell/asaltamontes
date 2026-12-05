@@ -1,8 +1,8 @@
 import "./Communities.css";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { FaChevronRight } from "react-icons/fa";
-import { FiMessageCircle, FiPlus, FiSearch } from "react-icons/fi";
+import { FiPlus, FiSearch } from "react-icons/fi";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import {
   getCommunitiesRequest,
@@ -10,7 +10,6 @@ import {
   getPendingCommunitiesRequest,
 } from "../../features/communities/services/communities.service.js";
 import { communityPath } from "../../features/communities/utils/communityPath.js";
-import { parseMessageDate, formatMessageTime } from "../../features/messages/utils/messageDates";
 import { useUserProfile } from "../../features/users/hooks/useUserProfile";
 import CommunityJoinButton from "../../shared/components/CommunityJoinButton";
 import CommunityRequestButton from "../../shared/components/CommunityRequestButton";
@@ -31,20 +30,7 @@ const formatEventDate = (event) =>
     timeZone: event.timezone || undefined,
   }).format(new Date(event.startsAt));
 
-/** Short time of the last message: the hour today, the day otherwise. */
-function formatActivity(dateLike) {
-  const date = parseMessageDate(dateLike);
-  if (!date) return "";
-  if (date.toDateString() === new Date().toDateString()) return formatMessageTime(dateLike);
-  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" }).format(date);
-}
-
-function chatPreview(chat) {
-  if (!chat?.lastMessageAt) return "Todavía no hay mensajes";
-  // No text: the last message is from someone blocked (D-022)
-  if (chat.lastMessage == null) return "Mensaje de una usuaria bloqueada";
-  return chat.lastSender ? `${chat.lastSender}: ${chat.lastMessage}` : chat.lastMessage;
-}
+const membersLabel = (count) => `${count} ${count === 1 ? "miembro" : "miembros"}`;
 
 function PendingSection({ pending }) {
   const { toApprove, mine } = pending;
@@ -84,37 +70,22 @@ function PendingSection({ pending }) {
   );
 }
 
-function MyCommunityRow({ community, onOpenChat }) {
-  const { chat, nextEvent } = community;
-  const unread = chat?.unreadCount ?? 0;
+// T65c: the community chats are archived, so the row no longer shows one; it says when they meet next
+function MyCommunityRow({ community }) {
+  const { nextEvent } = community;
   return (
     <li className="my-community">
       <Link to={communityPath(community)} className="my-community__link">
         <Avatar src={community.imageUrl} name={community.name} size="lg" />
         <span className="my-community__text">
-          <span className="my-community__top">
-            <CommunityName name={community.name} verified={community.verified} className="community-row__name" />
-            <span className="my-community__time">{formatActivity(chat?.lastMessageAt)}</span>
-          </span>
-          <span className={`my-community__preview${unread > 0 ? " my-community__preview--unread" : ""}`}>
-            {chatPreview(chat)}
-          </span>
-          {nextEvent && (
+          <CommunityName name={community.name} verified={community.verified} className="community-row__name" />
+          {nextEvent ? (
             <span className="my-community__event">Próxima quedada · {formatEventDate(nextEvent)}</span>
+          ) : (
+            <span className="my-community__members">{membersLabel(community.memberCount ?? 0)}</span>
           )}
         </span>
       </Link>
-      {chat?.conversationId && (
-        <button
-          type="button"
-          className="my-community__chat"
-          onClick={() => onOpenChat(community)}
-          aria-label={unread > 0 ? `Abrir el chat de ${community.name}, ${unread} sin leer` : `Abrir el chat de ${community.name}`}
-        >
-          <FiMessageCircle aria-hidden="true" />
-          {unread > 0 && <span className="my-community__badge" aria-hidden="true">{unread > 9 ? "9+" : unread}</span>}
-        </button>
-      )}
     </li>
   );
 }
@@ -137,7 +108,7 @@ function Suggestions({ city }) {
               <span className="community-row__text">
                 <CommunityName name={community.name} verified={community.verified} className="community-row__name" />
                 <span className="community-members">
-                  {[community.city, `${community.memberCount} ${community.memberCount === 1 ? "miembro" : "miembros"}`].filter(Boolean).join(" · ")}
+                  {[community.city, membersLabel(community.memberCount)].filter(Boolean).join(" · ")}
                 </span>
               </span>
             </Link>
@@ -156,7 +127,6 @@ function Suggestions({ city }) {
 }
 
 const Communities = () => {
-  const navigate = useNavigate();
   const { userProfile } = useUserProfile();
   const mine = useSearchSection(useCallback((page) => getMyCommunitiesRequest({ page }), []), "mine");
   const [pending, setPending] = useState({ toApprove: [], mine: [] });
@@ -169,22 +139,6 @@ const Communities = () => {
       .catch(() => {});
     return () => { cancelled = true; };
   }, []);
-
-  const openChat = useCallback(
-    (community) => {
-      navigate("/messages", {
-        state: {
-          selectedConversation: {
-            conversationId: community.chat.conversationId,
-            type: "GROUP",
-            displayName: community.name,
-            displayImage: community.imageUrl || null,
-          },
-        },
-      });
-    },
-    [navigate]
-  );
 
   const empty = !mine.loading && !mine.error && mine.items.length === 0;
 
@@ -232,7 +186,7 @@ const Communities = () => {
         {!mine.loading && !mine.error && mine.items.length > 0 && (
           <ul className="my-communities">
             {mine.items.map((community) => (
-              <MyCommunityRow key={community.id} community={community} onOpenChat={openChat} />
+              <MyCommunityRow key={community.id} community={community} />
             ))}
           </ul>
         )}

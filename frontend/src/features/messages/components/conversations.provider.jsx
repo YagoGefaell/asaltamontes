@@ -148,6 +148,8 @@ export const ConversationsProvider = ({ children }) => {
     if (!conversation?.conversationId) return null;
 
     const mapped = mapConversationToChat(conversation);
+    // T65c: an archived chat (a community one) is read from its community, it does not join the chat list
+    if (conversation.archived) return mapped;
 
     setChats((prevChats) => {
       const exists = prevChats.some(
