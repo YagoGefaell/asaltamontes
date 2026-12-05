@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import Button from '../../../shared/forms/Button'
-import FormError from '../../../shared/forms/FormError'
 import { getPendingAttendanceRequest, markMyAttendanceRequest } from '../services/events.service.js'
 import './PendingAttendanceCards.css'
 
 /**
- * T79c: on Home, the celebrated events that still wait for her «¿Fuiste?» (at most 3). Answering removes the card;
- * with none pending nothing is shown (D-053.2: no empty states on Home). Short texts (D-075.4).
+ * T79c: on Home, one row of fixed height asks «¿Fuiste?» for the celebrated events she has not answered (at most 3,
+ * one at a time). Answering brings the next one into the same row and, after the last, «Gracias» stays in its place
+ * until she leaves Home: the feed below never moves (Yago, PR 425). With none pending nothing is shown (D-053.2).
  */
 export default function PendingAttendanceCards() {
-  const [pending, setPending] = useState([])
-  const [saving, setSaving] = useState(null)
+  const [pending, setPending] = useState(null)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -22,37 +21,40 @@ export default function PendingAttendanceCards() {
     }
   }, [])
 
-  if (pending.length === 0) return null
+  // Not loaded, or nothing to ask when Home opened: no row at all. Emptied by her answers: «Gracias» keeps the row
+  if (pending === null || (pending.length === 0 && !pending.answered)) return null
 
-  const answer = async (event, attended) => {
-    setSaving(event.id)
+  const event = pending[0]
+
+  const answer = async (attended) => {
+    setSaving(true)
     setError('')
     try {
       await markMyAttendanceRequest(event.id, attended)
-      setPending((list) => list.filter((e) => e.id !== event.id))
+      setPending((list) => Object.assign(list.slice(1), { answered: true }))
     } catch (e) {
       setError(e.message)
     } finally {
-      setSaving(null)
+      setSaving(false)
     }
   }
 
   return (
-    <section className="pending-attendance" aria-label="¿Fuiste?">
-      {pending.map((event) => (
-        <div key={event.id} className="pending-attendance__card">
-          <p className="pending-attendance__title">
-            ¿Fuiste a <Link to={`/events/${event.id}`}>«{event.title}»</Link>?
+    <section className="pending-attendance" aria-label="¿Fuiste?" aria-live="polite">
+      {event ? (
+        <>
+          <p className={`pending-attendance__title${error ? ' pending-attendance__title--error' : ''}`}>
+            {error || <>¿Fuiste a <Link to={`/events/${event.id}`}>{event.title}</Link>?</>}
           </p>
-          <div className="pending-attendance__buttons">
-            <Button size="small" onClick={() => answer(event, true)} disabled={saving === event.id}>Sí, fui</Button>
-            <Button size="small" variant="secondary" onClick={() => answer(event, false)} disabled={saving === event.id}>
-              No pude ir
-            </Button>
-          </div>
-        </div>
-      ))}
-      <FormError message={error} />
+          <button type="button" className="pending-attendance__answer pending-attendance__answer--yes"
+            onClick={() => answer(true)} disabled={saving}>Sí</button>
+          <button type="button" className="pending-attendance__answer" onClick={() => answer(false)} disabled={saving}>
+            No
+          </button>
+        </>
+      ) : (
+        <p className="pending-attendance__title">Gracias, apuntado ✓</p>
+      )}
     </section>
   )
 }
