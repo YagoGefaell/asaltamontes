@@ -1,4 +1,5 @@
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { keepReturnTo, returnTo } from "../../features/auth/returnTo.js";
 import RegisterForm from "../../features/auth/components/RegisterForm.jsx";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { useGoogleEntry } from "../../features/auth/hooks/useGoogleEntry.js";
@@ -28,10 +29,10 @@ const Register = () => {
   if (state?.googleSignup?.signupToken) {
     return <RegisterFromGoogle pending={state.googleSignup} initialInviteCode={state.inviteCode ?? ""} />;
   }
-  return <PasswordRegister googleExpired={state?.googleExpired === true} />;
+  return <PasswordRegister googleExpired={state?.googleExpired === true} routerState={state} />;
 };
 
-const PasswordRegister = ({ googleExpired }) => {
+const PasswordRegister = ({ googleExpired, routerState }) => {
   const navigate = useNavigate();
   const { register } = useAuth();
   const enterWithGoogle = useGoogleEntry();
@@ -87,7 +88,7 @@ const PasswordRegister = ({ googleExpired }) => {
 
     try {
       await register(fullName, username, email, password, confirmPassword, cleanCode(), TERMS_VERSION);
-      navigate("/home");
+      navigate(returnTo(routerState));
     } catch (err) {
       if (isInviteError(err)) {
         setInviteError(INVITE_INVALID_MESSAGE);
@@ -125,7 +126,7 @@ const PasswordRegister = ({ googleExpired }) => {
   };
 
   const handleLoginRedirect = async () => {
-    navigate("/login");
+    navigate("/login", { state: keepReturnTo(routerState) });
   };
 
   return (

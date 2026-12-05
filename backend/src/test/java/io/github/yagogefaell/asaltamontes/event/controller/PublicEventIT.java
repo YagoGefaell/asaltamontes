@@ -95,7 +95,7 @@ class PublicEventIT extends AbstractIntegrationTest {
         assertThat(html).doesNotContain("<script>alert(1)</script>");
         assertThat(html).contains("og:description").contains(" · Vigo · 8 km · Todos los niveles");
         assertThat(html).contains("/q/" + id).contains("/icon-512.png").contains("noindex");
-        assertThat(html).contains("location.replace(\"/events/" + id + "\")");
+        assertThat(html).contains("location.replace(\"/quedada/" + id + "\")");
         assertThat(html).doesNotContain("Puerta del parque").doesNotContain(ana.getUsername());
     }
 

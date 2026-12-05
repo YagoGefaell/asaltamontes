@@ -35,6 +35,7 @@ import VerifyEmailRequired from "../pages/access/VerifyEmailRequired.jsx";
 import VerifyEmailSettings from "../pages/settings/VerifyEmailSettings.jsx";
 import EmailVerificationRedirect from "./EmailVerificationRedirect.jsx";
 import LegalPage from "../pages/legal/LegalPage.jsx";
+import PublicEvent from "../pages/events/PublicEvent.jsx";
 import Access from "../pages/access/Access.jsx";
 import Profile from "../pages/profile/Profile.jsx";
 import UserProfile from "../pages/profile/UserProfile.jsx";
@@ -114,6 +115,8 @@ export function AppRouter() {
       <Route path="/verify-email" element={<VerifyEmail />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/confirm-email-change" element={<ConfirmEmailChange />} />
+      {/* T60b: la ficha pública de una quedada compartida (/q/<id> lleva aquí); con sesión pasa a /events/<id> */}
+      <Route path="/quedada/:id" element={<PublicEvent />} />
       {/* Textos legales (T25c): públicos, se leen con o sin sesión y desde el registro */}
       <Route path="/legal/:doc" element={<LegalPage />} />
       {/* Despedida tras pedir el borrado: ya no hay sesión */}

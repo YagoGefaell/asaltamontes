@@ -187,4 +187,29 @@ describe('Register with invitations (T25b)', () => {
 
     expect(await screen.findByText('Los términos han cambiado')).toBeInTheDocument()
   })
+
+  it('after signing up from the public page of an event she lands on that event (T60b)', async () => {
+    getRegistrationModeRequest.mockResolvedValue('OPEN')
+    register.mockResolvedValue()
+    const from = '/events/01a18240-696f-77af-af2f-ba9d6b6e5e6b'
+    render(<MemoryRouter initialEntries={[{ pathname: '/register', state: { from } }]}><Register /><Where /></MemoryRouter>)
+    await waitFor(() => expect(getRegistrationModeRequest).toHaveBeenCalled())
+    fillForm()
+    tick()
+    fireEvent.click(screen.getByText('Crear Cuenta', { selector: 'button' }))
+
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(from))
+  })
+
+  it('a return address that is not an event of the app goes to Home (T60b)', async () => {
+    getRegistrationModeRequest.mockResolvedValue('OPEN')
+    register.mockResolvedValue()
+    render(<MemoryRouter initialEntries={[{ pathname: '/register', state: { from: '//evil.example/x' } }]}><Register /><Where /></MemoryRouter>)
+    await waitFor(() => expect(getRegistrationModeRequest).toHaveBeenCalled())
+    fillForm()
+    tick()
+    fireEvent.click(screen.getByText('Crear Cuenta', { selector: 'button' }))
+
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/home$/))
+  })
 })

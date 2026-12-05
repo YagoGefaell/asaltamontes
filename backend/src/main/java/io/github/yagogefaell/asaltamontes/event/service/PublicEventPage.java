@@ -20,7 +20,7 @@ import lombok.RequiredArgsConstructor;
  * T60a: the HTML of a shared link. WhatsApp and the other previews do not run JavaScript, so the Open Graph tags come
  * written: title, «Sáb 7 de marzo · 9:30 · Vigo · 8 km · Todos los niveles», a brand image (first version: fixed; one
  * drawn from the card is a later PR) and the canonical link. A person who opens it goes on to the event in the app by
- * script (T60b will give it a public page). Every value is escaped; nothing else of the event is in the page, and it
+ * script to its public page (T60b, /quedada/<id>). Every value is escaped; nothing else of the event is in the page, and it
  * asks not to be indexed.
  */
 @Component
@@ -64,7 +64,7 @@ public class PublicEventPage {
                 </body>
                 </html>
                 """.formatted(esc(title), esc(description(event)), esc(base + "/icon-512.png"), esc(url),
-                esc("/events/" + event.id()), jsString("/events/" + event.id()));
+                esc("/quedada/" + event.id()), jsString("/quedada/" + event.id()));
     }
 
     public String notFound() {
