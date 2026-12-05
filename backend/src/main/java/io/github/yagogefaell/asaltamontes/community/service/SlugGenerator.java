@@ -29,8 +29,17 @@ public final class SlugGenerator {
         return slug.isEmpty() ? FALLBACK : slug;
     }
 
-    /** Trimmed, with single spaces: the form in which names are stored and compared (BUG-047). */
+    /**
+     * Trimmed, with single spaces: the form in which names are stored and compared (BUG-047). BUG-157: invisible
+     * characters (zero-width and other format characters, \p{Cf}) are dropped, any kind of space (NBSP and the rest of
+     * \p{Z}) counts as a space, and compatibility forms are folded (NFKC: «Ｔｒａｉｌ» is «Trail»), so a name cannot look
+     * the same as another one and still pass as different.
+     */
     public static String normalizeName(String name) {
-        return name == null ? null : name.strip().replaceAll("\\s+", " ");
+        if (name == null) {
+            return null;
+        }
+        String folded = Normalizer.normalize(name, Normalizer.Form.NFKC).replaceAll("\\p{Cf}", "");
+        return folded.replaceAll("[\\s\\p{Z}]+", " ").strip();
     }
 }
