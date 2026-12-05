@@ -242,6 +242,9 @@ public class GlobalExceptionHandler {
                 "Alguien ha cambiado estos datos a la vez; recarga y vuelve a intentarlo", req, null);
     }
 
+    /** The unique name of a community: the index of V4, and the constraint of databases created by V1. */
+    private static final java.util.Set<String> COMMUNITY_NAME_CONSTRAINTS = java.util.Set.of("ux_communities_name_lower", "uk_communities_name");
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex, 
                                                     HttpServletRequest request) {
@@ -250,7 +253,12 @@ public class GlobalExceptionHandler {
                 ? cve.getConstraintName() : null;
         log.warn("Data integrity violation on {} {}: constraint={}", request.getMethod(), request.getRequestURI(),
                 constraint != null ? constraint : "unknown");
-        return buildProblem(HttpStatus.CONFLICT, "Data Integrity Violation", "La operación entra en conflicto con datos existentes", request, null);
+        // BUG-158: two communities with the same name at once both pass the service check; the unique index catches the
+        // second one, and she is told what the service would have said
+        String detail = constraint != null && COMMUNITY_NAME_CONSTRAINTS.contains(constraint.toLowerCase(java.util.Locale.ROOT))
+                ? "Ya existe una comunidad con ese nombre"
+                : "La operación entra en conflicto con datos existentes";
+        return buildProblem(HttpStatus.CONFLICT, "Data Integrity Violation", detail, request, null);
     }
 
     private ProblemDetail buildProblem(@NonNull HttpStatus status, String title, String detail, HttpServletRequest req, Map<String, ?> errors) {
