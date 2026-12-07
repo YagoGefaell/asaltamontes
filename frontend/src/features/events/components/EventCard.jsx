@@ -41,7 +41,7 @@ function Organizer({ event }) {
 }
 
 /** Distance · level · terrain · pace, always icon and text (UX-1, UX-2). The compact card keeps the first two. */
-function Chips({ event, compact, preview }) {
+function Chips({ event, compact }) {
   const chips = []
   // Compact (272 px, T59b): without the elevation, so the two chips fit without being cut
   const distance = formatDistance(event.distanceKm, compact ? null : event.elevationGainM)
@@ -52,8 +52,7 @@ function Chips({ event, compact, preview }) {
   if (event.terrain && EVENT_TERRAINS[event.terrain]) {
     chips.push(<span key="terrain" className="event-chip"><EventIcon name={TERRAIN_ICONS[event.terrain]} />{EVENT_TERRAINS[event.terrain]}</span>)
   }
-  // T64a (D-068): the preview says that without a pace every pace fits
-  const pace = formatPaceRange(event.paceMinSPerKm, event.paceMaxSPerKm) || (preview ? 'Ritmo: todos' : '')
+  const pace = formatPaceRange(event.paceMinSPerKm, event.paceMaxSPerKm)
   if (pace) chips.push(<span key="pace" className="event-chip"><EventIcon name="clock" />{pace}</span>)
   const shown = compact ? chips.slice(0, 2) : chips
   if (!compact && event.noOneLeftBehind) {
@@ -152,33 +151,30 @@ function CardAction({ event, onChange }) {
  * action. `variant`: 'full' (lists) or 'compact' (the strip of Home, two chips). `grouped`: the list already shows the
  * day in a header, so the block gives the time. `draft` (T57c): one of her drafts. `onChange` gets the event after
  * joining or leaving; without it the card keeps the change itself. Without a session, only the number of people.
- * `preview` (T64a): the live preview of the form, as the others will see it once published; it may have no date yet.
  */
-export default function EventCard({ event: given, onChange, grouped = false, draft = false, variant = 'full', asLink = true, preview = false }) {
+export default function EventCard({ event: given, onChange, grouped = false, draft = false, variant = 'full', asLink = true }) {
   const currentUser = useAuth()?.currentUser
   const [own, setOwn] = useState(null)
   const event = !onChange && own?.id === given.id ? own : given
   const anon = !currentUser
   const compact = variant === 'compact'
   const cancelled = event.status === 'CANCELLED'
-  const dated = Boolean(event.startsAt)
-  const badge = dated ? formatDateBadge(event.startsAt, event.timezone) : { month: '', day: '–', weekday: '' }
-  const time = dated ? formatTime(event.startsAt, event.timezone) : ''
+  const badge = formatDateBadge(event.startsAt, event.timezone)
+  const time = formatTime(event.startsAt, event.timezone)
   const place = event.meetingPointName || event.city
-  const when = event.inProgress ? `Ahora · desde las ${time}` : grouped || !dated ? null : formatWhen(event.startsAt, event.timezone)
+  const when = event.inProgress ? `Ahora · desde las ${time}` : grouped ? null : formatWhen(event.startsAt, event.timezone)
   const className = ['event-card', compact && 'event-card--compact', draft && 'event-card--draft', cancelled && 'event-card--cancel']
     .filter(Boolean)
     .join(' ')
 
   let action = null
-  if (preview) action = <span className="event-card__tag"><EventIcon name="flag" />Organizas</span>
-  else if (draft) action = <span className="event-card__state event-card__state--draft">Borrador</span>
+  if (draft) action = <span className="event-card__state event-card__state--draft">Borrador</span>
   else if (cancelled) action = <span className="event-card__state event-card__state--cancel">Cancelada</span>
   else if (!anon) action = <CardAction event={event} onChange={onChange ?? setOwn} />
 
   return (
     <article className={className}>
-      <Main asLink={asLink && !preview} to={`/events/${event.id}`} className="event-card__main">
+      <Main asLink={asLink} to={`/events/${event.id}`} className="event-card__main">
         <div className={`event-card__date${event.inProgress ? ' event-card__date--live' : ''}`} aria-hidden="true">
           {event.inProgress ? (
             <span className="event-card__live">Ahora</span>
@@ -205,7 +201,7 @@ export default function EventCard({ event: given, onChange, grouped = false, dra
           <h3 className="event-card__title">{event.title}</h3>
           <Organizer event={event} />
         </div>
-        <Chips event={event} compact={compact} preview={preview} />
+        <Chips event={event} compact={compact} />
       </Main>
       <div className="event-card__foot">
         <Who event={event} anon={anon} draft={draft} />

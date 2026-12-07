@@ -41,17 +41,24 @@ async function renderForm(props = {}) {
   return onSubmit
 }
 
-// T64a: the steps are «Qué y cuándo», «Dónde» and «Cómo»; any of them opens with a tap on its bar
+// T64a: the steps are «Qué», «Cuándo y dónde» and «Cómo»; any of them opens with a tap on its tab
 async function goToStep(number) {
   fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Paso ${number}:`) }))
   if (number === 2) await screen.findByText('mapa', {}, SLOW)
 }
 
+// Day and time are in «Cuándo y dónde»: it goes there, types them and comes back to where it was
 function setStart(local) {
   const [date, time] = local.split('T')
+  const from = screen.getAllByRole('button', { name: /^Paso \d:/ }).find((b) => b.getAttribute('aria-current') === 'step')
+  fireEvent.click(screen.getByRole('button', { name: /^Paso 2:/ }))
   fireEvent.change(screen.getByLabelText('Día'), { target: { value: date } })
   fireEvent.change(screen.getByLabelText('Hora'), { target: { value: time } })
+  fireEvent.click(from)
 }
+
+const currentStep = () =>
+  screen.getAllByRole('button', { name: /^Paso \d:/ }).find((b) => b.getAttribute('aria-current') === 'step').textContent
 
 beforeEach(() => {
   session.currentUser.homeZone = ZONE
@@ -64,7 +71,7 @@ describe('EventForm', () => {
     })
     // Creating, the steps lead to «Publicar», on the last one, which says everything that is missing
     expect(screen.queryByRole('button', { name: 'Publicar' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Siguiente: dónde' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cuándo y dónde' }))
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cómo' }))
     expect(screen.getByText('Falta: punto en el mapa, nombre del punto de encuentro, distancia, nivel, terreno')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
@@ -91,7 +98,7 @@ describe('EventForm', () => {
     fireEvent.click(screen.getByLabelText(/Carrera/))
     await goToStep(3)
     expect(screen.getByLabelText('Enlace de inscripción')).toBeInTheDocument()
-    await goToStep(1)
+    await goToStep(2)
     fireEvent.click(screen.getByRole('button', { name: '1 h 30' }))
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'RACE', durationMin: '90' }))
@@ -166,8 +173,9 @@ describe('EventForm', () => {
     const onSubmit = await renderForm()
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(screen.getByText('El título es obligatorio')).toBeInTheDocument()
-    expect(screen.getByText('La fecha de inicio es obligatoria')).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
+    await goToStep(2)
+    expect(screen.getByText('La fecha de inicio es obligatoria')).toBeInTheDocument()
   })
 
   it('submits the typed values and the point picked on the map', async () => {
@@ -296,8 +304,9 @@ describe('EventForm', () => {
     expect(screen.getByRole('option', { name: 'Asia/Tokyo' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'America/Lima' })).not.toBeInTheDocument()
     fireEvent.change(select, { target: { value: 'Asia/Tokyo' } })
-    await goToStep(1)
+    await goToStep(2)
     expect(screen.getByText(/la zona de la quedada/)).toBeInTheDocument()
+    await goToStep(1)
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
     setStart('2999-01-02T09:30')
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
@@ -441,25 +450,25 @@ describe('EventForm', () => {
   })
 
   describe('in three steps (T64a)', () => {
-    const preview = () => screen.getByRole('region', { name: 'Vista previa' })
-
     it('«Siguiente» checks the step and stays on it while something is wrong', async () => {
       await renderForm({ publishing: true })
-      expect(screen.getByText('Paso 1 de 3 ·')).toHaveTextContent('Paso 1 de 3 · Qué y cuándo')
-      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: dónde' }))
+      expect(currentStep()).toBe('Qué')
+      // No preview while filling it (Yago, PR 430)
+      expect(screen.queryByRole('region', { name: 'Vista previa' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cuándo y dónde' }))
       expect(screen.getByText('El título es obligatorio')).toBeInTheDocument()
-      expect(screen.getByText('La fecha de inicio es obligatoria')).toBeInTheDocument()
-      expect(screen.getByLabelText('Título')).toBeInTheDocument()
+      expect(currentStep()).toBe('Qué')
 
       fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Escaleras' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cuándo y dónde' }))
+      expect(await screen.findByText('mapa', {}, SLOW)).toBeInTheDocument()
+      expect(currentStep()).toBe('Cuándo y dónde')
       fireEvent.change(screen.getByLabelText('Día'), { target: { value: '2999-01-02' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: dónde' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cómo' }))
       expect(screen.getByText('Falta la hora')).toBeInTheDocument()
       fireEvent.change(screen.getByLabelText('Hora'), { target: { value: '19:30' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: dónde' }))
-      expect(await screen.findByText('mapa', {}, SLOW)).toBeInTheDocument()
-      expect(screen.getByText('Paso 2 de 3 ·')).toHaveTextContent('Dónde')
-      expect(screen.getByRole('button', { name: 'Paso 2: Dónde' })).toHaveAttribute('aria-current', 'step')
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cómo' }))
+      expect(currentStep()).toBe('Cómo')
     })
 
     it('the tap that opens the last step does not publish it', async () => {
@@ -470,10 +479,10 @@ describe('EventForm', () => {
           distanceKm: '5', level: 'ALL', terrain: 'MIXED',
         },
       })
-      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: dónde' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cuándo y dónde' }))
       await screen.findByText('mapa', {}, SLOW)
       fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cómo' }))
-      expect(screen.getByText('Paso 3 de 3 ·')).toBeInTheDocument()
+      expect(currentStep()).toBe('Cómo')
       expect(onSubmit).not.toHaveBeenCalled()
       fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
       expect(onSubmit).toHaveBeenCalledTimes(1)
@@ -484,30 +493,8 @@ describe('EventForm', () => {
       await goToStep(3)
       fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
       expect(onSubmit).not.toHaveBeenCalled()
-      expect(screen.getByText('Paso 1 de 3 ·')).toBeInTheDocument()
+      expect(currentStep()).toBe('Qué')
       expect(screen.getByText('El título es obligatorio')).toBeInTheDocument()
-    })
-
-    it('shows the card live as the others will see it, «Ritmo: todos» without a pace (UX-6, D-068)', async () => {
-      session.currentUser.fullName = 'Irene Pérez'
-      try {
-        await renderForm({ initial: { ...EMPTY_FORM, startsAt: '2999-01-02T09:30' } })
-        expect(within(preview()).getByRole('heading', { name: 'Tu quedada' })).toBeInTheDocument()
-        fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Escaleras + trote 25 min' } })
-        expect(within(preview()).getByRole('heading', { name: 'Escaleras + trote 25 min' })).toBeInTheDocument()
-        expect(within(preview()).getByText('Irene')).toBeInTheDocument()
-        expect(within(preview()).getByText('Organizas')).toBeInTheDocument()
-        expect(within(preview()).getByText('Ritmo: todos')).toBeInTheDocument()
-        expect(within(preview()).queryByRole('link')).toBeNull()
-
-        await goToStep(3)
-        fireEvent.click(screen.getByRole('button', { name: 'Más distancia' }))
-        fireEvent.click(screen.getByRole('button', { name: 'Trail' }))
-        expect(within(preview()).getByText('5 km')).toBeInTheDocument()
-        expect(within(preview()).getByText('Trail')).toBeInTheDocument()
-      } finally {
-        delete session.currentUser.fullName
-      }
     })
 
     it('suggests the pace by level, with «Sin ritmo fijo» and «Otro» (D-068)', async () => {
@@ -520,13 +507,11 @@ describe('EventForm', () => {
       expect(screen.queryByRole('button', { name: '5:00–6:00' })).toBeNull()
       fireEvent.click(screen.getByRole('button', { name: '7:00–8:00' }))
       expect(screen.getByRole('button', { name: '7:00–8:00' })).toHaveAttribute('aria-pressed', 'true')
-      expect(within(preview()).getByText('7:00–8:00 min/km')).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
       expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ paceMinSPerKm: '420', paceMaxSPerKm: '480' }))
 
       fireEvent.click(screen.getByRole('button', { name: 'Sin ritmo fijo' }))
       expect(screen.getByRole('button', { name: 'Sin ritmo fijo' })).toHaveAttribute('aria-pressed', 'true')
-      expect(within(preview()).getByText('Ritmo: todos')).toBeInTheDocument()
       expect(screen.queryByLabelText('Ritmo más rápido')).toBeNull()
     })
 
@@ -548,10 +533,16 @@ describe('EventForm', () => {
     })
 
     it('tells the slot it starts with, from her last event', async () => {
-      const lastEvent = { id: 'e-9', startsAt: '2026-12-01T18:30:00Z', timezone: 'Europe/Madrid' }
-      const startsAt = nextSameSlot(lastEvent.startsAt, 'Europe/Madrid')
-      await renderForm({ lastEvent, initial: { ...EMPTY_FORM, timezone: 'Europe/Madrid', startsAt } })
-      expect(screen.getByText('Tu última quedada fue un martes a las 19:30.')).toBeInTheDocument()
+      // The device zone: another zone would say «Hora de …» instead (the CI runs in UTC)
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+      const lastEvent = { id: 'e-9', startsAt: '2026-12-01T18:30:00Z', timezone: zone }
+      const startsAt = nextSameSlot(lastEvent.startsAt, zone)
+      const at = new Date(lastEvent.startsAt)
+      const weekday = new Intl.DateTimeFormat('es', { weekday: 'long', timeZone: zone }).format(at)
+      const time = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone }).format(at)
+      await renderForm({ lastEvent, initial: { ...EMPTY_FORM, timezone: zone, startsAt } })
+      await goToStep(2)
+      expect(screen.getByText(`Tu última quedada fue un ${weekday} a las ${time}.`)).toBeInTheDocument()
       fireEvent.change(screen.getByLabelText('Hora'), { target: { value: '20:00' } })
       expect(screen.queryByText(/Tu última quedada/)).toBeNull()
     })
@@ -573,7 +564,7 @@ describe('EventForm', () => {
     it('never opens the map on the whole country: without any reference it waits for a place (Q-3)', async () => {
       session.currentUser.homeZone = null
       await renderForm()
-      fireEvent.click(screen.getByRole('button', { name: 'Paso 2: Dónde' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Paso 2: Cuándo y dónde' }))
       expect(screen.getByText('Busca el sitio o usa tu ubicación para ver el mapa.')).toBeInTheDocument()
       expect(screen.queryByText('mapa')).toBeNull()
     })
@@ -590,7 +581,7 @@ describe('EventForm', () => {
     it('editing, every step can be opened and saved', async () => {
       const onSubmit = await renderForm({ mode: 'edit', initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
       expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: dónde' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cuándo y dónde' }))
       expect(await screen.findByText('mapa', {}, SLOW)).toBeInTheDocument()
       await goToStep(3)
       expect(screen.queryByRole('button', { name: /^Siguiente/ })).toBeNull()

@@ -1,17 +1,17 @@
-// T64a: the event form in three steps (UX-6, Q-2 to Q-4), the pace suggested by level (D-068), the live preview and the
-// values a new event starts with (her last event, her only community).
+// T64a: the event form in three steps (UX-6, Q-2 to Q-4), the pace suggested by level (D-068) and the values a new
+// event starts with (her last event, her only community).
 import { browserTimeZone, isoToZonedLocal, zonedLocalToIso } from './eventForm.js'
 
 export const STEPS = [
-  { key: 'what', label: 'Qué y cuándo', next: 'Siguiente: dónde' },
-  { key: 'where', label: 'Dónde', next: 'Siguiente: cómo' },
+  { key: 'what', label: 'Qué', next: 'Siguiente: cuándo y dónde' },
+  { key: 'where', label: 'Cuándo y dónde', next: 'Siguiente: cómo' },
   { key: 'how', label: 'Cómo' },
 ]
 
 // Step of each field error (validateEventForm, the API's 400) and of each missing code (missingToPublish)
 const FIELD_STEP = {
-  title: 0, communityId: 0, type: 0, startsAt: 0, endsAt: 0, durationMin: 0,
-  meetingPoint: 1, meetingPointName: 1, city: 1, location: 1,
+  title: 0, communityId: 0, type: 0,
+  startsAt: 1, endsAt: 1, durationMin: 1, meetingPoint: 1, meetingPointName: 1, city: 1, location: 1,
   distanceKm: 2, level: 2, terrain: 2, pace: 2, capacity: 2, elevationGainM: 2, routeUrl: 2, externalUrl: 2,
   description: 2, timezone: 2,
 }
@@ -46,49 +46,6 @@ const PACE_BY_LEVEL = {
 /** The pace chips for a level: [[min, max], …]. */
 export function suggestedPaces(level) {
   return PACE_BY_LEVEL[level] ? [PACE_BY_LEVEL[level]] : Object.values(PACE_BY_LEVEL)
-}
-
-// ---------- live preview (UX-6) ----------
-
-const toNumber = (text) => {
-  const value = String(text ?? '').trim()
-  if (!value) return null
-  const n = Number(value.replace(',', '.'))
-  return Number.isFinite(n) ? n : null
-}
-
-/**
- * The event as the card will show it once published, from the values of the form. `base` is what the form does not
- * have: the event being edited, or (creating) herself as organizer and first one going. `community` is the one chosen.
- */
-export function previewEvent(values, { base = {}, community = null } = {}) {
-  const timezone = values.timezone || browserTimeZone()
-  const signed = Boolean(community && values.hostedByCommunity)
-  return {
-    attendeeCount: 1,
-    ...base,
-    id: base.id ?? 'preview',
-    status: 'SCHEDULED',
-    // As the others see it: «Irene va», not «Vas tú»
-    myStatus: null,
-    title: values.title.trim() || 'Tu quedada',
-    startsAt: zonedLocalToIso(values.startsAt, timezone),
-    timezone,
-    inProgress: false,
-    meetingPointName: values.meetingPointName.trim() || null,
-    city: values.city.trim() || null,
-    distanceKm: toNumber(values.distanceKm),
-    elevationGainM: toNumber(values.elevationGainM),
-    capacity: toNumber(values.capacity),
-    level: values.level || null,
-    terrain: values.terrain || null,
-    paceMinSPerKm: toNumber(values.paceMinSPerKm),
-    paceMaxSPerKm: toNumber(values.paceMaxSPerKm),
-    noOneLeftBehind: Boolean(values.noOneLeftBehind),
-    ...(community
-      ? { communityName: community.name, communityVerified: Boolean(community.verified), hostedByCommunity: signed }
-      : base.id ? {} : { communityName: null, hostedByCommunity: false }),
-  }
 }
 
 // ---------- values a new event starts with ----------

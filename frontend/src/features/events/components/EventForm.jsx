@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { FiRepeat } from 'react-icons/fi'
 import { FaLocationArrow } from 'react-icons/fa'
 import OrganizerPicker from './OrganizerPicker.jsx'
-import EventCard from './EventCard.jsx'
 import { EventIcon, LevelBars } from './EventIcons.jsx'
 import Input from '../../../shared/forms/Input.jsx'
 import FormError from '../../../shared/forms/FormError.jsx'
@@ -12,7 +11,6 @@ import Skeleton from '../../../shared/ui/Skeleton.jsx'
 import { Chip } from '../../../shared/ui/Chip.jsx'
 import NumberStepper from '../../../shared/ui/NumberStepper.jsx'
 import ToggleSwitch from '../../../shared/ui/ToggleSwitch.jsx'
-import { useAuth } from '../../auth/hooks/useAuth'
 import {
   EVENT_LEVELS, EVENT_TERRAINS, EVENT_TYPES, EVENT_TYPE_HINTS, formatPace,
 } from '../utils/eventFormat.js'
@@ -21,7 +19,7 @@ import {
   missingToPublish, roundCoordinate, validateEventForm,
 } from '../utils/eventForm.js'
 import {
-  STEPS, firstStepWith, joinLocal, lastPlaceOf, nextSameSlot, previewEvent, splitLocal, stepOf, suggestedPaces,
+  STEPS, firstStepWith, joinLocal, lastPlaceOf, nextSameSlot, splitLocal, stepOf, suggestedPaces,
 } from '../utils/eventFormSteps.js'
 import { zoneLabel } from '../utils/timeZones.js'
 import { useCityCenter, useHomeArea } from '../hooks/useHomeArea.js'
@@ -76,24 +74,24 @@ const lastSlotHint = (iso, timeZone) => {
   return `Tu última quedada fue un ${weekday} a las ${time}.`
 }
 
-// Leaflet only downloads when the step «Dónde» is opened
+// Leaflet only downloads when the step «Cuándo y dónde» is opened
 const LocationPicker = lazy(() => import('./LocationPicker.jsx'))
 
 /**
- * Create / edit form in three steps (T64a, UX-6): «Qué y cuándo», «Dónde» and «Cómo», with the live preview of the
- * card on top of each one. Controlled by the page through `values` / `onChange`; it validates on «Siguiente» and on
+ * Create / edit form in three steps (T64a, UX-6): «Qué», «Cuándo y dónde» and «Cómo», as tabs that can always be opened,
+ * with «Siguiente» fixed at the bottom. No preview while filling it (Yago, PR 430): the card shows once, when it is
+ * published. Controlled by the page through `values` / `onChange`; it validates on «Siguiente» and on
  * submit (mirror of the API) and then live. `serverErrors` are the API's field errors (400).
  * `communities` are the ones she belongs to (create mode only; the community of an event cannot change); with the role
  * OWNER or MODERATOR she can also sign it as the community (D-054).
  * `publishing` (T57c): the submit publishes it, so it says what is still missing (Q-4) and takes her to its step
  * instead of sending; without it (a published event being edited) every step can save.
  * `lastEvent` (creating): her last event, for the «Último: …» place and the hint of the slot it starts with.
- * `previewBase` (editing): the event, for what the preview cannot take from the form (who goes, who organizes).
  */
 export default function EventForm({
   values, onChange, onSubmit, submitting = false, mode = 'create', communities = [], communityName = null, myEventVisibility = 'PUBLIC', visibilityChoices = [],
   original = null, serverErrors = {}, formError = null, submitLabel, publishing = mode === 'create', footer = null,
-  lastEvent = null, previewBase = null,
+  lastEvent = null,
 }) {
   const formRef = useRef(null)
   const timeZone = values.timezone || browserTimeZone()
@@ -106,7 +104,6 @@ export default function EventForm({
   const [mapView, setMapView] = useState(null)
   const [locating, setLocating] = useState(false)
   const [locateError, setLocateError] = useState(null)
-  const { currentUser } = useAuth()
   const errors = submitted ? { ...serverErrors, ...validateEventForm(values, { timeZone, original }) } : serverErrors
   const set = (patch) => onChange({ ...values, ...patch })
   const field = (name) => ({
@@ -286,37 +283,26 @@ export default function EventForm({
     set(isSuggested([min, max]) ? { paceMinSPerKm: '', paceMaxSPerKm: '' } : { paceMinSPerKm: String(min), paceMaxSPerKm: String(max) })
   }
 
-  // ---------- preview (UX-6) ----------
-  const me = currentUser
-    ? { username: currentUser.username, fullName: currentUser.fullName, avatar: { thumb: currentUser.profilePictureUrl } }
-    : null
-  const base = previewBase ?? { attendeePreview: me ? [me] : [], organizerUsername: me?.username }
-  const preview = previewEvent(values, { base, community: mode === 'create' ? community : null })
-
   const stepMissing = missingCodes.filter((code) => lastStep || (submitted && stepOf(code) === step))
 
   return (
     <form className="event-form" onSubmit={handleSubmit} noValidate ref={formRef}>
-      {/* UX-6: three steps with their progress; every step can be opened (also editing) */}
+      {/* UX-6: three steps as tabs; every one can be opened (also editing) */}
       <nav className="event-steps" aria-label="Pasos">
-        <ol className="event-steps__bars">
+        <ol className="event-steps__tabs">
           {STEPS.map((s, index) => (
             <li key={s.key}>
               <button
-                type="button" className={`event-steps__bar${index <= step ? ' event-steps__bar--on' : ''}`}
+                type="button" className={`event-steps__tab${index === step ? ' event-steps__tab--on' : ''}${index < step ? ' event-steps__tab--done' : ''}`}
                 aria-label={`Paso ${index + 1}: ${s.label}`} aria-current={index === step ? 'step' : undefined}
                 onClick={() => goTo(index)}
-              />
+              >
+                {s.label}
+              </button>
             </li>
           ))}
         </ol>
-        <p className="event-steps__label">Paso {step + 1} de {STEPS.length} · <b>{STEPS[step].label}</b></p>
       </nav>
-
-      <section className="event-form__preview" aria-label="Vista previa">
-        <p className="event-form__preview-label">Así la verán</p>
-        <EventCard event={preview} preview />
-      </section>
 
       {step === 0 && (
         <>
@@ -359,6 +345,11 @@ export default function EventForm({
             </div>
           </fieldset>
 
+        </>
+      )}
+
+      {step === 1 && (
+        <>
           <div className="event-form__group" data-field="startsAt">
             <div className="event-form__when">
               <Input type="date" label="Día" aria-label="Día" value={startDate} onChange={(e) => set({ startsAt: joinLocal(e.target.value, startTime) })} />
@@ -386,10 +377,6 @@ export default function EventForm({
             )}
             {errors.durationMin && !otherDuration && <FormError message={errors.durationMin} />}
           </fieldset>
-        </>
-      )}
-
-      {step === 1 && (
         <fieldset className="event-form__place" data-field="meetingPoint">
           <legend>Punto de encuentro</legend>
           <PlaceAutocomplete
@@ -443,6 +430,7 @@ export default function EventForm({
           )}
           <FormError message={errors.location} />
         </fieldset>
+        </>
       )}
 
       {step === 2 && (
