@@ -79,7 +79,7 @@
 | 5 | [T60a/b Enlace público](tasks/T60-public-event-link.md) | T58b (hecha) | T79b | `security-reviewer` en T60a; sin `PRIVATE` (D-074.2). T60c: **OK de Yago a la spec** (D-012) |
 | 6 | [T64a Formulario guiado](tasks/T64-guided-event-creation.md) → T64b Duplicar | T73, T57c, T58b, T63 | T65c | Empujón de ritmo (D-068); sin recurrencia |
 | 7 | [T65c Chat de comunidad archivado](tasks/T65-community-page-and-wall.md) → [T66 Fusión](tasks/T66-merge-communities.md) | — / T65c | T64 | `security-reviewer`; la fusión de Vigo la ejecuta Yago |
-| 8 | [T76 Coordinadoras](tasks/T76-coordinators-panel.md) · [T77 Distintivo de cuenta](tasks/T77-official-account-badge.md) | T75 | entre sí | `security-reviewer`; **revisar con D-077 antes de empezar** |
+| 8 | [T76 Coordinadoras](tasks/T76-coordinators-panel.md) · [T77 ✓ de la cuenta de la asociación](tasks/T77-official-account-badge.md) | T75 | entre sí | `security-reviewer`; revisadas con D-077 (verificada, sin «Oficial») |
 | 9 | [T74b Sello, coordinadoras y fusión](tasks/T74-launch-setup.md) | T66, T75, T76 | — | Operativa (Yago) |
 
 ### 3. Fase A — Base del ciclo y orden
