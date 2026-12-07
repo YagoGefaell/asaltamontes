@@ -785,9 +785,9 @@ public class EventService {
     }
 
     /**
-     * BUG-152 (Yago, 2026-12-07): the community is being deleted, in the caller's transaction. Its events that are not over
-     * are cancelled, and the people going are told as with any cancellation; then every event of it, the past ones too,
-     * leaves the community so the row can go (see {@link EventRepository#detachFromCommunity}).
+     * BUG-152 (Yago, 2026-12-07): the community is being deleted, in the caller's transaction and under its row lock. Its
+     * events that are not over are cancelled, and the people going are told as with any cancellation. The past ones stay
+     * as they are, in the hidden community.
      */
     @Transactional
     public void releaseCommunityEvents(Long communityId) {
@@ -796,7 +796,6 @@ public class EventService {
             eventRepository.lockById(eventId);
             cancelBySystem(eventId, "La comunidad se ha borrado");
         }
-        eventRepository.detachFromCommunity(communityId);
     }
 
     // Cancels her attendance (GOING, WAITLIST or MAYBE), frees the place and promotes the waitlist. The caller holds the event lock.

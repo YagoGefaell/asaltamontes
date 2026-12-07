@@ -270,10 +270,21 @@ public class CommunityService {
         if (!isOwner(communityId, currentUser)) {
             throw new ForbiddenException("Solo la propietaria puede borrar la comunidad");
         }
+        retire(communityId);
+    }
+
+    /**
+     * BUG-152 (Yago, 2026-12-07): deleting a community, by its owner or by the moderation panel. Under its row lock, so no
+     * event can be created in it meanwhile: its events not over are cancelled with notice, its chat goes, and the row
+     * stays hidden with only its bans (see {@link CommunityRepository#markDeleted}). The past events keep pointing at it:
+     * a members-only one is still seen only by whoever was in it, never by anyone new, and the expelled stay out.
+     */
+    private void retire(Long communityId) {
+        communityRepository.lockById(communityId);
         eventService.releaseCommunityEvents(communityId);
         communityChat.deleteChat(communityId);
-        communityMemberRepository.deleteAllByCommunityId(communityId);
-        communityRepository.deleteById(communityId);
+        communityMemberRepository.deleteAllButBanned(communityId);
+        communityRepository.markDeleted(communityId);
     }
 
     /**
@@ -321,13 +332,11 @@ public class CommunityService {
     /** Removal by the moderation panel (T23c), after its permission check; the same steps as the owner deleting it. False if it is gone. */
     @Transactional
     public boolean removeForModeration(Long communityId) {
-        if (!communityRepository.existsById(communityId)) {
+        // A deleted or merged one is gone already
+        if (communityRepository.findById(communityId).filter(c -> c.getDeletedAt() == null && c.getMergedIntoId() == null).isEmpty()) {
             return false;
         }
-        eventService.releaseCommunityEvents(communityId);
-        communityChat.deleteChat(communityId);
-        communityMemberRepository.deleteAllByCommunityId(communityId);
-        communityRepository.deleteById(communityId);
+        retire(communityId);
         return true;
     }
 

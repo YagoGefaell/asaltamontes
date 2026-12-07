@@ -20,6 +20,9 @@ Test de integración: crear una comunidad con una quedada y llamar a `deleteComm
 Decidir con Yago qué pasa con las quedadas: cancelar las futuras (con aviso a las apuntadas, `cancelBySystem`) y desligar o borrar las pasadas, o impedir borrar una comunidad con quedadas futuras. Cuidado con `ck_events_hosted` y `ck_events_community_visibility` si se pone `community_id` a null.
 
 ## Decisión y arreglo (Yago, 2026-12-07)
-Se cancelan las futuras con aviso. `EventService.releaseCommunityEvents`, en la transacción del borrado (por la propietaria y desde el panel de moderación):
-- Las que no han terminado (publicadas o borradores) se cancelan con «La comunidad se ha borrado»; las apuntadas reciben el aviso de cancelación de siempre.
-- Después todas, también las pasadas, salen de la comunidad: `community_id` a null y sin firma. Una «solo miembros» pasa a «Mis amigas» de su organizadora (la opción personal más estrecha; ninguna queda visible para más gente). Las públicas siguen públicas. Las pasadas conservan su historial y asistentes.
+Se cancelan las futuras con aviso. Al borrar (la propietaria o el panel de moderación), bajo el bloqueo de la fila de la comunidad:
+- Las quedadas que no han terminado (publicadas o borradores) se cancelan con «La comunidad se ha borrado»; las apuntadas reciben el aviso de siempre.
+- La comunidad **no se borra físicamente**: queda como fila oculta (`deleted_at`, V56), igual que una absorbida en T66: 404 en todas partes, fuera de búsquedas, recomendaciones y estadísticas, y su nombre y slug quedan libres. Se borra lo que antes caía en cascada (publicaciones, solicitudes, silencios, estadísticas, solicitudes de sello), el chat y las miembros, **salvo las expulsadas**.
+- Las pasadas siguen apuntando a ella sin cambiar nada: una «solo miembros» la siguen viendo solo la organizadora y sus asistentes (ya no hay miembros), nadie nuevo; y las expulsadas siguen fuera.
+
+Primera versión descartada por la revisión de seguridad: desligar las quedadas y pasar las «solo miembros» a «Mis amigas» cambiaba quién las veía (amigas que nunca fueron miembros) y devolvía el acceso a las expulsadas.
