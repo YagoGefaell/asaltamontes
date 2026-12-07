@@ -132,6 +132,9 @@ export function notificationText(notification, options = {}) {
       return { text: `Tu solicitud para unirte a «${payload.communityName || 'la comunidad'}» ha sido aceptada`, detail: '' }
     case 'COMMUNITY_JOIN_REJECTED':
       return { text: `Tu solicitud para unirte a «${payload.communityName || 'la comunidad'}» no ha sido aceptada`, detail: '' }
+    // T66: her community was merged into another one, where she is now
+    case 'COMMUNITY_MERGED':
+      return { text: `«${payload.fromName || 'Tu comunidad'}» ahora es «${payload.communityName || 'otra comunidad'}»`, detail: '' }
     default:
       return { text: FALLBACK, detail: '' }
   }

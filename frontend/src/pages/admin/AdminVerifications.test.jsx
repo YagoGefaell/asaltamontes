@@ -9,6 +9,8 @@ vi.mock('../../features/admin/services/verification.service.js', () => ({
   rejectVerificationRequest: vi.fn(),
   unverifyCommunityRequest: vi.fn(),
   renameCommunityRequest: vi.fn(),
+  getMergePreviewRequest: vi.fn(),
+  mergeCommunitiesRequest: vi.fn(),
 }))
 
 const request = (over = {}) => ({

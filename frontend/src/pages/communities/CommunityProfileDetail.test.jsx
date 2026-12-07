@@ -49,6 +49,22 @@ describe('CommunityProfileDetail actions', () => {
     expect(screen.getByRole('button', { name: 'Ir a ajustes de comunidad' })).toBeInTheDocument()
   })
 
+  it('the old slug of a merged community lands on the one it went into (T66)', () => {
+    // The API answers the old slug with a 301 that fetch follows: the detail is the kept community's
+    useCommunityDetail.mockReturnValue({
+      community: { id: 'c2', slug: 'asaltamontes-vigo', name: 'Asaltamontes Vigo', role: 'MEMBER', memberCount: 9 },
+      setCommunity: vi.fn(), loading: false, error: null,
+    })
+    render(
+      <MemoryRouter initialEntries={['/communities/vigo-viejo']}>
+        <Routes>
+          <Route path="/communities/:slug" element={<CommunityProfileDetail />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(useCommunityDetail).toHaveBeenLastCalledWith('asaltamontes-vigo')
+  })
+
   it('a member keeps the leave button and no label', () => {
     open('MEMBER')
     expect(screen.queryByText('Eres la propietaria')).toBeNull()
