@@ -2454,6 +2454,14 @@
         "responses": { "200": { "description": "The event, myStatus CANCELLED" }, "204": { "description": "She left, but a block between her and the organizer hides the event (D-022, BUG-119): no body" }, "409": { "description": "The organizer cannot leave her own event" } }
       }
     },
+    "/api/events/attendance/pending": {
+      "get": {
+        "summary": "T79c: the celebrated events she was going to (GOING) that still wait for her «¿Fuiste?»: not answered (by her or the organizer), not cancelled, within the 7 days to answer, and that she can still see (visibility, blocks with the organizer). The most recent first, at most 3",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "[{ id, title, startsAt, timezone }]" } }
+      }
+    },
     "/api/events/{eventId}/attendance": {
       "put": {
         "summary": "«¿Fuiste?» (T79a, D-063): she says whether she went. From the celebration (celebratedAt) for 7 days, only if she was GOING. A mark of the organizer wins and cannot be overwritten",

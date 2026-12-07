@@ -27,6 +27,20 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
 
     Optional<EventAttendee> findByEventIdAndUserId(Long eventId, Long userId);
 
+    /**
+     * T79c: the celebrated events she was going to and has not answered yet, still open to answer (celebrated after
+     * {@code since}) and not cancelled, the most recent first. The caller checks she can still see each one.
+     */
+    @Query("""
+        SELECT a.event.id FROM EventAttendee a
+        WHERE a.user.id = :userId AND a.status = io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.GOING AND a.attended IS NULL
+          AND a.event.celebratedAt IS NOT NULL AND a.event.celebratedAt > :since
+          AND a.event.status <> io.github.yagogefaell.asaltamontes.event.domain.EventStatus.CANCELLED
+        ORDER BY a.event.celebratedAt DESC, a.event.id DESC
+        """)
+    List<Long> findPendingAttendance(@Param("userId") Long userId, @Param("since") java.time.Instant since,
+                                     org.springframework.data.domain.Limit limit);
+
     // T79a: «N fueron», only confirmed attendances (D-063.4) of people still going, active accounts only (like attendeeCount)
     @Query("SELECT COUNT(a) FROM EventAttendee a JOIN a.user u WHERE a.event.id = :eventId AND a.attended = true"
             + " AND a.status = io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.GOING AND" + ActiveAccount.U)

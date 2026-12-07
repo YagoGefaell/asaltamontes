@@ -21,6 +21,7 @@ vi.mock('../../features/events/components/UpcomingNearStrip', () => ({ default: 
 const upcoming = { events: [], hasZone: true, loading: false, error: null, reload: () => {} }
 vi.mock('../../features/events/hooks/useUpcomingNear', () => ({ useUpcomingNear: () => upcoming }))
 vi.mock('../../features/push/PushPermissionCard', () => ({ default: () => <div data-testid="push-card" /> }))
+vi.mock('../../features/events/components/PendingAttendanceCards', () => ({ default: () => <div data-testid="pending-attendance" /> }))
 
 beforeEach(() => {
   vi.clearAllMocks()

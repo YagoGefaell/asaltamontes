@@ -23,6 +23,7 @@ import { useNotifications } from "../../features/notifications/hooks/useNotifica
 import LoadMore from "../../shared/ui/LoadMore";
 import PushPermissionCard from "../../features/push/PushPermissionCard";
 import UpcomingNearStrip from "../../features/events/components/UpcomingNearStrip";
+import PendingAttendanceCards from "../../features/events/components/PendingAttendanceCards";
 import { useUpcomingNear } from "../../features/events/hooks/useUpcomingNear";
 import { storage } from "../../utils/helpers.js";
 import { suggestionRowAfter } from "./suggestionRows";
@@ -149,6 +150,8 @@ const Home = () => {
       />
 
       {!firstVisit && <PushPermissionCard />}
+      {/* T79c: «¿Fuiste?» for the events she was going to and has not answered yet */}
+      <PendingAttendanceCards />
 
       {loading && (
         <div className="home-skeletons" data-testid="home-skeleton">

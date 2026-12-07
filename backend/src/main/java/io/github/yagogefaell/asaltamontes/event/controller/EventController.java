@@ -95,6 +95,13 @@ public class EventController {
         return ResponseEntity.ok(upcomingNearService.upcomingNear(currentUser, limit));
     }
 
+    /** T79c: the celebrated events that still wait for her «¿Fuiste?» (at most 3, the most recent first). */
+    @GetMapping("/attendance/pending")
+    public ResponseEntity<java.util.List<io.github.yagogefaell.asaltamontes.event.dto.PendingAttendanceDto>> getPendingAttendance(
+            @AuthenticationPrincipal UserAccount currentUser) {
+        return ResponseEntity.ok(eventService.pendingAttendance(currentUser));
+    }
+
     /** Her drafts (T57b): only the ones she organizes, soonest first. */
     @GetMapping("/drafts")
     public ResponseEntity<Page<EventSummaryDto>> getMyDrafts(
