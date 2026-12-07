@@ -42,6 +42,9 @@ Resolver las comunidades duplicadas («Vigo y alrededores ESP» y «Asaltamontes
 - **Expulsiones:** prevalecen las de la que se conserva (quien estaba expulsada no entra y sale de sus quedadas «Solo miembros», como en una expulsión). Las expulsiones de la absorbida pasan como expulsiones.
 - **Silencios:** pasan (salvo a la propietaria); quien tenía un silencio en cualquiera de las dos queda silenciada.
 - **Quedadas:** pasan todas; las que tienen una visibilidad distinta del ajuste de la que se conserva la mantienen marcada como elegida (D-076). También pasa el registro de moderación (motivos de expulsión, espera tras un rechazo). Las solicitudes de sello pendientes de la absorbida se cancelan.
+- **Privada en pública: no** (`409`). Las publicaciones de una comunidad se ven según la visibilidad de la comunidad, así que fusionar una privada en una pública las enseñaría a todas (también en Explorar). Su propietaria la hace pública antes, o no se fusiona. Hallazgo de `security-reviewer`.
+- Quien estaba expulsada solo de la absorbida y es miembro de la que se conserva **sigue** (prevalece la que se conserva); la previsualización lo cuenta. Se confirma en la PR.
+- El chat archivado de la absorbida no se toca: sus participantes lo siguen teniendo, pero ya no tiene moderación (la absorbida no tiene miembros) ni enlace desde la comunidad.
 - La absorbida desaparece de búsquedas, recomendaciones, cifras del panel y de toda acción (404 por id público); su slug responde `301` y el frontend ya movía a la URL canónica cuando el slug devuelto es otro.
 - Notificación `COMMUNITY_MERGED` («X ahora es Y») sin actora y sin interruptor en Ajustes.
 - En el panel: tarjeta «Fusionar comunidades» en Verificaciones (con «Renombrar» y «Retirar un sello»), con la previsualización en la hoja de confirmación.

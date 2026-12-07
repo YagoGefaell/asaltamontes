@@ -22,6 +22,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
+import io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility;
+import io.github.yagogefaell.asaltamontes.community.dto.CreateCommunityDto;
 import io.github.yagogefaell.asaltamontes.community.service.CommunityService;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
@@ -73,10 +75,11 @@ class CommunityMergeIT extends AbstractIntegrationTest {
         UserAccount expelledThere = testData.createUser(); // expelled from the absorbed one only
         UserAccount silenced = testData.createUser();    // silenced in the absorbed one
         UserAccount requester = testData.createUser();   // pending request to the absorbed one
-        for (UserAccount user : new UserAccount[] {both, expelled}) {
+        UserAccount stays = testData.createUser();       // expelled from the absorbed one, member of the kept one
+        for (UserAccount user : new UserAccount[] {both, expelled, stays}) {
             communityService.joinCommunity(keep.getPublicId(), user);
         }
-        for (UserAccount user : new UserAccount[] {keepOwner, both, onlyFrom, expelled, expelledThere, silenced}) {
+        for (UserAccount user : new UserAccount[] {keepOwner, both, onlyFrom, expelled, expelledThere, silenced, stays}) {
             communityService.joinCommunity(from.getPublicId(), user);
         }
         jdbc.update("UPDATE community_members SET role = 'MODERATOR' WHERE community_id = ? AND user_account_id = ?", from.getId(), both.getId());
@@ -86,6 +89,7 @@ class CommunityMergeIT extends AbstractIntegrationTest {
         mockMvc.perform(post("/api/communities/" + from.getPublicId() + "/members/" + expelledThere.getUsername() + "/ban")
                 .with(auth.bearer(fromOwner)).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"spam\"}"))
                 .andExpect(status().isNoContent());
+        jdbc.update("UPDATE community_members SET status = 'BANNED' WHERE community_id = ? AND user_account_id = ?", from.getId(), stays.getId());
         jdbc.update("UPDATE community_members SET status = 'MUTED' WHERE community_id = ? AND user_account_id = ?", from.getId(), silenced.getId());
         jdbc.update("INSERT INTO community_mutes (community_id, user_id) VALUES (?, ?)", from.getId(), silenced.getId());
         jdbc.update("INSERT INTO community_join_requests (public_id, community_id, user_id, created_at) VALUES (?, ?, ?, now())",
@@ -104,20 +108,21 @@ class CommunityMergeIT extends AbstractIntegrationTest {
                         .with(auth.bearer(admin)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.keep.slug").value(keep.getSlug()))
-                .andExpect(jsonPath("$.keep.memberCount").value(2))
+                .andExpect(jsonPath("$.keep.memberCount").value(3))
                 .andExpect(jsonPath("$.keep.verified").value(true))
                 .andExpect(jsonPath("$.from.memberCount").value(6))
                 // onlyFrom, silenced and its owner come in; the kept owner and «both» were in; «expelled» stays out
                 .andExpect(jsonPath("$.membersJoining").value(3))
                 .andExpect(jsonPath("$.membersInBoth").value(2))
                 .andExpect(jsonPath("$.membersExcluded").value(1))
+                .andExpect(jsonPath("$.membersBannedOnlyInFrom").value(1))
                 .andExpect(jsonPath("$.events").value(2))
                 .andExpect(jsonPath("$.upcomingEvents").value(1))
                 .andExpect(jsonPath("$.posts").value(1))
                 .andExpect(jsonPath("$.joinRequests").value(1))
-                .andExpect(jsonPath("$.memberCountAfter").value(5));
+                .andExpect(jsonPath("$.memberCountAfter").value(6));
         // The preview changes nothing
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM community_members WHERE community_id = ?", Integer.class, from.getId())).isEqualTo(7);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM community_members WHERE community_id = ?", Integer.class, from.getId())).isEqualTo(8);
 
         // Vigo: the kept one takes the name of the absorbed one
         merge(admin, keep, from.getSlug(), fromName).andExpect(status().isNoContent());
@@ -129,12 +134,13 @@ class CommunityMergeIT extends AbstractIntegrationTest {
         assertThat(role(keep, silenced)).isEqualTo("MEMBER/MUTED");
         assertThat(role(keep, expelled)).isEqualTo("MEMBER/BANNED");
         assertThat(role(keep, expelledThere)).isEqualTo("MEMBER/BANNED");
+        assertThat(role(keep, stays)).isEqualTo("MEMBER/ACTIVE");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM community_members WHERE community_id = ? AND role = 'OWNER'",
                 Integer.class, keep.getId())).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM community_members WHERE community_id = ?", Integer.class, from.getId())).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM community_mutes WHERE community_id = ? AND user_id = ?",
                 Integer.class, keep.getId(), silenced.getId())).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT member_count FROM communities WHERE id = ?", Long.class, keep.getId())).isEqualTo(5L);
+        assertThat(jdbc.queryForObject("SELECT member_count FROM communities WHERE id = ?", Long.class, keep.getId())).isEqualTo(6L);
         assertThat(jdbc.queryForObject("SELECT member_count FROM communities WHERE id = ?", Long.class, from.getId())).isZero();
 
         // Events (future and past) and posts are in the kept one; the expelled one lost her place in the future one
@@ -187,6 +193,23 @@ class CommunityMergeIT extends AbstractIntegrationTest {
         // Once merged, it cannot be merged again nor take part in another merge
         merge(admin, keep, from.getSlug(), null).andExpect(status().isNotFound());
         merge(admin, keep, keep.getSlug(), null).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void aPrivateCommunity_isNotMergedIntoAPublicOne_itsPostsWouldBeShown() throws Exception {
+        UserAccount admin = admin();
+        UserAccount owner = testData.createUser();
+        Community open = testData.createCommunity(owner);
+        Community closed = communityService.create(new CreateCommunityDto(testData.uniqueName("privada"), "x", null, null,
+                CommunityVisibility.PRIVATE, null, null), owner);
+
+        mockMvc.perform(get("/api/admin/communities/" + open.getSlug() + "/merge-preview").param("fromSlug", closed.getSlug())
+                .with(auth.bearer(admin))).andExpect(status().isConflict());
+        merge(admin, open, closed.getSlug(), null).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("SELECT merged_into_id IS NULL FROM communities WHERE id = ?", Boolean.class, closed.getId())).isTrue();
+
+        // The other way round nothing is exposed
+        merge(admin, closed, open.getSlug(), null).andExpect(status().isNoContent());
     }
 
     @Test

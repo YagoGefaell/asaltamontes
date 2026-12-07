@@ -3221,14 +3221,14 @@
     "/api/admin/communities/{keepSlug}/merge-preview": {
       "get": {
         "summary": "T66: what merging fromSlug into keepSlug would move, in numbers. ADMIN only (403 otherwise). Changes nothing",
-        "description": "keep and from: { slug, name, memberCount (not banned), verified }. membersJoining (members of from, not banned, not in keep), membersInBoth, membersExcluded (active in from, expelled from keep: they do not come in), events (all), upcomingEvents (scheduled, not started), posts (not deleted), joinRequests (pending requests to from that move), memberCountAfter.",
+        "description": "keep and from: { slug, name, memberCount (not banned), verified }. membersJoining (members of from, not banned, not in keep), membersInBoth, membersExcluded (active in from, expelled from keep: they do not come in), membersBannedOnlyInFrom (expelled from from, members of keep: they stay), events (all), upcomingEvents (scheduled, not started), posts (not deleted), joinRequests (pending requests to from that move), memberCountAfter.",
         "tags": ["Admin"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
           { "name": "keepSlug", "in": "path", "required": true, "schema": { "type": "string" } },
           { "name": "fromSlug", "in": "query", "required": true, "schema": { "type": "string" } }
         ],
-        "responses": { "200": { "description": "The numbers" }, "400": { "description": "The same community twice, or fromSlug missing" }, "403": { "description": "Not ADMIN" }, "404": { "description": "No such community (or already merged)" } }
+        "responses": { "200": { "description": "The numbers" }, "400": { "description": "The same community twice, or fromSlug missing" }, "403": { "description": "Not ADMIN" }, "404": { "description": "No such community (or already merged)" }, "409": { "description": "from is private and keep is public: its posts would be shown to everyone" } }
       }
     },
     "/api/admin/communities/{keepSlug}/merge": {
@@ -3239,7 +3239,7 @@
         "security": [{ "bearerAuth": [] }],
         "parameters": [{ "name": "keepSlug", "in": "path", "required": true, "schema": { "type": "string" } }],
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["fromSlug"], "properties": { "fromSlug": { "type": "string" }, "newName": { "type": "string", "maxLength": 100 } } } } } },
-        "responses": { "204": { "description": "Merged" }, "400": { "description": "The same community twice, or no fromSlug" }, "403": { "description": "Not ADMIN" }, "404": { "description": "No such community (or already merged)" }, "409": { "description": "Another community has newName" } }
+        "responses": { "204": { "description": "Merged" }, "400": { "description": "The same community twice, or no fromSlug" }, "403": { "description": "Not ADMIN" }, "404": { "description": "No such community (or already merged)" }, "409": { "description": "Another community has newName, or from is private and keep is public (its posts would be shown)" } }
       }
     },
     "/api/admin/communities/{slug}/unverify": {

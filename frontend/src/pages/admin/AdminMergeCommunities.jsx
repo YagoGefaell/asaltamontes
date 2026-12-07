@@ -11,6 +11,7 @@ const NAME_MAX = 100
 function previewError(err) {
   if (err.status === 404) return 'No existe ninguna comunidad con ese identificador.'
   if (err.status === 400) return 'Elige dos comunidades distintas.'
+  if (err.status === 409) return 'La que se fusiona es privada y la que se conserva, pública: su contenido quedaría a la vista.'
   return 'No se ha podido comprobar. Inténtalo de nuevo.'
 }
 
@@ -26,6 +27,7 @@ function MergeNumbers({ preview }) {
     ['Entran', preview.membersJoining],
     ['Ya estaban en las dos', preview.membersInBoth],
     preview.membersExcluded > 0 && ['Expulsadas que no entran', preview.membersExcluded],
+    preview.membersBannedOnlyInFrom > 0 && ['Expulsadas solo de la absorbida, siguen', preview.membersBannedOnlyInFrom],
     ['Quedadas', preview.upcomingEvents > 0 ? `${preview.events} (${preview.upcomingEvents} próximas)` : preview.events],
     ['Publicaciones', preview.posts],
     preview.joinRequests > 0 && ['Solicitudes pendientes', preview.joinRequests],

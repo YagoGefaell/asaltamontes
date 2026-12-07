@@ -11,7 +11,7 @@ vi.mock('../../features/admin/services/verification.service.js', () => ({
 const preview = (over = {}) => ({
   keep: { slug: 'vigo-esp', name: 'Vigo y alrededores ESP', memberCount: 48, verified: true },
   from: { slug: 'asaltamontes-vigo', name: 'Asaltamontes Vigo', memberCount: 21, verified: false },
-  membersJoining: 15, membersInBoth: 5, membersExcluded: 1,
+  membersJoining: 15, membersInBoth: 5, membersExcluded: 1, membersBannedOnlyInFrom: 0,
   events: 9, upcomingEvents: 2, posts: 14, joinRequests: 0, memberCountAfter: 63,
   ...over,
 })
@@ -39,6 +39,7 @@ describe('AdminMergeCommunities (T66)', () => {
     expect(screen.getByText('Expulsadas que no entran')).toBeInTheDocument()
     expect(screen.getByText('9 (2 próximas)')).toBeInTheDocument()
     expect(screen.queryByText('Solicitudes pendientes')).toBeNull()
+    expect(screen.queryByText('Expulsadas solo de la absorbida, siguen')).toBeNull()
     expect(service.mergeCommunitiesRequest).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole('button', { name: 'Fusionar' }))
@@ -66,6 +67,16 @@ describe('AdminMergeCommunities (T66)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ver qué se mueve' }))
 
     expect(await screen.findByText('No existe ninguna comunidad con ese identificador.')).toBeInTheDocument()
+  })
+
+  it('a private community is not merged into a public one', async () => {
+    service.getMergePreviewRequest.mockRejectedValue(Object.assign(new Error('x'), { status: 409 }))
+    render(<AdminMergeCommunities />)
+
+    fill('vigo-esp', 'grupo-privado')
+    fireEvent.click(screen.getByRole('button', { name: 'Ver qué se mueve' }))
+
+    expect(await screen.findByText(/es privada y la que se conserva, pública/)).toBeInTheDocument()
   })
 
   it('keeps the sheet open with the reason when the merge fails', async () => {

@@ -14,9 +14,11 @@ import io.github.yagogefaell.asaltamontes.admin.domain.AdminAction;
 import io.github.yagogefaell.asaltamontes.admin.domain.AdminAuditLog;
 import io.github.yagogefaell.asaltamontes.admin.repository.AdminAuditLogRepository;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
+import io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunityMergePreviewDto;
 import io.github.yagogefaell.asaltamontes.community.repository.CommunityRepository;
 import io.github.yagogefaell.asaltamontes.event.service.EventService;
@@ -64,6 +66,7 @@ public class CommunityMergeService {
         requireDistinct(keepId, fromId);
         Community keep = communityRepository.findById(keepId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         Community from = communityRepository.findById(fromId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        requireNoExposure(keep, from);
         return preview(keep, from);
     }
 
@@ -73,6 +76,7 @@ public class CommunityMergeService {
         Pair pair = lockPair(idOf(keepSlug), idOf(fromSlug));
         Community keep = pair.keep();
         Community from = pair.from();
+        requireNoExposure(keep, from);
         CommunityMergePreviewDto moved = preview(keep, from);
         MapSqlParameterSource ids = new MapSqlParameterSource().addValue("keep", keep.getId()).addValue("from", from.getId());
 
@@ -198,6 +202,9 @@ public class CommunityMergeService {
                   (SELECT count(*) FROM community_members f
                      JOIN community_members k ON k.community_id = :keep AND k.user_account_id = f.user_account_id
                      WHERE f.community_id = :from AND f.status <> 'BANNED' AND k.status = 'BANNED') AS excluded,
+                  (SELECT count(*) FROM community_members f
+                     JOIN community_members k ON k.community_id = :keep AND k.user_account_id = f.user_account_id
+                     WHERE f.community_id = :from AND f.status = 'BANNED' AND k.status <> 'BANNED') AS banned_only_there,
                   (SELECT count(*) FROM community_members k WHERE k.community_id = :keep AND k.status <> 'BANNED') AS keep_members,
                   (SELECT count(*) FROM community_members f WHERE f.community_id = :from AND f.status <> 'BANNED') AS from_members,
                   (SELECT count(*) FROM events e WHERE e.community_id = :from) AS events,
@@ -213,7 +220,7 @@ public class CommunityMergeService {
         long joining = number(row, "joining");
         return new CommunityMergePreviewDto(
                 side(keep, keepMembers), side(from, number(row, "from_members")),
-                joining, number(row, "in_both"), number(row, "excluded"),
+                joining, number(row, "in_both"), number(row, "excluded"), number(row, "banned_only_there"),
                 number(row, "events"), number(row, "upcoming"), number(row, "posts"), number(row, "requests"),
                 keepMembers + joining);
     }
@@ -230,7 +237,8 @@ public class CommunityMergeService {
     private static String auditNote(String fromName, Community from, String keepName, CommunityMergePreviewDto moved) {
         String note = "«" + fromName + "» (" + from.getSlug() + ", " + from.getPublicId() + ") → «" + keepName + "»: "
                 + moved.membersJoining() + " miembros nuevos, " + moved.membersInBoth() + " en las dos, "
-                + moved.membersExcluded() + " expulsadas que no entran, " + moved.events() + " quedadas, "
+                + moved.membersExcluded() + " expulsadas que no entran, " + moved.membersBannedOnlyInFrom()
+                + " expulsadas de la absorbida que siguen, " + moved.events() + " quedadas, "
                 + moved.posts() + " publicaciones, " + moved.joinRequests() + " solicitudes";
         return note.length() > 1000 ? note.substring(0, 1000) : note;
     }
@@ -249,6 +257,16 @@ public class CommunityMergeService {
             throw new NotFoundException(NOT_FOUND);
         }
         return new Pair(keep, from);
+    }
+
+    /**
+     * The posts of a community are as visible as the community itself: merging a private one into a public one would
+     * show its posts (photos included, also in Explorar) to everyone. Its owner makes it public first, or it is not merged.
+     */
+    private static void requireNoExposure(Community keep, Community from) {
+        if (from.getVisibility() == CommunityVisibility.PRIVATE && keep.getVisibility() != CommunityVisibility.PRIVATE) {
+            throw new ConflictException("La comunidad que se fusiona es privada y la que se conserva, pública: su contenido quedaría a la vista");
+        }
     }
 
     private Long idOf(String slug) {
