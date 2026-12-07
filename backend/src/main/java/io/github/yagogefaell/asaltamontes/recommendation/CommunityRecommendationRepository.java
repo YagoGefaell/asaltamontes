@@ -87,6 +87,7 @@ public class CommunityRecommendationRepository {
             LEFT JOIN went w ON w.community_id = c.id
             LEFT JOIN liked li ON li.community_id = c.id
             WHERE c.visibility = 'PUBLIC'
+              AND c.merged_into_id IS NULL
               AND NOT EXISTS (SELECT 1 FROM community_members m WHERE m.community_id = c.id AND m.user_account_id = :user)
               AND NOT EXISTS (SELECT 1 FROM community_join_requests r WHERE r.community_id = c.id AND r.user_id = :user)
               AND NOT EXISTS (

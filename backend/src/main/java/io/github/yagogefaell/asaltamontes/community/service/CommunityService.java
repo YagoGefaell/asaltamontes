@@ -162,6 +162,11 @@ public class CommunityService {
             .orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
     }
 
+    /** T66: where a merged community went, by its old slug; empty for any other slug. */
+    public java.util.Optional<String> mergedIntoSlug(String slug) {
+        return communityRepository.findMergedIntoSlug(slug);
+    }
+
     /**
      * Members of the community other than the caller. Only members who are not banned may see them (BUG-066):
      * anyone else gets the same 404 as for a community that does not exist, so it does not reveal which ones exist.

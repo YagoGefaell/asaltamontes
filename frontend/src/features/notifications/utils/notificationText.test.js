@@ -97,6 +97,14 @@ describe('notificationText', () => {
       .toEqual({ text: 'Ana Ruiz ha comentado tu publicación', detail: '¡Qué bonita ruta!' })
   })
 
+  it('her community was merged into another one (T66): opens the one she is now in', () => {
+    const merged = { type: 'COMMUNITY_MERGED', target: { type: 'COMMUNITY', ref: 'vigo-y-alrededores-esp' },
+      payload: { fromName: 'Vigo y alrededores', communityName: 'Asaltamontes Vigo' } }
+    expect(notificationText(merged)).toEqual({ text: '«Vigo y alrededores» ahora es «Asaltamontes Vigo»', detail: '' })
+    expect(notificationDestination(merged)).toEqual({ to: '/communities/vigo-y-alrededores-esp' })
+    expect(NOTIFICATION_TYPE_LABELS.COMMUNITY_MERGED).toBeUndefined()
+  })
+
   it('unknown types still render something', () => {
     expect(notificationText({ type: 'FUTURE_TYPE' }).text).toBe('Tienes una notificación nueva')
   })

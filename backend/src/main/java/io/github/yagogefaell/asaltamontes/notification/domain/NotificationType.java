@@ -26,7 +26,9 @@ public enum NotificationType {
     // T59d (V-3): her community published an event in its name. One unread per community: the newest replaces it
     COMMUNITY_EVENT_PUBLISHED,
     // T79a (D-063): the event she was going to is over: «¿Fuiste?»
-    EVENT_DID_YOU_GO;
+    EVENT_DID_YOU_GO,
+    // T66: the community she was in was merged into another one, which she is now in («X ahora es Y»)
+    COMMUNITY_MERGED;
 
     /**
      * T40c: while unread, one row per (recipient, type, target) that counts the people who did it. The list must match

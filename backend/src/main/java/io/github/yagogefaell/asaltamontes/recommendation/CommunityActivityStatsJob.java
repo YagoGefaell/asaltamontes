@@ -37,6 +37,7 @@ public class CommunityActivityStatsJob {
                      JOIN conversations cv ON cv.id = m.conversation_id
                      WHERE cv.managed_by = 'COMMUNITY' AND cv.managed_ref_id = c.id AND m.type = 'USER' AND m.sent_at > ?) AS messages_7d
             FROM communities c
+            WHERE c.merged_into_id IS NULL %s
         ) a
         WHERE a.posts_7d > 0 OR a.events_30d > 0 OR a.messages_7d > 0
         ON CONFLICT (community_id) DO UPDATE
@@ -68,9 +69,21 @@ public class CommunityActivityStatsJob {
         Timestamp refreshedAt = Timestamp.valueOf(local.truncatedTo(ChronoUnit.MICROS));
         Timestamp weekAgo = Timestamp.valueOf(local.minusDays(7));
         tx.executeWithoutResult(status -> {
-            jdbc.update(UPSERT, refreshedAt, weekAgo, Timestamp.from(now.minus(30, ChronoUnit.DAYS)),
+            jdbc.update(UPSERT.formatted(""), refreshedAt, weekAgo, Timestamp.from(now.minus(30, ChronoUnit.DAYS)),
                     Timestamp.from(now.plus(30, ChronoUnit.DAYS)), weekAgo);
             jdbc.update("DELETE FROM community_activity_stats WHERE refreshed_at < ?", refreshedAt);
+        });
+    }
+
+    /** T66: the same for one community, right after a merge moved the activity of another one into it. */
+    public void refreshCommunity(long communityId, Instant now) {
+        LocalDateTime local = LocalDateTime.ofInstant(now, ZoneId.systemDefault());
+        Timestamp refreshedAt = Timestamp.valueOf(local.truncatedTo(ChronoUnit.MICROS));
+        Timestamp weekAgo = Timestamp.valueOf(local.minusDays(7));
+        tx.executeWithoutResult(status -> {
+            jdbc.update(UPSERT.formatted("AND c.id = ?"), refreshedAt, weekAgo, Timestamp.from(now.minus(30, ChronoUnit.DAYS)),
+                    Timestamp.from(now.plus(30, ChronoUnit.DAYS)), weekAgo, communityId);
+            jdbc.update("DELETE FROM community_activity_stats WHERE community_id = ? AND refreshed_at < ?", communityId, refreshedAt);
         });
     }
 }

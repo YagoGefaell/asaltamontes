@@ -137,6 +137,12 @@ public class PushContentFactory {
                 title = community;
                 body = "Tu solicitud no ha sido aceptada";
             }
+            // T66: names written by users stay off the lock screen without the preview
+            case COMMUNITY_MERGED -> {
+                title = community;
+                body = showPreview ? "«" + text(payload.get("fromName"), "Tu comunidad") + "» ahora es «" + community + "»"
+                        : "Tu comunidad se ha unido a otra";
+            }
             case POST_COMMENT -> {
                 title = who;
                 body = plural ? "han comentado tu publicación" : "ha comentado tu publicación";

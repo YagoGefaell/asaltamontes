@@ -15,6 +15,7 @@ import EmptyState from '../../shared/ui/EmptyState.jsx'
 import SectionCard from '../../shared/ui/SectionCard.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import LoadMore from '../../shared/ui/LoadMore'
+import AdminMergeCommunities from './AdminMergeCommunities.jsx'
 
 const NOTE_MAX = 500
 const isWebLink = (link) => /^https?:\/\/\S+$/i.test(link ?? '')
@@ -237,6 +238,7 @@ export default function AdminVerifications() {
       )}
 
       <RenameCard />
+      <AdminMergeCommunities />
       <UnverifyCard />
 
       <ConfirmSheet

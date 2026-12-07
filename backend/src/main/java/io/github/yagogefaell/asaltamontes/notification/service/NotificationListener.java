@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
+import io.github.yagogefaell.asaltamontes.community.service.CommunitiesMerged;
 import io.github.yagogefaell.asaltamontes.community.service.JoinRequestDecided;
 import io.github.yagogefaell.asaltamontes.community.service.JoinRequested;
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
@@ -216,6 +217,18 @@ public class NotificationListener {
         Long actor = event.approved() ? event.actorId() : null;
         safely(type.name(), () -> deliver(new NewNotification(type, actor, NotificationTargetType.COMMUNITY,
                 event.communitySlug(), communityPayload(event.communityName())), List.of(event.requesterId())));
+    }
+
+    /** T66: «X ahora es Y», to the members of the absorbed community now in the kept one. No actor: the panel is not shown. */
+    @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onCommunitiesMerged(CommunitiesMerged event) {
+        safely("COMMUNITY_MERGED", () -> {
+            Map<String, Object> payload = communityPayload(event.communityName());
+            payload.put("fromName", event.fromName());
+            deliver(new NewNotification(NotificationType.COMMUNITY_MERGED, null, NotificationTargetType.COMMUNITY,
+                    event.communitySlug(), payload), event.recipientIds());
+        });
     }
 
     /** To the author of the post; the actor herself and blocks are filtered in {@link NotificationService#create}. */

@@ -29,3 +29,11 @@ export const renameCommunityRequest = (slug, name) =>
 /** Removes the seal by hand (a mistaken approval). */
 export const unverifyCommunityRequest = (slug) =>
   apiClient.post(`/api/admin/communities/${encodeURIComponent(slug)}/unverify`, {})
+
+/** T66: what merging `fromSlug` into `keepSlug` would move, in numbers. Changes nothing. */
+export const getMergePreviewRequest = (keepSlug, fromSlug) =>
+  apiClient.get(`/api/admin/communities/${encodeURIComponent(keepSlug)}/merge-preview?${new URLSearchParams({ fromSlug })}`)
+
+/** T66: merges `fromSlug` into `keepSlug`, irreversibly. With `newName` the kept one takes it and keeps its seal. */
+export const mergeCommunitiesRequest = (keepSlug, fromSlug, newName) =>
+  apiClient.post(`/api/admin/communities/${encodeURIComponent(keepSlug)}/merge`, newName ? { fromSlug, newName } : { fromSlug })
