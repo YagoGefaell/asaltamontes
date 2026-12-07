@@ -14,6 +14,7 @@ import java.util.UUID;
 import jakarta.validation.Valid;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
+import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunityChatDto;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunityDetailsDto;
@@ -83,8 +84,13 @@ public class CommunityController {
 
     @GetMapping("/{slug}")
     public ResponseEntity<CommunityDetailsDto> getCommunity(@PathVariable String slug, @AuthenticationPrincipal UserAccount currentUser) {
-        CommunityDetailsDto community = communityService.getCommunity(slug, currentUser);
-        return ResponseEntity.ok(community);
+        try {
+            return ResponseEntity.ok(communityService.getCommunity(slug, currentUser));
+        } catch (NotFoundException notFound) {
+            // T66: the old links of a merged community lead to the one it went into
+            String target = communityService.mergedIntoSlug(slug).orElseThrow(() -> notFound);
+            return ResponseEntity.status(HttpStatus.MOVED_PERMANENTLY).location(URI.create("/api/communities/" + target)).build();
+        }
     }
 
     @PostMapping("/{communityId}/join")

@@ -1049,7 +1049,7 @@
     "/api/notifications": {
       "get": {
         "summary": "One page of the caller's notifications (T18)",
-        "description": "Newest first (createdAt DESC, id DESC). No text: the client composes the message from type + payload. Event payloads carry title, startsAt (UTC instant) and timeZone (the event's IANA zone, D-019). Notifications whose actor was blocked by the caller are hidden when reading (list and unread-count) and come back if she unblocks (T18); nothing is deleted. Types: NEW_FOLLOWER, EVENT_JOINED (waitlisted), EVENT_UPDATED (changed: startsAt | timezone | city | meetingPoint), EVENT_CANCELLED (reason) (T62a: both also to MAYBE), WAITLIST_PROMOTED, EVENT_REMINDER (hoursBefore: 24 or 2; to the people going, T62a: the 24 h one also to MAYBE, no actor, created by a job every 5 minutes, once per event and kind; moving the start re-arms them), ADDED_TO_GROUP (groupName), COMMUNITY_JOIN_REQUEST / COMMUNITY_JOIN_APPROVED / COMMUNITY_JOIN_REJECTED (communityName; target COMMUNITY with the slug; a rejection carries no actor), POST_COMMENT (excerpt: the first 80 characters of the comment; target POST with the post id; to the author of the post, never to herself). T55e (D-050): POST_LIKED (target POST) and COMMENT_LIKED (target COMMENT with the comment id; payload postId and excerpt), to the author, only for a new like and never to herself; unliking keeps the notification; the push of each goes at most once an hour per recipient and post or comment. T79a (D-063): EVENT_DID_YOU_GO (target EVENT; payload title, startsAt, timeZone), no actor, to those GOING when the event is celebrated (start + durationMin, or 3 h without it), once per event, by a job every 5 minutes; only events celebrated in the last day are asked about, and moving the start asks again after the new one. T59d (V-3): COMMUNITY_EVENT_PUBLISHED (target EVENT; payload title, startsAt, timeZone, communityName, communitySlug), to the members of a community (not banned, not who published it, no blocks) when one of its captains (owner or moderator) publishes an event in it, signed or not (T75, D-077; payload hosted says which), on creation or from a draft; one unread per person and community, the newest replaces it; it has its own switch. T40c: EVENT_JOINED, POST_COMMENT, COMMUNITY_JOIN_REQUEST, NEW_FOLLOWER, POST_LIKED and COMMENT_LIKED are grouped while unread: one notification per recipient, type and target (NEW_FOLLOWER targets the recipient's own username) with `actorCount` and `recentActors`. A new action updates the same notification (same `id`, newer `createdAt`, also over WebSocket); once read, the next one opens a new group. The unread counter counts groups.",
+        "description": "Newest first (createdAt DESC, id DESC). No text: the client composes the message from type + payload. Event payloads carry title, startsAt (UTC instant) and timeZone (the event's IANA zone, D-019). Notifications whose actor was blocked by the caller are hidden when reading (list and unread-count) and come back if she unblocks (T18); nothing is deleted. Types: NEW_FOLLOWER, EVENT_JOINED (waitlisted), EVENT_UPDATED (changed: startsAt | timezone | city | meetingPoint), EVENT_CANCELLED (reason) (T62a: both also to MAYBE), WAITLIST_PROMOTED, EVENT_REMINDER (hoursBefore: 24 or 2; to the people going, T62a: the 24 h one also to MAYBE, no actor, created by a job every 5 minutes, once per event and kind; moving the start re-arms them), ADDED_TO_GROUP (groupName), COMMUNITY_JOIN_REQUEST / COMMUNITY_JOIN_APPROVED / COMMUNITY_JOIN_REJECTED (communityName; target COMMUNITY with the slug; a rejection carries no actor), POST_COMMENT (excerpt: the first 80 characters of the comment; target POST with the post id; to the author of the post, never to herself). T55e (D-050): POST_LIKED (target POST) and COMMENT_LIKED (target COMMENT with the comment id; payload postId and excerpt), to the author, only for a new like and never to herself; unliking keeps the notification; the push of each goes at most once an hour per recipient and post or comment. T79a (D-063): EVENT_DID_YOU_GO (target EVENT; payload title, startsAt, timeZone), no actor, to those GOING when the event is celebrated (start + durationMin, or 3 h without it), once per event, by a job every 5 minutes; only events celebrated in the last day are asked about, and moving the start asks again after the new one. T59d (V-3): COMMUNITY_EVENT_PUBLISHED (target EVENT; payload title, startsAt, timeZone, communityName, communitySlug), to the members of a community (not banned, not who published it, no blocks) when one of its captains (owner or moderator) publishes an event in it, signed or not (T75, D-077; payload hosted says which), on creation or from a draft; one unread per person and community, the newest replaces it; it has its own switch. T66: COMMUNITY_MERGED (target COMMUNITY with the slug of the kept community; payload fromName, communityName), no actor, to the members of a community merged into another who are now in it. T40c: EVENT_JOINED, POST_COMMENT, COMMUNITY_JOIN_REQUEST, NEW_FOLLOWER, POST_LIKED and COMMENT_LIKED are grouped while unread: one notification per recipient, type and target (NEW_FOLLOWER targets the recipient's own username) with `actorCount` and `recentActors`. A new action updates the same notification (same `id`, newer `createdAt`, also over WebSocket); once read, the next one opens a new group. The unread counter counts groups.",
         "tags": ["Notifications"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -1642,6 +1642,14 @@
       }
     },
     "/api/communities/{ref}": {
+      "get": {
+        "summary": "Detail of a community by slug (links shared before T14 may carry the name)",
+        "description": "T66: the slug of a community merged into another answers 301 with Location /api/communities/{slug of the kept one}; fetch follows it and the app moves to the canonical URL. A merged community is gone for everything else (404 by public id, no lists, no searches).",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "ref", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "The community detail" }, "301": { "description": "Merged into another community (T66): Location has its detail" }, "404": { "description": "No such community" } }
+      },
       "patch": {
         "summary": "Edit a community (T19, D-020)",
         "description": "ref is the slug or the public id. Absent field = unchanged; explicit null clears an optional one (description, city, province, image). name cannot be null or blank. Owner and moderators edit everything except visibility, which only the owner changes. The slug does not change on rename. Fields: name, description, city, province, visibility (PUBLIC|PRIVATE), eventVisibility (T94, D-075: PUBLIC or COMMUNITY, who sees its events; only the owner, a moderator gets 403; its future events, published or drafts, follow; whoever is in one keeps seeing it), membersOpenEvents (T95: boolean, with COMMUNITY events whether any member may open one to everyone or only its captains, default false; only the owner, a moderator gets 403), coverMediaId / imageUrl (as in POST). chatEnabled is no longer a setting (T65c): it is ignored if sent. Returns the community detail (id, name, slug, description, imageUrl, role, memberCount, visibility, city, province, joinRequested, verified, eventVisibility, membersOpenEvents, archivedChat). The detail by slug (GET) and the items of GET /api/communities/me also carry eventVisibility (T94) and membersOpenEvents (T95). archivedChat (T65c, only in the detail): the caller is a member still in the archived chat of the community and it has messages; the settings link to it («Chat archivado»).",
@@ -3210,6 +3218,30 @@
         "responses": { "204": { "description": "Renamed (or already called so)" }, "400": { "description": "Empty or too long" }, "403": { "description": "Not ADMIN" }, "404": { "description": "No such community" }, "409": { "description": "Another community has that name" } }
       }
     },
+    "/api/admin/communities/{keepSlug}/merge-preview": {
+      "get": {
+        "summary": "T66: what merging fromSlug into keepSlug would move, in numbers. ADMIN only (403 otherwise). Changes nothing",
+        "description": "keep and from: { slug, name, memberCount (not banned), verified }. membersJoining (members of from, not banned, not in keep), membersInBoth, membersExcluded (active in from, expelled from keep: they do not come in), events (all), upcomingEvents (scheduled, not started), posts (not deleted), joinRequests (pending requests to from that move), memberCountAfter.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "keepSlug", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "fromSlug", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "The numbers" }, "400": { "description": "The same community twice, or fromSlug missing" }, "403": { "description": "Not ADMIN" }, "404": { "description": "No such community (or already merged)" } }
+      }
+    },
+    "/api/admin/communities/{keepSlug}/merge": {
+      "post": {
+        "summary": "T66 (D-052.16): merge the community fromSlug into keepSlug, in one transaction. ADMIN only (403 otherwise). Irreversible",
+        "description": "Members move without duplicates: in both, the higher role stays, but keep keeps its only owner (the owner of from comes in as a moderator); whoever keep expelled does not come in and leaves its members-only events; expulsions, silences and pending requests of from move too. Events (past and future), posts and the moderation log move; an event whose visibility differs from keep's setting keeps it, marked as chosen (D-076). from stays as an empty row merged into keep: its slug answers 301 to keep's detail, and it leaves lists, searches and every action. member_count and the activity stats are recalculated. newName (optional): keep takes it as in PATCH /api/admin/communities/{slug}/name (the seal stays, COMMUNITY_RENAMED); if it is from's name, from is renamed first to free it. Logged in admin_audit_log (COMMUNITY_MERGED, target keep, note with the names, from's public id and the numbers). The members of from now in keep get COMMUNITY_MERGED.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "keepSlug", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["fromSlug"], "properties": { "fromSlug": { "type": "string" }, "newName": { "type": "string", "maxLength": 100 } } } } } },
+        "responses": { "204": { "description": "Merged" }, "400": { "description": "The same community twice, or no fromSlug" }, "403": { "description": "Not ADMIN" }, "404": { "description": "No such community (or already merged)" }, "409": { "description": "Another community has newName" } }
+      }
+    },
     "/api/admin/communities/{slug}/unverify": {
       "post": {
         "summary": "Take the seal away by hand (T33). ADMIN only",
@@ -3672,7 +3704,7 @@
         "type": "object",
         "properties": {
           "id": { "type": "string", "format": "uuid" },
-          "type": { "type": "string", "enum": ["NEW_FOLLOWER", "EVENT_JOINED", "EVENT_UPDATED", "EVENT_CANCELLED", "WAITLIST_PROMOTED", "EVENT_REMINDER", "ADDED_TO_GROUP", "COMMUNITY_JOIN_REQUEST", "COMMUNITY_JOIN_APPROVED", "COMMUNITY_JOIN_REJECTED", "POST_COMMENT", "COMMUNITY_EVENT_PUBLISHED", "EVENT_DID_YOU_GO"] },
+          "type": { "type": "string", "enum": ["NEW_FOLLOWER", "EVENT_JOINED", "EVENT_UPDATED", "EVENT_CANCELLED", "WAITLIST_PROMOTED", "EVENT_REMINDER", "ADDED_TO_GROUP", "COMMUNITY_JOIN_REQUEST", "COMMUNITY_JOIN_APPROVED", "COMMUNITY_JOIN_REJECTED", "POST_COMMENT", "COMMUNITY_EVENT_PUBLISHED", "EVENT_DID_YOU_GO", "COMMUNITY_MERGED"] },
           "actor": {
             "type": "object",
             "nullable": true,

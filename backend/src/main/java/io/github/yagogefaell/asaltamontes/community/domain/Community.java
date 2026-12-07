@@ -85,6 +85,10 @@ public class Community extends PublicIdEntity {
     @Column(name = "verified_at")
     private java.time.Instant verifiedAt;
 
+    /** T66: set when an admin merged it into another community; its slug then redirects there. Never leaves the API. */
+    @Column(name = "merged_into_id")
+    private Long mergedIntoId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by_id", nullable = false)
     private UserAccount createdBy;

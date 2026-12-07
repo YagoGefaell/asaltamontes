@@ -26,21 +26,26 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
     // The API only knows public ids (D-021); served by the unique index on public_id
     Optional<Community> findByPublicId(UUID publicId);
 
-    @Query("SELECT c.id FROM Community c WHERE c.publicId = :publicId")
+    // T66: a merged community is gone for every action; only its slug still answers, with a redirect
+    @Query("SELECT c.id FROM Community c WHERE c.publicId = :publicId AND c.mergedIntoId IS NULL")
     Optional<Long> findIdByPublicId(@Param("publicId") UUID publicId);
 
     @Query("SELECT COUNT(c) > 0 FROM Community c WHERE c.id = :id AND c.visibility = io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility.PUBLIC")
     boolean isPublic(@Param("id") Long id);
 
-    @Query("SELECT c.id FROM Community c WHERE c.slug = :slug")
+    @Query("SELECT c.id FROM Community c WHERE c.slug = :slug AND c.mergedIntoId IS NULL")
     Optional<Long> findIdBySlug(@Param("slug") String slug);
+
+    /** T66: the slug of the community a merged one went into, for the redirect of its old links. */
+    @Query("SELECT k.slug FROM Community c JOIN Community k ON k.id = c.mergedIntoId WHERE c.slug = :slug")
+    Optional<String> findMergedIntoSlug(@Param("slug") String slug);
 
     /**
      * Shared lock to create an event in it (T94): a change of who sees its events (under lockById) cannot slip between
      * reading the setting and inserting the event, which would leave a public event in a members-only community.
      */
     @Lock(LockModeType.PESSIMISTIC_READ)
-    @Query("SELECT c FROM Community c WHERE c.publicId = :publicId")
+    @Query("SELECT c FROM Community c WHERE c.publicId = :publicId AND c.mergedIntoId IS NULL")
     Optional<Community> findForShareByPublicId(@Param("publicId") java.util.UUID publicId);
 
     /** Row lock for the actions that change the community itself (edit, transfer), so two cannot interleave. */
@@ -92,6 +97,7 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :user AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
         WHERE LOWER(c.name) LIKE :pattern ESCAPE '\\'
+          AND c.mergedIntoId IS NULL
           AND (:city = '' OR LOWER(c.city) = :city)
           AND (:province = '' OR LOWER(c.province) = :province)
     """)
@@ -127,7 +133,7 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
-        WHERE c.slug = :slug
+        WHERE c.slug = :slug AND c.mergedIntoId IS NULL
     """)
     Optional<CommunityDetailsDto> findCommunityBySlug(@Param("slug") String slug, @Param("userId") Long userId);
 
@@ -157,7 +163,7 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
-        WHERE LOWER(c.name) = LOWER(:name)
+        WHERE LOWER(c.name) = LOWER(:name) AND c.mergedIntoId IS NULL
     """)
     Optional<CommunityDetailsDto> findCommunityByName(@Param("name") String name, @Param("userId") Long userId);
 

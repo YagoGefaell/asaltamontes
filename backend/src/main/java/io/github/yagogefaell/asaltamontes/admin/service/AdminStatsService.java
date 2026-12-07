@@ -115,8 +115,9 @@ public class AdminStatsService {
                 count("SELECT COALESCE(SUM(attendee_count), 0) FROM events WHERE status = 'SCHEDULED' AND starts_at > ?", nowWithZone));
 
         AdminStatsDto.Communities communities = new AdminStatsDto.Communities(
-                count("SELECT COUNT(*) FROM communities"),
-                count("SELECT COUNT(*) FROM communities WHERE created_at >= ?", now.minusDays(30)));
+                // T66: a merged community is an empty shell of another one, not a community
+                count("SELECT COUNT(*) FROM communities WHERE merged_into_id IS NULL"),
+                count("SELECT COUNT(*) FROM communities WHERE merged_into_id IS NULL AND created_at >= ?", now.minusDays(30)));
 
         AdminStatsDto.Moderation moderation = new AdminStatsDto.Moderation(
                 count("SELECT COUNT(*) FROM reports WHERE status = 'OPEN'"),
