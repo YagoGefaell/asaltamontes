@@ -65,7 +65,9 @@ export default function FirstStepsCard({ steps, community, event, onZoneSaved, o
             {locating ? 'Buscando…' : 'Usar mi ubicación'}
           </button>
         </Step>
-        <Step done={steps.community} label={community ? `Únete a ${community.name}` : 'Únete a una comunidad'}
+        {/* Done, the community she joined may not be the suggested one: the generic line */}
+        <Step done={steps.community}
+          label={community && !steps.community ? `Únete a ${community.name}` : 'Únete a una comunidad'}
           to={community ? communityPath(community) : '/communities'} />
         <Step done={steps.event} label="Apúntate a una quedada" to={event ? `/events/${event.id}` : '/events'} />
       </ol>

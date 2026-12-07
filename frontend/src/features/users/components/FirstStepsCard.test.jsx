@@ -47,10 +47,11 @@ describe('FirstStepsCard (T86a)', () => {
   })
 
   it('a done step is ticked and leads nowhere', () => {
-    renderCard({ steps: { zone: true, community: true, event: false } })
+    renderCard({ steps: { zone: true, community: true, event: false }, community: { name: 'Trail Vigo', slug: 'trail-vigo' } })
     expect(screen.getAllByRole('img', { name: 'Hecho' })).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'Usar mi ubicación' })).toBeNull()
     expect(screen.queryByRole('link', { name: /Únete/ })).toBeNull()
+    expect(screen.getByText('Únete a una comunidad')).toBeTruthy()
     expect(screen.getByRole('link', { name: /Apúntate a una quedada/ })).toBeTruthy()
   })
 
