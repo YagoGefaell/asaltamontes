@@ -317,7 +317,8 @@ public class CommunityService {
                 if (successors.isEmpty()) {
                     // Her row is managed and points at the community that is about to be removed: it must not reach the flush
                     entityManager.detach(member);
-                    removeForModeration(communityId);
+                    // As if she deleted it herself: its name is freed (BUG-152)
+                    retire(communityId, true);
                     continue;
                 }
                 CommunityMember next = successors.get(0);

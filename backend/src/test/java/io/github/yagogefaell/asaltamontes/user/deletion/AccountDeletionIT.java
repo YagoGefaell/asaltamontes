@@ -318,7 +318,9 @@ class AccountDeletionIT extends AbstractIntegrationTest {
         // Communities: ownership passed on; the one nobody else was in is gone with its chat; the other lost a member
         assertThat(roleIn(shared, bea)).isEqualTo("OWNER");
         assertThat(jdbc.queryForObject("SELECT member_count FROM communities WHERE id = ?", Long.class, shared.getId())).isEqualTo(2L);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM communities WHERE id = ?", Integer.class, alone.getId())).isZero();
+        // Hidden, not wiped (BUG-152), and its name freed as if she had deleted it
+        assertThat(jdbc.queryForObject("SELECT deleted_at IS NOT NULL AND name <> ? FROM communities WHERE id = ?", Boolean.class,
+                alone.getName(), alone.getId())).isTrue();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM conversations WHERE public_id = ?", Integer.class, aloneChat)).isZero();
         assertThat(jdbc.queryForObject("SELECT member_count FROM communities WHERE id = ?", Long.class, others.getId())).isEqualTo(1L);
 
