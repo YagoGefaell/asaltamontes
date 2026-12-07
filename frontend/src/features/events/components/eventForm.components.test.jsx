@@ -589,4 +589,33 @@ describe('EventForm', () => {
       expect(onSubmit).toHaveBeenCalled()
     })
   })
+
+  describe('a copy (T64b)', () => {
+    const COPY = {
+      ...EMPTY_FORM, title: 'Escaleras + trote 25 min', startsAt: '2999-01-05T19:30', timezone: 'Europe/Madrid',
+      meetingPointName: 'Castrelos', city: 'Vigo', latitude: 42.21, longitude: -8.73, distanceKm: '6', level: 'BEGINNER', terrain: 'MIXED',
+    }
+    const renderCopy = async (initial) => {
+      const onSubmit = vi.fn()
+      render(<MemoryRouter><Harness onSubmit={onSubmit} initial={initial} initialStep={1} submitFromAnyStep /></MemoryRouter>)
+      await screen.findByLabelText('Día')
+      return onSubmit
+    }
+
+    it('opens on its date and publishes from there with one tap', async () => {
+      const onSubmit = await renderCopy(COPY)
+      expect(currentStep()).toBe('Cuándo y dónde')
+      expect(screen.getByLabelText('Hora')).toHaveValue('19:30')
+      fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+      expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ title: 'Escaleras + trote 25 min', startsAt: '2999-01-05T19:30' }))
+    })
+
+    it('without the day, «Publicar» does not send and the day is asked for', async () => {
+      const onSubmit = await renderCopy({ ...COPY, startsAt: 'T19:30' })
+      fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+      expect(onSubmit).not.toHaveBeenCalled()
+      expect(currentStep()).toBe('Cuándo y dónde')
+      expect(screen.getByText('La fecha de inicio es obligatoria')).toBeInTheDocument()
+    })
+  })
 })

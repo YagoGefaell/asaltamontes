@@ -1,6 +1,6 @@
 # T64 — Crear quedada en 3 pasos, «Repetir la última» y «Duplicar»
 
-- **Estado:** pendiente (T64a hecho)
+- **Estado:** hecho
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T57c, T58a (maqueta validada), T58b, T63; los textos de «quién ve el punto» de T61 (D-056)
 - **Rama sugerida:** `feat/T64a-guided-event-form`, `feat/T64b-repeat-duplicate`
@@ -35,6 +35,12 @@ Que una capitana cree una quedada completa en menos de 30 segundos y la comparta
 
 ### T64b — «Repetir la última» y «Duplicar»
 - En el menú «+ Crear» y en la ficha (⋯ de la organizadora): copian todo menos fecha y estado; «Repetir la última» propone la misma franja la semana siguiente.
+#### Cómo quedó T64b (`feat/T64b-repeat-duplicate`, solo frontend)
+- **«+ Crear»:** «Repetir la última» justo debajo de «Quedada», con el título de su última quedada en una línea (la misma que usa T64a: `getMyLastEventRequest`, leída al abrir la hoja). Sin última quedada, no sale.
+- **Ficha:** «Duplicar» en el ⋯ de la organizadora, también en una pasada, cancelada o borrador.
+- Las dos abren el formulario de crear (`/events/new?repeat=<id>` · `?duplicate=<id>`) ya relleno con todo menos fecha y estado (`copyValues`), en el paso «Cuándo y dónde» y con «Publicar» desde cualquier paso: completa, se publica con un toque; si falta algo, «Publicar» lleva a ello y, al salir, el borrador se guarda solo (D-053.4) en cuanto tiene fecha.
+- «Repetir la última» propone la misma franja la próxima semana (después de hoy y de la copiada). «Duplicar» deja la hora y el día por elegir.
+- La comunidad se mantiene si aún puede organizar en ella, y firmada solo si sigue siendo capitana (D-054); si no, queda como suya (y una visibilidad «Solo miembros» elegida vuelve al ajuste). Una quedada antigua sin duración pasa su duración desde la hora de fin.
 
 ## Criterios de aceptación
 - [ ] Crear una quedada típica con valores por defecto se hace en menos de 30 s (medido en la prueba UX-24).

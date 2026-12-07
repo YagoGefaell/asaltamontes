@@ -87,15 +87,17 @@ const LocationPicker = lazy(() => import('./LocationPicker.jsx'))
  * `publishing` (T57c): the submit publishes it, so it says what is still missing (Q-4) and takes her to its step
  * instead of sending; without it (a published event being edited) every step can save.
  * `lastEvent` (creating): her last event, for the «Último: …» place and the hint of the slot it starts with.
+ * `initialStep` and `submitFromAnyStep` (T64b): a copy opens on its date and publishes from any step, since the rest
+ * is already filled in.
  */
 export default function EventForm({
   values, onChange, onSubmit, submitting = false, mode = 'create', communities = [], communityName = null, myEventVisibility = 'PUBLIC', visibilityChoices = [],
   original = null, serverErrors = {}, formError = null, submitLabel, publishing = mode === 'create', footer = null,
-  lastEvent = null,
+  lastEvent = null, initialStep = 0, submitFromAnyStep = !publishing,
 }) {
   const formRef = useRef(null)
   const timeZone = values.timezone || browserTimeZone()
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(initialStep)
   const [submitted, setSubmitted] = useState(false)
   // The field to scroll to and focus once its step is shown (Q-4)
   const [focusField, setFocusField] = useState(null)
@@ -115,8 +117,8 @@ export default function EventForm({
   const missing = publishing ? missingToPublish(values) : {}
   const missingCodes = Object.keys(missing)
   const lastStep = step === STEPS.length - 1
-  // A published event saves from any step; creating or a draft goes through the steps to «Publicar»
-  const saveFromAnyStep = !publishing
+  // A published event (or a copy) saves from any step; creating or a draft goes through the steps to «Publicar»
+  const saveFromAnyStep = submitFromAnyStep
 
   useEffect(() => {
     if (!focusField) return

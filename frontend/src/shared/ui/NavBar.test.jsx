@@ -1,9 +1,20 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const session = { currentUser: null }
+vi.mock('../../features/auth/hooks/useAuth', () => ({ useAuth: () => session }))
+vi.mock('../../features/events/services/events.service.js', () => ({ getMyLastEventRequest: vi.fn() }))
+
+import { getMyLastEventRequest } from '../../features/events/services/events.service.js'
 import Navbar from './NavBar.jsx'
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  session.currentUser = null
+})
 
 function renderBar(path = '/home') {
   return render(
@@ -31,6 +42,26 @@ describe('NavBar', () => {
     expect(options[0]).toHaveTextContent('Quedada')
     expect(options[0]).toHaveTextContent('Organiza una salida y que se apunten')
     expect(options[1]).toHaveTextContent('Publicación')
+  })
+
+  it('«Repetir la última» comes right after Quedada, with the title of her last event (T64b)', async () => {
+    session.currentUser = { username: 'ana' }
+    getMyLastEventRequest.mockResolvedValue({ id: 'e-7', title: 'Escaleras + trote 25 min' })
+    renderBar()
+    fireEvent.click(screen.getByRole('button', { name: 'Crear' }))
+    const sheet = screen.getByRole('dialog', { name: 'Crear' })
+    expect(await within(sheet).findByRole('link', { name: /Repetir la última/ })).toHaveTextContent('Escaleras + trote 25 min')
+    expect(getMyLastEventRequest).toHaveBeenCalledWith('ana')
+    expect(within(sheet).getAllByRole('link').map((o) => o.getAttribute('href'))).toEqual(['/events/new', '/events/new?repeat=e-7', '/posts/new'])
+  })
+
+  it('without a last event there is nothing to repeat (T64b)', async () => {
+    session.currentUser = { username: 'ana' }
+    getMyLastEventRequest.mockResolvedValue(null)
+    renderBar()
+    fireEvent.click(screen.getByRole('button', { name: 'Crear' }))
+    await waitFor(() => expect(getMyLastEventRequest).toHaveBeenCalled())
+    expect(screen.queryByRole('link', { name: /Repetir la última/ })).toBeNull()
   })
 
   it('no longer holds notifications or messages', () => {

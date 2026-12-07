@@ -7,6 +7,7 @@ vi.mock('../../features/events/services/events.service.js', () => ({
   updateEventRequest: vi.fn(),
   publishEventRequest: vi.fn(),
   getMyLastEventRequest: vi.fn(),
+  getEventRequest: vi.fn(),
 }))
 vi.mock('../../features/auth/hooks/useAuth', () => ({ useAuth: () => ({ currentUser: { username: 'ana' } }) }))
 vi.mock('../../features/communities/services/communities.service.js', () => ({
@@ -16,7 +17,7 @@ vi.mock('../../features/events/hooks/useEvent.js', () => ({ useEvent: vi.fn() })
 vi.mock('../../features/users/hooks/useUserProfile', () => ({ useUserProfile: () => ({ userProfile: { eventVisibility: 'FRIENDS' } }) }))
 // The form itself has its own tests: here a stub that edits the title and submits
 vi.mock('../../features/events/components/EventForm.jsx', () => ({
-  default: ({ values, onChange, onSubmit, submitLabel, footer }) => (
+  default: ({ values, onChange, onSubmit, submitLabel, footer, initialStep, submitFromAnyStep, formError }) => (
     <div>
       <input aria-label="Título" value={values.title} onChange={(e) => onChange({ ...values, title: e.target.value })} />
       <input aria-label="Empieza" value={values.startsAt} onChange={(e) => onChange({ ...values, startsAt: e.target.value })} />
@@ -24,13 +25,15 @@ vi.mock('../../features/events/components/EventForm.jsx', () => ({
       <p>comunidad: {values.communityId || 'ninguna'}{values.hostedByCommunity ? ' (firmada)' : ''}</p>
       <p>empieza: {values.startsAt || '—'}</p>
       <p>punto: {values.meetingPointName || '—'}</p>
+      <p>paso: {initialStep}{submitFromAnyStep ? ' (publica desde cualquier paso)' : ''}</p>
+      {formError && <p>error: {formError}</p>}
       {footer}
     </div>
   ),
 }))
 
 import {
-  createEventRequest, getMyLastEventRequest, publishEventRequest, updateEventRequest,
+  createEventRequest, getEventRequest, getMyLastEventRequest, publishEventRequest, updateEventRequest,
 } from '../../features/events/services/events.service.js'
 import { nextSameSlot } from '../../features/events/utils/eventFormSteps.js'
 import { getEventCommunitiesRequest } from '../../features/communities/services/communities.service.js'
@@ -178,5 +181,60 @@ describe('EventEditor (T57c)', () => {
     renderAt('/events/new')
     await waitFor(() => expect(getMyLastEventRequest).toHaveBeenCalled())
     expect(screen.getByText('empieza: —')).toBeInTheDocument()
+  })
+})
+
+describe('EventEditor: «Repetir la última» and «Duplicar» (T64b)', () => {
+  const source = {
+    id: 'e-7', title: 'Escaleras + trote 25 min', type: 'TRAINING', status: 'FINISHED', communityId: 'c1', hostedByCommunity: true,
+    startsAt: '2026-12-01T18:30:00Z', timezone: 'Europe/Madrid', durationMin: 45, meetingPointName: 'Castrelos', city: 'Vigo',
+    latitude: 42.21, longitude: -8.73, distanceKm: 6, level: 'BEGINNER', terrain: 'MIXED',
+  }
+
+  beforeEach(() => {
+    getEventCommunitiesRequest.mockResolvedValue([{ id: 'c1', name: 'Asaltamontes Vigo', role: 'OWNER' }])
+    getEventRequest.mockResolvedValue(source)
+  })
+
+  it('repeating copies her event with its slot the next week, on the date step, ready to publish with one tap', async () => {
+    createEventRequest.mockResolvedValue({ id: 'e-10' })
+    renderAt('/events/new?repeat=e-7')
+    expect(await screen.findByDisplayValue('Escaleras + trote 25 min')).toBeInTheDocument()
+    expect(getEventRequest).toHaveBeenCalledWith('e-7')
+    expect(screen.getByText(`empieza: ${nextSameSlot(source.startsAt, 'Europe/Madrid')}`)).toBeInTheDocument()
+    expect(screen.getByText('comunidad: c1 (firmada)')).toBeInTheDocument()
+    expect(screen.getByText('paso: 1 (publica desde cualquier paso)')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    await waitFor(() => expect(createEventRequest).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Escaleras + trote 25 min', type: 'TRAINING', distanceKm: 6, level: 'BEGINNER', terrain: 'MIXED', durationMin: 45,
+      meetingPointName: 'Castrelos', communityId: 'c1', hostedByCommunity: true, publish: true,
+    })))
+    expect(await screen.findByText('ficha recién publicada')).toBeInTheDocument()
+  })
+
+  it('leaving a repeated one keeps it as a draft', async () => {
+    createEventRequest.mockResolvedValue({ id: 'e-11' })
+    renderAt('/events/new?repeat=e-7')
+    await screen.findByDisplayValue('Escaleras + trote 25 min')
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+    await waitFor(() => expect(createEventRequest).toHaveBeenCalledWith(expect.objectContaining({ title: 'Escaleras + trote 25 min', publish: false })))
+  })
+
+  it('duplicating copies everything but the day: the time stays and the day is hers to choose', async () => {
+    renderAt('/events/new?duplicate=e-7')
+    expect(await screen.findByDisplayValue('Escaleras + trote 25 min')).toBeInTheDocument()
+    expect(screen.getByText('empieza: T19:30')).toBeInTheDocument()
+    expect(screen.getByText('punto: Castrelos')).toBeInTheDocument()
+    expect(screen.getByText('paso: 1 (publica desde cualquier paso)')).toBeInTheDocument()
+    // Her last event is not needed: it would not replace what the copy brings
+    expect(getMyLastEventRequest).not.toHaveBeenCalled()
+  })
+
+  it('a copy that cannot be read opens a new event as usual and says so', async () => {
+    getEventRequest.mockRejectedValue(new Error('404'))
+    renderAt('/events/new?duplicate=nope')
+    expect(await screen.findByText('error: No se ha podido copiar la quedada.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Título')).toHaveValue('')
+    expect(screen.getByText('paso: 0')).toBeInTheDocument()
   })
 })

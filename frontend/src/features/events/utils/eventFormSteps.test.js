@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EMPTY_FORM } from './eventForm.js'
 import {
-  defaultValues, firstStepWith, joinLocal, lastPlaceOf, nextSameSlot, splitLocal, stepOf, suggestedPaces,
+  copyValues, defaultValues, firstStepWith, joinLocal, lastPlaceOf, nextSameSlot, splitLocal, stepOf, suggestedPaces,
 } from './eventFormSteps.js'
 
 const MADRID = 'Europe/Madrid'
@@ -87,5 +87,49 @@ describe('defaultValues', () => {
     expect(lastPlaceOf(last)).toEqual({ meetingPointName: 'Castrelos', city: 'Vigo', latitude: 42.21, longitude: -8.73 })
     expect(lastPlaceOf({ ...last, latitude: null })).toBeNull()
     expect(lastPlaceOf(null)).toBeNull()
+  })
+})
+
+describe('copyValues (T64b)', () => {
+  const event = {
+    id: 'e-1', title: 'Escaleras + trote 25 min', description: 'Subimos y bajamos', type: 'TRAINING', status: 'CANCELLED',
+    startsAt: '2026-12-01T18:30:00Z', endsAt: '2026-12-01T19:15:00Z', timezone: MADRID, durationMin: 45,
+    meetingPointName: 'Castrelos', city: 'Vigo', latitude: 42.21, longitude: -8.73, distanceKm: 6, elevationGainM: 120,
+    capacity: 12, level: 'BEGINNER', terrain: 'MIXED', paceMinSPerKm: 420, paceMaxSPerKm: 480, noOneLeftBehind: true,
+    routeUrl: 'https://strava.com/r/1', communityId: 'c1', hostedByCommunity: true, visibility: 'COMMUNITY', customVisibility: true,
+  }
+  const captain = [{ id: 'c1', role: 'OWNER' }]
+
+  it('copies everything but the date; repeating proposes the same slot the next week', () => {
+    const values = copyValues(event, { communities: captain, repeat: true, now: NOW })
+    // Tuesday 1 Dec at 19:30 in Madrid -> Tuesday 8 Dec at 19:30
+    expect(values).toEqual(expect.objectContaining({
+      title: 'Escaleras + trote 25 min', description: 'Subimos y bajamos', type: 'TRAINING', startsAt: '2026-12-08T19:30', endsAt: '',
+      timezone: MADRID, durationMin: '45', meetingPointName: 'Castrelos', city: 'Vigo', latitude: 42.21, longitude: -8.73,
+      distanceKm: '6', elevationGainM: '120', capacity: '12', level: 'BEGINNER', terrain: 'MIXED', paceMinSPerKm: '420',
+      paceMaxSPerKm: '480', noOneLeftBehind: true, routeUrl: 'https://strava.com/r/1', communityId: 'c1',
+      hostedByCommunity: true, visibility: 'COMMUNITY', visibilityCustom: true,
+    }))
+    expect(values).not.toHaveProperty('status')
+  })
+
+  it('repeating her next event proposes the week after it, not the same day', () => {
+    const next = { ...event, startsAt: '2026-12-08T18:30:00Z', endsAt: null }
+    expect(copyValues(next, { communities: captain, repeat: true, now: NOW }).startsAt).toBe('2026-12-15T19:30')
+  })
+
+  it('duplicating keeps the time but leaves the day to choose', () => {
+    expect(copyValues(event, { communities: captain, now: NOW }).startsAt).toBe('T19:30')
+  })
+
+  it('an old event without a duration carries its length over', () => {
+    expect(copyValues({ ...event, durationMin: null }, { communities: captain, now: NOW }).durationMin).toBe('45')
+  })
+
+  it('drops a community she can no longer organize in, and signs only where she is a captain (D-054)', () => {
+    const away = copyValues(event, { communities: [], now: NOW })
+    expect(away).toEqual(expect.objectContaining({ communityId: '', hostedByCommunity: false, visibilityCustom: false }))
+    const member = copyValues(event, { communities: [{ id: 'c1', role: 'MEMBER' }], now: NOW })
+    expect(member).toEqual(expect.objectContaining({ communityId: 'c1', hostedByCommunity: false }))
   })
 })

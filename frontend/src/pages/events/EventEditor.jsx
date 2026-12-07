@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import EventForm from '../../features/events/components/EventForm.jsx'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
 import {
-  createEventRequest, getMyLastEventRequest, publishEventRequest, updateEventRequest,
+  createEventRequest, getEventRequest, getMyLastEventRequest, publishEventRequest, updateEventRequest,
 } from '../../features/events/services/events.service.js'
 import {
   EMPTY_FORM, formFromEvent, toCreatePayload, toUpdatePayload, validateEventForm,
 } from '../../features/events/utils/eventForm.js'
-import { defaultValues } from '../../features/events/utils/eventFormSteps.js'
+import { copyValues, defaultValues } from '../../features/events/utils/eventFormSteps.js'
 import { useAuth } from '../../features/auth/hooks/useAuth'
 import { getEventCommunitiesRequest } from '../../features/communities/services/communities.service.js'
 import { useUserProfile } from '../../features/users/hooks/useUserProfile'
@@ -89,11 +89,18 @@ function withDefaults(values, defaults, touched, fromLink) {
   return next
 }
 
+// T64b: «Repetir la última» (?repeat=<id>) and «Duplicar» (?duplicate=<id>) open on the date, the only thing to choose
+const COPY_STEP = 1
+
 function CreateEvent() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const fromLink = searchParams.get('community') ?? ''
+  const repeatId = searchParams.get('repeat')
+  const copyId = repeatId ?? searchParams.get('duplicate')
   const [values, setValues] = useState({ ...EMPTY_FORM, communityId: fromLink })
+  // A copy shows the form once its event is loaded, so it never flashes the empty one
+  const [copy, setCopy] = useState(copyId ? 'loading' : null)
   const [communities, setCommunities] = useState([])
   const [lastEvent, setLastEvent] = useState(null)
   // T94: who sees her personal events, to tell it in the form
@@ -125,10 +132,18 @@ function CreateEvent() {
         if (active) setLoadError('No se han podido cargar tus comunidades: la quedada será abierta.')
         return []
       })
-    // Without her last event the form just starts empty
-    const last = username ? getMyLastEventRequest(username).catch(() => null) : Promise.resolve(null)
-    Promise.all([mine, last]).then(([list, event]) => {
+    // Without her last event the form just starts empty. A copy does not need it: it brings its own slot and point
+    const last = username && !copyId ? getMyLastEventRequest(username).catch(() => null) : Promise.resolve(null)
+    const source = copyId ? getEventRequest(copyId).catch(() => null) : Promise.resolve(null)
+    Promise.all([mine, last, source]).then(([list, event, copied]) => {
       if (!active) return
+      if (copied) {
+        setValues(copyValues(copied, { communities: list, repeat: Boolean(repeatId) }))
+        setCopy('ready')
+        return
+      }
+      // Without the event to copy, a new one as usual
+      if (copyId) setCopy('failed')
       setLastEvent(event)
       const linked = list.some((c) => String(c.id) === fromLink)
       setValues((prev) => withDefaults(prev, defaultValues({ lastEvent: event, communities: list }), touched.current, linked))
@@ -136,7 +151,7 @@ function CreateEvent() {
     return () => {
       active = false
     }
-  }, [username, fromLink])
+  }, [username, fromLink, copyId, repeatId])
 
   const { submitting, serverErrors, formError, submit } = useSave(
     () => createEventRequest({ ...toCreatePayload(values), publish: true }),
@@ -156,17 +171,26 @@ function CreateEvent() {
   return (
     <div className="event-detail">
       <Header title="Crear quedada" beforeLeave={keepDraft} />
-      <EventForm
-        myEventVisibility={userProfile?.eventVisibility}
-        values={values}
-        onChange={change}
-        onSubmit={submit}
-        submitting={submitting}
-        communities={communities}
-        lastEvent={lastEvent}
-        serverErrors={serverErrors}
-        formError={formError || loadError}
-      />
+      {copy === 'loading' ? (
+        <div className="event-detail--loading">
+          <Skeleton height="2rem" />
+          <Skeleton height="12rem" />
+        </div>
+      ) : (
+        <EventForm
+          myEventVisibility={userProfile?.eventVisibility}
+          values={values}
+          onChange={change}
+          onSubmit={submit}
+          submitting={submitting}
+          communities={communities}
+          lastEvent={lastEvent}
+          serverErrors={serverErrors}
+          formError={formError || loadError || (copy === 'failed' ? 'No se ha podido copiar la quedada.' : null)}
+          initialStep={copy === 'ready' ? COPY_STEP : 0}
+          submitFromAnyStep={copy === 'ready'}
+        />
+      )}
     </div>
   )
 }
@@ -274,5 +298,7 @@ function EditEvent({ id }) {
 /** /events/new and /events/:id/edit */
 export default function EventEditor() {
   const { id } = useParams()
-  return id ? <EditEvent id={id} /> : <CreateEvent />
+  // A new search (another copy, or a blank one from «+ Crear») starts the form again
+  const { search } = useLocation()
+  return id ? <EditEvent id={id} /> : <CreateEvent key={search} />
 }
