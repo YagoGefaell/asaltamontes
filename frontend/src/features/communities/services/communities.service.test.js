@@ -13,9 +13,9 @@ describe('community chat requests (T20)', () => {
   })
 
   it('asks for the chat of the community by its public id', async () => {
-    get.mockResolvedValue({ conversationId: 'chat-1', enabled: true, canWrite: false })
+    get.mockResolvedValue({ conversationId: 'chat-1' })
 
-    await expect(getCommunityChatRequest('c-1')).resolves.toEqual({ conversationId: 'chat-1', enabled: true, canWrite: false })
+    await expect(getCommunityChatRequest('c-1')).resolves.toEqual({ conversationId: 'chat-1' })
     expect(get).toHaveBeenCalledWith('/api/communities/c-1/chat')
   })
 

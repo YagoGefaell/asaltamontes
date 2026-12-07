@@ -18,7 +18,6 @@ import { useCommunityDetail } from "../../features/communities/hooks/useCommunit
 import { communityPath } from "../../features/communities/utils/communityPath";
 import { isStaff } from "../../features/communities/utils/communityErrors";
 import CommunityRequestButton from "../../shared/components/CommunityRequestButton";
-import CommunityChatButton from "../../features/communities/components/CommunityChatButton";
 import ReportMenu from "../../features/reports/components/ReportMenu";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import useBack from "../../shared/hooks/useBack";
@@ -37,9 +36,9 @@ function CommunityProfile() {
     Boolean(community),
   );
 
-  // Check if current user is the community owner
-  // Owner and moderators manage the community (T19b)
+  // Owner and moderators manage the community (T19b); a member still in its archived chat reads it from there (T65c)
   const canManage = community && currentUser && isStaff(community.role);
+  const hasSettings = canManage || Boolean(community?.role && community.archivedChat);
 
   useEffect(() => {
     if (!slug) {
@@ -97,7 +96,7 @@ function CommunityProfile() {
         onBack={goBack}
         actions={(
           <>
-            {canManage && (
+            {hasSettings && (
               <button type="button" onClick={() => navigate(communityPath(community, "/settings"))} aria-label="Ir a ajustes de comunidad" title="Ajustes de la comunidad">
                 <FiMenu aria-hidden="true" />
               </button>
@@ -164,7 +163,6 @@ function CommunityProfile() {
             onToggle={handleToggleCommunity}
           />
         )}
-        {community.role && <CommunityChatButton community={community} />}
       </div>
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} label="Contenido de la comunidad" idPrefix="community" className="pf-tabs" />

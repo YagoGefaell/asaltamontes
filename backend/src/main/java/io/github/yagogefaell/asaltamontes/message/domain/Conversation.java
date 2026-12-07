@@ -70,6 +70,10 @@ public class Conversation extends PublicIdEntity {
     @Column(name = "write_mode", nullable = false, length = 10)
     private ChatWriteMode writeMode = ChatWriteMode.ALL;
 
+    /** T65c / D-052.6: set on an archived chat (every community chat), which its participants read and nobody writes. */
+    @Column(name = "archived_at")
+    private LocalDateTime archivedAt;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 

@@ -105,8 +105,8 @@ export async function leaveCommunityRequest(communityId) {
   }
 }
 
-// -------- COMMUNITY CHAT (T20) --------
-// { conversationId, enabled, canWrite } for a member (muted members read only); 404 for anyone else
+// -------- COMMUNITY CHAT (T20, archived read only since T65c) --------
+// { conversationId } for a member still in it; 404 for anyone else
 export async function getCommunityChatRequest(communityId) {
   try {
     return await apiClient.get(`/api/communities/${communityId}/chat`)

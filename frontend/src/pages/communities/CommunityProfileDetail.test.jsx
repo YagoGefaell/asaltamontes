@@ -13,15 +13,14 @@ vi.mock('../../features/events/services/events.service', () => ({ getCommunityEv
 vi.mock('../../features/communities/services/communities.service', () => ({
   joinCommunityRequest: vi.fn(), leaveCommunityRequest: vi.fn(),
 }))
-vi.mock('../../features/communities/components/CommunityChatButton', () => ({ default: () => <button>Chat</button> }))
 vi.mock('../../features/reports/components/ReportMenu', () => ({ default: () => null }))
 vi.mock('./CommunityProfileTabs', () => ({
   CommunityPostsTab: () => null, CommunityEventsTab: () => null, CommunityMembersTab: () => null,
 }))
 
-const open = (role) => {
+const open = (role, extra = {}) => {
   useCommunityDetail.mockReturnValue({
-    community: { id: 'c1', slug: 'cabras', name: 'Cabras', role, memberCount: 3 },
+    community: { id: 'c1', slug: 'cabras', name: 'Cabras', role, memberCount: 3, ...extra },
     setCommunity: vi.fn(), loading: false, error: null,
   })
   render(
@@ -32,11 +31,22 @@ const open = (role) => {
 }
 
 describe('CommunityProfileDetail actions', () => {
-  it('the owner sees a label next to the name and Chat alone, with no disabled-looking button', () => {
+  it('the owner sees a label next to the name, with no disabled-looking button nor a chat button (T65c)', () => {
     open('OWNER')
     expect(screen.getByText('Eres la propietaria')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /propietaria/i })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Chat' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Chat' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Ir a ajustes de comunidad' })).toBeInTheDocument()
+  })
+
+  it('a plain member has no settings button', () => {
+    open('MEMBER')
+    expect(screen.queryByRole('button', { name: 'Ir a ajustes de comunidad' })).toBeNull()
+  })
+
+  it('a plain member still in the archived chat gets the settings button, to read it (T65c)', () => {
+    open('MEMBER', { archivedChat: true })
+    expect(screen.getByRole('button', { name: 'Ir a ajustes de comunidad' })).toBeInTheDocument()
   })
 
   it('a member keeps the leave button and no label', () => {

@@ -115,7 +115,6 @@ public class CommunityService {
 
         CommunityMember communityMember = new CommunityMember(community, currentUser, CommunityRole.OWNER);
         communityMemberRepository.saveAndFlush(communityMember);
-        communityChat.ensureChat(community.getId());
 
         return community;
     }
@@ -211,7 +210,6 @@ public class CommunityService {
         }
         communityMemberRepository.saveAndFlush(communityMember);
         communityRepository.incrementMemberCount(communityId);
-        communityChat.addMember(communityId, currentUser.getId());
         return JoinResult.JOINED;
     }
 

@@ -67,6 +67,7 @@ public class GroupService {
     public static final int DEFAULT_PARTICIPANT_PAGE = 20;
     static final String NOT_FOUND = "Chat no encontrado";
     static final String MANAGED = "Este grupo se gestiona automáticamente";
+    static final String ARCHIVED = "Este chat está archivado y solo se puede leer";
 
     private final ConversationRepository conversationRepository;
     private final ConversationParticipantRepository participantRepository;
@@ -178,10 +179,10 @@ public class GroupService {
     }
 
     /**
-     * "Solo la moderación puede escribir" (T37, D-033): only the staff of the chat switches it (the owner and moderators
-     * of its community, the organizer of its event, the admins of a manual group); anyone else in the chat gets a 403.
-     * Every participant sees a system message (the composer changes without reloading) and a community chat records it
-     * in its moderation log. Setting the mode it already has changes nothing.
+     * "Solo la moderación puede escribir" (T37, D-033): only the staff of the chat switches it (the organizer of its
+     * event, the admins of a manual group); anyone else in the chat gets a 403, and an archived chat (every community
+     * chat, T65c) a 409. Every participant sees a system message (the composer changes without reloading). Setting the
+     * mode it already has changes nothing.
      */
     @Transactional
     public GroupDetailsDto setWriteMode(UUID conversationId, ChatWriteMode mode, UserAccount user) {
@@ -189,6 +190,7 @@ public class GroupService {
         limiter.chatWriteMode(user.getId());
         Access access = access(conversationId, user.getId(), true, false);
         Conversation conversation = access.conversation();
+        requireNotArchived(conversation);
         if (!writePolicy.isStaff(conversation, user.getId())) {
             throw new ForbiddenException(switch (conversation.getManagedBy()) {
                 case COMMUNITY -> "Solo la propietaria y las moderadoras pueden cambiarlo";
@@ -202,10 +204,7 @@ public class GroupService {
             boolean staffOnly = mode == ChatWriteMode.STAFF;
             postSystem(conversation, user.getId(), "WRITE_MODE_CHANGED",
                     staffOnly ? "La moderación ha limitado quién puede escribir" : "Ahora todas pueden escribir en este chat",
-                    // In a community chat it is "la moderación", not who: the moderation log keeps the actor
-                    payload("WRITE_MODE_CHANGED", conversation.getManagedBy() == ManagedBy.COMMUNITY ? null : user.getUsername(),
-                            null, Map.of("writeMode", mode.name())), now());
-            writePolicy.logChange(conversation, user.getId(), mode);
+                    payload("WRITE_MODE_CHANGED", user.getUsername(), null, Map.of("writeMode", mode.name())), now());
         }
         return details(access, 0, DEFAULT_PARTICIPANT_PAGE);
     }
@@ -385,6 +384,13 @@ public class GroupService {
         }
     }
 
+    /** T65c (D-052.6): an archived chat is read only, its settings included. */
+    private static void requireNotArchived(Conversation conversation) {
+        if (conversation.getArchivedAt() != null) {
+            throw new ConflictException(ARCHIVED);
+        }
+    }
+
     private static void requireManual(Conversation conversation) {
         if (conversation.getManagedBy() != ManagedBy.NONE) {
             throw new ConflictException(MANAGED);
@@ -420,8 +426,7 @@ public class GroupService {
         Page<ParticipantDto> participants = participantRepository.findParticipantPage(conversation.getId(),
                 PageRequest.of(Math.max(page, 0), pageSize));
         CommunityRole moderationRole = moderationRole(conversation, access.me().getUser());
-        boolean chatDisabled = conversation.getManagedBy() == ManagedBy.COMMUNITY
-                && communityRepository.findById(conversation.getManagedRefId()).map(c -> !c.isChatEnabled()).orElse(false);
+        boolean archived = conversation.getArchivedAt() != null;
         return new GroupDetailsDto(
                 conversation.getPublicId(),
                 conversation.getGroupName(),
@@ -435,9 +440,9 @@ public class GroupService {
                 moderationRole,
                 origin(conversation),
                 conversation.getWriteMode(),
-                !chatDisabled && writePolicy.canWrite(conversation, access.me().getUser().getId()),
-                chatDisabled,
-                writePolicy.isStaff(conversation, access.me().getUser().getId()),
+                !archived && writePolicy.canWrite(conversation, access.me().getUser().getId()),
+                archived,
+                !archived && writePolicy.isStaff(conversation, access.me().getUser().getId()),
                 participants);
     }
 

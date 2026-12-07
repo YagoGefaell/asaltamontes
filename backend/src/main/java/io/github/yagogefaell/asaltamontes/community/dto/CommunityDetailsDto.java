@@ -25,5 +25,7 @@ public record CommunityDetailsDto(
     // T94 (D-075): who sees its events, PUBLIC or COMMUNITY
     io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility,
     // T95: any member may open one of its events to everyone (otherwise only its captains)
-    boolean membersOpenEvents
+    boolean membersOpenEvents,
+    // T65c (D-052.6): she is still in the archived chat of the community and it has messages; the settings link to it
+    boolean archivedChat
 ) {}

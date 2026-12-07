@@ -260,7 +260,9 @@ class AccountDeletionIT extends AbstractIntegrationTest {
         Community alone = testData.createCommunity(ana);
         Community others = testData.createCommunity(carla);
         communityService.joinCommunity(others.getPublicId(), ana);
-        UUID aloneChat = jdbc.queryForObject("SELECT public_id FROM conversations WHERE managed_by = 'COMMUNITY' AND managed_ref_id = ?", UUID.class, alone.getId());
+        // Archived chats (T65c): the one of the community she owns alone goes with it
+        UUID aloneChat = testData.createArchivedCommunityChat(alone);
+        testData.addArchivedMessage(aloneChat, ana, "sola");
 
         // Groups and a private chat
         UUID group = testData.createGroup(ana, bea, carla);

@@ -3,7 +3,6 @@ package io.github.yagogefaell.asaltamontes.message.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -39,7 +38,7 @@ import io.github.yagogefaell.asaltamontes.support.StompTestClient;
 import io.github.yagogefaell.asaltamontes.support.StompTestClient.Connection;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 
-/** T37 / D-033: "Solo la moderación puede escribir" in community, event and group chats. */
+/** T37 / D-033: "Solo la moderación puede escribir" in event and group chats; community chats are archived (T65c). */
 class ChatWriteModeIT extends AbstractIntegrationTest {
 
     @LocalServerPort
@@ -55,57 +54,33 @@ class ChatWriteModeIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void communityChat_theOwnerAndModeratorsSwitchIt_andThenOnlyTheyWrite() throws Exception {
+    void communityChat_isArchived_soNobodySwitchesItsMode_andNobodyWrites() throws Exception {
         UserAccount owner = testData.createUser();
         UserAccount mod = testData.createUser();
         UserAccount member = testData.createUser();
         Community community = testData.createCommunity(owner);
-        for (UserAccount u : java.util.List.of(mod, member)) {
+        for (UserAccount u : new UserAccount[] {mod, member}) {
             mockMvc.perform(post("/api/communities/" + community.getPublicId() + "/join").with(auth.bearer(u))).andExpect(status().isCreated());
         }
         mockMvc.perform(put("/api/communities/" + community.getPublicId() + "/members/" + mod.getUsername() + "/role")
                 .with(auth.bearer(owner)).contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"MODERATOR\"}"))
                 .andExpect(status().isNoContent());
-        UUID chat = UUID.fromString(json(mockMvc.perform(get("/api/communities/" + community.getPublicId() + "/chat")
-                .with(auth.bearer(owner)))).get("conversationId").asText());
+        UUID chat = testData.createArchivedCommunityChat(community);
 
-        // A plain member cannot switch it
-        writeMode(member, chat, "STAFF").andExpect(status().isForbidden());
-        JsonNode details = json(writeMode(mod, chat, "STAFF").andExpect(status().isOk()));
-        assertThat(details.get("writeMode").asText()).isEqualTo("STAFF");
-        assertThat(details.get("canWrite").asBoolean()).isTrue();
-        assertThat(json(groupDetails(member, chat)).get("canWrite").asBoolean()).isFalse();
-        assertThat(json(groupDetails(member, chat)).get("writeMode").asText()).isEqualTo("STAFF");
-        assertThat(json(groupDetails(member, chat)).get("canChangeWriteMode").asBoolean()).isFalse();
-        assertThat(details.get("canChangeWriteMode").asBoolean()).isTrue();
-
-        // The member reads but cannot write, by any way; the owner and the moderator still write
-        assertThatThrownBy(() -> messageService.processIncomingMessage(chat, member.getId(), "hola"))
-                .isInstanceOf(ForbiddenException.class).hasMessage("Solo la moderación puede escribir en este chat");
-        assertThat(messageService.processIncomingMessage(chat, owner.getId(), "aviso").content()).isEqualTo("aviso");
-        assertThat(messageService.processIncomingMessage(chat, mod.getId(), "otro aviso").content()).isEqualTo("otro aviso");
-
-        // Recorded in the moderation log of the community, with the mode as the reason
-        assertThat(jdbc.queryForObject("SELECT reason FROM community_moderation_log WHERE community_id = ? AND action = 'CHAT_WRITE_MODE_CHANGED'",
-                String.class, community.getId())).isEqualTo("STAFF");
-
-        // The chat of the community tells the member she cannot write now
-        assertThat(json(mockMvc.perform(get("/api/communities/" + community.getPublicId() + "/chat").with(auth.bearer(member))))
-                .get("canWrite").asBoolean()).isFalse();
-        // The system message says "la moderación", not which moderator (the log keeps her)
-        String payload = jdbc.queryForObject("SELECT m.system_payload::text FROM messages m JOIN conversations c ON c.id = m.conversation_id "
-                + "WHERE c.public_id = ? AND m.type = 'SYSTEM' ORDER BY m.id DESC LIMIT 1", String.class, chat);
-        assertThat(payload).contains("WRITE_MODE_CHANGED").doesNotContain(mod.getUsername()).doesNotContain("actor");
-
-        // A muted moderator cannot write, so she cannot silence the chat either
-        mockMvc.perform(post("/api/communities/" + community.getPublicId() + "/members/" + mod.getUsername() + "/mute")
-                .with(auth.bearer(owner)).contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isNoContent());
-        writeMode(mod, chat, "ALL").andExpect(status().isForbidden());
-        assertThat(json(groupDetails(mod, chat)).get("canWrite").asBoolean()).isFalse();
-
-        // Back to everybody
-        writeMode(owner, chat, "ALL").andExpect(status().isOk());
-        assertThat(messageService.processIncomingMessage(chat, member.getId(), "gracias").content()).isEqualTo("gracias");
+        // T65c: the mode of T37 no longer applies to community chats, not even for the owner (409, the chat is archived)
+        for (UserAccount who : new UserAccount[] {owner, mod, member}) {
+            writeMode(who, chat, "STAFF").andExpect(status().isConflict());
+            JsonNode details = json(groupDetails(who, chat));
+            assertThat(details.get("archived").asBoolean()).isTrue();
+            assertThat(details.get("canWrite").asBoolean()).isFalse();
+            assertThat(details.get("canChangeWriteMode").asBoolean()).isFalse();
+            assertThat(details.get("writeMode").asText()).isEqualTo("ALL");
+            assertThatThrownBy(() -> messageService.processIncomingMessage(chat, who.getId(), "hola"))
+                    .isInstanceOf(ForbiddenException.class);
+        }
+        assertThat(systemMessages(chat)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM community_moderation_log WHERE community_id = ? AND action = 'CHAT_WRITE_MODE_CHANGED'",
+                Integer.class, community.getId())).isZero();
     }
 
     @Test
@@ -147,27 +122,6 @@ class ChatWriteModeIT extends AbstractIntegrationTest {
         long before = systemMessages(group);
         writeMode(admin, group, "STAFF").andExpect(status().isOk());
         assertThat(systemMessages(group)).isEqualTo(before);
-    }
-
-    @Test
-    void aCommunityChatSwitchedOff_isReportedAsDisabled_andNobodyCanWrite() throws Exception {
-        UserAccount owner = testData.createUser();
-        UserAccount member = testData.createUser();
-        Community community = testData.createCommunity(owner);
-        mockMvc.perform(post("/api/communities/" + community.getPublicId() + "/join").with(auth.bearer(member))).andExpect(status().isCreated());
-        UUID chat = UUID.fromString(json(mockMvc.perform(get("/api/communities/" + community.getPublicId() + "/chat")
-                .with(auth.bearer(owner)))).get("conversationId").asText());
-        assertThat(json(groupDetails(member, chat)).get("chatDisabled").asBoolean()).isFalse();
-        assertThat(json(groupDetails(member, chat)).get("canWrite").asBoolean()).isTrue();
-
-        mockMvc.perform(patch("/api/communities/" + community.getPublicId()).with(auth.bearer(owner))
-                .contentType(MediaType.APPLICATION_JSON).content("{\"chatEnabled\":false}")).andExpect(status().isOk());
-
-        for (UserAccount who : new UserAccount[] {member, owner}) {
-            JsonNode details = json(groupDetails(who, chat));
-            assertThat(details.get("chatDisabled").asBoolean()).isTrue();
-            assertThat(details.get("canWrite").asBoolean()).isFalse();
-        }
     }
 
     @Test

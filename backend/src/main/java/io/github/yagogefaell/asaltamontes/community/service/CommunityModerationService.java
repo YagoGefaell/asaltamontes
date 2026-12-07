@@ -196,20 +196,7 @@ public class CommunityModerationService {
                 changed.add("membersOpenEvents");
             }
         }
-        if (body.has("chatEnabled")) {
-            // Only the owner switches the chat (decision of Yago, 2026-10-29)
-            if (actor.getRole() != CommunityRole.OWNER) {
-                throw new ForbiddenException("Solo la propietaria puede activar o desactivar el chat");
-            }
-            // The chat can be switched off (history stays readable) and on again
-            if (!body.get("chatEnabled").isBoolean()) {
-                throw new BadRequestException("chatEnabled debe ser verdadero o falso");
-            }
-            if (body.get("chatEnabled").asBoolean() != community.isChatEnabled()) {
-                community.setChatEnabled(body.get("chatEnabled").asBoolean());
-                changed.add("chatEnabled");
-            }
-        }
+        // "chatEnabled" is no longer a setting (T65c: the community chat is archived); old clients may still send it
         if (body.has("coverMediaId") || body.has("imageUrl")) {
             linkCover(community, body, user);
             changed.add("image");
@@ -249,7 +236,8 @@ public class CommunityModerationService {
     private CommunityDetailsDto details(Community c, CommunityMember actor) {
         return new CommunityDetailsDto(c.getPublicId(), c.getName(), c.getSlug(), c.getDescription(), c.getImageUrl(),
                 actor.getRole(), c.getMemberCount(), c.getVisibility(), c.getCity(), c.getProvince(), false, c.getVerifiedAt() != null,
-                c.getEventVisibility(), c.isMembersOpenEvents());
+                c.getEventVisibility(), c.isMembersOpenEvents(),
+                communityChat.hasArchivedChat(c.getId(), actor.getUserAccount().getId()));
     }
 
     // ---- Roles, mute, ban, ownership ----
@@ -358,8 +346,6 @@ public class CommunityModerationService {
         target.setBannedBy(null);
         target.setBannedByRole(null);
         communityRepository.incrementMemberCount(communityId);
-        memberRepository.flush();
-        communityChat.addMember(communityId, target.getUserAccount().getId());
         log(communityId, user.getId(), target.getUserAccount().getId(), ModerationAction.UNBAN, null);
     }
 
@@ -412,7 +398,6 @@ public class CommunityModerationService {
             }
             memberRepository.saveAndFlush(joined);
             communityRepository.incrementMemberCount(communityId);
-            communityChat.addMember(communityId, requester.getId());
         }
         log(communityId, staff.getId(), requester.getId(),
                 approve ? ModerationAction.REQUEST_APPROVED : ModerationAction.REQUEST_REJECTED, null);

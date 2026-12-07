@@ -5,6 +5,7 @@ import io.github.yagogefaell.asaltamontes.media.service.MediaReferenceService;
 import io.github.yagogefaell.asaltamontes.auth.service.VerifiedGuard;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
+import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.UserNotFoundException;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
@@ -63,6 +64,7 @@ public class MessageService {
     private final int maxGroupSize;
 
     public static final int MAX_CONTENT_LENGTH = 2000;
+    static final String ARCHIVED = "Este chat está archivado y solo se puede leer";
     public static final int MAX_HISTORY_PAGE = 50;
     public static final int MAX_CHAT_PAGE = 50;
     private static final int PREVIEW_LENGTH = 30;
@@ -111,8 +113,10 @@ public class MessageService {
         if (conversationId == null || !participantRepository.existsByConversationIdAndUserId(conversationId, senderId)) {
             throw new NotFoundException("Chat no encontrado");
         }
-        // Community chats: muted members only read, the moderation can switch the chat off (T20)
-        communityChat.requireCanWrite(conversationId, senderId);
+        // Archived chats (every community chat, T65c / D-052.6): their participants read, nobody writes
+        if (conversationRepository.isArchived(conversationId)) {
+            throw new ForbiddenException(ARCHIVED);
+        }
         // Event chats: read only once the event is cancelled or archived (T21)
         eventChat.requireCanWrite(conversationId, senderId);
         // "Solo la moderación puede escribir" (T37): with the mode on only the staff of the chat writes

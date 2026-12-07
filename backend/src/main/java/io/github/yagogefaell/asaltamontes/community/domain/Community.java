@@ -72,10 +72,6 @@ public class Community extends PublicIdEntity {
     @Column(name = "member_count", nullable = false)
     private Long memberCount = 1L;
 
-    /** The moderation can switch the community chat off (T20): its history stays readable, nobody writes. */
-    @Column(name = "chat_enabled", nullable = false)
-    private boolean chatEnabled = true;
-
     // T94 (D-075): who sees its events, PUBLIC or COMMUNITY; only the owner changes it
     @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
     @Column(name = "event_visibility", nullable = false, length = 20)

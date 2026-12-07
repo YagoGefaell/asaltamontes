@@ -149,7 +149,7 @@ Inicio · Quedadas · **+** · Comunidades · Perfil, **solo iconos** (con `aria
 - Debajo, **pestañas de contenido** (p. ej. Quedadas · Comunidades; más adelante Publicaciones). Nunca textos de relleno ("Aquí podrías agregar logros…").
 
 ### Perfil de comunidad
-- Mismo esqueleto que el perfil de usuaria: avatar a la izquierda, contadores (Miembros · Quedadas), descripción, ciudad, botones con el **mismo estilo** que Seguir/Mensaje (Unirse/Miembro + Chat).
+- Mismo esqueleto que el perfil de usuaria: avatar a la izquierda, contadores (Miembros · Quedadas), descripción, ciudad, botones con el **mismo estilo** que Seguir/Mensaje (Unirse/Miembro; sin botón de chat desde T65c: el chat de comunidad está archivado y se lee desde Ajustes → «Chat archivado»).
 - Debajo, pestañas **Publicaciones · Quedadas · Miembros** (Publicaciones cuando exista T22). Los comentarios de una publicación se abren en una **hoja inferior** desde el botón de comentarios, no en otra pantalla. Miembros en filas (`UserCard`) con buscador si son muchas, nunca la cuadrícula completa de avatares en la portada.
 
 ### Detalle de quedada

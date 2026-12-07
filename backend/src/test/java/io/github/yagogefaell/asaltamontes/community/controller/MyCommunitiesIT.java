@@ -22,23 +22,19 @@ import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility;
 import io.github.yagogefaell.asaltamontes.community.dto.CreateCommunityDto;
 import io.github.yagogefaell.asaltamontes.community.service.CommunityService;
-import io.github.yagogefaell.asaltamontes.message.service.CommunityChatService;
-import io.github.yagogefaell.asaltamontes.message.service.MessageService;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
 
-/** T31c: GET /api/communities/me (chat, unread, next meetup) and GET /api/communities/me/pending. */
+/** T31c: GET /api/communities/me (next meetup; no chat since T65c) and GET /api/communities/me/pending. */
 class MyCommunitiesIT extends AbstractIntegrationTest {
 
     private static final Instant BASE = Instant.now().plus(30, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
 
     @Autowired private CommunityService communityService;
-    @Autowired private CommunityChatService communityChat;
-    @Autowired private MessageService messages;
     @Autowired private BlockService blocks;
     @Test
-    void myCommunities_showLastMessage_unread_andNextEvent_byActivity() throws Exception {
+    void myCommunities_showTheNextEvent_lastJoinedFirst_andNoChat() throws Exception {
         UserAccount me = testData.createUser();
         UserAccount bea = testData.createUser();
         Community quiet = testData.createCommunity(me);
@@ -46,9 +42,6 @@ class MyCommunitiesIT extends AbstractIntegrationTest {
         communityService.joinCommunity(busy.getPublicId(), me);
         Community third = testData.createCommunity(bea);
         communityService.joinCommunity(third.getPublicId(), me);
-
-        say(busy, bea, "hola cabras");
-        say(busy, bea, "quedamos el sabado");
         // next meetup: the closest of the scheduled ones, not the cancelled one nor a later one
         createEvent(bea, busy, "tarde", 5);
         UUID soon = createEvent(bea, busy, "pronto", 2);
@@ -57,67 +50,33 @@ class MyCommunitiesIT extends AbstractIntegrationTest {
 
         mockMvc.perform(get("/api/communities/me").with(auth.bearer(me)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].slug").value(busy.getSlug()))
-                .andExpect(jsonPath("$.content[0].chat.lastMessage").value("quedamos el sabado"))
-                .andExpect(jsonPath("$.content[0].chat.lastSender").value(bea.getUsername()))
-                .andExpect(jsonPath("$.content[0].chat.unreadCount").value(2))
-                .andExpect(jsonPath("$.content[0].nextEvent.id").value(soon.toString()))
-                .andExpect(jsonPath("$.content[0].role").value("MEMBER"))
+                .andExpect(jsonPath("$.content[*].slug").value(contains(third.getSlug(), busy.getSlug(), quiet.getSlug())))
+                .andExpect(jsonPath("$.content[1].nextEvent.id").value(soon.toString()))
+                .andExpect(jsonPath("$.content[1].role").value("MEMBER"))
+                // T65c: the community chats are archived, so the tab no longer shows one
+                .andExpect(jsonPath("$.content[1].chat").doesNotExist())
                 // same fields as before, none of the internal ids
-                .andExpect(jsonPath("$.content[0].communityInternalId").doesNotExist())
-                .andExpect(jsonPath("$.content[0].id").value(busy.getPublicId().toString()))
-                .andExpect(jsonPath("$.content[2].slug").value(quiet.getSlug()))
-                .andExpect(jsonPath("$.content[2].nextEvent").doesNotExist())
-                .andExpect(jsonPath("$.content[2].chat.unreadCount").value(0));
+                .andExpect(jsonPath("$.content[1].communityInternalId").doesNotExist())
+                .andExpect(jsonPath("$.content[1].id").value(busy.getPublicId().toString()))
+                .andExpect(jsonPath("$.content[2].nextEvent").doesNotExist());
     }
 
     @Test
-    void aMessageFromABlockedUser_isNotShownInThePreview_andBannedCommunitiesAreNotListed() throws Exception {
+    void bannedCommunities_areNotListed() throws Exception {
         UserAccount me = testData.createUser();
         UserAccount bea = testData.createUser();
         Community community = testData.createCommunity(bea);
         communityService.joinCommunity(community.getPublicId(), me);
-        say(community, bea, "secreto de bea");
         Community banishedFrom = testData.createCommunity(bea);
         communityService.joinCommunity(banishedFrom.getPublicId(), me);
         mockMvc.perform(post("/api/communities/" + banishedFrom.getPublicId() + "/members/" + me.getUsername() + "/ban")
                 .with(auth.bearer(bea)).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"spam\"}"))
                 .andExpect(status().is2xxSuccessful());
 
-        blocks.block(me.getId(), bea.getUsername());
-
         mockMvc.perform(get("/api/communities/me").with(auth.bearer(me)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[?(@.slug=='" + community.getSlug() + "')].chat.lastMessage").value(contains((Object) null)))
-                .andExpect(jsonPath("$.content[?(@.slug=='" + community.getSlug() + "')].chat.lastSender").value(contains((Object) null)))
-                .andExpect(jsonPath("$.content[?(@.slug=='" + community.getSlug() + "')].chat.lastMessageAt").isNotEmpty())
+                .andExpect(jsonPath("$.content[?(@.slug=='" + community.getSlug() + "')]").isNotEmpty())
                 .andExpect(jsonPath("$.content[?(@.slug=='" + banishedFrom.getSlug() + "')]").isEmpty());
-    }
-
-    @Test
-    void messagesFromABlockedUser_doNotCountAsUnread_inEitherDirection() throws Exception {
-        UserAccount me = testData.createUser();
-        UserAccount bea = testData.createUser();
-        UserAccount cris = testData.createUser();
-        UserAccount dani = testData.createUser();
-        Community community = testData.createCommunity(bea);
-        communityService.joinCommunity(community.getPublicId(), me);
-        communityService.joinCommunity(community.getPublicId(), cris);
-        communityService.joinCommunity(community.getPublicId(), dani);
-        blocks.block(me.getId(), bea.getUsername());   // I blocked bea
-        blocks.block(dani.getId(), me.getUsername());  // dani blocked me
-
-        say(community, bea, "de bea");
-        say(community, cris, "de cris");
-        say(community, me, "mia");
-
-        mockMvc.perform(get("/api/communities/me").with(auth.bearer(me)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].chat.unreadCount").value(1));
-        // bea does not see my block either: my message and cris's count for her, but not mine for dani
-        mockMvc.perform(get("/api/communities/me").with(auth.bearer(dani)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].chat.unreadCount").value(2));
     }
 
     @Test
@@ -129,7 +88,6 @@ class MyCommunitiesIT extends AbstractIntegrationTest {
                 UserAccount owner = testData.createUser();
                 Community c = testData.createCommunity(owner);
                 communityService.joinCommunity(c.getPublicId(), me);
-                say(c, owner, "m" + i);
                 createEvent(owner, c, "e" + i, i + 1);
             }
             // the setup fires async notification tasks with their own SQL: wait so they do not leak into the count
@@ -242,11 +200,6 @@ class MyCommunitiesIT extends AbstractIntegrationTest {
     }
 
     // ---- helpers ----
-
-    private void say(Community community, UserAccount sender, String text) {
-        UUID chat = communityChat.open(community.getPublicId(), sender).conversationId();
-        messages.processIncomingMessage(chat, sender.getId(), text);
-    }
 
     private UUID createEvent(UserAccount organizer, Community community, String title, int dayOffset) throws Exception {
         Map<String, Object> body = new LinkedHashMap<>();

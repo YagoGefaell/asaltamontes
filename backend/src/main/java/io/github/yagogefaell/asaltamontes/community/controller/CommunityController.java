@@ -116,7 +116,7 @@ public class CommunityController {
         return ResponseEntity.ok(members);
     }
 
-    /** The community's chat for a member (created on first access); anyone else gets the 404 of a missing community. */
+    /** The archived chat of the community for a member still in it (T65c); anyone else gets the 404 of a missing community. */
     @GetMapping("/{communityId}/chat")
     public ResponseEntity<CommunityChatDto> getChat(
             @PathVariable UUID communityId,

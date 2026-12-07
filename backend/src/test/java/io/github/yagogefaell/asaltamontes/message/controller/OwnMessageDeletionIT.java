@@ -74,7 +74,7 @@ class OwnMessageDeletionIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void inACommunityChat_aPlainMemberDeletesHerOwnWithoutTraceInTheLog_butNotOthers() throws Exception {
+    void inAnArchivedCommunityChat_aPlainMemberDeletesHerOwnWithoutTraceInTheLog_butNotOthers() throws Exception {
         UserAccount owner = testData.createUser();
         UserAccount member = testData.createUser();
         UserAccount other = testData.createUser();
@@ -83,10 +83,12 @@ class OwnMessageDeletionIT extends AbstractIntegrationTest {
             mockMvc.perform(post("/api/communities/" + community.getPublicId() + "/join").with(auth.bearer(u)))
                     .andExpect(status().isCreated());
         }
-        UUID chat = UUID.fromString(json(mockMvc.perform(get("/api/communities/" + community.getPublicId() + "/chat")
-                .with(auth.bearer(owner)))).get("conversationId").asText());
-        UUID ownerMsg = messageService.processIncomingMessage(chat, owner.getId(), "normas").id();
-        UUID memberMsg = messageService.processIncomingMessage(chat, member.getId(), "hola").id();
+        // T65c: nobody writes there any more, but what each one wrote is still hers to delete
+        UUID chat = testData.createArchivedCommunityChat(community);
+        UUID ownerMsg = testData.addArchivedMessage(chat, owner, "normas");
+        UUID memberMsg = testData.addArchivedMessage(chat, member, "hola");
+        UUID ownerSecond = testData.addArchivedMessage(chat, owner, "otra");
+        UUID memberSecond = testData.addArchivedMessage(chat, member, "spam");
 
         deleteMessage(other, chat, memberMsg).andExpect(status().isForbidden());
         deleteMessage(member, chat, ownerMsg).andExpect(status().isForbidden());
@@ -96,9 +98,7 @@ class OwnMessageDeletionIT extends AbstractIntegrationTest {
                 Integer.class, community.getId())).isZero();
 
         // The owner deleting her own is also her own (no log); deleting someone else's is moderation (logged)
-        UUID ownerSecond = messageService.processIncomingMessage(chat, owner.getId(), "otra").id();
         deleteMessage(owner, chat, ownerSecond).andExpect(status().isNoContent());
-        UUID memberSecond = messageService.processIncomingMessage(chat, member.getId(), "spam").id();
         deleteMessage(owner, chat, memberSecond).andExpect(status().isNoContent());
         assertThat(jdbc.queryForObject("SELECT count(*) FROM community_moderation_log WHERE action = 'MESSAGE_DELETED' AND community_id = ?",
                 Integer.class, community.getId())).isEqualTo(1);

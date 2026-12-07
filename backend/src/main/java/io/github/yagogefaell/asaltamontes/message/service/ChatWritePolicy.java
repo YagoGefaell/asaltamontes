@@ -4,15 +4,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
-import io.github.yagogefaell.asaltamontes.community.domain.CommunityModerationLog;
-import io.github.yagogefaell.asaltamontes.community.domain.ModerationAction;
-import io.github.yagogefaell.asaltamontes.community.repository.CommunityMemberRepository;
-import io.github.yagogefaell.asaltamontes.community.repository.CommunityModerationLogRepository;
 import io.github.yagogefaell.asaltamontes.event.repository.EventRepository;
 import io.github.yagogefaell.asaltamontes.message.domain.ChatType;
 import io.github.yagogefaell.asaltamontes.message.domain.ChatWriteMode;
 import io.github.yagogefaell.asaltamontes.message.domain.Conversation;
-import io.github.yagogefaell.asaltamontes.message.domain.ManagedBy;
 import io.github.yagogefaell.asaltamontes.message.domain.ParticipantRole;
 import io.github.yagogefaell.asaltamontes.message.repository.ConversationParticipantRepository;
 import io.github.yagogefaell.asaltamontes.message.repository.ConversationRepository;
@@ -20,9 +15,8 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * "Solo la moderación puede escribir" (T37, D-033). The staff of a chat is who switches the mode and who still writes
- * with it on: the owner and the moderators of the community that manages it (not muted nor banned: a muted moderator
- * cannot write, so she cannot silence the chat either), the organizer of its event,
- * or the admins of a manual group. Private chats have no staff and no mode.
+ * with it on: the organizer of its event, or the admins of a manual group. Private chats have no staff and no mode,
+ * and neither have community chats since they are archived read only (T65c, D-052.6).
  */
 @Component
 @RequiredArgsConstructor
@@ -32,9 +26,7 @@ public class ChatWritePolicy {
 
     private final ConversationRepository conversationRepository;
     private final ConversationParticipantRepository participantRepository;
-    private final CommunityMemberRepository memberRepository;
     private final EventRepository eventRepository;
-    private final CommunityModerationLogRepository moderationLogRepository;
 
     public boolean isStaff(Conversation conversation, Long userId) {
         if (conversation.getType() != ChatType.GROUP) {
@@ -42,7 +34,8 @@ public class ChatWritePolicy {
         }
         Long ref = conversation.getManagedRefId();
         return switch (conversation.getManagedBy()) {
-            case COMMUNITY -> memberRepository.isActiveModerator(ref, userId);
+            // Archived (T65c): nobody writes there, so nobody switches its mode
+            case COMMUNITY -> false;
             case EVENT -> eventRepository.findById(ref)
                     .map(event -> event.getOrganizer().getId().equals(userId))
                     .orElse(false);
@@ -66,14 +59,6 @@ public class ChatWritePolicy {
         Conversation conversation = conversationRepository.findById(conversationId).orElseThrow();
         if (!isStaff(conversation, userId)) {
             throw new ForbiddenException(STAFF_ONLY);
-        }
-    }
-
-    /** The chat of a community records the change in its moderation log, with STAFF or ALL as the reason. */
-    void logChange(Conversation conversation, Long actorId, ChatWriteMode mode) {
-        if (conversation.getManagedBy() == ManagedBy.COMMUNITY) {
-            moderationLogRepository.save(new CommunityModerationLog(conversation.getManagedRefId(), actorId, null,
-                    ModerationAction.CHAT_WRITE_MODE_CHANGED, mode.name()));
         }
     }
 }

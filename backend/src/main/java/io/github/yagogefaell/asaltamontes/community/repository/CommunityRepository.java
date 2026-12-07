@@ -118,7 +118,12 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
                   THEN true ELSE false END),
             (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END),
             c.eventVisibility,
-            c.membersOpenEvents
+            c.membersOpenEvents,
+            (CASE WHEN m.id IS NOT NULL AND EXISTS (SELECT 1 FROM ConversationParticipant p
+                      WHERE p.user.id = :userId AND p.conversation.lastMessageAt IS NOT NULL
+                        AND p.conversation.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.COMMUNITY
+                        AND p.conversation.managedRefId = c.id)
+                  THEN true ELSE false END)
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
@@ -143,7 +148,12 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
                   THEN true ELSE false END),
             (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END),
             c.eventVisibility,
-            c.membersOpenEvents
+            c.membersOpenEvents,
+            (CASE WHEN m.id IS NOT NULL AND EXISTS (SELECT 1 FROM ConversationParticipant p
+                      WHERE p.user.id = :userId AND p.conversation.lastMessageAt IS NOT NULL
+                        AND p.conversation.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.COMMUNITY
+                        AND p.conversation.managedRefId = c.id)
+                  THEN true ELSE false END)
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED

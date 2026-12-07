@@ -1,6 +1,5 @@
 package io.github.yagogefaell.asaltamontes.message.service;
 
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -11,10 +10,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
-import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityModerationLog;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityRole;
@@ -22,14 +19,9 @@ import io.github.yagogefaell.asaltamontes.message.dto.MessageDto;
 import io.github.yagogefaell.asaltamontes.community.domain.MemberStatus;
 import io.github.yagogefaell.asaltamontes.community.domain.ModerationAction;
 import io.github.yagogefaell.asaltamontes.community.repository.CommunityModerationLogRepository;
-import io.github.yagogefaell.asaltamontes.community.dto.ChatAccess;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunityChatDto;
 import io.github.yagogefaell.asaltamontes.community.repository.CommunityMemberRepository;
 import io.github.yagogefaell.asaltamontes.community.repository.CommunityRepository;
-import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
-import io.github.yagogefaell.asaltamontes.message.domain.ChatType;
-import io.github.yagogefaell.asaltamontes.message.domain.Conversation;
-import io.github.yagogefaell.asaltamontes.message.domain.ManagedBy;
 import io.github.yagogefaell.asaltamontes.message.repository.ConversationParticipantRepository;
 import io.github.yagogefaell.asaltamontes.message.repository.ConversationRepository;
 import io.github.yagogefaell.asaltamontes.message.repository.MessageRepository;
@@ -37,15 +29,10 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import lombok.RequiredArgsConstructor;
 
 /**
- * The chat of each community (T20): a group conversation managed by the community ({@code managed_by = COMMUNITY}),
- * whose participants are kept in sync with the members. Everybody is a plain participant: nobody adds, expels or
- * renames by hand (the community does, and the chat follows). New participants read the whole history (decision of
- * Yago, 2026-10-27). Muted members read but cannot write; expelled ones lose the chat; the moderation can switch
- * the chat off.
- *
- * <p>The chat is created lazily (first membership change or first access) and once for all existing communities by
- * the migration. Every method runs in the transaction of the membership change, so chat and members never drift
- * apart; the sync is a handful of statements, never one query per member.
+ * The chat of each community (T20), archived read only since T65c (D-052.6): a group conversation managed by the
+ * community ({@code managed_by = COMMUNITY}, {@code archived_at} set by V54). Nothing creates one any more and nobody
+ * joins it: its participants are the members it had, who keep reading the history from the settings of the community
+ * («Chat archivado»). Leaving or being expelled still takes her out; the moderation can still delete messages.
  */
 @Service
 @RequiredArgsConstructor
@@ -60,55 +47,28 @@ public class CommunityChatService {
     private final CommunityRepository communityRepository;
     private final CommunityMemberRepository memberRepository;
     private final ApplicationEventPublisher eventPublisher;
-    private final UserActionLimiter limiter;
     private final CommunityModerationLogRepository moderationLogRepository;
-    private final ChatWritePolicy writePolicy;
 
-    /** The chat of a community she belongs to (created if missing); everybody else gets the 404 of a missing community. */
-    @Transactional
+    /**
+     * The archived chat of a community she belongs to and is still in. Anyone else (not a member, expelled, joined
+     * after the archive, or a community without one) gets the 404 of a missing community.
+     */
+    @Transactional(readOnly = true)
     public CommunityChatDto open(UUID communityPublicId, UserAccount user) {
         Long communityId = communityRepository.findIdByPublicId(communityPublicId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
-        ChatAccess access = memberRepository.findChatAccess(communityId, user.getId())
-                .filter(a -> a.status() != MemberStatus.BANNED)
-                .orElseThrow(() -> new NotFoundException(NOT_FOUND));
-        // Also repairs a missing participation (e.g. a community that predates the chat)
-        addMember(communityId, user.getId());
-        UUID chatId = conversationRepository.findCommunityChatPublicId(communityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
-        // "Solo la moderación puede escribir" (T37) is part of whether she can write
-        boolean canWrite = access.chatEnabled() && access.status() != MemberStatus.MUTED
-                && conversationRepository.findByPublicId(chatId).map(chat -> writePolicy.canWrite(chat, user.getId())).orElse(false);
-        return new CommunityChatDto(chatId, access.chatEnabled(), canWrite);
+        boolean member = memberRepository.findStatus(communityId, user.getId())
+                .filter(status -> status != MemberStatus.BANNED).isPresent();
+        Long chatId = conversationRepository.findCommunityChatId(communityId).orElse(null);
+        if (!member || chatId == null || !participantRepository.existsByConversationIdAndUserId(chatId, user.getId())) {
+            throw new NotFoundException(NOT_FOUND);
+        }
+        return new CommunityChatDto(conversationRepository.findCommunityChatPublicId(communityId).orElseThrow());
     }
 
-    /** Id of the community's chat; creates it with the current members if it does not exist yet. */
-    @Transactional
-    public Long ensureChat(Long communityId) {
-        return conversationRepository.findCommunityChatId(communityId).orElseGet(() -> create(communityId));
-    }
-
-    private Long create(Long communityId) {
-        // The community row is locked, so two requests creating the chat at once end up with one
-        Community community = communityRepository.lockById(communityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
-        return conversationRepository.findCommunityChatId(communityId).orElseGet(() -> {
-            Conversation chat = new Conversation();
-            chat.setType(ChatType.GROUP);
-            chat.setGroupName(community.getName());
-            chat.setGroupImage(community.getImageUrl());
-            chat.setManagedBy(ManagedBy.COMMUNITY);
-            chat.setManagedRefId(communityId);
-            chat.setCreatedAt(now());
-            Conversation saved = conversationRepository.saveAndFlush(chat);
-            participantRepository.addCommunityMembers(saved.getId(), communityId, now());
-            return saved.getId();
-        });
-    }
-
-    /** She joined the community (or was readmitted, or accepted): she is in the chat. Call after the member row is flushed. */
-    @Transactional
-    public Long addMember(Long communityId, Long userId) {
-        Long chatId = ensureChat(communityId);
-        participantRepository.addCommunityMemberIfAbsent(chatId, communityId, userId, now());
-        return chatId;
+    /** Whether {@link #open} would give her the chat and it has something to read: the settings show «Chat archivado». */
+    @Transactional(readOnly = true)
+    public boolean hasArchivedChat(Long communityId, Long userId) {
+        return participantRepository.hasArchivedCommunityChat(communityId, userId);
     }
 
     /** She left or was expelled: she is out of the chat and her sessions drop it from the list. */
@@ -140,30 +100,6 @@ public class CommunityChatService {
         participantRepository.deleteByConversationId(chatId);
         conversationRepository.deleteById(chatId);
         participants.forEach(userId -> eventPublisher.publishEvent(new ConversationRemovedEvent(userId, publicId, "REMOVED")));
-    }
-
-    /**
-     * Whether she may write in this conversation if a community manages it (nothing to check otherwise): the chat has
-     * to be on, she must not be muted (read only), and a per-user flood limit applies because every message reaches
-     * all the members.
-     */
-    @Transactional(readOnly = true)
-    public void requireCanWrite(Long conversationId, Long userId) {
-        Long communityId = conversationRepository.findManagingCommunityId(conversationId).orElse(null);
-        if (communityId == null) {
-            return;
-        }
-        ChatAccess access = memberRepository.findChatAccess(communityId, userId)
-                .filter(a -> a.status() != MemberStatus.BANNED)
-                .orElseThrow(() -> new NotFoundException("Chat no encontrado"));
-        if (!access.chatEnabled()) {
-            throw new ConflictException("El chat de esta comunidad está desactivado");
-        }
-        if (access.status() == MemberStatus.MUTED) {
-            throw new ForbiddenException("Estás silenciada en esta comunidad y no puedes escribir");
-        }
-        limiter.communityMessage(userId);
-        limiter.communityChatMessage(conversationId);
     }
 
     /**
@@ -232,9 +168,5 @@ public class CommunityChatService {
     @Transactional
     public void logMessageDeleted(Long communityId, Long actorId, Long authorId) {
         moderationLogRepository.save(new CommunityModerationLog(communityId, actorId, authorId, ModerationAction.MESSAGE_DELETED, null));
-    }
-
-    private static LocalDateTime now() {
-        return OpaqueCursor.truncate(LocalDateTime.now());
     }
 }

@@ -225,6 +225,27 @@ describe('ConversationsProvider chat list cursor (T30c)', () => {
   })
 })
 
+describe('ConversationsProvider archived chats (T65c)', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('opens an archived chat without adding it to the chat list, and adds any other', async () => {
+    const ctx = renderProvider()
+    await waitFor(() => expect(getMyConversationsRequest).toHaveBeenCalled())
+
+    let archived
+    act(() => {
+      archived = ctx.current.upsertConversation({ conversationId: 'arch', type: 'GROUP', displayName: 'Cabras', archived: true })
+    })
+    expect(archived).toEqual(expect.objectContaining({ id: 'arch' }))
+    expect(ctx.current.chats).toEqual([])
+
+    act(() => {
+      ctx.current.upsertConversation({ conversationId: 'live', type: 'GROUP', displayName: 'Grupo' })
+    })
+    await waitFor(() => expect(ctx.current.chats.map((chat) => chat.id)).toEqual(['live']))
+  })
+})
+
 describe('ConversationsProvider group events (T12)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
