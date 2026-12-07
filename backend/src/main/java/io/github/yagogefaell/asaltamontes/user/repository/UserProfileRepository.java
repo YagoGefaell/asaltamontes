@@ -98,6 +98,27 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     @Query("select p.user.id, p.dmPolicy from UserProfile p where p.user.id in :userIds")
     List<Object[]> findDmPolicies(@Param("userIds") java.util.Collection<Long> userIds);
 
+    /**
+     * T86a: the steps of «Primeros pasos». A community counts while she is in it (muted too, banned not; a community
+     * merged into another no longer exists), an event while she is going or waiting for a place (organised ones too).
+     */
+    @Query(value = """
+        SELECT p.first_steps_dismissed_at IS NOT NULL AS dismissed,
+               p.home_lat IS NOT NULL AS zone,
+               EXISTS (SELECT 1 FROM community_members m JOIN communities c ON c.id = m.community_id
+                       WHERE m.user_account_id = p.user_id AND m.status <> 'BANNED' AND c.merged_into_id IS NULL) AS community,
+               EXISTS (SELECT 1 FROM event_attendees a
+                       WHERE a.user_id = p.user_id AND a.status IN ('GOING', 'WAITLIST')) AS event,
+               u.created_at > :since AS recent
+        FROM user_profiles p JOIN users u ON u.id = p.user_id
+        WHERE p.user_id = :userId
+        """, nativeQuery = true)
+    Optional<FirstStepsRow> findFirstSteps(@Param("userId") long userId, @Param("since") java.time.LocalDateTime since);
+
+    @Modifying
+    @Query("update UserProfile p set p.firstStepsDismissedAt = CURRENT_TIMESTAMP where p.user.id = :userId and p.firstStepsDismissedAt is null")
+    void dismissFirstSteps(@Param("userId") long userId);
+
     Optional<UserProfile> findByUserId(long userId);
     boolean existsByUserId(long userId);
     Optional<UserProfile> findByUser(io.github.yagogefaell.asaltamontes.user.domain.UserAccount user);
