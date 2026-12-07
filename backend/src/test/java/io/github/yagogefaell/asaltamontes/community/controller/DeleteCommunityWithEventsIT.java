@@ -76,7 +76,10 @@ class DeleteCommunityWithEventsIT extends AbstractIntegrationTest {
         // Nobody new sees the members-only one, and the expelled still does not
         mockMvc.perform(get("/api/events/" + pastMembersOnly).with(auth.bearer(friendOfMember))).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/events/" + pastMembersOnly).with(auth.bearer(expelled))).andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/events/" + pastPublic).with(auth.bearer(friendOfMember))).andExpect(status().isOk());
+        // The deleted community is not shown on them: no name, seal or link
+        mockMvc.perform(get("/api/events/" + pastPublic).with(auth.bearer(friendOfMember))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.communityName").doesNotExist())
+                .andExpect(jsonPath("$.communityVerified").value(false));
 
         // Its name is free for a new community
         assertThat(jdbc.queryForObject("SELECT deleted_at IS NOT NULL FROM communities WHERE id = ?", Boolean.class, community.getId())).isTrue();
@@ -94,6 +97,10 @@ class DeleteCommunityWithEventsIT extends AbstractIntegrationTest {
         assertThat(communityService.removeForModeration(community.getId())).isFalse();
 
         assertThat(row(upcoming)).containsEntry("status", "CANCELLED");
+        // Removed by the moderation, its name and its links are not freed: nobody takes them at once
+        mockMvc.perform(get("/api/communities/" + community.getPublicId()).with(auth.bearer(owner))).andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/communities").with(auth.bearer(owner)).contentType(MediaType.APPLICATION_JSON)
+                .content(json(Map.of("name", community.getName(), "description", "Otra")))).andExpect(status().isConflict());
     }
 
     private void join(UserAccount user, Community community) throws Exception {

@@ -31,10 +31,12 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
         JOIN m.community c
         WHERE m.userAccount.id = :userId
           AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
+          AND c.deletedAt IS NULL
     """, countQuery = """
         SELECT COUNT(m) FROM CommunityMember m
         WHERE m.userAccount.id = :userId
           AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
+          AND m.community.deletedAt IS NULL
     """)
     Page<MyCommunityRow> findMyCommunities(@Param("userId") Long userId, Pageable pageable);
 

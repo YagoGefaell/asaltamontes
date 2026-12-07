@@ -252,8 +252,8 @@ public class CommunityMergeService {
         Community b = communityRepository.lockById(second).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         Community keep = a.getId().equals(keepId) ? a : b;
         Community from = keep == a ? b : a;
-        // Merged by someone else while waiting for the lock: it is gone
-        if (keep.getMergedIntoId() != null || from.getMergedIntoId() != null) {
+        // Merged or deleted (BUG-152) by someone else while waiting for the lock: it is gone
+        if (keep.getMergedIntoId() != null || from.getMergedIntoId() != null || keep.getDeletedAt() != null || from.getDeletedAt() != null) {
             throw new NotFoundException(NOT_FOUND);
         }
         return new Pair(keep, from);

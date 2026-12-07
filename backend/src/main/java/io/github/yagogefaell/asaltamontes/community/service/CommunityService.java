@@ -195,7 +195,9 @@ public class CommunityService {
 
     @Transactional
     public JoinResult joinCommunity(UUID communityPublicId, UserAccount currentUser) {
-        Long communityId = internalId(communityPublicId);
+        // Shared lock (BUG-152): a delete in progress holds the row; once it commits the community is not found
+        Long communityId = communityRepository.findForShareByPublicId(communityPublicId)
+                .orElseThrow(() -> new NotFoundException("Comunidad no encontrada")).getId();
         communityMemberRepository.findStatus(communityId, currentUser.getId()).ifPresent(status -> {
             if (status == MemberStatus.BANNED) {
                 // The message is neutral, but the 403 (vs 201/409) does tell her she is banned; accepted by Yago (BUG-067)
@@ -270,7 +272,7 @@ public class CommunityService {
         if (!isOwner(communityId, currentUser)) {
             throw new ForbiddenException("Solo la propietaria puede borrar la comunidad");
         }
-        retire(communityId);
+        retire(communityId, true);
     }
 
     /**
@@ -279,12 +281,16 @@ public class CommunityService {
      * stays hidden with only its bans (see {@link CommunityRepository#markDeleted}). The past events keep pointing at it:
      * a members-only one is still seen only by whoever was in it, never by anyone new, and the expelled stay out.
      */
-    private void retire(Long communityId) {
-        communityRepository.lockById(communityId);
+    private void retire(Long communityId, boolean freeName) {
+        Community locked = communityRepository.lockById(communityId).orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
+        // Deleted or merged by someone else while waiting for the lock
+        if (locked.getDeletedAt() != null || locked.getMergedIntoId() != null) {
+            throw new NotFoundException("Comunidad no encontrada");
+        }
         eventService.releaseCommunityEvents(communityId);
         communityChat.deleteChat(communityId);
         communityMemberRepository.deleteAllButBanned(communityId);
-        communityRepository.markDeleted(communityId);
+        communityRepository.markDeleted(communityId, freeName);
     }
 
     /**
@@ -336,7 +342,7 @@ public class CommunityService {
         if (communityRepository.findById(communityId).filter(c -> c.getDeletedAt() == null && c.getMergedIntoId() == null).isEmpty()) {
             return false;
         }
-        retire(communityId);
+        retire(communityId, false);
         return true;
     }
 

@@ -50,8 +50,11 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
 
     /**
      * BUG-152: the community is deleted but its row stays, hidden everywhere (like a merged one). What a hard delete
-     * removed by cascade goes (posts and their likes and comments, requests, mutes, stats, verification requests); the
-     * name and the slug are freed for a new community. Its events and its bans stay.
+     * removed by cascade goes (posts and their likes and comments, requests, mutes, stats, verification requests) and
+     * so does its seal. Its events and its bans stay. With {@code freeName} (its owner deleted it) the name and the slug
+     * are freed, replaced by values no community can be created or renamed to: names lose their format characters
+     * (U+2060 here) when normalized and slugs never have '_', so nobody can take them first and block the delete. A
+     * community removed by the moderation keeps them, so nobody takes its old links at once.
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query(value = """
@@ -60,11 +63,12 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
              mutes_gone AS (DELETE FROM community_mutes WHERE community_id = :id),
              stats_gone AS (DELETE FROM community_activity_stats WHERE community_id = :id),
              verification_gone AS (DELETE FROM community_verification_requests WHERE community_id = :id)
-        UPDATE communities SET deleted_at = now(), member_count = 0,
-                               name = 'Comunidad borrada ' || public_id, slug = 'borrada-' || public_id
+        UPDATE communities SET deleted_at = now(), member_count = 0, verified_at = NULL,
+                               name = CASE WHEN :freeName THEN chr(8288) || 'Comunidad borrada ' || public_id ELSE name END,
+                               slug = CASE WHEN :freeName THEN '_borrada_' || replace(public_id::text, '-', '') ELSE slug END
         WHERE id = :id
         """, nativeQuery = true)
-    int markDeleted(@Param("id") Long id);
+    int markDeleted(@Param("id") Long id, @Param("freeName") boolean freeName);
 
     /** Row lock for the actions that change the community itself (edit, transfer), so two cannot interleave. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

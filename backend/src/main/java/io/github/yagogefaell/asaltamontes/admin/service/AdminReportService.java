@@ -306,7 +306,7 @@ public class AdminReportService {
             case COMMENT -> "SELECT EXISTS (SELECT 1 FROM post_comments WHERE id = ? AND deleted_at IS NULL)";
             case MESSAGE -> "SELECT EXISTS (SELECT 1 FROM messages WHERE id = ?)";
             case EVENT -> "SELECT EXISTS (SELECT 1 FROM events WHERE id = ? AND status <> 'CANCELLED')";
-            case COMMUNITY -> "SELECT EXISTS (SELECT 1 FROM communities WHERE id = ?)";
+            case COMMUNITY -> "SELECT EXISTS (SELECT 1 FROM communities WHERE id = ? AND deleted_at IS NULL AND merged_into_id IS NULL)";
         };
         return jdbc.queryForObject(sql, Boolean.class, r.getTargetId());
     }
