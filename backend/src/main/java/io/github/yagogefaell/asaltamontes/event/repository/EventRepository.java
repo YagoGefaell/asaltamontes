@@ -36,6 +36,30 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
                                          @Param("now") java.time.Instant now,
                                          @Param("defaultEndCutoff") java.time.Instant defaultEndCutoff);
 
+    /** BUG-152: the events of a community that are not over yet, published or drafts, whoever organizes them. */
+    @Query("""
+        SELECT e.id FROM Event e
+        WHERE e.community.id = :communityId
+          AND e.status IN (io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED, io.github.yagogefaell.asaltamontes.event.domain.EventStatus.DRAFT)
+          AND ((e.endsAt IS NOT NULL AND e.endsAt >= :now) OR (e.endsAt IS NULL AND e.startsAt >= :defaultEndCutoff))
+        ORDER BY e.id
+        """)
+    List<Long> findOpenIdsInCommunity(@Param("communityId") Long communityId, @Param("now") java.time.Instant now,
+                                      @Param("defaultEndCutoff") java.time.Instant defaultEndCutoff);
+
+    /**
+     * BUG-152: every event of a community that is being deleted leaves it. Nobody signs them any more, and a members-only
+     * one becomes «Mis amigas» of its organizer, the narrowest personal choice: none is left visible to more people.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+        UPDATE events SET community_id = NULL, hosted_by_community = false,
+                          visibility = CASE WHEN visibility = 'COMMUNITY' THEN 'FRIENDS' ELSE visibility END,
+                          version = version + 1
+        WHERE community_id = :communityId
+        """, nativeQuery = true)
+    int detachFromCommunity(@Param("communityId") Long communityId);
+
     /** Events she organizes that are not over: scheduled, and ending (or, without an end, starting) after the given instants (T24c). */
     @Query("""
         SELECT e.id FROM Event e

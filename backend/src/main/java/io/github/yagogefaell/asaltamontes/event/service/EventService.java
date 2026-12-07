@@ -784,6 +784,21 @@ public class EventService {
         }
     }
 
+    /**
+     * BUG-152 (Yago, 2026-12-07): the community is being deleted, in the caller's transaction. Its events that are not over
+     * are cancelled, and the people going are told as with any cancellation; then every event of it, the past ones too,
+     * leaves the community so the row can go (see {@link EventRepository#detachFromCommunity}).
+     */
+    @Transactional
+    public void releaseCommunityEvents(Long communityId) {
+        Instant now = Instant.now();
+        for (Long eventId : eventRepository.findOpenIdsInCommunity(communityId, now, now.minus(DEFAULT_DURATION))) {
+            eventRepository.lockById(eventId);
+            cancelBySystem(eventId, "La comunidad se ha borrado");
+        }
+        eventRepository.detachFromCommunity(communityId);
+    }
+
     // Cancels her attendance (GOING, WAITLIST or MAYBE), frees the place and promotes the waitlist. The caller holds the event lock.
     private void cancelAttendance(Event event, EventAttendee attendee, String chatReason) {
         Long eventId = event.getId();

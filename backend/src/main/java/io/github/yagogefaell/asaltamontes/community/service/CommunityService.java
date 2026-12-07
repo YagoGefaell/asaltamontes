@@ -270,6 +270,7 @@ public class CommunityService {
         if (!isOwner(communityId, currentUser)) {
             throw new ForbiddenException("Solo la propietaria puede borrar la comunidad");
         }
+        eventService.releaseCommunityEvents(communityId);
         communityChat.deleteChat(communityId);
         communityMemberRepository.deleteAllByCommunityId(communityId);
         communityRepository.deleteById(communityId);
@@ -323,6 +324,7 @@ public class CommunityService {
         if (!communityRepository.existsById(communityId)) {
             return false;
         }
+        eventService.releaseCommunityEvents(communityId);
         communityChat.deleteChat(communityId);
         communityMemberRepository.deleteAllByCommunityId(communityId);
         communityRepository.deleteById(communityId);

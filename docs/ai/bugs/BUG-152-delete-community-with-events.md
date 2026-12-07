@@ -1,8 +1,8 @@
 # BUG-152 — Borrar una comunidad con quedadas probablemente falla por la clave ajena de `events`
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR fix/BUG-152-delete-community-events)
 - **Severidad:** media
-- **Confianza:** probable (lectura de código, revisión de seguridad de T57a)
+- **Confianza:** confirmado (IT: `fk_events_community`, 409)
 - **Área:** backend/community
 - **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
 - **Detectado:** 2026-11-30, revisión de seguridad de T57a
@@ -18,3 +18,8 @@ Test de integración: crear una comunidad con una quedada y llamar a `deleteComm
 
 ## Arreglo propuesto
 Decidir con Yago qué pasa con las quedadas: cancelar las futuras (con aviso a las apuntadas, `cancelBySystem`) y desligar o borrar las pasadas, o impedir borrar una comunidad con quedadas futuras. Cuidado con `ck_events_hosted` y `ck_events_community_visibility` si se pone `community_id` a null.
+
+## Decisión y arreglo (Yago, 2026-12-07)
+Se cancelan las futuras con aviso. `EventService.releaseCommunityEvents`, en la transacción del borrado (por la propietaria y desde el panel de moderación):
+- Las que no han terminado (publicadas o borradores) se cancelan con «La comunidad se ha borrado»; las apuntadas reciben el aviso de cancelación de siempre.
+- Después todas, también las pasadas, salen de la comunidad: `community_id` a null y sin firma. Una «solo miembros» pasa a «Mis amigas» de su organizadora (la opción personal más estrecha; ninguna queda visible para más gente). Las públicas siguen públicas. Las pasadas conservan su historial y asistentes.
