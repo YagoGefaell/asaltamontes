@@ -1,12 +1,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../features/events/services/events.service.js', () => ({
   createEventRequest: vi.fn(),
   updateEventRequest: vi.fn(),
   publishEventRequest: vi.fn(),
+  getMyLastEventRequest: vi.fn(),
 }))
+vi.mock('../../features/auth/hooks/useAuth', () => ({ useAuth: () => ({ currentUser: { username: 'ana' } }) }))
 vi.mock('../../features/communities/services/communities.service.js', () => ({
   getEventCommunitiesRequest: vi.fn(),
 }))
@@ -19,18 +21,29 @@ vi.mock('../../features/events/components/EventForm.jsx', () => ({
       <input aria-label="Título" value={values.title} onChange={(e) => onChange({ ...values, title: e.target.value })} />
       <input aria-label="Empieza" value={values.startsAt} onChange={(e) => onChange({ ...values, startsAt: e.target.value })} />
       <button type="button" onClick={onSubmit}>{submitLabel ?? 'Publicar'}</button>
-      <p>comunidad: {values.communityId || 'ninguna'}</p>
+      <p>comunidad: {values.communityId || 'ninguna'}{values.hostedByCommunity ? ' (firmada)' : ''}</p>
+      <p>empieza: {values.startsAt || '—'}</p>
+      <p>punto: {values.meetingPointName || '—'}</p>
       {footer}
     </div>
   ),
 }))
 
-import { createEventRequest, publishEventRequest, updateEventRequest } from '../../features/events/services/events.service.js'
+import {
+  createEventRequest, getMyLastEventRequest, publishEventRequest, updateEventRequest,
+} from '../../features/events/services/events.service.js'
+import { nextSameSlot } from '../../features/events/utils/eventFormSteps.js'
 import { getEventCommunitiesRequest } from '../../features/communities/services/communities.service.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
 import EventEditor from './EventEditor.jsx'
 
 const FUTURE = '2999-01-02T09:30'
+
+// The event opens with the published panel only when it has just been published (T64a, UX-8)
+function Detail() {
+  const { state } = useLocation()
+  return <p>{state?.published ? 'ficha recién publicada' : 'ficha'}</p>
+}
 
 function renderAt(path) {
   return render(
@@ -39,7 +52,7 @@ function renderAt(path) {
         <Route path="/events" element={<p>lista</p>} />
         <Route path="/events/new" element={<EventEditor />} />
         <Route path="/events/:id/edit" element={<EventEditor />} />
-        <Route path="/events/:id" element={<p>ficha</p>} />
+        <Route path="/events/:id" element={<Detail />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -48,6 +61,7 @@ function renderAt(path) {
 beforeEach(() => {
   vi.clearAllMocks()
   getEventCommunitiesRequest.mockResolvedValue([])
+  getMyLastEventRequest.mockResolvedValue(null)
 })
 
 describe('EventEditor (T57c)', () => {
@@ -57,7 +71,8 @@ describe('EventEditor (T57c)', () => {
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     await waitFor(() => expect(createEventRequest).toHaveBeenCalledWith(expect.objectContaining({ title: 'Rodaje', publish: true })))
-    expect(screen.getByText('Si sales, se guarda como borrador.')).toBeInTheDocument()
+    expect(screen.queryByText(/se guarda como borrador/)).toBeNull() // she learns it by using it (Yago, PR 430)
+    expect(await screen.findByText('ficha recién publicada')).toBeInTheDocument()
   })
 
   it('going back with something worth keeping saves it as a draft (D-053.4)', async () => {
@@ -76,7 +91,9 @@ describe('EventEditor (T57c)', () => {
     await waitFor(() => expect(getEventCommunitiesRequest).toHaveBeenCalled())
     expect(screen.getByText('comunidad: c1')).toBeInTheDocument()
     cleanup()
+    getEventCommunitiesRequest.mockResolvedValue([{ id: 'c1', name: 'Trail Lugo', role: 'MEMBER' }, { id: 'c2', name: 'Trail Vigo', role: 'MEMBER' }])
     renderAt('/events/new?community=otra')
+    await waitFor(() => expect(getMyLastEventRequest).toHaveBeenCalled())
     expect(await screen.findByText('comunidad: ninguna')).toBeInTheDocument()
   })
 
@@ -102,7 +119,7 @@ describe('EventEditor (T57c)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar y publicar' }))
     await waitFor(() => expect(updateEventRequest).toHaveBeenCalledWith('e-3', { title: 'Escaleras' }))
     await waitFor(() => expect(publishEventRequest).toHaveBeenCalledWith('e-3'))
-    expect(await screen.findByText('ficha')).toBeInTheDocument()
+    expect(await screen.findByText('ficha recién publicada')).toBeInTheDocument()
   })
 
   it('leaving a draft keeps her changes, leaving a published event does not', async () => {
@@ -122,5 +139,44 @@ describe('EventEditor (T57c)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
     expect(await screen.findByText('lista')).toBeInTheDocument()
     expect(updateEventRequest).not.toHaveBeenCalled()
+  })
+
+  it('starts with her last event: its community, its slot next week, its duration, point and pace (T64a)', async () => {
+    getEventCommunitiesRequest.mockResolvedValue([{ id: 'c1', name: 'Asaltamontes Vigo', role: 'OWNER' }, { id: 'c2', name: 'Trail Lugo', role: 'MEMBER' }])
+    const last = {
+      id: 'e-9', communityId: 'c1', hostedByCommunity: true, startsAt: '2026-12-01T18:30:00Z', timezone: 'Europe/Madrid',
+      durationMin: 60, meetingPointName: 'Castrelos', city: 'Vigo', latitude: 42.21, longitude: -8.73, paceMinSPerKm: 390, paceMaxSPerKm: 420,
+    }
+    getMyLastEventRequest.mockResolvedValue(last)
+    renderAt('/events/new')
+    expect(await screen.findByText('comunidad: c1 (firmada)')).toBeInTheDocument()
+    expect(getMyLastEventRequest).toHaveBeenCalledWith('ana')
+    expect(screen.getByText(`empieza: ${nextSameSlot(last.startsAt, 'Europe/Madrid')}`)).toBeInTheDocument()
+    expect(screen.getByText('punto: Castrelos')).toBeInTheDocument()
+  })
+
+  it('without a last event, her only community; what she already changed is not replaced (T64a)', async () => {
+    let answer
+    getEventCommunitiesRequest.mockResolvedValue([{ id: 'c1', name: 'Trail Lugo', role: 'MEMBER' }])
+    getMyLastEventRequest.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    renderAt('/events/new')
+    fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: FUTURE } })
+    answer({ id: 'e-8', startsAt: '2026-12-01T18:30:00Z', timezone: 'Europe/Madrid', meetingPointName: 'Castrelos', latitude: 42.2, longitude: -8.7 })
+    expect(await screen.findByText('punto: Castrelos')).toBeInTheDocument()
+    expect(screen.getByText(`empieza: ${FUTURE}`)).toBeInTheDocument()
+    // Her last one was her own: the community is not imposed
+    expect(screen.getByText('comunidad: ninguna')).toBeInTheDocument()
+    cleanup()
+
+    getMyLastEventRequest.mockResolvedValue(null)
+    renderAt('/events/new')
+    expect(await screen.findByText('comunidad: c1')).toBeInTheDocument()
+  })
+
+  it('opens the form even if her last event cannot be read', async () => {
+    getMyLastEventRequest.mockRejectedValue(new Error('boom'))
+    renderAt('/events/new')
+    await waitFor(() => expect(getMyLastEventRequest).toHaveBeenCalled())
+    expect(screen.getByText('empieza: —')).toBeInTheDocument()
   })
 })
