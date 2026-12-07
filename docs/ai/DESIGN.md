@@ -97,6 +97,7 @@ Múltiplos de 4; margen lateral 16 px. Radios: 8 (campos), 14 (tarjetas y bloque
 ### Estados vacíos y carga (UX-10, UX-11)
 - **Solo texto, corto y pequeño** (14 px, gris), con un enlace como acción si hace falta: «Aún no hay quedadas. Organiza la primera». **Sin ilustraciones ni iconos** (Yago, D-053.2).
 - Solo donde hace falta: comunidad, quedadas, perfil y mensajes. **En Inicio no hay estado vacío**: sin quedadas cerca, la franja no sale; sin zona, una línea «Ve las quedadas de tu zona · Usar mi ubicación».
+- **Única excepción en Inicio: «Primeros pasos»** (D-069, T86a). Solo para usuarias nuevas (sin ninguna quedada o con la cuenta de menos de 30 días), arriba del todo, en el mismo bloque suave que «¿Fuiste?». Tres filas de una línea, sin explicaciones: «Pon tu zona · Usar mi ubicación», «Únete a <su comunidad> ›» y «Apúntate a una quedada ›» (a la próxima cerca de ella). Cada paso se marca solo (✓ y texto en gris, sin acción) y una ✕ la cierra; desaparece al completarlos o al cerrarla, en todos sus dispositivos. Mientras pide la zona, la línea de la franja no sale (no se pide dos veces).
 - Para lo que pida una imagen (retos, logros), **emojis**, no dibujos propios (D-053.3).
 - Carga con esqueletos con la forma de la tarjeta.
 

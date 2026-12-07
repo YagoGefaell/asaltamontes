@@ -562,6 +562,41 @@
         }
       }
     },
+    "/api/users/me/first-steps": {
+      "get": {
+        "summary": "T86a (D-069): the «Primeros pasos» card of Home. Each step is worked out from what she did: zone = she has a zone; community = she is in a community (muted counts, banned or merged does not); event = she is going or on the waitlist of an event (organised ones too). visible = not closed, not all 3 done, and new (no event yet, or an account younger than 30 days). Cache-Control: no-store",
+        "tags": ["Users"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Her first steps",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "visible": { "type": "boolean" },
+                    "zone": { "type": "boolean" },
+                    "community": { "type": "boolean" },
+                    "event": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "Not authenticated" }
+        }
+      },
+      "delete": {
+        "summary": "T86a: she closed «Primeros pasos». Remembered on the server so it does not come back on any device. Idempotent (the first date is kept)",
+        "tags": ["Users"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "204": { "description": "Closed (or it already was)" },
+          "401": { "description": "Not authenticated" }
+        }
+      }
+    },
     "/api/users/search": {
       "get": {
         "summary": "Search users",

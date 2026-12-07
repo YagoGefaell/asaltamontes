@@ -35,6 +35,16 @@ export async function setHomeZoneRequest({ city, latitude, longitude }) {
   }
 }
 
+/** «Primeros pasos» on Home (T86a): { visible, zone, community, event }. */
+export async function getFirstStepsRequest() {
+  return await apiClient.get('/api/users/me/first-steps')
+}
+
+/** She closed «Primeros pasos»: remembered on the server, so it does not come back on another device. */
+export async function dismissFirstStepsRequest() {
+  await apiClient.delete('/api/users/me/first-steps')
+}
+
 export async function getUsersByUsername(query) {
   try {
     const pagedUsers = await apiClient.get(`/api/users/search?query=${encodeURIComponent(String(query ?? '').trim())}`)

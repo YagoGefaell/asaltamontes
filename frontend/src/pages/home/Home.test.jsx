@@ -6,12 +6,16 @@ import { NotificationsContext } from '../../features/notifications/hooks/notific
 import { ConversationsContext } from '../../features/messages/hooks/conversations.context'
 import { getRecommendedCommunitiesRequest } from '../../features/communities/services/communities.service'
 import { getFeedRequest } from '../../features/posts/services/posts.service'
-import { getRecommendedUsersRequest } from '../../features/users/services/users.service'
+import { dismissFirstStepsRequest, getFirstStepsRequest, getRecommendedUsersRequest } from '../../features/users/services/users.service'
 
 vi.mock('../../features/communities/services/communities.service', () => ({
   getRecommendedCommunitiesRequest: vi.fn(),
 }))
-vi.mock('../../features/users/services/users.service', () => ({ getRecommendedUsersRequest: vi.fn() }))
+vi.mock('../../features/users/services/users.service', () => ({
+  getRecommendedUsersRequest: vi.fn(),
+  getFirstStepsRequest: vi.fn(),
+  dismissFirstStepsRequest: vi.fn(),
+}))
 vi.mock('../../features/posts/services/posts.service', () => ({ getFeedRequest: vi.fn() }))
 vi.mock('../../features/posts/components/PostCard', () => ({ default: ({ post }) => <article data-testid="post">{post.body}</article> }))
 vi.mock('../../shared/components/FollowUserButton', () => ({ default: () => <button>Seguir</button> }))
@@ -30,6 +34,9 @@ beforeEach(() => {
   getRecommendedCommunitiesRequest.mockResolvedValue({ items: [], nextBefore: null })
   getRecommendedUsersRequest.mockResolvedValue({ items: [], nextBefore: null })
   getFeedRequest.mockResolvedValue({ items: [], nextBefore: null })
+  getFirstStepsRequest.mockResolvedValue({ visible: false, zone: true, community: true, event: true })
+  dismissFirstStepsRequest.mockResolvedValue()
+  upcoming.hasZone = true
 })
 
 function renderHome({ notifications = 0, messages = 0 } = {}) {
@@ -232,5 +239,43 @@ describe('Home feed (T22c)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Sin conexión')
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByTestId('post')).toBeTruthy()
+  })
+})
+
+describe('Primeros pasos (T86a)', () => {
+  const newUser = { visible: true, zone: false, community: false, event: false }
+
+  it('a new user sees the card above the feed, leading to the best recommended community and the next event', async () => {
+    getFirstStepsRequest.mockResolvedValue(newUser)
+    getRecommendedCommunitiesRequest.mockResolvedValue({
+      items: [{ id: 'c1', name: 'Trail Coruña', slug: 'trail-coruna', memberCount: 3 }], nextBefore: null,
+    })
+    upcoming.events = [{ id: 'e1' }]
+    renderHome()
+    expect(await screen.findByRole('heading', { name: 'Primeros pasos' })).toBeTruthy()
+    expect((await screen.findByRole('link', { name: /Únete a Trail Coruña/ })).getAttribute('href')).toBe('/communities/trail-coruna')
+    expect(screen.getByRole('link', { name: /Apúntate a una quedada/ }).getAttribute('href')).toBe('/events/e1')
+  })
+
+  it('is not there for anyone else', async () => {
+    renderHome()
+    await waitFor(() => expect(getFirstStepsRequest).toHaveBeenCalled())
+    expect(screen.queryByRole('heading', { name: 'Primeros pasos' })).toBeNull()
+  })
+
+  it('closing it hides it at once and tells the server', async () => {
+    getFirstStepsRequest.mockResolvedValue(newUser)
+    renderHome()
+    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar primeros pasos' }))
+    expect(screen.queryByRole('heading', { name: 'Primeros pasos' })).toBeNull()
+    expect(dismissFirstStepsRequest).toHaveBeenCalledTimes(1)
+  })
+
+  it('while the card asks for her zone, the strip does not ask again', async () => {
+    getFirstStepsRequest.mockResolvedValue(newUser)
+    upcoming.hasZone = false
+    renderHome()
+    await screen.findByRole('heading', { name: 'Primeros pasos' })
+    expect(screen.queryByTestId('upcoming')).toBeNull()
   })
 })
