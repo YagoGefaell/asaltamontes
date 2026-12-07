@@ -71,7 +71,7 @@ describe('EventEditor (T57c)', () => {
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     await waitFor(() => expect(createEventRequest).toHaveBeenCalledWith(expect.objectContaining({ title: 'Rodaje', publish: true })))
-    expect(screen.getByText('Si sales, se guarda como borrador.')).toBeInTheDocument()
+    expect(screen.queryByText(/se guarda como borrador/)).toBeNull() // she learns it by using it (Yago, PR 430)
     expect(await screen.findByText('ficha recién publicada')).toBeInTheDocument()
   })
 

@@ -78,9 +78,9 @@ const lastSlotHint = (iso, timeZone) => {
 const LocationPicker = lazy(() => import('./LocationPicker.jsx'))
 
 /**
- * Create / edit form in three steps (T64a, UX-6): «Qué», «Cuándo y dónde» and «Cómo», as tabs that can always be opened,
- * with «Siguiente» fixed at the bottom. No preview while filling it (Yago, PR 430): the card shows once, when it is
- * published. Controlled by the page through `values` / `onChange`; it validates on «Siguiente» and on
+ * Create / edit form in three steps (T64a, UX-6): what, when and where, how. A bar per step, without names, that can
+ * always be tapped, and «Siguiente» fixed at the bottom: nothing announced that she learns by using it (Yago, PR 430).
+ * No preview while filling it: the card shows once, when it is published. Controlled by the page through `values` / `onChange`; it validates on «Siguiente» and on
  * submit (mirror of the API) and then live. `serverErrors` are the API's field errors (400).
  * `communities` are the ones she belongs to (create mode only; the community of an event cannot change); with the role
  * OWNER or MODERATOR she can also sign it as the community (D-054).
@@ -287,18 +287,16 @@ export default function EventForm({
 
   return (
     <form className="event-form" onSubmit={handleSubmit} noValidate ref={formRef}>
-      {/* UX-6: three steps as tabs; every one can be opened (also editing) */}
+      {/* UX-6: one bar per step, no names on screen (the screen reader has them); every one can be opened */}
       <nav className="event-steps" aria-label="Pasos">
-        <ol className="event-steps__tabs">
+        <ol className="event-steps__bars">
           {STEPS.map((s, index) => (
             <li key={s.key}>
               <button
-                type="button" className={`event-steps__tab${index === step ? ' event-steps__tab--on' : ''}${index < step ? ' event-steps__tab--done' : ''}`}
+                type="button" className={`event-steps__bar${index <= step ? ' event-steps__bar--on' : ''}`}
                 aria-label={`Paso ${index + 1}: ${s.label}`} aria-current={index === step ? 'step' : undefined}
                 onClick={() => goTo(index)}
-              >
-                {s.label}
-              </button>
+              />
             </li>
           ))}
         </ol>
@@ -557,10 +555,10 @@ export default function EventForm({
         {saveFromAnyStep || lastStep ? (
           <Button key="submit" type="submit" loading={submitting}>{submitLabel ?? (mode === 'edit' ? 'Guardar cambios' : 'Publicar')}</Button>
         ) : (
-          <Button key="next" type="button" onClick={next}>{STEPS[step].next}</Button>
+          <Button key="next" type="button" onClick={next}>Siguiente</Button>
         )}
         {saveFromAnyStep && !lastStep && (
-          <Button type="button" variant="ghost" onClick={next}>{STEPS[step].next}</Button>
+          <Button type="button" variant="ghost" onClick={next}>Siguiente</Button>
         )}
         {footer}
       </div>

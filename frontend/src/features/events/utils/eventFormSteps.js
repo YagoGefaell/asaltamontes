@@ -3,8 +3,8 @@
 import { browserTimeZone, isoToZonedLocal, zonedLocalToIso } from './eventForm.js'
 
 export const STEPS = [
-  { key: 'what', label: 'Qué', next: 'Siguiente: cuándo y dónde' },
-  { key: 'where', label: 'Cuándo y dónde', next: 'Siguiente: cómo' },
+  { key: 'what', label: 'Qué' },
+  { key: 'where', label: 'Cuándo y dónde' },
   { key: 'how', label: 'Cómo' },
 ]
 

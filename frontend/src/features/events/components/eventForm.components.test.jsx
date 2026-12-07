@@ -41,7 +41,7 @@ async function renderForm(props = {}) {
   return onSubmit
 }
 
-// T64a: the steps are «Qué», «Cuándo y dónde» and «Cómo»; any of them opens with a tap on its tab
+// T64a: the steps are «Qué», «Cuándo y dónde» and «Cómo»; any of them opens with a tap on its bar
 async function goToStep(number) {
   fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Paso ${number}:`) }))
   if (number === 2) await screen.findByText('mapa', {}, SLOW)
@@ -57,8 +57,8 @@ function setStart(local) {
   fireEvent.click(from)
 }
 
-const currentStep = () =>
-  screen.getAllByRole('button', { name: /^Paso \d:/ }).find((b) => b.getAttribute('aria-current') === 'step').textContent
+const currentStep = () => screen.getAllByRole('button', { name: /^Paso \d:/ })
+  .find((b) => b.getAttribute('aria-current') === 'step').getAttribute('aria-label').replace(/^Paso \d: /, '')
 
 beforeEach(() => {
   session.currentUser.homeZone = ZONE
@@ -71,8 +71,8 @@ describe('EventForm', () => {
     })
     // Creating, the steps lead to «Publicar», on the last one, which says everything that is missing
     expect(screen.queryByRole('button', { name: 'Publicar' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cuándo y dónde' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cómo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(screen.getByText('Falta: punto en el mapa, nombre del punto de encuentro, distancia, nivel, terreno')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(onSubmit).not.toHaveBeenCalled()
@@ -82,7 +82,7 @@ describe('EventForm', () => {
 
     fireEvent.click(screen.getByText('mapa'))
     fireEvent.change(screen.getByRole('combobox', { name: 'Lugar' }), { target: { value: 'Castrelos' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cómo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     fireEvent.change(screen.getByLabelText('Distancia'), { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Todos los niveles' }))
     expect(screen.getByText('Falta: terreno')).toBeInTheDocument()
@@ -455,19 +455,19 @@ describe('EventForm', () => {
       expect(currentStep()).toBe('Qué')
       // No preview while filling it (Yago, PR 430)
       expect(screen.queryByRole('region', { name: 'Vista previa' })).toBeNull()
-      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cuándo y dónde' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
       expect(screen.getByText('El título es obligatorio')).toBeInTheDocument()
       expect(currentStep()).toBe('Qué')
 
       fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Escaleras' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cuándo y dónde' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
       expect(await screen.findByText('mapa', {}, SLOW)).toBeInTheDocument()
       expect(currentStep()).toBe('Cuándo y dónde')
       fireEvent.change(screen.getByLabelText('Día'), { target: { value: '2999-01-02' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cómo' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
       expect(screen.getByText('Falta la hora')).toBeInTheDocument()
       fireEvent.change(screen.getByLabelText('Hora'), { target: { value: '19:30' } })
-      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cómo' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
       expect(currentStep()).toBe('Cómo')
     })
 
@@ -479,9 +479,9 @@ describe('EventForm', () => {
           distanceKm: '5', level: 'ALL', terrain: 'MIXED',
         },
       })
-      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cuándo y dónde' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
       await screen.findByText('mapa', {}, SLOW)
-      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cómo' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
       expect(currentStep()).toBe('Cómo')
       expect(onSubmit).not.toHaveBeenCalled()
       fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
@@ -581,7 +581,7 @@ describe('EventForm', () => {
     it('editing, every step can be opened and saved', async () => {
       const onSubmit = await renderForm({ mode: 'edit', initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
       expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Siguiente: cuándo y dónde' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
       expect(await screen.findByText('mapa', {}, SLOW)).toBeInTheDocument()
       await goToStep(3)
       expect(screen.queryByRole('button', { name: /^Siguiente/ })).toBeNull()

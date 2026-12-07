@@ -48,7 +48,6 @@ function fieldErrors(error) {
 // A draft can be kept once it has what the API needs to create one: a title and a valid future start
 const canKeepDraft = (values) => Object.keys(validateEventForm(values)).length === 0
 
-const AUTOSAVE_NOTE = <p className="event-form__autosave">Si sales, se guarda como borrador.</p>
 
 /** Shared by both modes: sends the request and reports the outcome. */
 function useSave(save, onDone) {
@@ -167,7 +166,6 @@ function CreateEvent() {
         lastEvent={lastEvent}
         serverErrors={serverErrors}
         formError={formError || loadError}
-        footer={AUTOSAVE_NOTE}
       />
     </div>
   )
@@ -221,7 +219,6 @@ function EditForm({ event, onLeaveRef }) {
       formError={formError}
       publishing={isDraft}
       submitLabel={isDraft ? 'Guardar y publicar' : undefined}
-      footer={isDraft ? AUTOSAVE_NOTE : null}
     />
   )
 }

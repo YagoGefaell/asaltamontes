@@ -192,59 +192,51 @@
   color: var(--warning-text);
 }
 
-.event-form__autosave {
-  margin: 0;
-  text-align: center;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
 /* T64a: three steps with their progress (UX-6). The form scrolls back to them below the sticky header */
 .event-form {
   scroll-margin-top: calc(56px + var(--space-2));
 }
 
-.event-steps__tabs {
+.event-steps__bars {
   display: flex;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
-  border-bottom: 1px solid var(--border-color);
 }
 
-.event-steps__tabs li {
-  flex: 1 1 auto;
+.event-steps__bars li {
+  flex: 1;
 }
 
-/* Three named tabs (Yago, PR 430): the current one underlined, the ones done in normal text, the rest muted */
-.event-steps__tab {
+/* A 4 px bar inside a 44 px button (touch target), taking the room of 24 px in the layout */
+.event-steps__bar {
+  display: flex;
+  align-items: center;
   width: 100%;
-  min-height: var(--touch-min);
-  padding: var(--space-2) var(--space-1);
+  height: var(--touch-min);
+  margin: calc((24px - var(--touch-min)) / 2) 0;
+  padding: 0;
   border: 0;
-  border-bottom: 3px solid transparent;
-  margin-bottom: -1px;
   background: none;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  white-space: nowrap;
   cursor: pointer;
 }
 
-.event-steps__tab--done {
-  color: var(--text-color);
+.event-steps__bar::before {
+  content: "";
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-2);
 }
 
-.event-steps__tab--on {
-  border-bottom-color: var(--action);
-  color: var(--action-text);
+.event-steps__bar--on::before {
+  background: var(--action);
 }
 
-.event-steps__tab:focus-visible {
+.event-steps__bar:focus-visible {
   outline: var(--focus-outline);
-  outline-offset: -2px;
+  outline-offset: 2px;
 }
 
 /* Day and time: two short fields, side by side also at 360 px */
