@@ -264,7 +264,7 @@ public class CommunityService {
         communityRepository.decrementMemberCount(communityId);
         communityChat.removeMember(communityId, currentUser.getId(), "LEFT");
         // Same as an expulsion: no place left in its members-only events (BUG-074)
-        eventService.withdrawFromCommunityEvents(communityId, currentUser.getId(), "LEFT");
+        eventService.withdrawFromCommunityEvents(communityId, currentUser.getId(), false);
     }
 
     @Transactional

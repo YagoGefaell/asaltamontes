@@ -133,7 +133,7 @@ public class CommunityMergeService {
 
         // Expelled from the kept community: out of the events she now finds there, as on an expulsion (BUG-074)
         for (Long userId : excluded) {
-            eventService.withdrawFromCommunityEvents(keep.getId(), userId, "REMOVED");
+            eventService.withdrawFromCommunityEvents(keep.getId(), userId, true);
         }
 
         communityRepository.recalculateMemberCountByIds(List.of(keep.getId(), from.getId()));

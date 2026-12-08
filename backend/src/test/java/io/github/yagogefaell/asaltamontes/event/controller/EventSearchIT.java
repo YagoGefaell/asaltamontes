@@ -199,8 +199,9 @@ class EventSearchIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.content[*].title").value(contains(t(city, "publico"), t(city, "privado"))));
         mockMvc.perform(get(url).with(auth.bearer(outsider)))
                 .andExpect(jsonPath("$.content[*].title").value(contains(t(city, "publico"))));
+        // Expelled, not even the public ones (BUG-160, D-078)
         mockMvc.perform(get(url).with(auth.bearer(banned)))
-                .andExpect(jsonPath("$.content[*].title").value(contains(t(city, "publico"))));
+                .andExpect(jsonPath("$.content").value(empty()));
         mockMvc.perform(get(url).param("type", "EVENT").with(auth.bearer(member)))
                 .andExpect(jsonPath("$.content").value(empty()));
         mockMvc.perform(get("/api/communities/no-such-community/events").with(auth.bearer(member)))

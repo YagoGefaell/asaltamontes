@@ -129,6 +129,10 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 SELECT e.id FROM e
                 JOIN users o ON o.id = e.organizer_id
                 WHERE o.deletion_requested_at IS NULL
+                  -- BUG-160 (D-078): nothing of a community that expelled her, the public ones included
+                  AND (e.community_id IS NULL OR e.community_id NOT IN (
+                          SELECT mb.community_id FROM community_members mb
+                          WHERE mb.user_account_id = :me AND mb.status = 'BANNED'))
                   AND NOT EXISTS (
                       SELECT 1 FROM user_blocks b
                       WHERE (b.blocker_id = :me AND b.blocked_id = e.organizer_id)
@@ -141,11 +145,8 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                        -- (hashed once): as correlated EXISTS the estimated cost crossed the JIT optimization threshold and
                        -- the query went from 15 ms to 500+ ms compiling (measured with 300k events)
                        OR (e.visibility <> 'PUBLIC'
-                           AND ((e.id IN (SELECT a.event_id FROM event_attendees a
-                                          WHERE a.user_id = :me AND a.status <> 'CANCELLED')
-                                 AND (e.community_id IS NULL OR e.community_id NOT IN (
-                                          SELECT mb.community_id FROM community_members mb
-                                          WHERE mb.user_account_id = :me AND mb.status = 'BANNED')))
+                           AND (e.id IN (SELECT a.event_id FROM event_attendees a
+                                         WHERE a.user_id = :me AND a.status <> 'CANCELLED')
                                 OR (e.visibility = 'FRIENDS'
                                     AND (e.organizer_id = :me
                                          OR e.organizer_id IN (SELECT f.following_id FROM user_follow f
@@ -382,15 +383,9 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         follower.select(cb.literal(1)).where(
                 cb.equal(f3.get("follower").get("id"), userId),
                 cb.equal(f3.get("following"), e.get("organizer")));
-        // T94: being in it counts for any visibility (a community may close its events after she joined), unless she was
-        // expelled from its community (BUG-074)
-        Subquery<Integer> banned = query.subquery(Integer.class);
-        Root<CommunityMember> mb = banned.from(CommunityMember.class);
-        banned.select(cb.literal(1)).where(
-                cb.equal(mb.get("community"), e.get("community")),
-                cb.equal(mb.get("userAccount").get("id"), userId),
-                cb.equal(mb.get("status"), MemberStatus.BANNED));
-        return cb.or(cb.and(cb.exists(inside), cb.not(cb.exists(banned))),
+        // T94: being in it counts for any visibility (a community may close its events after she joined); an expulsion
+        // hides it anyway (BUG-074, BUG-160: in predicates)
+        return cb.or(cb.exists(inside),
                 cb.and(cb.equal(e.get("visibility"), EventVisibility.FRIENDS), cb.exists(followsHer), cb.exists(followedByHer)),
                 // T94: her followers (she follows the organizer, accepted)
                 cb.and(cb.equal(e.get("visibility"), EventVisibility.FOLLOWERS), cb.exists(follower)));
@@ -415,6 +410,15 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 cb.and(cb.equal(e.get("organizer").get("id"), userId), cb.isNull(e.get("community"))),
                 cb.exists(member),
                 insideOrFriend(cb, query, e, userId)));
+
+        // BUG-160 (D-078): none of a community that expelled her, the public ones included
+        Subquery<Integer> banned = query.subquery(Integer.class);
+        Root<CommunityMember> mb = banned.from(CommunityMember.class);
+        banned.select(cb.literal(1)).where(
+                cb.equal(mb.get("community"), community),
+                cb.equal(mb.get("userAccount").get("id"), userId),
+                cb.equal(mb.get("status"), MemberStatus.BANNED));
+        where.add(cb.not(cb.exists(banned)));
 
         // T24c: the events of an account that asked to be deleted are hidden until she recovers it (or they are cancelled by the purge)
         where.add(cb.isNull(e.get("organizer").get("deletionRequestedAt")));

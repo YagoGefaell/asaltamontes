@@ -638,7 +638,7 @@ public class EventService {
      */
     @Transactional
     public EventDetailsDto join(UUID eventPublicId, UserAccount user) {
-        Event event = findVisible(eventPublicId, user);
+        Event event = findJoinable(eventPublicId, user);
         Long eventId = event.getId();
         // Same lock a block takes first (BlockService.block): a join and a block between her and the organizer run in
         // sequence, so a place cannot appear after the block already looked for places to cancel (BUG-130)
@@ -646,7 +646,8 @@ public class EventService {
             blockService.lockPair(user.getId(), event.getOrganizer().getId());
         }
         lockAndRefresh(event);
-        // Again with the lock held: an expulsion that committed meanwhile wins (BUG-074)
+        // Again with the lock held: an expulsion that committed meanwhile wins (BUG-074, BUG-160)
+        requireNotBanned(event, user);
         if (!eventRepository.canView(eventId, user.getId()) || isBlockedFromEvent(event, user)) {
             throw new NotFoundException("Evento no encontrado");
         }
@@ -688,13 +689,14 @@ public class EventService {
      */
     @Transactional
     public EventDetailsDto maybe(UUID eventPublicId, UserAccount user) {
-        Event event = findVisible(eventPublicId, user);
+        Event event = findJoinable(eventPublicId, user);
         Long eventId = event.getId();
         if (event.getOrganizer().getId().equals(user.getId())) {
             throw new ConflictException("La organizadora va a su quedada; si no se va a hacer, cancélala");
         }
         blockService.lockPair(user.getId(), event.getOrganizer().getId());
         lockAndRefresh(event);
+        requireNotBanned(event, user);
         if (!eventRepository.canView(eventId, user.getId()) || isBlockedFromEvent(event, user)) {
             throw new NotFoundException("Evento no encontrado");
         }
@@ -756,20 +758,21 @@ public class EventService {
 
     /**
      * She loses her place in every members-only event of the community that has not finished (BUG-074): expelled or
-     * out by her own will she must not stay as an attendee, in the chat or in the reminders. The places go to the
-     * waitlist as in {@link #leave}. Runs in the caller's transaction; nothing re-enrols her if she is readmitted (she joins
+     * out by her own will she must not stay as an attendee, in the chat or in the reminders. Expelled, also in the public
+     * ones (BUG-160, D-078): she is out of everything of the community. The places go to the waitlist as in {@link #leave}. Runs in the caller's transaction; nothing re-enrols her if she is readmitted (she joins
      * again by hand). T57a: since any member can create events in the community (D-054), the ones she organizes there and
      * that are hers are cancelled too (the attendees are told): out of the community she could no longer see the members-only
      * ones, and could keep editing the public ones under its listing. The ones signed by the community stay: they belong to
      * it, and only its current staff can edit them.
      */
     @Transactional
-    public void withdrawFromCommunityEvents(Long communityId, Long userId, String reason) {
+    public void withdrawFromCommunityEvents(Long communityId, Long userId, boolean expelled) {
+        String reason = expelled ? "REMOVED" : "LEFT";
         Instant now = Instant.now();
         for (Long eventId : eventRepository.findOpenOwnIdsInCommunity(communityId, userId, now, now.minus(DEFAULT_DURATION))) {
             cancelBySystem(eventId, "La organizadora ya no está en la comunidad");
         }
-        for (Long eventId : attendeeRepository.findOpenCommunityEventIds(communityId, userId)) {
+        for (Long eventId : attendeeRepository.findOpenCommunityEventIds(communityId, userId, expelled)) {
             eventRepository.lockById(eventId);
             Event event = eventRepository.findById(eventId).orElse(null);
             if (event == null) {
@@ -981,6 +984,24 @@ public class EventService {
     }
 
     /**
+     * Like {@link #findVisible}, but an expelled member gets a 403 (BUG-160, D-078) instead of the 404, as when she asks to
+     * join the community again (BUG-067): only for an event she would see if she had not been expelled.
+     */
+    private Event findJoinable(UUID eventPublicId, UserAccount user) {
+        Event event = eventRepository.findByPublicId(eventPublicId)
+                .filter(found -> canViewIgnoringBan(found, user) && !isBlockedFromEvent(found, user))
+                .orElseThrow(() -> new NotFoundException("Evento no encontrado"));
+        requireNotBanned(event, user);
+        return event;
+    }
+
+    private void requireNotBanned(Event event, UserAccount user) {
+        if (isBannedFrom(event, user)) {
+            throw new ForbiddenException("No puedes apuntarte a las quedadas de esta comunidad");
+        }
+    }
+
+    /**
      * A block in either direction between her and the organizer hides the event (D-022, as in the listings). The
      * moderation of the event's community keeps access (D-026); moderating is not undone by a personal block.
      */
@@ -1006,7 +1027,12 @@ public class EventService {
         return event;
     }
 
+    /** BUG-160 (D-078): expelled from its community, she sees none of its events, the public ones included. */
     private boolean canView(Event event, UserAccount user) {
+        return canViewIgnoringBan(event, user) && !isBannedFrom(event, user);
+    }
+
+    private boolean canViewIgnoringBan(Event event, UserAccount user) {
         if (event.getOrganizer().getDeletionRequestedAt() != null) {
             return false; // T24c: her organizer asked to delete the account
         }
@@ -1017,7 +1043,7 @@ public class EventService {
                 || (event.getCommunity() == null && event.getOrganizer().getId().equals(user.getId()))) {
             return true;
         }
-        if (isInside(event, user) && !isBannedFrom(event, user)) {
+        if (isInside(event, user)) {
             return true; // T94: also a members-only one that was public when she joined (the setting of the community changed)
         }
         if (event.getVisibility() == EventVisibility.FRIENDS) {
@@ -1040,11 +1066,14 @@ public class EventService {
                 .filter(status -> status != AttendeeStatus.CANCELLED).isPresent();
     }
 
-    /** Expelled from the community of the event: being in it gives her nothing back (BUG-074, T94 security review). */
+    /**
+     * Expelled from the community of the event (BUG-074, BUG-160). A scalar query, so it is read again from the database
+     * after the lock, not from a member entity loaded earlier in the transaction.
+     */
     private boolean isBannedFrom(Event event, UserAccount user) {
         return event.getCommunity() != null
-                && communityMemberRepository.findByCommunityIdAndUserAccountId(event.getCommunity().getId(), user.getId())
-                        .filter(member -> member.getStatus() == MemberStatus.BANNED).isPresent();
+                && communityMemberRepository.findStatus(event.getCommunity().getId(), user.getId())
+                        .filter(status -> status == MemberStatus.BANNED).isPresent();
     }
 
     /** T72 (D-059): friends follow each other; a pending request (FollowRequest) is not a follow. */

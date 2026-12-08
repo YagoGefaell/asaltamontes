@@ -1,6 +1,6 @@
 # BUG-160 — Una expulsada puede apuntarse a una quedada pública de la comunidad que la expulsó
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** backend/events
@@ -20,3 +20,6 @@ Con una quedada `PUBLIC` de una comunidad, `canView` devuelve `true` sin mirar l
 
 ## Arreglo propuesto
 Decidir con Yago. Si una expulsión debe valer también para las quedadas públicas de la comunidad: en `join` (y en «Puede que sí»), 403 si `isBannedFrom(event, user)`, con un test de integración.
+
+## Resolución
+Yago (2026-12-08, D-078): la expulsión vale para todo lo de la comunidad, también sus quedadas públicas. Apuntarse o «Puede que sí» → 403; la ficha → 404 y fuera de listados, búsqueda, mapa y «Próximas cerca de ti»; al expulsarla sale de las públicas futuras y de su chat. Test: `EventBannedMemberIT`.

@@ -615,3 +615,15 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   4. Sigue de D-060: el aviso a las miembros (V-3) salta cuando **cualquier capitana** publica en la comunidad, firmada o no. El texto dice quién: la comunidad si va firmada, ella si es suya.
 - **Pendiente (Yago, sin prioridad):** el icono del ✓ no le convence.
 - **Consecuencias:** T75 se reduce a lo anterior. T77 (distintivo de cuenta) y T76 (coordinadoras), que partían de D-060, se revisan antes de empezarlas.
+
+## D-078 · Una expulsada queda fuera de todo lo de la comunidad, también de sus quedadas públicas (2026-12-08)
+- **Contexto:** BUG-160 (el `security-reviewer` de T66 vio que una expulsada podía volver a apuntarse a las quedadas públicas de la comunidad y entrar en su chat; no había decisión).
+- **Decisión (Yago):** una usuaria expulsada (`BANNED`) de una comunidad queda **vetada en todo el contenido de esa comunidad**, quedadas públicas incluidas.
+  1. No puede apuntarse, ponerse en lista de espera ni marcar «Puede que sí» en ninguna quedada de la comunidad: **403** «No puedes apuntarte a las quedadas de esta comunidad».
+  2. No ve sus quedadas: la ficha (y su `.ics`, asistentes y chat) da el **404** de una que no existe, y no salen en el listado, la búsqueda, el mapa, «Próximas cerca de ti», el perfil de la organizadora ni la página de la comunidad. El Muro ya estaba vetado.
+  3. Al expulsarla sale también de las quedadas públicas futuras de la comunidad y de su chat (la plaza pasa a la lista de espera), igual que de las «Solo miembros» (BUG-074).
+  4. Salir de la comunidad por su cuenta **no** es una expulsión: conserva su plaza en las quedadas públicas.
+- **Interpretaciones de Claude** (se confirman en la PR):
+  - El 403 solo sale si la ficha la vería de no estar expulsada; si no, 404. Le dice que la han expulsado, como ya hace unirse a la comunidad (BUG-067).
+  - La página web pública de una quedada (`/q/…`, sin sesión) no sabe quién la mira, así que no se puede vetar.
+- **Consecuencias:** BUG-160 resuelto.
