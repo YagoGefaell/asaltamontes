@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../features/auth/hooks/useAuth.js', () => ({ useAuth: vi.fn() }))
@@ -264,6 +264,41 @@ describe('EventDetail (T29m)', () => {
     it('does not offer Editar when cancelled or without permission', async () => {
       renderPage({ ...mine, status: 'CANCELLED' })
       expect(screen.queryByRole('menuitem', { name: 'Editar quedada' })).not.toBeInTheDocument()
+      await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+    })
+  })
+
+  describe('«Duplicar» (T64b)', () => {
+    function renderWithEditor(overrides) {
+      useAuth.mockReturnValue({ currentUser: { username: 'ana' } })
+      useEvent.mockReturnValue({ event: { ...event, ...overrides }, setEvent, loading: false, error: null, refetch: vi.fn() })
+      render(
+        <MemoryRouter initialEntries={['/events/e-1']}>
+          <Routes>
+            <Route path="events/:id" element={<EventDetail />} />
+            <Route path="events/new" element={<Search />} />
+          </Routes>
+        </MemoryRouter>,
+      )
+    }
+    function Search() {
+      return <p>crear {useLocation().search}</p>
+    }
+
+    it('the organizer duplicates it from the ⋯ menu, also once it is cancelled or finished', async () => {
+      for (const status of ['SCHEDULED', 'CANCELLED', 'FINISHED']) {
+        renderWithEditor({ organizerUsername: 'ana', canEdit: true, status })
+        fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicar' }))
+        expect(await screen.findByText('crear ?duplicate=e-1')).toBeInTheDocument()
+        cleanup()
+      }
+    })
+
+    it('is only for the organizer', async () => {
+      renderPage({ organizerUsername: 'otra', canEdit: true, status: 'SCHEDULED' })
+      fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+      expect(screen.queryByRole('menuitem', { name: 'Duplicar' })).not.toBeInTheDocument()
       await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
     })
   })

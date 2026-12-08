@@ -233,10 +233,14 @@ export default function EventDetail() {
         backLabel="Volver a las quedadas"
         actions={(
           <>
-            {canEditEvent || canCancel ? (
+            {canEditEvent || canCancel || isOrganizer ? (
               <OverflowMenu menuLabel="Quedada">
                 {canEditEvent && (
                   <PopoverMenuItem onClick={() => navigate(`/events/${event.id}/edit`)}>Editar quedada</PopoverMenuItem>
+                )}
+                {/* T64b: a new one with everything but the date, also from a past or cancelled one */}
+                {isOrganizer && (
+                  <PopoverMenuItem onClick={() => navigate(`/events/new?duplicate=${encodeURIComponent(event.id)}`)}>Duplicar</PopoverMenuItem>
                 )}
                 {!isOrganizer && (
                   <PopoverMenuItem onClick={() => navigate(reportPath('EVENT', event.id))}>Denunciar quedada</PopoverMenuItem>
