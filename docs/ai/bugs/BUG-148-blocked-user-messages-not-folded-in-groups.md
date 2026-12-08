@@ -1,6 +1,6 @@
 # BUG-148 — En los grupos compartidos, los mensajes de una usuaria bloqueada no salen plegados
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** probable (lectura de código; `security-reviewer` en la PR de T55b, 2026-11-20)
 - **Área:** frontend/messages
@@ -21,3 +21,8 @@ Ana y Bea en el mismo grupo o chat de comunidad. Ana bloquea a Bea y Bea escribe
 - **Historial:** hace falta marcarlo igual en el servidor (`/api/conversations/{id}/messages`) o darle al cliente la lista de las usuarias que ha bloqueado.
 - **Qué se pliega:** D-022.6 habla solo de «las que yo he bloqueado». Hay que decidir si también se pliega en la otra dirección; `fromBlocked` cubre las dos.
 - **Tests:** test de `ChatPanel` con un mensaje plegado que se despliega con «Ver», e IT del historial marcado.
+
+## Resolución (2026-12-08)
+- Se pliega en las dos direcciones (matiz de D-022.6).
+- El historial (`GET /api/conversations/{id}/messages`, también con `after`) marca `fromBlocked` por mensaje para quien lee, con una sola consulta por página (`UserBlockRepository.findBlockedEitherWayUsernamesAmong`).
+- El provider guarda `fromBlocked` de los mensajes en directo y `ChatPanel` pinta el plegado en los grupos; «Ver» despliega ese mensaje. No se pliegan los propios, los del sistema, los eliminados ni nada en los chats privados.
