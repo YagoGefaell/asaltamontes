@@ -153,9 +153,8 @@
   text-transform: uppercase;
 }
 
-.events-calendar__empty {
-  margin: 0;
+/* Under the day title, aligned with it (T86b: EmptyNote) */
+.events-calendar .events-calendar__empty {
   padding: var(--space-2) var(--space-1);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
+  text-align: left;
 }

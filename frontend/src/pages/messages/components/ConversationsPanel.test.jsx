@@ -20,11 +20,13 @@ function renderPane(props = {}) {
 }
 
 describe('ConversationsPanel', () => {
-  it('shows an empty state with guidance when there are no conversations', () => {
-    renderPane()
+  it('with no conversations, one line whose link creates a group (T86b)', () => {
+    const onCreateGroup = vi.fn()
+    renderPane({ onCreateGroup })
 
-    expect(screen.getByText('Aún no tienes conversaciones.')).toBeInTheDocument()
-    expect(screen.getByText(/crea un grupo/)).toBeInTheDocument()
+    expect(screen.getByText(/Aún no tienes conversaciones\./)).toHaveTextContent('Aún no tienes conversaciones. Crea un grupo')
+    fireEvent.click(screen.getByRole('button', { name: 'Crea un grupo' }))
+    expect(onCreateGroup).toHaveBeenCalledTimes(1)
   })
 
   it('shows the loading skeleton as a labelled status', () => {

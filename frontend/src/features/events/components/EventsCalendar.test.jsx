@@ -64,7 +64,31 @@ describe('EventsCalendar', () => {
     expect(screen.getByText('Quedada c')).toBeInTheDocument()
     expect(screen.queryByText('Quedada a')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /23 de noviembre/ }))
-    expect(screen.getByText('No hay quedadas este día.')).toBeInTheDocument()
+    expect(screen.getByText(/No hay quedadas este día\./)).toBeInTheDocument()
+  })
+
+  it('an empty day links to creating one, unless it has gone by (T86b)', async () => {
+    getEventsRequest.mockResolvedValue({ items: [ev('a', '2026-11-21T08:00:00Z')], hasMore: false, page: 0 })
+    renderCalendar()
+    await screen.findByText('Quedada a')
+
+    fireEvent.click(screen.getByRole('button', { name: /23 de noviembre/ }))
+    expect(screen.getByText(/No hay quedadas este día\./)).toHaveTextContent('No hay quedadas este día. Crea una')
+    expect(screen.getByRole('link', { name: 'Crea una' })).toHaveAttribute('href', '/events/new')
+
+    fireEvent.click(screen.getByRole('button', { name: /18 de noviembre/ }))
+    expect(screen.getByText(/No hay quedadas este día\./)).toHaveTextContent(/^No hay quedadas este día\.$/)
+    expect(screen.queryByRole('link', { name: /Crea/ })).not.toBeInTheDocument()
+  })
+
+  it('a month with no events asks for the first one, as one line with no icon (T86b)', async () => {
+    getEventsRequest.mockResolvedValue({ items: [], hasMore: false, page: 0 })
+    renderCalendar()
+
+    const note = await screen.findByText(/Aún no hay quedadas este mes\./)
+    expect(note).toHaveTextContent('Aún no hay quedadas este mes. Crea la primera')
+    expect(note.querySelector('svg')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Crea la primera' })).toHaveAttribute('href', '/events/new')
   })
 
   it('shows every event and hers in turquoise, first, with a legend (T56b)', async () => {

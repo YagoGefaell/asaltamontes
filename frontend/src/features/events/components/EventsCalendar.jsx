@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/hooks/useAuth.js'
 import { isMine } from '../utils/eventFormat.js'
 import EventCard from './EventCard.jsx'
 import EmptyState from '../../../shared/ui/EmptyState.jsx'
+import EmptyNote from '../../../shared/ui/EmptyNote.jsx'
 import Skeleton from '../../../shared/ui/Skeleton.jsx'
 import {
   bucketByDay, buildMonthGrid, currentMonth, defaultDay, madridDayKey, monthLabel, monthPrefix, shiftMonth,
@@ -18,6 +19,14 @@ const SWIPE_PX = 50
 function dayTitle(key) {
   const [y, m, d] = key.split('-').map(Number)
   return new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
+}
+
+/** T86b: an empty day says so and, if it has not gone by, links to creating one; an empty month asks for the first. */
+function DayEmpty({ monthEmpty, past }) {
+  if (past) return <EmptyNote className="events-calendar__empty" text="No hay quedadas este día." />
+  return monthEmpty
+    ? <EmptyNote className="events-calendar__empty" text="Aún no hay quedadas este mes." actionLabel="Crea la primera" to="/events/new" />
+    : <EmptyNote className="events-calendar__empty" text="No hay quedadas este día." actionLabel="Crea una" to="/events/new" />
 }
 
 /**
@@ -107,7 +116,7 @@ export default function EventsCalendar({ now }) {
         <h3 className="events-calendar__day-title">{dayTitle(selected)}</h3>
         {loading && <Skeleton height="104px" />}
         {!loading && error && <EmptyState title="No se han podido cargar las quedadas" description={error} />}
-        {!loading && !error && dayEvents.length === 0 && <p className="events-calendar__empty">No hay quedadas este día.</p>}
+        {!loading && !error && dayEvents.length === 0 && <DayEmpty monthEmpty={events.length === 0} past={selected < today} />}
         {!loading && dayEvents.map((event) => <EventCard key={event.id} event={event} grouped onChange={replaceEvent} />)}
       </div>
     </div>

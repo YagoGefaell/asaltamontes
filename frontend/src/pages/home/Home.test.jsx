@@ -122,9 +122,12 @@ describe('Home: crear publicación', () => {
 })
 
 describe('Home content', () => {
-  it('is for posts: an empty feed with no search shortcut, no events and no made-up posts', async () => {
+  it('is for posts: an empty feed with no empty state (T86b, D-053.2), no search shortcut, no events and no made-up posts', async () => {
     renderHome()
-    expect(await screen.findByText('Aún no hay publicaciones')).toBeTruthy()
+    await waitFor(() => expect(getFeedRequest).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByTestId('home-skeleton')).toBeNull())
+    expect(screen.queryByText(/Aún no hay publicaciones/)).toBeNull()
+    expect(document.querySelector('.empty-state, .empty-note')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Explorar comunidades' })).toBeNull()
     expect(screen.queryByText(/quedadas/i)).toBeNull()
     expect(document.querySelector('.stories, .post-card, .home-composer')).toBeNull()
@@ -202,9 +205,8 @@ describe('Home feed (T22c)', () => {
     expect(document.querySelector('.home-section')).toBeNull()
   })
 
-  it('with an empty feed, the empty state offers one row of users to follow', async () => {
+  it('with an empty feed, Home offers one row of users to follow', async () => {
     renderHome()
-    expect(await screen.findByText('Aún no hay publicaciones')).toBeTruthy()
     expect(await screen.findByRole('heading', { name: 'Usuarias para seguir' })).toBeTruthy()
     expect(rows()).toEqual(['Usuarias para seguir'])
   })

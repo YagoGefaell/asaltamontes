@@ -95,7 +95,7 @@ Múltiplos de 4; margen lateral 16 px. Radios: 8 (campos), 14 (tarjetas y bloque
 - **Lo que falta para publicar** se dice encima del botón, en naranja («Falta elegir el terreno»), y el botón lleva a ello (Q-4).
 
 ### Estados vacíos y carga (UX-10, UX-11)
-- **Solo texto, corto y pequeño** (14 px, gris), con un enlace como acción si hace falta: «Aún no hay quedadas. Organiza la primera». **Sin ilustraciones ni iconos** (Yago, D-053.2).
+- **Solo texto, corto y pequeño** (14 px, gris), con un enlace como acción si hace falta: «Aún no hay quedadas. Organiza la primera». **Sin ilustraciones ni iconos** (Yago, D-053.2). Componente: `shared/ui/EmptyNote` (T86b); el enlace solo si ella puede hacer algo (en el perfil de otra, solo el texto).
 - Solo donde hace falta: comunidad, quedadas, perfil y mensajes. **En Inicio no hay estado vacío**: sin quedadas cerca, la franja no sale; sin zona, una línea «Ve las quedadas de tu zona · Usar mi ubicación».
 - **«Primeros pasos» va en su perfil, no en Inicio** (D-069, T86a; Yago, 2026-12-08). Solo para usuarias nuevas (sin ninguna quedada o con la cuenta de menos de 30 días), bajo «Editar perfil», en el bloque suave de «¿Fuiste?». Tres filas de una línea, sin explicaciones: «Pon tu zona · Usar mi ubicación», «Únete a <su comunidad> ›» y «Apúntate a una quedada ›» (a la próxima cerca de ella). Cada paso se marca solo (✓ y texto en gris, sin acción) y una ✕ la cierra; desaparece al completarlos o al cerrarla, en todos sus dispositivos.
 - Para lo que pida una imagen (retos, logros), **emojis**, no dibujos propios (D-053.3).
@@ -143,7 +143,7 @@ Inicio · Quedadas · **+** · Comunidades · Perfil, **solo iconos** (con `aria
 - **Conversaciones** (Mensajes): filas sin borde, como Comunidades; contador de no leídos (número) en lugar de un punto; en privados, el `@usuaria`.
 - **Quedadas**: tarjeta con la **fecha bien visible** (bloque día/mes en naranja), título, lugar y distancia/desnivel en una línea de metadatos, avatares de asistentes apilados y "Apuntarme". Es la tarjeta más característica de la app: cuidarla.
 - Carga: `Skeleton` con la forma real de la fila, nunca un spinner a pantalla completa. Paginación con scroll infinito o "Cargar más" (`Button` `ghost`).
-- Vacío: `EmptyState` con una frase y **una acción** ("Crear la primera quedada"). Error: mensaje + "Reintentar".
+- Vacío: `EmptyNote`, una frase y **un enlace** como acción («Aún no hay quedadas. Sé la primera en organizar una»; §2 bis). Error: mensaje + "Reintentar".
 
 ### Perfil (propio y ajeno)
 - Como Instagram: cabecera compacta (avatar 80–96 px a la izquierda, contadores a la derecha: Quedadas · Seguidoras · Siguiendo), nombre, bio (sin nivel, D-045), botón(es) de acción ("Editar perfil" / "Seguir" + "Mensaje").
@@ -225,7 +225,7 @@ Antes de crear uno, busca aquí. Si falta algo genérico (p. ej. `BottomSheet`, 
 | `ui/UserCard` | Fila de persona con botón de seguir |
 | `ui/SectionCard` | Bloque con título en ajustes y formularios |
 | `ui/ToggleSwitch` | Interruptor en ajustes |
-| `ui/EmptyState`, `ui/Skeleton` | Vacío y carga |
+| `ui/EmptyNote`, `ui/Skeleton` | Vacío (una línea gris con un enlace, T86b) y carga. `ui/EmptyState` queda para errores |
 | `ui/BottomSheet` (confirmación) | Confirmar lo irreversible (ver «Diálogos y avisos»). `Modal`, `ConfirmModal` y `Toast` se retiran en T29s: no usarlos en pantallas nuevas |
 | `ui/PageHeader`, `ui/Tabs`, `ui/Chip` + `ChipRow`, `ui/BottomSheet` | Cabecera de pantalla, pestañas, fila de chips y hoja inferior (T29c; el botón flotante se retiró en T29k) |
 | `ui/ImageUploader`, `ui/AvatarUploader` | Subida de imágenes |

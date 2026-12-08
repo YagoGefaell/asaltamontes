@@ -1,8 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaCalendarAlt, FaLock, FaUsers } from "react-icons/fa";
 import Button from "../../shared/forms/Button";
-import EmptyState from "../../shared/ui/EmptyState";
+import EmptyNote from "../../shared/ui/EmptyNote";
 import SearchField from "../../shared/ui/SearchField";
 import Skeleton from "../../shared/ui/Skeleton";
 import PostsTab from "../../features/posts/components/PostsTab";
@@ -45,7 +44,9 @@ export function CommunityPostsTab({ community }) {
       panelId="community-panel-posts"
       tabId="community-posts"
       fetchPage={fetchPage}
-      emptyTitle="Todavía no hay publicaciones"
+      emptyText="Aún no hay publicaciones."
+      emptyActionLabel={isStaff(community.role) ? "Publica la primera" : undefined}
+      emptyTo="/posts/new"
     />
   );
 }
@@ -66,11 +67,12 @@ export function CommunityEventsTab({ community, section }) {
       )}
       {loading && <Rows height="104px" />}
       {!loading && error && <ErrorBox message={error} onRetry={retry} />}
+      {/* T86b: any member can organize one in her community (the form only offers the ones she can) */}
       {!loading && !error && items.length === 0 && (
-        <EmptyState
-          icon={<FaCalendarAlt />}
-          title="Todavía no hay quedadas programadas"
-          action={canCreate ? createButton : undefined}
+        <EmptyNote
+          text="Aún no hay quedadas."
+          actionLabel={community.role ? "Sé la primera en organizar una" : undefined}
+          to={`/events/new?community=${community.id}`}
         />
       )}
       {!loading && !error && items.map((event) => (
@@ -106,7 +108,7 @@ export function CommunityMembersTab({ community }) {
   return (
     <div className="pf-panel" role="tabpanel" id="community-panel-members" aria-labelledby="community-members" aria-busy={loading || undefined}>
       {!isMember && (
-        <EmptyState icon={<FaLock />} title="Solo las miembros ven la lista" description="Únete a la comunidad para ver quién forma parte." />
+        <EmptyNote text="Solo las miembros ven la lista." />
       )}
       {isMember && showSearch && (
         <div className="pf-item">
@@ -115,7 +117,7 @@ export function CommunityMembersTab({ community }) {
       )}
       {isMember && loading && <Rows count={3} height="56px" />}
       {isMember && !loading && error && <ErrorBox message={error} onRetry={retry} />}
-      {ready && items.length === 0 && <EmptyState icon={<FaUsers />} title="Aún no hay más miembros" />}
+      {ready && items.length === 0 && <EmptyNote text="Aún no hay más miembros." />}
       {ready && items.length > 0 && visible.length === 0 && (
         <p className="pf-error">Ninguna miembro coincide con la búsqueda.</p>
       )}

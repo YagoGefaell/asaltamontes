@@ -5,7 +5,9 @@ import { CommunityPostsTab, CommunityEventsTab, CommunityMembersTab } from './Co
 import { getCommunityMembersPageRequest } from '../../features/communities/services/communities.service'
 
 vi.mock('../../features/communities/services/communities.service', () => ({ getCommunityMembersPageRequest: vi.fn() }))
-vi.mock('../../features/posts/components/PostsTab', () => ({ default: ({ emptyTitle }) => <div>{emptyTitle}</div> }))
+vi.mock('../../features/posts/components/PostsTab', () => ({
+  default: ({ emptyText, emptyActionLabel, emptyTo }) => <div data-testid="posts-tab" data-to={emptyTo}>{emptyText} {emptyActionLabel}</div>,
+}))
 vi.mock('../../features/events/components/EventCard', () => ({
   default: ({ event }) => <div data-testid="event-card">{event.title}</div>,
 }))
@@ -24,8 +26,17 @@ beforeEach(() => vi.clearAllMocks())
 describe('CommunityPostsTab', () => {
   it('shows the posts tab with no publish button inside the community (creating is from Inicio)', () => {
     renderIn(<CommunityPostsTab community={{ ...community, role: 'OWNER' }} />)
-    expect(screen.getByText('Todavía no hay publicaciones')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Publicar' })).toBeNull()
+  })
+
+  it('empty, the staff gets a link to publish the first one and the rest only the line (T86b)', () => {
+    const { unmount } = renderIn(<CommunityPostsTab community={{ ...community, role: 'OWNER' }} />)
+    expect(screen.getByTestId('posts-tab')).toHaveTextContent('Aún no hay publicaciones. Publica la primera')
+    expect(screen.getByTestId('posts-tab')).toHaveAttribute('data-to', '/posts/new')
+    unmount()
+
+    renderIn(<CommunityPostsTab community={community} />)
+    expect(screen.getByTestId('posts-tab')).toHaveTextContent(/^Aún no hay publicaciones\.$/)
   })
 })
 
@@ -36,17 +47,19 @@ describe('CommunityEventsTab', () => {
     expect(screen.getByRole('button', { name: 'Crear quedada' })).toBeInTheDocument()
   })
 
-  it('puts "Crear quedada" under the empty message, centered, when staff has no events', () => {
-    renderIn(<CommunityEventsTab community={{ ...community, role: 'OWNER' }} section={section()} />)
-    const button = screen.getByRole('button', { name: 'Crear quedada' })
-    expect(button.closest('.empty-state__action')).not.toBeNull()
-    expect(screen.getAllByRole('button', { name: 'Crear quedada' })).toHaveLength(1)
+  it('with no events, one line whose link organizes one in the community, for any member (T86b)', () => {
+    renderIn(<CommunityEventsTab community={community} section={section()} />)
+    const link = screen.getByRole('link', { name: 'Sé la primera en organizar una' })
+    expect(link).toHaveAttribute('href', '/events/new?community=c1')
+    expect(link.closest('p')).toHaveTextContent('Aún no hay quedadas. Sé la primera en organizar una')
+    expect(link.closest('p').querySelector('svg')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Crear quedada' })).not.toBeInTheDocument()
   })
 
-  it('hides "Crear quedada" for plain members and explains when there are no events', () => {
-    renderIn(<CommunityEventsTab community={community} section={section()} />)
-    expect(screen.getByText('Todavía no hay quedadas programadas')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Crear quedada' })).not.toBeInTheDocument()
+  it('with no events and not a member, only the line (T86b)', () => {
+    renderIn(<CommunityEventsTab community={{ ...community, role: null }} section={section()} />)
+    expect(screen.getByText(/Aún no hay quedadas\./)).toHaveTextContent(/^Aún no hay quedadas\.$/)
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('shows the error and retries', () => {
@@ -60,7 +73,7 @@ describe('CommunityEventsTab', () => {
 describe('CommunityMembersTab', () => {
   it('does not ask for the list to someone who is not a member', () => {
     renderIn(<CommunityMembersTab community={{ ...community, role: null }} />)
-    expect(screen.getByText('Solo las miembros ven la lista')).toBeInTheDocument()
+    expect(screen.getByText('Solo las miembros ven la lista.')).toBeInTheDocument()
     expect(getCommunityMembersPageRequest).not.toHaveBeenCalled()
   })
 
