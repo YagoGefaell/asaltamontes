@@ -34,7 +34,7 @@ describe('ProfileEvents', () => {
   it('never asks for drafts on someone else\'s profile', async () => {
     getUserEventsRequest.mockResolvedValue(page([]))
     renderIn(<ProfileEvents username="bea" />)
-    await screen.findByText('No hay quedadas a la vista')
+    await screen.findByText('No hay quedadas a la vista.')
     expect(getMyDraftsRequest).not.toHaveBeenCalled()
   })
 
@@ -45,11 +45,12 @@ describe('ProfileEvents', () => {
     expect(getEventsRequest).toHaveBeenCalledWith(expect.objectContaining({ mine: true, page: 0 }))
   })
 
-  it('shows an empty state without a call to action', async () => {
+  it('empty, one line with a link to the events (T86b)', async () => {
     getEventsRequest.mockResolvedValue(page([]))
     renderIn(<ProfileEvents />)
-    expect(await screen.findByText('Aún no tienes quedadas')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Ver quedadas' })).toBeNull()
+    expect(await screen.findByText(/Aún no tienes quedadas\./)).toHaveTextContent('Aún no tienes quedadas. Busca una')
+    expect(screen.getByRole('link', { name: 'Busca una' })).toHaveAttribute('href', '/events')
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('shows the error with a retry', async () => {
@@ -67,11 +68,11 @@ describe('ProfileCommunities', () => {
     expect(await screen.findByText('Cabras')).toBeTruthy()
   })
 
-  it('shows an empty state without a call to action', async () => {
+  it('empty, one line with a link to the communities (T86b)', async () => {
     getMyCommunitiesRequest.mockResolvedValue(page([]))
     renderIn(<ProfileCommunities />)
-    expect(await screen.findByText('Aún no estás en ninguna comunidad')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Descubrir comunidades' })).toBeNull()
+    expect(await screen.findByText(/Aún no estás en ninguna comunidad\./)).toHaveTextContent('Aún no estás en ninguna comunidad. Únete a una')
+    expect(screen.getByRole('link', { name: 'Únete a una' })).toHaveAttribute('href', '/communities')
   })
 })
 
@@ -82,6 +83,15 @@ describe('Someone else\'s profile tabs', () => {
     expect(await screen.findByText('Rodada de Bea')).toBeTruthy()
     expect(getUserEventsRequest).toHaveBeenCalledWith('bea', expect.objectContaining({ page: 0 }))
     expect(getEventsRequest).not.toHaveBeenCalled()
+  })
+
+  it('empty, only the line: there is nothing to do on someone else\'s profile (T86b)', async () => {
+    getUserEventsRequest.mockResolvedValue(page([]))
+    getUserCommunitiesRequest.mockResolvedValue(page([]))
+    renderIn(<><ProfileEvents username="bea" /><ProfileCommunities username="bea" /></>)
+    expect(await screen.findByText('No hay quedadas a la vista.')).toBeTruthy()
+    expect(await screen.findByText('Sin comunidades públicas.')).toBeTruthy()
+    expect(screen.queryByRole('link')).toBeNull()
   })
 
   it('lists her public communities', async () => {

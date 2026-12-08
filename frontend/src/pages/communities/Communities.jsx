@@ -4,18 +4,21 @@ import { Link } from "react-router-dom";
 import { FaChevronRight } from "react-icons/fa";
 import { FiPlus, FiSearch } from "react-icons/fi";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
+import { useAuth } from "../../features/auth/hooks/useAuth";
 import {
   getCommunitiesRequest,
   getMyCommunitiesRequest,
   getPendingCommunitiesRequest,
+  getRecommendedCommunitiesRequest,
 } from "../../features/communities/services/communities.service.js";
 import { communityPath } from "../../features/communities/utils/communityPath.js";
+import { zoneCommunity } from "../../features/communities/utils/zoneCommunity.js";
 import { useUserProfile } from "../../features/users/hooks/useUserProfile";
 import CommunityJoinButton from "../../shared/components/CommunityJoinButton";
 import CommunityRequestButton from "../../shared/components/CommunityRequestButton";
 import Button from "../../shared/forms/Button";
 import PageHeader from "../../shared/ui/PageHeader";
-import EmptyState from "../../shared/ui/EmptyState";
+import EmptyNote from "../../shared/ui/EmptyNote";
 import Avatar from "../../shared/ui/Avatar";
 import CommunityName from "../../shared/ui/VerifiedBadge";
 import Skeleton from "../../shared/ui/Skeleton";
@@ -23,6 +26,7 @@ import LoadMore from "../../shared/ui/LoadMore";
 
 const SKELETON_ROWS = 4;
 const SUGGESTIONS = 5;
+const RECOMMENDED = 5;
 
 const formatEventDate = (event) =>
   new Intl.DateTimeFormat("es-ES", {
@@ -87,6 +91,31 @@ function MyCommunityRow({ community }) {
         </span>
       </Link>
     </li>
+  );
+}
+
+/** T86b: in no community yet, one line that leads to hers (the verified one of her zone, D-069), or to the search. */
+function NoCommunities() {
+  const zoneCity = useAuth()?.currentUser?.homeZone?.city;
+  // undefined while it asks, so the line does not change its link halfway
+  const [community, setCommunity] = useState(undefined);
+
+  useEffect(() => {
+    let active = true;
+    getRecommendedCommunitiesRequest({ limit: RECOMMENDED })
+      .then((page) => active && setCommunity(zoneCommunity(page.items, zoneCity) ?? null))
+      .catch(() => active && setCommunity(null));
+    return () => {
+      active = false;
+    };
+  }, [zoneCity]);
+
+  const text = "Aún no estás en ninguna comunidad.";
+  if (community === undefined) return <EmptyNote text={text} />;
+  return community ? (
+    <EmptyNote text={text} actionLabel={`Únete a ${community.name}`} to={communityPath(community)} />
+  ) : (
+    <EmptyNote text={text} actionLabel="Busca la tuya" to="/search" />
   );
 }
 
@@ -196,13 +225,7 @@ const Communities = () => {
         )}
       </section>
 
-      {empty && (
-        <EmptyState
-          className="communities-empty"
-          title="Aún no estás en ninguna comunidad"
-          description="Únete a una cercana o crea la tuya con el + de arriba."
-        />
-      )}
+      {empty && <NoCommunities />}
       {empty && <Suggestions city={userProfile?.city?.trim() || ""} />}
     </div>
   );

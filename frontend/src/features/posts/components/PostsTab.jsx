@@ -1,6 +1,5 @@
-import { FaPen } from "react-icons/fa";
 import Button from "../../../shared/forms/Button";
-import EmptyState from "../../../shared/ui/EmptyState";
+import EmptyNote from "../../../shared/ui/EmptyNote";
 import Skeleton from "../../../shared/ui/Skeleton";
 import { useCursorList } from "../../communities/hooks/useCursorList";
 import PostCard from "./PostCard";
@@ -9,8 +8,9 @@ import LoadMore from "../../../shared/ui/LoadMore";
 /**
  * «Publicaciones» tab of a profile or a community (T22b): the full publications as a list, that loads more by itself at the end (T39).
  * `fetchPage(before)` -> { items, nextBefore } must be stable (useCallback) or the list reloads on every render.
+ * Empty, one line (T86b): `emptyText` and, if she can do something about it, a link `emptyActionLabel` to `emptyTo`.
  */
-export default function PostsTab({ panelId, tabId, fetchPage, emptyTitle, emptyDescription, emptyAction }) {
+export default function PostsTab({ panelId, tabId, fetchPage, emptyText, emptyActionLabel, emptyTo }) {
   const { items, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(fetchPage);
 
   return (
@@ -28,7 +28,7 @@ export default function PostsTab({ panelId, tabId, fetchPage, emptyTitle, emptyD
         </div>
       )}
       {!loading && !error && items.length === 0 && (
-        <EmptyState icon={<FaPen />} title={emptyTitle} description={emptyDescription} action={emptyAction} />
+        <EmptyNote text={emptyText} actionLabel={emptyActionLabel} to={emptyTo} />
       )}
       {!loading && !error && items.map((post) => (
         <PostCard key={post.id} post={post} onDeleted={(deleted) => removeItem((item) => item.id === deleted.id)} />

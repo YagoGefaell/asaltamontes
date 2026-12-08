@@ -1,11 +1,9 @@
 import "./Home.css";
 import { Fragment, useCallback, useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { FaPen } from "react-icons/fa";
 import { FiBell, FiMessageCircle, FiSearch } from "react-icons/fi";
 import PageHeader from "../../shared/ui/PageHeader";
 import CountBadge from "../../shared/ui/CountBadge";
-import EmptyState from "../../shared/ui/EmptyState";
 import Button from "../../shared/forms/Button";
 import Skeleton from "../../shared/ui/Skeleton";
 import PostCard from "../../features/posts/components/PostCard";
@@ -165,13 +163,7 @@ const Home = () => {
           <Button variant="outline" size="small" onClick={reload}>Reintentar</Button>
         </div>
       )}
-      {!loading && !error && posts.length === 0 && (
-        <EmptyState
-          icon={<FaPen />}
-          title="Aún no hay publicaciones"
-          description="Aquí verás lo que comparten tus comunidades y las corredoras que sigues."
-        />
-      )}
+      {/* T86b (D-053.2): no empty state on Home; an empty feed just shows the rows below */}
       {!loading && !error && posts.length === 0 && hasUpcoming && renderRow('events')}
       {!loading && !error && posts.length === 0 && renderRow(emptyFeedRow)}
       {!loading && !error && posts.map((post, index) => (

@@ -70,10 +70,6 @@
   margin: 8px auto 24px;
 }
 
-.communities-empty {
-  padding: var(--space-6) 0;
-}
-
 .communities-error {
   display: flex;
   flex-direction: column;
