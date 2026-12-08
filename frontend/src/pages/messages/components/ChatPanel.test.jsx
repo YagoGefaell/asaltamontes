@@ -246,6 +246,73 @@ describe('ChatPanel', () => {
     })
   })
 
+  describe('messages of someone she blocked (BUG-148, D-022.6)', () => {
+    const group = { id: 1, name: 'Trail', type: 'GROUP' }
+    const msg = (id, user, time, extra = {}) => ({
+      id, senderUsername: user, senderFullName: `${user} Pérez`, senderAvatarUrl: null,
+      content: `m${id}`, sentAt: `2026-10-22T${time}`, ...extra,
+    })
+
+    it('folds them in a group, without name, avatar nor text, until she taps Ver', () => {
+      renderPanel({
+        selectedChat: group,
+        currentMessages: [
+          msg(1, 'bea', '10:00:00Z', { blockedByMe: true }),
+          msg(2, 'bea', '10:01:00Z', { blockedByMe: true }),
+          msg(3, 'cris', '10:02:00Z'),
+        ],
+      })
+
+      expect(screen.getAllByText(/Mensaje de una usuaria bloqueada/)).toHaveLength(2)
+      expect(screen.queryByText('m1')).not.toBeInTheDocument()
+      expect(screen.queryByText('m2')).not.toBeInTheDocument()
+      expect(screen.queryByText('bea')).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Ver perfil de bea Pérez' })).not.toBeInTheDocument()
+      expect(screen.getByText('m3')).toBeInTheDocument()
+
+      fireEvent.click(screen.getAllByRole('button', { name: 'Ver' })[1])
+
+      // Only that message unfolds, as a block of its own with its author
+      expect(screen.getByText('m2')).toBeInTheDocument()
+      expect(screen.queryByText('m1')).not.toBeInTheDocument()
+      expect(screen.getAllByText(/Mensaje de una usuaria bloqueada/)).toHaveLength(1)
+      expect(screen.getByRole('button', { name: 'Ver perfil de bea Pérez' })).toBeInTheDocument()
+      expect(screen.getByText('bea')).toBeInTheDocument()
+    })
+
+    it('does not fold what is only marked for the banner (a block either way, T55b)', () => {
+      renderPanel({ selectedChat: group, currentMessages: [msg(1, 'bea', '10:00:00Z', { fromBlocked: true })] })
+
+      expect(screen.queryByText(/Mensaje de una usuaria bloqueada/)).not.toBeInTheDocument()
+      expect(screen.getByText('m1')).toBeInTheDocument()
+    })
+
+    it('has no menu on a folded message', () => {
+      renderPanel({ selectedChat: group, currentMessages: [msg(1, 'bea', '10:00:00Z', { blockedByMe: true })] })
+
+      expect(screen.queryByRole('button', { name: /m1/ })).not.toBeInTheDocument()
+      expect(document.querySelector('.message--pressable')).toBeNull()
+    })
+
+    it('folds neither her own messages, nor system or deleted ones, nor anything in a private chat', () => {
+      const { unmount } = renderPanel({
+        selectedChat: group,
+        currentMessages: [
+          msg(1, 'ana', '10:00:00Z', { blockedByMe: true }),
+          { id: 2, type: 'SYSTEM', senderUsername: null, content: 'x', sentAt: '2026-10-22T10:01:00Z', blockedByMe: true, systemPayload: { action: 'MEMBER_ADDED', actor: 'bea', targets: ['cris'] } },
+          msg(3, 'bea', '10:02:00Z', { blockedByMe: true, deleted: true }),
+        ],
+      })
+      expect(screen.queryByText(/Mensaje de una usuaria bloqueada/)).not.toBeInTheDocument()
+      expect(screen.getByText('m1')).toBeInTheDocument()
+      unmount()
+
+      renderPanel({ currentMessages: [msg(4, 'bea', '10:03:00Z', { blockedByMe: true })] })
+      expect(screen.queryByText(/Mensaje de una usuaria bloqueada/)).not.toBeInTheDocument()
+      expect(screen.getByText('m4')).toBeInTheDocument()
+    })
+  })
+
   describe('message menu (T29ac) and deletion (T20d, T29ad)', () => {
     const messages = [
       { id: 'm1', senderUsername: 'bea', content: 'hola', sentAt: '2026-10-22T10:00:00Z' },

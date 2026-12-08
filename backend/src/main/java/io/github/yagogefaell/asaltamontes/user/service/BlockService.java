@@ -95,6 +95,15 @@ public class BlockService {
         return new HashSet<>(blockRepository.findBlockedEitherWayAmong(userId, others));
     }
 
+    /** The usernames among {@code usernames} that {@code blockerId} blocked herself (one direction only, one query). */
+    @Transactional(readOnly = true)
+    public Set<String> blockedUsernamesAmong(Long blockerId, Collection<String> usernames) {
+        if (usernames.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(blockRepository.findBlockedUsernamesAmong(blockerId, usernames));
+    }
+
     /** The ids among {@code others} that blocked {@code userId}; to be answered as if they did not exist. */
     @Transactional(readOnly = true)
     public Set<Long> blockersAmong(Long userId, Collection<Long> others) {

@@ -67,6 +67,11 @@ class LiveMessageFlagsIT extends AbstractIntegrationTest {
             assertThat(toBlocker).isNotNull();
             assertThat(toBlocker.fromBlocked()).isTrue();
             assertThat(toBlocked.fromBlocked()).isTrue();
+            // BUG-148: only who blocked the author folds it; the blocked side is never told (D-022.2)
+            assertThat(toBlocker.blockedByMe()).isTrue();
+            assertThat(toBlocked.blockedByMe()).isNull();
+            assertThat(toQuiet.blockedByMe()).isNull();
+            assertThat(toPlain.blockedByMe()).isNull();
             assertThat(toQuiet.fromBlocked()).isNull();
             assertThat(toQuiet.mutedForMe()).isTrue();
             assertThat(toPlain.fromBlocked()).isNull();
