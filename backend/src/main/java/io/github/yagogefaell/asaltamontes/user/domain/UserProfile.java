@@ -84,6 +84,10 @@ public class UserProfile {
     @Column(name = "event_visibility", nullable = false, length = 20)
     private io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility = io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.PUBLIC;
 
+    // T86a (D-069): when she closed the «Primeros pasos» card on Home; null while she has not
+    @Column(name = "first_steps_dismissed_at")
+    private LocalDateTime firstStepsDismissedAt;
+
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
