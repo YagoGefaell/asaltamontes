@@ -46,21 +46,23 @@ public class ChatMessageBroadcaster {
         // T55b: everyone still gets the message (D-022.6), but whoever has a block either way with the author, or muted
         // the chat (D-049), gets it marked, so her app shows no banner (the push and the unread counter already leave
         // those out). The app cannot tell by itself: it knows neither the blocks of others nor chats it has not loaded
-        Set<Long> blocked = blockedWithAuthor(event.message(), participants);
+        Long authorId = authorId(event.message(), participants);
+        Set<Long> blocked = authorId == null ? Set.of() : blockService.blockedEitherWayAmong(authorId, participants);
+        // BUG-148 (D-022.6): only whoever blocked the author gets it folded; the blocked side is never told (D-022.2)
+        Set<Long> blockers = blocked.isEmpty() ? Set.of() : blockService.blockersAmong(authorId, blocked);
         Set<Long> muted = participants.isEmpty() ? Set.of() : new HashSet<>(participantRepository
                 .findMutedUserIdsByConversationPublicId(event.message().conversationId(), Instant.now()));
         for (Long userId : participants) {
             messagingTemplate.convertAndSendToUser(String.valueOf(userId), "/queue/messages",
-                    event.message().forRecipient(blocked.contains(userId), muted.contains(userId)));
+                    event.message().forRecipient(blocked.contains(userId), muted.contains(userId), blockers.contains(userId)));
         }
     }
 
-    private Set<Long> blockedWithAuthor(MessageDto message, List<Long> participants) {
+    private Long authorId(MessageDto message, List<Long> participants) {
         if (message.senderUsername() == null || participants.isEmpty()) {
-            return Set.of();
+            return null;
         }
-        Long authorId = userAccountRepository.findByUsernameIgnoreCase(message.senderUsername()).map(UserAccount::getId).orElse(null);
-        return authorId == null ? Set.of() : blockService.blockedEitherWayAmong(authorId, participants);
+        return userAccountRepository.findByUsernameIgnoreCase(message.senderUsername()).map(UserAccount::getId).orElse(null);
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

@@ -23,6 +23,6 @@ Ana y Bea en el mismo grupo o chat de comunidad. Ana bloquea a Bea y Bea escribe
 - **Tests:** test de `ChatPanel` con un mensaje plegado que se despliega con «Ver», e IT del historial marcado.
 
 ## Resolución (2026-12-08)
-- Se pliega en las dos direcciones (matiz de D-022.6).
-- El historial (`GET /api/conversations/{id}/messages`, también con `after`) marca `fromBlocked` por mensaje para quien lee, con una sola consulta por página (`UserBlockRepository.findBlockedEitherWayUsernamesAmong`).
-- El provider guarda `fromBlocked` de los mensajes en directo y `ChatPanel` pinta el plegado en los grupos; «Ver» despliega ese mensaje. No se pliegan los propios, los del sistema, los eliminados ni nada en los chats privados.
+- Se pliega **solo para quien bloquea** (matiz de D-022.6). En las dos direcciones se revelaría el bloqueo a la bloqueada (`security-reviewer`, PR #437; D-022.2).
+- Campo nuevo `blockedByMe`, solo en grupos y por lectora, en el historial (`GET /api/conversations/{id}/messages`, también con `after`) y en la copia en directo. El historial lo calcula con una sola consulta por página (`UserBlockRepository.findBlockedUsernamesAmong`). `fromBlocked` sigue igual, solo para el banner.
+- El provider guarda `blockedByMe` de los mensajes en directo y `ChatPanel` pinta el plegado en los grupos; «Ver» despliega ese mensaje. No se pliegan los propios, los del sistema, los eliminados ni nada en los chats privados.

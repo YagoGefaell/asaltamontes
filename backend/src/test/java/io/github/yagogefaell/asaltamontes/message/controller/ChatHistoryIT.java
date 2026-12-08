@@ -176,7 +176,7 @@ class ChatHistoryIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void groupHistory_marksFromBlockedOnlyForTheReadersWithABlockEitherWayWithTheAuthor() throws Exception {
+    void groupHistory_marksBlockedByMeOnlyForTheReaderWhoBlockedTheAuthor_neverForTheBlockedSide() throws Exception {
         UserAccount bea = testData.createUser();     // the author
         UserAccount blocker = testData.createUser(); // blocked bea
         UserAccount blocked = testData.createUser(); // bea blocked her
@@ -189,20 +189,39 @@ class ChatHistoryIT extends AbstractIntegrationTest {
         messageService.processIncomingMessage(group, bea.getId(), "de bea");
         messageService.processIncomingMessage(group, blocker.getId(), "de blocker");
 
-        assertThat(fromBlocked(fetch(history(group), blocker))).containsExactly("de bea");
-        assertThat(fromBlocked(fetch(history(group), blocked))).containsExactly("de bea");
-        assertThat(fromBlocked(fetch(history(group), bea))).containsExactly("de blocker");
-        assertThat(fromBlocked(fetch(history(group), plain))).isEmpty();
+        messageService.processIncomingMessage(group, blocked.getId(), "de blocked");
+
+        // Only who blocked sees the author's messages marked (D-022.6)
+        assertThat(blockedByMe(fetch(history(group), blocker))).containsExactly("de bea");
+        assertThat(blockedByMe(fetch(history(group), bea))).containsExactly("de blocked");
+        // The blocked side and third parties see nothing: the block is never revealed (D-022.2)
+        assertThat(rawHistory(group, blocked)).doesNotContain("blockedByMe").doesNotContain("fromBlocked");
+        assertThat(rawHistory(group, plain)).doesNotContain("blockedByMe").doesNotContain("fromBlocked");
+        String toBea = rawHistory(group, bea);
+        assertThat(toBea).doesNotContain("fromBlocked");
+        assertThat(blockedByMe(fetch(history(group), bea))).doesNotContain("de blocker");
         // The catch-up after a reconnection (T11) marks them the same way
-        assertThat(fromBlocked(fetch(history(group).param("after", first), blocker))).containsExactly("de bea");
-        // Absent, not false, for everyone else
-        String body = mockMvc.perform(history(group).with(auth.bearer(plain)))
-                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(body).doesNotContain("fromBlocked");
+        assertThat(blockedByMe(fetch(history(group).param("after", first), blocker))).containsExactly("de bea");
     }
 
-    private static List<String> fromBlocked(MessagePageDto page) {
-        return page.items().stream().filter(m -> Boolean.TRUE.equals(m.fromBlocked())).map(MessageDto::content).toList();
+    @Test
+    void privateHistory_isNeverMarked() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UUID chat = testData.createPrivateConversation(ana, bea);
+        messageService.processIncomingMessage(chat, bea.getId(), "hola");
+        mockMvc.perform(post("/api/users/{u}/block", bea.getUsername()).with(auth.bearer(ana))).andExpect(status().isNoContent());
+
+        assertThat(rawHistory(chat, ana)).contains("hola").doesNotContain("blockedByMe").doesNotContain("fromBlocked");
+    }
+
+    private static List<String> blockedByMe(MessagePageDto page) {
+        return page.items().stream().filter(m -> Boolean.TRUE.equals(m.blockedByMe())).map(MessageDto::content).toList();
+    }
+
+    private String rawHistory(UUID conversationId, UserAccount user) throws Exception {
+        return mockMvc.perform(history(conversationId).with(auth.bearer(user)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
     }
 
     @Test

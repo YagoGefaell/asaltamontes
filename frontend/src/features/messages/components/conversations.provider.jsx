@@ -531,8 +531,8 @@ export const ConversationsProvider = ({ children }) => {
         // System messages of a group (T12): the text is composed from the payload
         type: payload.type,
         systemPayload: payload.systemPayload,
-        // A block either way with the author (T55b): the chat folds it in a group (BUG-148)
-        fromBlocked: payload.fromBlocked,
+        // She blocked the author: the chat folds it in a group (BUG-148, D-022.6)
+        blockedByMe: payload.blockedByMe,
       }]),
     }));
 

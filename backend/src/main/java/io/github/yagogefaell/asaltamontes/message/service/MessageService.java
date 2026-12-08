@@ -369,7 +369,7 @@ public class MessageService {
                 : messageRepository.findBefore(conversationId, since, before, fetch);
 
         boolean hasMore = newestFirst.size() > pageSize;
-        List<MessageDto> page = new ArrayList<>(markBlockedAuthors(userId, communityChat.withAuthorRoles(conversationId,
+        List<MessageDto> page = new ArrayList<>(markBlockedAuthors(conversationId, userId, communityChat.withAuthorRoles(conversationId,
                 newestFirst.subList(0, Math.min(pageSize, newestFirst.size())))));
         Collections.reverse(page);
         String nextBefore = hasMore ? page.get(0).cursor() : null;
@@ -394,23 +394,27 @@ public class MessageService {
                 after, Limit.of(pageSize + 1));
 
         boolean hasMore = oldestFirst.size() > pageSize;
-        List<MessageDto> page = List.copyOf(markBlockedAuthors(userId, communityChat.withAuthorRoles(conversationId,
+        List<MessageDto> page = List.copyOf(markBlockedAuthors(conversationId, userId, communityChat.withAuthorRoles(conversationId,
                 oldestFirst.subList(0, Math.min(pageSize, oldestFirst.size())))));
         return new MessagePageDto(page, hasMore, null);
     }
 
     /**
-     * BUG-148 (D-022.6): marks {@code fromBlocked} in the messages whose author has a block either way with the reader,
-     * as the live copy does (T55b), so her app folds them in a shared group. One query for the whole page.
+     * BUG-148 (D-022.6): in a group, marks {@code blockedByMe} in the messages of the authors that the reader blocked,
+     * so her app folds them. Only that direction: the blocked side must not learn about the block (D-022.2).
+     * Private chats are left alone. One query for the whole page.
      */
-    private List<MessageDto> markBlockedAuthors(Long readerId, List<MessageDto> messages) {
+    private List<MessageDto> markBlockedAuthors(Long conversationId, Long readerId, List<MessageDto> messages) {
         List<String> authors = messages.stream().map(MessageDto::senderUsername).filter(u -> u != null).distinct().toList();
-        Set<String> blocked = blockService.blockedEitherWayUsernamesAmong(readerId, authors);
+        if (authors.isEmpty() || conversationRepository.findTypeById(conversationId).orElse(null) != ChatType.GROUP) {
+            return messages;
+        }
+        Set<String> blocked = blockService.blockedUsernamesAmong(readerId, authors);
         if (blocked.isEmpty()) {
             return messages;
         }
         return messages.stream()
-                .map(m -> m.senderUsername() != null && blocked.contains(m.senderUsername()) ? m.forRecipient(true, false) : m)
+                .map(m -> m.senderUsername() != null && blocked.contains(m.senderUsername()) ? m.withBlockedByMe() : m)
                 .toList();
     }
 

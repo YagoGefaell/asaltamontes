@@ -197,6 +197,9 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
     boolean isArchived(@Param("conversationId") Long conversationId);
 
     /** Who writes in this conversation (T37). One cheap lookup per message sent. */
+    @Query("SELECT c.type FROM Conversation c WHERE c.id = :conversationId")
+    Optional<io.github.yagogefaell.asaltamontes.message.domain.ChatType> findTypeById(@Param("conversationId") Long conversationId);
+
     @Query("SELECT c.writeMode FROM Conversation c WHERE c.id = :conversationId")
     Optional<io.github.yagogefaell.asaltamontes.message.domain.ChatWriteMode> findWriteMode(@Param("conversationId") Long conversationId);
 

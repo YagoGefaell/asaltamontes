@@ -109,9 +109,9 @@ const ChatPane = ({
   const copyTimerRef = useRef(null);
   const openMessageMenu = useCallback((message, point) => setMessageMenu({ message, point }), []);
   const closeMessageMenu = useCallback(() => setMessageMenu(null), []);
-  // BUG-148 (D-022.6): in a group, a message of someone with a block either way stays folded until she taps «Ver»
+  // BUG-148 (D-022.6): in a group, a message of someone she blocked stays folded until she taps «Ver»
   const [shownBlocked, setShownBlocked] = useState(() => new Set());
-  const isFolded = (message) => isGroup && message.fromBlocked === true && message.type !== "SYSTEM" && !message.deleted
+  const isFolded = (message) => isGroup && message.blockedByMe === true && message.type !== "SYSTEM" && !message.deleted
     && message.senderUsername !== currentUsername && !shownBlocked.has(message.id);
   const showBlocked = (id) => setShownBlocked((prev) => new Set(prev).add(id));
 
