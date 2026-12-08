@@ -1,15 +1,13 @@
 package io.github.yagogefaell.asaltamontes.recommendation;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -18,7 +16,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-import com.fasterxml.jackson.databind.JsonNode;
 
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.service.CommunityService;
@@ -56,14 +53,19 @@ class UserRecommendationBehaviourIT extends AbstractIntegrationTest {
         String post = createPost(liked, null);
         mockMvc.perform(put("/api/posts/" + post + "/like").with(auth.bearer(me))).andExpect(status().isOk());
 
-        List<String> names = usernames(me);
+        // Compared by score, not by position in a short page: the shared test database fills the top with other users
+        Map<String, Integer> scores = scoresOf(me);
+        Integer fanScore = scores.get(fan.getUsername());
+        Integer mateScore = scores.get(runningMate.getUsername());
+        Integer likedScore = scores.get(liked.getUsername());
 
         // follows me 30 > one quedada together 25/3 ≈ 8.3 > one like 15/5 = 3 > nothing
-        assertThat(names).contains(fan.getUsername(), runningMate.getUsername(), liked.getUsername());
-        assertThat(names.indexOf(fan.getUsername())).isLessThan(names.indexOf(runningMate.getUsername()));
-        assertThat(names.indexOf(runningMate.getUsername())).isLessThan(names.indexOf(liked.getUsername()));
-        if (names.contains(stranger.getUsername())) {
-            assertThat(names.indexOf(liked.getUsername())).isLessThan(names.indexOf(stranger.getUsername()));
+        assertThat(fanScore).isNotNull();
+        assertThat(mateScore).isNotNull().isLessThan(fanScore);
+        assertThat(likedScore).isNotNull().isLessThan(mateScore);
+        Integer strangerScore = scores.get(stranger.getUsername());
+        if (strangerScore != null) {
+            assertThat(strangerScore).isLessThan(likedScore);
         }
     }
 
@@ -152,20 +154,16 @@ class UserRecommendationBehaviourIT extends AbstractIntegrationTest {
                 .andExpect(status().is2xxSuccessful());
     }
 
-    private List<String> usernames(UserAccount user) throws Exception {
-        JsonNode page = objectMapper.readTree(mockMvc.perform(get("/api/recommendations/users").param("limit", "30")
-                .with(auth.bearer(user))).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
-        List<String> names = new ArrayList<>();
-        page.get("items").forEach(item -> names.add(item.get("username").asText()));
-        return names;
-    }
-
     /** The score the recommendation query gives to {@code target}, read through the repository (null if absent). */
     @Autowired private UserRecommendationRepository repository;
 
     private Integer scoreOf(UserAccount viewer, UserAccount target) {
-        return repository.recommend(viewer.getId(), null, 200).stream()
-                .filter(s -> s.user().username().equals(target.getUsername()))
-                .map(UserRecommendationRepository.Scored::score).findFirst().orElse(null);
+        return scoresOf(viewer).get(target.getUsername());
+    }
+
+    private Map<String, Integer> scoresOf(UserAccount viewer) {
+        Map<String, Integer> scores = new HashMap<>();
+        repository.recommend(viewer.getId(), null, 200).forEach(s -> scores.put(s.user().username(), s.score()));
+        return scores;
     }
 }
