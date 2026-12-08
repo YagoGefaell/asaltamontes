@@ -176,6 +176,36 @@ class ChatHistoryIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void groupHistory_marksFromBlockedOnlyForTheReadersWithABlockEitherWayWithTheAuthor() throws Exception {
+        UserAccount bea = testData.createUser();     // the author
+        UserAccount blocker = testData.createUser(); // blocked bea
+        UserAccount blocked = testData.createUser(); // bea blocked her
+        UserAccount plain = testData.createUser();
+        UUID group = testData.createGroup(bea, blocker, blocked, plain);
+        String first = messageService.processIncomingMessage(group, plain.getId(), "de plain").cursor();
+        mockMvc.perform(post("/api/users/{u}/block", bea.getUsername()).with(auth.bearer(blocker))).andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/users/{u}/block", blocked.getUsername()).with(auth.bearer(bea))).andExpect(status().isNoContent());
+        // Groups keep working after a block (D-022.6)
+        messageService.processIncomingMessage(group, bea.getId(), "de bea");
+        messageService.processIncomingMessage(group, blocker.getId(), "de blocker");
+
+        assertThat(fromBlocked(fetch(history(group), blocker))).containsExactly("de bea");
+        assertThat(fromBlocked(fetch(history(group), blocked))).containsExactly("de bea");
+        assertThat(fromBlocked(fetch(history(group), bea))).containsExactly("de blocker");
+        assertThat(fromBlocked(fetch(history(group), plain))).isEmpty();
+        // The catch-up after a reconnection (T11) marks them the same way
+        assertThat(fromBlocked(fetch(history(group).param("after", first), blocker))).containsExactly("de bea");
+        // Absent, not false, for everyone else
+        String body = mockMvc.perform(history(group).with(auth.bearer(plain)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(body).doesNotContain("fromBlocked");
+    }
+
+    private static List<String> fromBlocked(MessagePageDto page) {
+        return page.items().stream().filter(m -> Boolean.TRUE.equals(m.fromBlocked())).map(MessageDto::content).toList();
+    }
+
+    @Test
     void after_is404ForNonParticipants_andCannotBeCombinedWithBefore() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();

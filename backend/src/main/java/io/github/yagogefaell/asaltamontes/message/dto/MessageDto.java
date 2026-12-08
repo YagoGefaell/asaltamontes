@@ -36,8 +36,9 @@ public record MessageDto(
     CommunityRole authorRole,
     String senderAvatarUrl,
     String senderFullName,
-    // T55b: true only in the copy sent live to a participant with a block either way with the author (D-022.6 keeps
-    // the groups working); her app shows no banner for it. Absent everywhere else
+    // T55b: true in the copy sent live to a participant with a block either way with the author (D-022.6 keeps
+    // the groups working); her app shows no banner for it. BUG-148: also in the history she reads, so her app folds
+    // it in a group. Absent everywhere else
     @JsonInclude(JsonInclude.Include.NON_NULL) Boolean fromBlocked,
     // T55b: true only in the live copy for a participant who muted the chat (D-049): no banner. Absent elsewhere
     @JsonInclude(JsonInclude.Include.NON_NULL) Boolean mutedForMe
