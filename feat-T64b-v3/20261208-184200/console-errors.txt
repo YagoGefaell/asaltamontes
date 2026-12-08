@@ -1,0 +1,16 @@
+390-light: Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:5187/auth/refresh
+390-light: Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:5187/auth/refresh
+390-light: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:5187/api/events/attendance/pending
+390-light: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:5187/api/events/attendance/pending
+360-light: Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:5187/auth/refresh
+360-light: Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:5187/auth/refresh
+360-light: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:5187/api/events/attendance/pending
+360-light: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:5187/api/events/attendance/pending
+390-dark: Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:5187/auth/refresh
+390-dark: Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:5187/auth/refresh
+390-dark: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:5187/api/events/attendance/pending
+390-dark: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:5187/api/events/attendance/pending
+360-dark: Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:5187/auth/refresh
+360-dark: Failed to load resource: the server responded with a status of 401 (Unauthorized) http://127.0.0.1:5187/auth/refresh
+360-dark: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:5187/api/events/attendance/pending
+360-dark: Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:5187/api/events/attendance/pending
