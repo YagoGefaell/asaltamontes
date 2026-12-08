@@ -472,11 +472,12 @@ describe('EventForm', () => {
     })
 
     it('the tap that opens the last step does not publish it', async () => {
+      // Without terrain, step 3 is still to fill in: «Siguiente» until there
       const onSubmit = await renderForm({
         publishing: true,
         initial: {
           ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30', meetingPointName: 'Castrelos', latitude: 42.2, longitude: -8.7,
-          distanceKm: '5', level: 'ALL', terrain: 'MIXED',
+          distanceKm: '5', level: 'ALL',
         },
       })
       fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
@@ -484,6 +485,23 @@ describe('EventForm', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
       expect(currentStep()).toBe('Cómo')
       expect(onSubmit).not.toHaveBeenCalled()
+      expect(screen.getByRole('button', { name: 'Publicar' })).toBeInTheDocument()
+    })
+
+    it('complete, only «Publicar» from any step; going back is with the bars (Yago, PR 434)', async () => {
+      const onSubmit = await renderForm({
+        publishing: true,
+        initial: {
+          ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30', meetingPointName: 'Castrelos', latitude: 42.2, longitude: -8.7,
+          distanceKm: '5', level: 'ALL', terrain: 'MIXED',
+        },
+      })
+      expect(currentStep()).toBe('Qué')
+      expect(screen.queryByRole('button', { name: 'Siguiente' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Paso 3: Cómo' }))
+      expect(currentStep()).toBe('Cómo')
+      fireEvent.click(screen.getByRole('button', { name: 'Paso 1: Qué' }))
+      expect(currentStep()).toBe('Qué')
       fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
       expect(onSubmit).toHaveBeenCalledTimes(1)
     })
@@ -578,13 +596,13 @@ describe('EventForm', () => {
       expect(locateCity).toHaveBeenCalledWith('Lugo', expect.anything())
     })
 
-    it('editing, every step can be opened and saved', async () => {
+    it('editing, every step can be opened with the bars and saved, without «Siguiente»', async () => {
       const onSubmit = await renderForm({ mode: 'edit', initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
       expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+      expect(screen.queryByRole('button', { name: 'Siguiente' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Paso 2: Cuándo y dónde' }))
       expect(await screen.findByText('mapa', {}, SLOW)).toBeInTheDocument()
-      await goToStep(3)
-      expect(screen.queryByRole('button', { name: /^Siguiente/ })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Paso 3: Cómo' }))
       fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
       expect(onSubmit).toHaveBeenCalled()
     })
@@ -597,7 +615,7 @@ describe('EventForm', () => {
     }
     const renderCopy = async (initial) => {
       const onSubmit = vi.fn()
-      render(<MemoryRouter><Harness onSubmit={onSubmit} initial={initial} initialStep={1} submitFromAnyStep /></MemoryRouter>)
+      render(<MemoryRouter><Harness onSubmit={onSubmit} initial={initial} initialStep={1} /></MemoryRouter>)
       await screen.findByLabelText('Día')
       return onSubmit
     }
@@ -610,12 +628,16 @@ describe('EventForm', () => {
       expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ title: 'Escaleras + trote 25 min', startsAt: '2999-01-05T19:30' }))
     })
 
-    it('without the day, «Publicar» does not send and the day is asked for', async () => {
+    it('without the day, «Siguiente» and not «Publicar»; once she picks it, «Publicar»', async () => {
       const onSubmit = await renderCopy({ ...COPY, startsAt: 'T19:30' })
-      fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+      expect(screen.queryByRole('button', { name: 'Publicar' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
       expect(onSubmit).not.toHaveBeenCalled()
       expect(currentStep()).toBe('Cuándo y dónde')
       expect(screen.getByText('La fecha de inicio es obligatoria')).toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText('Día'), { target: { value: '2999-01-05' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+      expect(onSubmit).toHaveBeenCalled()
     })
   })
 })

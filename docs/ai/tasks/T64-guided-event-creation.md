@@ -38,7 +38,8 @@ Que una capitana cree una quedada completa en menos de 30 segundos y la comparta
 #### Cómo quedó T64b (`feat/T64b-repeat-duplicate`, solo frontend)
 - **«Repetir la última» descartada** (Yago, 2026-12-08, PR 434): no va en «+ Crear».
 - **Ficha:** «Duplicar» en el ⋯ de la organizadora, también en una pasada, cancelada o borrador.
-- Abre el formulario de crear (`/events/new?duplicate=<id>`) ya relleno con todo menos el día y el estado (`copyValues`), en el paso «Cuándo y dónde», con la hora copiada y el día por elegir. «Publicar» funciona desde cualquier paso; si falta algo, lleva a ello.
+- Abre el formulario de crear (`/events/new?duplicate=<id>`) ya relleno con todo menos el día y el estado (`copyValues`), en el paso «Cuándo y dónde», con la hora copiada y el día por elegir.
+- **Botones del formulario (Yago, PR 434; valen para crear, borrador y copia):** si no falta nada ni hay nada que corregir, solo «Publicar», desde cualquier paso; si falta algo, solo «Siguiente» hasta el último paso. Para volver atrás, las barras de progreso (todas se pueden tocar). Editar una publicada: solo «Guardar cambios», desde cualquier paso.
 - La comunidad se mantiene si aún puede organizar en ella, y firmada solo si sigue siendo capitana (D-054); si no, queda como suya (y una visibilidad «Solo miembros» elegida vuelve al ajuste). Una quedada antigua sin duración pasa su duración desde la hora de fin.
 
 ## Criterios de aceptación

@@ -187,7 +187,6 @@ function CreateEvent() {
           serverErrors={serverErrors}
           formError={formError || loadError || (copy === 'failed' ? 'No se ha podido copiar la quedada.' : null)}
           initialStep={copy === 'ready' ? COPY_STEP : 0}
-          submitFromAnyStep={copy === 'ready'}
         />
       )}
     </div>

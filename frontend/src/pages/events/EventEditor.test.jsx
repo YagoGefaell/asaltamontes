@@ -17,7 +17,7 @@ vi.mock('../../features/events/hooks/useEvent.js', () => ({ useEvent: vi.fn() })
 vi.mock('../../features/users/hooks/useUserProfile', () => ({ useUserProfile: () => ({ userProfile: { eventVisibility: 'FRIENDS' } }) }))
 // The form itself has its own tests: here a stub that edits the title and submits
 vi.mock('../../features/events/components/EventForm.jsx', () => ({
-  default: ({ values, onChange, onSubmit, submitLabel, footer, initialStep, submitFromAnyStep, formError }) => (
+  default: ({ values, onChange, onSubmit, submitLabel, footer, initialStep, formError }) => (
     <div>
       <input aria-label="Título" value={values.title} onChange={(e) => onChange({ ...values, title: e.target.value })} />
       <input aria-label="Empieza" value={values.startsAt} onChange={(e) => onChange({ ...values, startsAt: e.target.value })} />
@@ -25,7 +25,7 @@ vi.mock('../../features/events/components/EventForm.jsx', () => ({
       <p>comunidad: {values.communityId || 'ninguna'}{values.hostedByCommunity ? ' (firmada)' : ''}</p>
       <p>empieza: {values.startsAt || '—'}</p>
       <p>punto: {values.meetingPointName || '—'}</p>
-      <p>paso: {initialStep}{submitFromAnyStep ? ' (publica desde cualquier paso)' : ''}</p>
+      <p>paso: {initialStep}</p>
       {formError && <p>error: {formError}</p>}
       {footer}
     </div>
@@ -216,7 +216,7 @@ describe('EventEditor: «Duplicar» (T64b)', () => {
     expect(await screen.findByDisplayValue('Escaleras + trote 25 min')).toBeInTheDocument()
     expect(screen.getByText('empieza: T19:30')).toBeInTheDocument()
     expect(screen.getByText('punto: Castrelos')).toBeInTheDocument()
-    expect(screen.getByText('paso: 1 (publica desde cualquier paso)')).toBeInTheDocument()
+    expect(screen.getByText('paso: 1')).toBeInTheDocument()
     // Her last event is not needed: it would not replace what the copy brings
     expect(getMyLastEventRequest).not.toHaveBeenCalled()
   })
