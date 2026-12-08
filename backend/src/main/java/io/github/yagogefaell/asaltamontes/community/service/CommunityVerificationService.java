@@ -72,7 +72,10 @@ public class CommunityVerificationService {
         limiter.verificationRequest(user.getId());
         verifiedGuard.require(user);
         Long communityId = requireOwner(slug, user);
-        Community community = communityRepository.lockById(communityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
+        Community community = communityRepository.lockById(communityId)
+                // Merged or deleted while waiting for the lock (BUG-161): the request would stay in an empty community
+                .filter(c -> c.getMergedIntoId() == null && c.getDeletedAt() == null)
+                .orElseThrow(() -> new NotFoundException(NOT_FOUND));
         if (community.getVerifiedAt() != null) {
             throw new ConflictException("La comunidad ya está verificada");
         }

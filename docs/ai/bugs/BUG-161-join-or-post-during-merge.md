@@ -1,6 +1,6 @@
 # BUG-161 — Unirse o publicar justo mientras se fusiona deja filas en la comunidad absorbida
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** backend/community
@@ -20,3 +20,10 @@ Test concurrente: un hilo une a una usuaria a la absorbida y otro fusiona; con u
 
 ## Arreglo propuesto
 Tomar en unirse y publicar un bloqueo compartido de la fila con `merged_into_id IS NULL`, como hace ya crear una quedada (`findForShareByPublicId`).
+
+## Resolución
+- Unirse y pedir unión ya tomaban el bloqueo compartido desde BUG-152 (`joinCommunity` → `findForShareByPublicId`; `requestToJoin` es privado y se llama bajo ese bloqueo).
+- Publicar en una comunidad: `PostService.create` resuelve la comunidad con `findForShareBySlug` (nuevo, `FOR SHARE` con `merged_into_id IS NULL AND deleted_at IS NULL`).
+- Pedir el sello: `CommunityVerificationService.request` ya bloqueaba la fila (`lockById`), pero no volvía a comprobarla; ahora da 404 si la comunidad se fusionó o se borró mientras esperaba.
+- Revisados y sin cambio: crear quedada (ya bloquea, T94), aprobar solicitudes, silenciar y expulsar (bloquean las filas de `community_members`, que la fusión mueve: tras su commit no encuentran nada y dan 404).
+- Test: `CommunityMergeRaceIT` mantiene abierta la fusión (o el borrado) sobre la fila y comprueba que la petición espera y acaba en 404 sin dejar filas en la absorbida.

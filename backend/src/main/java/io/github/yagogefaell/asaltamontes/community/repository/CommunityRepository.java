@@ -49,6 +49,14 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
     Optional<Community> findForShareByPublicId(@Param("publicId") java.util.UUID publicId);
 
     /**
+     * BUG-161: shared lock to insert something tied to the community by its slug (a post on its Wall). A merge or a
+     * delete in progress holds the row; once it commits the community is not found, so nothing lands in the empty one.
+     */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("SELECT c FROM Community c WHERE c.slug = :slug AND c.mergedIntoId IS NULL AND c.deletedAt IS NULL")
+    Optional<Community> findForShareBySlug(@Param("slug") String slug);
+
+    /**
      * BUG-152: the community is deleted but its row stays, hidden everywhere (like a merged one). What a hard delete
      * removed by cascade goes (posts and their likes and comments, requests, mutes, stats, verification requests) and
      * so does its seal. Its events and its bans stay. With {@code freeName} (its owner deleted it) the name and the slug
