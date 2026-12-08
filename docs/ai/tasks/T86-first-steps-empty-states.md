@@ -14,9 +14,9 @@
 - **Absorbe T70b** (D-074.4): estados vacíos de texto corto, sin ilustraciones, donde hacen falta.
 
 ## División en sub-PRs (2026-12-07)
-- **T86a** (`feat/T86a-first-steps`) — tarjeta «Primeros pasos» y excepción de Inicio en `DESIGN.md`.
+- **T86a** (`feat/T86a-first-steps`) — tarjeta «Primeros pasos» **en su perfil** (Yago, 2026-12-08, PR 433: no en Inicio) y su sitio en `DESIGN.md`.
   - Backend: `GET /api/users/me/first-steps` (`visible`, `zone`, `community`, `event`) y `DELETE` para cerrarla; columna `user_profiles.first_steps_dismissed_at` (V57). Los pasos se calculan de lo que ha hecho: zona guardada; miembro de alguna comunidad (silenciada cuenta, expulsada o fusionada no); apuntada o en lista de espera de alguna quedada (las que organiza, también). `visible` = no la ha cerrado, no ha hecho los 3 y es nueva (sin ninguna quedada, o cuenta de < 30 días).
-  - Frontend: `FirstStepsCard` arriba de Inicio. «Usar mi ubicación» sale a un hook común con la franja (`useLocateZone`). La comunidad es la verificada de su zona si está entre las recomendadas, si no la mejor recomendada (sin ninguna, `/communities`); la quedada, la primera de «Próximas cerca de ti» (sin ninguna, `/events`). Mientras la tarjeta pide la zona, la franja no repite su línea.
+  - Frontend: `FirstStepsCard` en su perfil, bajo «Editar perfil» (`ProfileFirstSteps`, que solo pide comunidades y quedadas si la tarjeta sale). «Usar mi ubicación» sale a un hook común con la franja (`useLocateZone`). La comunidad es la verificada de su zona si está entre las recomendadas, si no la mejor recomendada (sin ninguna, `/communities`); la quedada, la primera de «Próximas cerca de ti» (sin ninguna, `/events`).
 - **T86b** (`feat/T86b-empty-states`) — repaso de los estados vacíos (Quedadas, comunidad sin quedadas, Mis quedadas, Comunidades, perfil, mensajes), con lo que absorbe de T70b. Incluye el vacío del feed de Inicio («Aún no hay publicaciones», que hoy lleva icono y una explicación).
 
 ## Criterios de aceptación

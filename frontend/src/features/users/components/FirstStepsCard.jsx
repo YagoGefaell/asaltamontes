@@ -43,8 +43,7 @@ function Step({ done, label, to, children }) {
 }
 
 /**
- * «Primeros pasos» on Home (T86a, D-069): the only block Home shows to a new user that is not content (matiza D-053.2).
- * Three steps that tick themselves from what she does, and a cross to close it for good. Short lines, no explanations:
+ * «Primeros pasos» (T86a, D-069), on her own profile. Three steps that tick themselves from what she does, and a cross to close it for good. Short lines, no explanations:
  * what each step is for is learnt by doing it. `community` and `event` are where each step leads (her zone's
  * community, the next event near her); without them, the lists.
  */

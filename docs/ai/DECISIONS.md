@@ -397,7 +397,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** modifica D-037 (D-051), D-045 (punto 2), D-047.2 (Explorar en la Fase 2), D-038.2 (punto 11), D-032 (punto 7), D-024 (punto 12) y las reglas de `DESIGN.md` que se marcan allí. El plan está en `ROADMAP.md` («Fase Q1») y en las fichas T57–T70.
 
 ## D-053 · Revisión de Yago de la propuesta visual de Q1 (2026-11-30)
-- **Matizada por D-069 (2026-12-02):** en Inicio puede salir la tarjeta «Primeros pasos» (solo usuarias nuevas, se puede cerrar). El resto del punto 2 sigue en pie.
+- **Matizada por D-069 (2026-12-02):** la tarjeta «Primeros pasos» (solo usuarias nuevas, se puede cerrar) es la excepción; desde el 2026-12-08 va en su perfil, no en Inicio, así que Inicio sigue sin estados vacíos. El resto del punto 2 sigue en pie.
 - **Contexto:** comentarios de Yago a la PR de T58a (maquetas de la Fase Q1).
 - **Decisión (Yago):**
   1. **Barra inferior solo con iconos**, sin texto debajo: los iconos se entienden. **No se aplica UX-19** y se corrige D-052.10 en ese punto; el orden de la barra sigue igual.
@@ -539,6 +539,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   1. Se mantiene D-053 (texto corto, sin ilustraciones ni ventanas emergentes), salvo esto: en Inicio, una **tarjeta «Primeros pasos»** solo para usuarias nuevas, que se puede cerrar, con 3 pasos enlazados (pon tu zona · únete a tu comunidad · apúntate a una quedada) que se marcan solos; desaparece al completarlos o al cerrarla. Matiza D-053.2.
   2. Se repasa cada estado vacío para que diga qué hacer («Aún no hay quedadas esta semana en Vigo. Crea la primera», «Únete a Asaltamontes Vigo»).
   3. **Puesta en marcha inicial:** cuenta de la asociación, comunidades oficiales de Vigo y Madeira verificadas, coordinadoras asignadas y una primera quedada oficial semanal en Vigo. Si las series (T80) no están a tiempo, se crean a mano 4 ocurrencias con «Duplicar».
+- **Matiz (Yago, 2026-12-08, PR 433):** la tarjeta «Primeros pasos» va en **su perfil**, no en Inicio.
 - **Consecuencias:** T86, T74.
 
 ## D-070 · El distintivo oficial también para la cuenta de la asociación (2026-12-02)

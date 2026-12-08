@@ -25,9 +25,6 @@ import PushPermissionCard from "../../features/push/PushPermissionCard";
 import UpcomingNearStrip from "../../features/events/components/UpcomingNearStrip";
 import PendingAttendanceCards from "../../features/events/components/PendingAttendanceCards";
 import { useUpcomingNear } from "../../features/events/hooks/useUpcomingNear";
-import FirstStepsCard from "../../features/users/components/FirstStepsCard";
-import { useFirstSteps } from "../../features/users/hooks/useFirstSteps";
-import { useAuth } from "../../features/auth/hooks/useAuth";
 import { storage } from "../../utils/helpers.js";
 import { suggestionRowAfter } from "./suggestionRows";
 
@@ -119,19 +116,11 @@ const Home = () => {
   const hasCommunities = !suggested.loading && suggested.items.length > 0;
   // T59b: «Próximas cerca de ti» takes its turn among the rows; without events, only the «Usar mi ubicación» line if she has no zone
   const upcoming = useUpcomingNear();
-  // T86a: while «Primeros pasos» asks for her zone, the strip does not ask again with its own line
-  const firstSteps = useFirstSteps();
-  const zoneInFirstSteps = firstSteps.visible && !firstSteps.zone;
-  const askZone = !upcoming.hasZone && !zoneInFirstSteps;
-  const hasUpcoming = !upcoming.loading && !upcoming.error && (upcoming.events.length > 0 || askZone);
-  const zoneCity = useAuth()?.currentUser?.homeZone?.city?.toLowerCase();
-  // «Únete a tu comunidad»: the verified one of her zone if it is among the recommended, else the best recommended
-  const firstStepsCommunity = suggested.items.find((c) => c.verified && zoneCity && c.city?.toLowerCase() === zoneCity)
-    ?? suggested.items[0];
+  const hasUpcoming = !upcoming.loading && !upcoming.error && (upcoming.events.length > 0 || !upcoming.hasZone);
 
   const available = { events: hasUpcoming, users: hasPeople, communities: hasCommunities };
   const renderRow = (kind) => {
-    if (kind === 'events') return <UpcomingNearStrip events={upcoming.events} hasZone={!askZone} reload={upcoming.reload} />;
+    if (kind === 'events') return <UpcomingNearStrip events={upcoming.events} hasZone={upcoming.hasZone} reload={upcoming.reload} />;
     if (kind === 'users') return <SuggestedUsers items={people.items} />;
     return kind === 'communities' ? <RecommendedCommunities items={suggested.items} /> : null;
   };
@@ -161,18 +150,6 @@ const Home = () => {
       />
 
       {!firstVisit && <PushPermissionCard />}
-      {firstSteps.visible && (
-        <FirstStepsCard
-          steps={firstSteps}
-          community={firstStepsCommunity}
-          event={upcoming.events[0]}
-          onZoneSaved={() => {
-            firstSteps.markZone();
-            upcoming.reload();
-          }}
-          onClose={firstSteps.dismiss}
-        />
-      )}
       {/* T79c: «¿Fuiste?» for the events she was going to and has not answered yet */}
       <PendingAttendanceCards />
 

@@ -18,6 +18,7 @@ import { reportPath } from "../../features/reports/utils/reportPath";
 import { blockUserRequest, unblockUserRequest } from "../../features/users/services/users.service";
 import { getPrivateConversationRequest } from "../../features/messages/services/messages.service";
 import { useChatMute } from "../../features/messages/hooks/useChatMute";
+import ProfileFirstSteps from "../../features/users/components/ProfileFirstSteps";
 
 function Profile({ 
   userData = null, 
@@ -243,6 +244,8 @@ function Profile({
           )
         )}
       </div>
+
+      {isOwnProfile && <ProfileFirstSteps />}
 
       {isLocked && !isBlockedByMe && (
         <div className="pf-locked">

@@ -4,9 +4,9 @@ import { dismissFirstStepsRequest, getFirstStepsRequest } from '../services/user
 const HIDDEN = { visible: false, zone: false, community: false, event: false }
 
 /**
- * «Primeros pasos» of Home (T86a, D-069). The server says whether it shows and which steps are done; it is asked again
- * every time Home opens, so a step done elsewhere (joining a community, «Voy») is already ticked on the way back.
- * Until it answers, or if it fails, there is no card: Home never waits for it.
+ * «Primeros pasos» of her profile (T86a, D-069). The server says whether it shows and which steps are done; it is asked again
+ * every time her profile opens, so a step done elsewhere (joining a community, «Voy») is already ticked on the way back.
+ * Until it answers, or if it fails, there is no card: the profile never waits for it.
  */
 export function useFirstSteps() {
   const [steps, setSteps] = useState(HIDDEN)

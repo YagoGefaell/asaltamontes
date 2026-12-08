@@ -20,6 +20,7 @@ import { getPrivateConversationRequest, muteChatRequest, unmuteChatRequest } fro
 vi.mock('../../features/users/components/ProfileFollowButton', () => ({
   default: ({ isPrivate, isFollowRequested }) => <button>{isFollowRequested ? 'Solicitado' : isPrivate ? 'Solicitar' : 'Seguir'}</button>,
 }))
+vi.mock('../../features/users/components/ProfileFirstSteps', () => ({ default: () => <div>primeros-pasos</div> }))
 vi.mock('./ProfileTabs', () => ({
   ProfilePosts: () => <div>tab-publicaciones</div>,
   ProfileEvents: () => <div>tab-eventos</div>,
@@ -51,6 +52,8 @@ describe('Profile (own)', () => {
     expect(screen.queryByText(/nivel/i)).toBeNull()
     expect(screen.queryByText(/Aquí podrías/)).toBeNull()
     expect(screen.getByRole('button', { name: 'Editar perfil' })).toBeTruthy()
+    // T86a: «Primeros pasos» lives on her own profile
+    expect(screen.getByText('primeros-pasos')).toBeTruthy()
     expect(screen.getByText('tab-publicaciones')).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: 'Quedadas' }))
     expect(screen.getByText('tab-eventos')).toBeTruthy()
@@ -80,6 +83,7 @@ describe('Profile (someone else)', () => {
     renderProfile({ userData: data, isOwnProfile: false, onBack: vi.fn() })
     expect(screen.getByRole('button', { name: 'Seguir' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Mensaje' })).toBeTruthy()
+    expect(screen.queryByText('primeros-pasos')).toBeNull()
     expect(screen.getByRole('tablist')).toBeTruthy()
     expect(screen.getByText('tab-publicaciones')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Nueva publicación' })).toBeNull()
