@@ -645,8 +645,9 @@ public class EventService {
         if (!event.getOrganizer().getId().equals(user.getId())) {
             blockService.lockPair(user.getId(), event.getOrganizer().getId());
         }
+        lockMembership(event, user);
         lockAndRefresh(event);
-        // Again with the lock held: an expulsion that committed meanwhile wins (BUG-074, BUG-160)
+        // Again with the locks held: an expulsion that committed meanwhile wins (BUG-074, BUG-160)
         requireNotBanned(event, user);
         if (!eventRepository.canView(eventId, user.getId()) || isBlockedFromEvent(event, user)) {
             throw new NotFoundException("Evento no encontrado");
@@ -695,6 +696,7 @@ public class EventService {
             throw new ConflictException("La organizadora va a su quedada; si no se va a hacer, cancélala");
         }
         blockService.lockPair(user.getId(), event.getOrganizer().getId());
+        lockMembership(event, user);
         lockAndRefresh(event);
         requireNotBanned(event, user);
         if (!eventRepository.canView(eventId, user.getId()) || isBlockedFromEvent(event, user)) {
@@ -783,6 +785,14 @@ public class EventService {
                     .filter(a -> a.getStatus() != AttendeeStatus.CANCELLED).orElse(null);
             if (attendee != null && isOpen(statusAt(event, Instant.now()))) {
                 cancelAttendance(event, attendee, reason);
+            }
+        }
+        if (expelled) {
+            // BUG-160: also out of the chats of the ones already over that can still be read (her attendance stays)
+            Instant since = now.minus(EventChatService.ARCHIVE_AFTER);
+            for (Long eventId : attendeeRepository.findCommunityEventIdsWithLiveChat(communityId, userId, since,
+                    since.minus(DEFAULT_DURATION))) {
+                eventChat.removeAttendee(eventId, userId, reason);
             }
         }
     }
@@ -993,6 +1003,13 @@ public class EventService {
                 .orElseThrow(() -> new NotFoundException("Evento no encontrado"));
         requireNotBanned(event, user);
         return event;
+    }
+
+    /** Her member row of the event's community locked FOR SHARE before the event lock, so a join and an expulsion do not interleave (BUG-160). */
+    private void lockMembership(Event event, UserAccount user) {
+        if (event.getCommunity() != null) {
+            communityMemberRepository.lockStatusForShare(event.getCommunity().getId(), user.getId());
+        }
     }
 
     private void requireNotBanned(Event event, UserAccount user) {

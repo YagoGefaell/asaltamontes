@@ -120,12 +120,45 @@ class EventBannedMemberIT extends AbstractIntegrationTest {
         assertThat(statusOf(id, expelled)).isEqualTo("CANCELLED");
         assertThat(statusOf(id, waiting)).isEqualTo("GOING");
         mockMvc.perform(get("/api/events/" + id + "/chat").with(auth.bearer(expelled))).andExpect(status().isNotFound());
-        assertThat(jdbc.queryForObject("""
-                SELECT count(*) FROM conversation_participants p
-                JOIN conversations c ON c.id = p.conversation_id AND c.managed_by = 'EVENT'
-                JOIN events e ON e.id = c.managed_ref_id
-                WHERE e.public_id = ? AND p.user_id = ?""", Integer.class, id, expelled.getId()))
-                .isZero();
+        assertThat(chatParticipations(id, expelled)).isZero();
+    }
+
+    @Test
+    void anExpelledCaptain_isTakenOutOfTheEventSignedByTheCommunity_whichStays() throws Exception {
+        UserAccount owner = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        UserAccount captain = member(community);
+        jdbc.update("UPDATE community_members SET role = 'MODERATOR' WHERE user_account_id = ?", captain.getId());
+        UUID signed = create(captain, event(Map.of("communityId", community.getPublicId(), "hostedByCommunity", true)));
+        mockMvc.perform(post("/api/events/" + signed + "/join").with(auth.bearer(testData.createUser())))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/events/" + signed + "/chat").with(auth.bearer(captain))).andExpect(status().isOk());
+
+        moderation.ban(community.getPublicId(), captain.getUsername(), "spam", owner);
+
+        assertThat(jdbc.queryForObject("SELECT status FROM events WHERE public_id = ?", String.class, signed))
+                .isEqualTo("SCHEDULED");
+        assertThat(statusOf(signed, captain)).isEqualTo("CANCELLED");
+        assertThat(chatParticipations(signed, captain)).isZero();
+        mockMvc.perform(get("/api/events/" + signed).with(auth.bearer(owner)))
+                .andExpect(jsonPath("$.attendeeCount").value(1));
+    }
+
+    @Test
+    void onTheExpulsion_sheLeavesTheChatOfAnEventAlreadyHeld_butHerAttendanceStays() throws Exception {
+        UserAccount owner = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        UserAccount expelled = member(community);
+        UUID held = create(owner, event(Map.of("communityId", community.getPublicId())));
+        mockMvc.perform(post("/api/events/" + held + "/join").with(auth.bearer(expelled))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/events/" + held + "/chat").with(auth.bearer(expelled))).andExpect(status().isOk());
+        // Ended yesterday: its chat can still be read for a week
+        jdbc.update("UPDATE events SET starts_at = now() - interval '2 days', ends_at = now() - interval '1 day' WHERE public_id = ?", held);
+
+        moderation.ban(community.getPublicId(), expelled.getUsername(), "spam", owner);
+
+        assertThat(statusOf(held, expelled)).isEqualTo("GOING");
+        assertThat(chatParticipations(held, expelled)).isZero();
     }
 
     @Test
@@ -200,6 +233,14 @@ class EventBannedMemberIT extends AbstractIntegrationTest {
 
     private String titleOf(UUID id) {
         return jdbc.queryForObject("SELECT title FROM events WHERE public_id = ?", String.class, id);
+    }
+
+    private int chatParticipations(UUID id, UserAccount user) {
+        return jdbc.queryForObject("""
+                SELECT count(*) FROM conversation_participants p
+                JOIN conversations c ON c.id = p.conversation_id AND c.managed_by = 'EVENT'
+                JOIN events e ON e.id = c.managed_ref_id
+                WHERE e.public_id = ? AND p.user_id = ?""", Integer.class, id, user.getId());
     }
 
     private String statusOf(UUID id, UserAccount user) {

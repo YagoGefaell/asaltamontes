@@ -625,5 +625,9 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   4. Salir de la comunidad por su cuenta **no** es una expulsión: conserva su plaza en las quedadas públicas.
 - **Interpretaciones de Claude** (se confirman en la PR):
   - El 403 solo sale si la ficha la vería de no estar expulsada; si no, 404. Le dice que la han expulsado, como ya hace unirse a la comunidad (BUG-067).
+  - Si era capitana y organizó quedadas firmadas por la comunidad, esas siguen (son de la comunidad), pero sin ella como asistente ni en su chat.
+  - Sale también del chat de las quedadas ya celebradas que aún se puede leer (7 días); su asistencia («¿Fuiste?») no se toca.
+  - «A quién seguir» no usa las quedadas de esa comunidad.
+  - Ya no puede denunciar una quedada de esa comunidad (no la ve: 404).
   - La página web pública de una quedada (`/q/…`, sin sesión) no sabe quién la mira, así que no se puede vetar.
 - **Consecuencias:** BUG-160 resuelto.

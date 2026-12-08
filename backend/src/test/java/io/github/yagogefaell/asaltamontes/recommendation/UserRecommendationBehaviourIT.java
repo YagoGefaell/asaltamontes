@@ -113,6 +113,29 @@ class UserRecommendationBehaviourIT extends AbstractIntegrationTest {
         assertThat(score == null || score < 800).as("score %s", score).isTrue();
     }
 
+    @Test
+    void aPublicQuedadaOfACommunityThatExpelledHer_bringsNobody() throws Exception {
+        UserAccount me = testData.createUser();
+        UserAccount owner = testData.createUser();
+        UserAccount bea = testData.createUser();
+        jdbc.update("UPDATE user_profiles SET followers_count = 0, city = NULL WHERE user_id IN (?, ?, ?)", me.getId(), owner.getId(), bea.getId());
+        Community club = testData.createCommunity(owner);
+        communityService.joinCommunity(club.getPublicId(), me);
+        UUID event = eventService.create(new CreateEventDto(testData.uniqueName("Abierta"), null, EventType.MEETUP,
+                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, null, EventVisibility.PUBLIC, club.getPublicId()), owner).id();
+        mockMvc.perform(post("/api/events/" + event + "/join").with(auth.bearer(me))).andExpect(status().is2xxSuccessful());
+        mockMvc.perform(post("/api/events/" + event + "/join").with(auth.bearer(bea))).andExpect(status().is2xxSuccessful());
+        // Already held: her attendance stays after the expulsion
+        jdbc.update("UPDATE events SET starts_at = now() - interval '2 days' WHERE public_id = ?", event);
+        mockMvc.perform(post("/api/communities/" + club.getPublicId() + "/members/" + me.getUsername() + "/ban")
+                .with(auth.bearer(owner)).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"Spam\"}"))
+                .andExpect(status().isNoContent());
+
+        Integer score = scoreOf(me, bea);
+        // BUG-160 (D-078): expelled, she sees none of its quedadas, so it tells her nobody
+        assertThat(score == null || score < 800).as("score %s", score).isTrue();
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private String createPost(UserAccount author, String communitySlug) throws Exception {

@@ -83,6 +83,15 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
     """)
     Optional<MemberStatus> findStatus(@Param("communityId") Long communityId, @Param("userId") Long userId);
 
+    /**
+     * Her status, with her member row locked FOR SHARE (BUG-160): an expulsion in progress (which holds it FOR UPDATE)
+     * commits first and is seen; one that starts later waits for the caller. Take it before any event lock, in the same
+     * order as an expulsion (member, then events).
+     */
+    @Query(value = "SELECT status FROM community_members WHERE community_id = :communityId AND user_account_id = :userId FOR SHARE",
+            nativeQuery = true)
+    Optional<String> lockStatusForShare(@Param("communityId") Long communityId, @Param("userId") Long userId);
+
     /** Whether the user is the owner or a moderator of the community (and not banned). */
     @Query("""
         SELECT COUNT(m) > 0 FROM CommunityMember m
