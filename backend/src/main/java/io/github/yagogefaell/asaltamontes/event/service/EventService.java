@@ -784,6 +784,20 @@ public class EventService {
         }
     }
 
+    /**
+     * BUG-152 (Yago, 2026-12-07): the community is being deleted, in the caller's transaction and under its row lock. Its
+     * events that are not over are cancelled, and the people going are told as with any cancellation. The past ones stay
+     * as they are, in the hidden community.
+     */
+    @Transactional
+    public void releaseCommunityEvents(Long communityId) {
+        Instant now = Instant.now();
+        for (Long eventId : eventRepository.findOpenIdsInCommunity(communityId, now, now.minus(DEFAULT_DURATION))) {
+            eventRepository.lockById(eventId);
+            cancelBySystem(eventId, "La comunidad se ha borrado");
+        }
+    }
+
     // Cancels her attendance (GOING, WAITLIST or MAYBE), frees the place and promotes the waitlist. The caller holds the event lock.
     private void cancelAttendance(Event event, EventAttendee attendee, String chatReason) {
         Long eventId = event.getId();
@@ -1233,10 +1247,11 @@ public class EventService {
             event.getCapacity(),
             event.getAttendeeCount(),
             event.getVisibility(),
-            community != null ? community.getPublicId() : null,
-            community != null ? community.getSlug() : null,
-            community != null ? community.getName() : null,
-            community != null && community.getVerifiedAt() != null,
+            // A deleted community (BUG-152) is not shown: no name, no seal, no link that goes nowhere
+            community != null && community.getDeletedAt() == null ? community.getPublicId() : null,
+            community != null && community.getDeletedAt() == null ? community.getSlug() : null,
+            community != null && community.getDeletedAt() == null ? community.getName() : null,
+            community != null && community.getDeletedAt() == null && community.getVerifiedAt() != null,
             organizer.getUsername(),
             profile != null ? profile.getFullName() : null,
             profile != null ? profile.getProfilePictureUrl() : null,

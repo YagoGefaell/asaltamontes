@@ -195,7 +195,9 @@ public class CommunityService {
 
     @Transactional
     public JoinResult joinCommunity(UUID communityPublicId, UserAccount currentUser) {
-        Long communityId = internalId(communityPublicId);
+        // Shared lock (BUG-152): a delete in progress holds the row; once it commits the community is not found
+        Long communityId = communityRepository.findForShareByPublicId(communityPublicId)
+                .orElseThrow(() -> new NotFoundException("Comunidad no encontrada")).getId();
         communityMemberRepository.findStatus(communityId, currentUser.getId()).ifPresent(status -> {
             if (status == MemberStatus.BANNED) {
                 // The message is neutral, but the 403 (vs 201/409) does tell her she is banned; accepted by Yago (BUG-067)
@@ -270,9 +272,25 @@ public class CommunityService {
         if (!isOwner(communityId, currentUser)) {
             throw new ForbiddenException("Solo la propietaria puede borrar la comunidad");
         }
+        retire(communityId, true);
+    }
+
+    /**
+     * BUG-152 (Yago, 2026-12-07): deleting a community, by its owner or by the moderation panel. Under its row lock, so no
+     * event can be created in it meanwhile: its events not over are cancelled with notice, its chat goes, and the row
+     * stays hidden with only its bans (see {@link CommunityRepository#markDeleted}). The past events keep pointing at it:
+     * a members-only one is still seen only by whoever was in it, never by anyone new, and the expelled stay out.
+     */
+    private void retire(Long communityId, boolean freeName) {
+        Community locked = communityRepository.lockById(communityId).orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
+        // Deleted or merged by someone else while waiting for the lock
+        if (locked.getDeletedAt() != null || locked.getMergedIntoId() != null) {
+            throw new NotFoundException("Comunidad no encontrada");
+        }
+        eventService.releaseCommunityEvents(communityId);
         communityChat.deleteChat(communityId);
-        communityMemberRepository.deleteAllByCommunityId(communityId);
-        communityRepository.deleteById(communityId);
+        communityMemberRepository.deleteAllButBanned(communityId);
+        communityRepository.markDeleted(communityId, freeName);
     }
 
     /**
@@ -299,7 +317,8 @@ public class CommunityService {
                 if (successors.isEmpty()) {
                     // Her row is managed and points at the community that is about to be removed: it must not reach the flush
                     entityManager.detach(member);
-                    removeForModeration(communityId);
+                    // As if she deleted it herself: its name is freed (BUG-152)
+                    retire(communityId, true);
                     continue;
                 }
                 CommunityMember next = successors.get(0);
@@ -320,12 +339,11 @@ public class CommunityService {
     /** Removal by the moderation panel (T23c), after its permission check; the same steps as the owner deleting it. False if it is gone. */
     @Transactional
     public boolean removeForModeration(Long communityId) {
-        if (!communityRepository.existsById(communityId)) {
+        // A deleted or merged one is gone already
+        if (communityRepository.findById(communityId).filter(c -> c.getDeletedAt() == null && c.getMergedIntoId() == null).isEmpty()) {
             return false;
         }
-        communityChat.deleteChat(communityId);
-        communityMemberRepository.deleteAllByCommunityId(communityId);
-        communityRepository.deleteById(communityId);
+        retire(communityId, false);
         return true;
     }
 

@@ -255,7 +255,9 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 e.get("publicId"), e.get("title"), e.get("type"), e.get("startsAt"), e.get("timezone"),
                 e.get("meetingPointName"), e.get("city"), e.get("distanceKm"), e.get("elevationGainM"),
                 e.get("capacity"), e.get("attendeeCount"),
-                community.get("slug"), community.get("name"),
+                // A deleted community (BUG-152) is not shown
+                cb.<String>selectCase().when(cb.isNull(community.get("deletedAt")), community.<String>get("slug")).otherwise(cb.nullLiteral(String.class)),
+                cb.<String>selectCase().when(cb.isNull(community.get("deletedAt")), community.<String>get("name")).otherwise(cb.nullLiteral(String.class)),
                 cb.<Boolean>selectCase().when(cb.isNotNull(community.get("verifiedAt")), true).otherwise(false),
                 organizer.get("username"), e.get("imageUrl"),
                 e.get("latitude"), e.get("longitude"), inProgress(cb, e, Instant.now()),

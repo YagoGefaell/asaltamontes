@@ -279,10 +279,11 @@ class AdminReportIT extends AbstractIntegrationTest {
 
         mockMvc.perform(post("/api/admin/reports/" + report + "/remove-content").with(auth.bearer(staff("MODERATOR")))).andExpect(status().isForbidden());
         assertThat(statusOf(report)).isEqualTo("OPEN");
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM communities WHERE id = ?", Integer.class, community.getId())).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT deleted_at IS NULL FROM communities WHERE id = ?", Boolean.class, community.getId())).isTrue();
 
         mockMvc.perform(post("/api/admin/reports/" + report + "/remove-content").with(auth.bearer(staff("ADMIN")))).andExpect(status().isOk());
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM communities WHERE id = ?", Integer.class, community.getId())).isZero();
+        // Hidden, not wiped (BUG-152): its past events keep who could see them
+        assertThat(jdbc.queryForObject("SELECT deleted_at IS NOT NULL FROM communities WHERE id = ?", Boolean.class, community.getId())).isTrue();
     }
 
     @Test

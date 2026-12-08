@@ -31,10 +31,12 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
         JOIN m.community c
         WHERE m.userAccount.id = :userId
           AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
+          AND c.deletedAt IS NULL
     """, countQuery = """
         SELECT COUNT(m) FROM CommunityMember m
         WHERE m.userAccount.id = :userId
           AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
+          AND m.community.deletedAt IS NULL
     """)
     Page<MyCommunityRow> findMyCommunities(@Param("userId") Long userId, Pageable pageable);
 
@@ -193,4 +195,9 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
         WHERE cm.community.id = :communityId
     """)
     void deleteAllByCommunityId(@Param("communityId") Long communityId);
+
+    /** BUG-152: a deleted community keeps only its bans, which go on keeping the expelled out of its past events. */
+    @Modifying(flushAutomatically = true)
+    @Query(value = "DELETE FROM community_members WHERE community_id = :communityId AND status <> 'BANNED'", nativeQuery = true)
+    int deleteAllButBanned(@Param("communityId") Long communityId);
 }

@@ -37,7 +37,7 @@ public class CommunityActivityStatsJob {
                      JOIN conversations cv ON cv.id = m.conversation_id
                      WHERE cv.managed_by = 'COMMUNITY' AND cv.managed_ref_id = c.id AND m.type = 'USER' AND m.sent_at > ?) AS messages_7d
             FROM communities c
-            WHERE c.merged_into_id IS NULL %s
+            WHERE c.merged_into_id IS NULL AND c.deleted_at IS NULL %s
         ) a
         WHERE a.posts_7d > 0 OR a.events_30d > 0 OR a.messages_7d > 0
         ON CONFLICT (community_id) DO UPDATE

@@ -89,6 +89,10 @@ public class Community extends PublicIdEntity {
     @Column(name = "merged_into_id")
     private Long mergedIntoId;
 
+    // BUG-152: deleted, kept as a hidden row so its events keep who could see them and its bans still apply
+    @Column(name = "deleted_at")
+    private java.time.LocalDateTime deletedAt;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by_id", nullable = false)
     private UserAccount createdBy;

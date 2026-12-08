@@ -27,13 +27,13 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
     Optional<Community> findByPublicId(UUID publicId);
 
     // T66: a merged community is gone for every action; only its slug still answers, with a redirect
-    @Query("SELECT c.id FROM Community c WHERE c.publicId = :publicId AND c.mergedIntoId IS NULL")
+    @Query("SELECT c.id FROM Community c WHERE c.publicId = :publicId AND c.mergedIntoId IS NULL AND c.deletedAt IS NULL")
     Optional<Long> findIdByPublicId(@Param("publicId") UUID publicId);
 
     @Query("SELECT COUNT(c) > 0 FROM Community c WHERE c.id = :id AND c.visibility = io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility.PUBLIC")
     boolean isPublic(@Param("id") Long id);
 
-    @Query("SELECT c.id FROM Community c WHERE c.slug = :slug AND c.mergedIntoId IS NULL")
+    @Query("SELECT c.id FROM Community c WHERE c.slug = :slug AND c.mergedIntoId IS NULL AND c.deletedAt IS NULL")
     Optional<Long> findIdBySlug(@Param("slug") String slug);
 
     /** T66: the slug of the community a merged one went into, for the redirect of its old links. */
@@ -45,8 +45,30 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
      * reading the setting and inserting the event, which would leave a public event in a members-only community.
      */
     @Lock(LockModeType.PESSIMISTIC_READ)
-    @Query("SELECT c FROM Community c WHERE c.publicId = :publicId AND c.mergedIntoId IS NULL")
+    @Query("SELECT c FROM Community c WHERE c.publicId = :publicId AND c.mergedIntoId IS NULL AND c.deletedAt IS NULL")
     Optional<Community> findForShareByPublicId(@Param("publicId") java.util.UUID publicId);
+
+    /**
+     * BUG-152: the community is deleted but its row stays, hidden everywhere (like a merged one). What a hard delete
+     * removed by cascade goes (posts and their likes and comments, requests, mutes, stats, verification requests) and
+     * so does its seal. Its events and its bans stay. With {@code freeName} (its owner deleted it) the name and the slug
+     * are freed, replaced by values no community can be created or renamed to: names lose their format characters
+     * (U+2060 here) when normalized and slugs never have '_', so nobody can take them first and block the delete. A
+     * community removed by the moderation keeps them, so nobody takes its old links at once.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+        WITH posts_gone AS (DELETE FROM posts WHERE community_id = :id),
+             requests_gone AS (DELETE FROM community_join_requests WHERE community_id = :id),
+             mutes_gone AS (DELETE FROM community_mutes WHERE community_id = :id),
+             stats_gone AS (DELETE FROM community_activity_stats WHERE community_id = :id),
+             verification_gone AS (DELETE FROM community_verification_requests WHERE community_id = :id)
+        UPDATE communities SET deleted_at = now(), member_count = 0, verified_at = NULL,
+                               name = CASE WHEN :freeName THEN chr(8288) || 'Comunidad borrada ' || public_id ELSE name END,
+                               slug = CASE WHEN :freeName THEN '_borrada_' || replace(public_id::text, '-', '') ELSE slug END
+        WHERE id = :id
+        """, nativeQuery = true)
+    int markDeleted(@Param("id") Long id, @Param("freeName") boolean freeName);
 
     /** Row lock for the actions that change the community itself (edit, transfer), so two cannot interleave. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -97,7 +119,7 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :user AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
         WHERE LOWER(c.name) LIKE :pattern ESCAPE '\\'
-          AND c.mergedIntoId IS NULL
+          AND c.mergedIntoId IS NULL AND c.deletedAt IS NULL
           AND (:city = '' OR LOWER(c.city) = :city)
           AND (:province = '' OR LOWER(c.province) = :province)
     """)
@@ -133,7 +155,7 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
-        WHERE c.slug = :slug AND c.mergedIntoId IS NULL
+        WHERE c.slug = :slug AND c.mergedIntoId IS NULL AND c.deletedAt IS NULL
     """)
     Optional<CommunityDetailsDto> findCommunityBySlug(@Param("slug") String slug, @Param("userId") Long userId);
 
@@ -163,7 +185,7 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
-        WHERE LOWER(c.name) = LOWER(:name) AND c.mergedIntoId IS NULL
+        WHERE LOWER(c.name) = LOWER(:name) AND c.mergedIntoId IS NULL AND c.deletedAt IS NULL
     """)
     Optional<CommunityDetailsDto> findCommunityByName(@Param("name") String name, @Param("userId") Long userId);
 
