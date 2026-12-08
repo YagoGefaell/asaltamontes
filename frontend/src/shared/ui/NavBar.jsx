@@ -1,10 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { FaHome, FaUsers, FaUser, FaCalendarAlt, FaPlus } from "react-icons/fa";
-import { FiCalendar, FiChevronRight, FiImage, FiRepeat } from "react-icons/fi";
+import { FiCalendar, FiChevronRight, FiImage } from "react-icons/fi";
 import BottomSheet from "./BottomSheet.jsx";
-import { useAuth } from "../../features/auth/hooks/useAuth";
-import { getMyLastEventRequest } from "../../features/events/services/events.service.js";
 import "./NavBar.css";
 
 const TABS = [
@@ -21,49 +19,18 @@ const CREATE_OPTIONS = [
   { to: "/posts/new", title: "Publicación", description: "Comparte una foto o cuenta algo", icon: <FiImage aria-hidden="true" /> },
 ];
 
-/**
- * Her last event, read when the sheet opens (T64b). The one read before stays while it is read again, so the sheet
- * does not jump after the first time.
- */
-function useLastEvent(open) {
-  const username = useAuth()?.currentUser?.username;
-  const [lastEvent, setLastEvent] = useState(null);
-  useEffect(() => {
-    if (!open || !username) return undefined;
-    let active = true;
-    getMyLastEventRequest(username)
-      .then((event) => active && setLastEvent(event))
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [open, username]);
-  return lastEvent;
-}
-
-/**
- * The sheet of «+ Crear»: the event first, so creating one is two taps from any screen with the bar (Q-1). Right after
- * it, «Repetir la última» with the title of her last event (T64b).
- */
+/** The sheet of «+ Crear»: the event first, so creating one is two taps from any screen with the bar (Q-1). */
 export function CreateSheet({ open, onClose }) {
-  const lastEvent = useLastEvent(open);
-  const options = lastEvent
-    ? [
-        CREATE_OPTIONS[0],
-        { to: `/events/new?repeat=${encodeURIComponent(lastEvent.id)}`, title: "Repetir la última", description: lastEvent.title, icon: <FiRepeat aria-hidden="true" />, oneLine: true },
-        ...CREATE_OPTIONS.slice(1),
-      ]
-    : CREATE_OPTIONS;
   return (
     <BottomSheet open={open} title="Crear" onClose={onClose}>
       <ul className="create-sheet">
-        {options.map(({ to, title, description, icon, main, oneLine }) => (
+        {CREATE_OPTIONS.map(({ to, title, description, icon, main }) => (
           <li key={to}>
             <Link to={to} className={`create-sheet__option${main ? " create-sheet__option--main" : ""}`} onClick={onClose}>
               <span className="create-sheet__icon">{icon}</span>
               <span className="create-sheet__text">
                 <span className="create-sheet__title">{title}</span>
-                <span className={`create-sheet__description${oneLine ? " create-sheet__description--one-line" : ""}`}>{description}</span>
+                <span className="create-sheet__description">{description}</span>
               </span>
               {main && <FiChevronRight className="create-sheet__chevron" aria-hidden="true" />}
             </Link>

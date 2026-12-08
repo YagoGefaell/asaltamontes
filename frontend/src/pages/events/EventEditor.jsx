@@ -89,15 +89,14 @@ function withDefaults(values, defaults, touched, fromLink) {
   return next
 }
 
-// T64b: «Repetir la última» (?repeat=<id>) and «Duplicar» (?duplicate=<id>) open on the date, the only thing to choose
+// T64b: «Duplicar» (?duplicate=<id>) opens on the date, the only thing to choose
 const COPY_STEP = 1
 
 function CreateEvent() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const fromLink = searchParams.get('community') ?? ''
-  const repeatId = searchParams.get('repeat')
-  const copyId = repeatId ?? searchParams.get('duplicate')
+  const copyId = searchParams.get('duplicate')
   const [values, setValues] = useState({ ...EMPTY_FORM, communityId: fromLink })
   // A copy shows the form once its event is loaded, so it never flashes the empty one
   const [copy, setCopy] = useState(copyId ? 'loading' : null)
@@ -138,7 +137,7 @@ function CreateEvent() {
     Promise.all([mine, last, source]).then(([list, event, copied]) => {
       if (!active) return
       if (copied) {
-        setValues(copyValues(copied, { communities: list, repeat: Boolean(repeatId) }))
+        setValues(copyValues(copied, { communities: list }))
         setCopy('ready')
         return
       }
@@ -151,7 +150,7 @@ function CreateEvent() {
     return () => {
       active = false
     }
-  }, [username, fromLink, copyId, repeatId])
+  }, [username, fromLink, copyId])
 
   const { submitting, serverErrors, formError, submit } = useSave(
     () => createEventRequest({ ...toCreatePayload(values), publish: true }),

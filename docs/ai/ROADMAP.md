@@ -39,7 +39,7 @@
 | T73 | [Elegir quién organiza la quedada](tasks/T73-who-organizes-picker.md) (D-057) | T61 | T72 | — |
 | T71 | [La flecha «atrás» siempre lleva a algún sitio](tasks/T71-back-fallback.md) (arreglo de uso; Yago desde una notificación) | — | cualquiera | — |
 | T64a | [Crear quedada en 3 pasos](tasks/T64-guided-event-creation.md) | T57c, T58b, T63 (y los textos de T61) | T65a | — |
-| T64b | [«Repetir la última» y «Duplicar»](tasks/T64-guided-event-creation.md) | T64a | T65a | — |
+| T64b | [«Duplicar» («Repetir la última» descartada)](tasks/T64-guided-event-creation.md) | T64a | T65a | — |
 | T65a | [Ficha de comunidad](tasks/T65-community-page-and-wall.md) | T58b | T64 | — |
 | T65b | [Muro](tasks/T65-community-page-and-wall.md) (`security-reviewer`) | T65a | T66 | — |
 | T65c | [Chat de comunidad archivado](tasks/T65-community-page-and-wall.md) (`security-reviewer`) | — | T65a | — |

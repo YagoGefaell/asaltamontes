@@ -1,5 +1,5 @@
 // T64a: the event form in three steps (UX-6, Q-2 to Q-4), the pace suggested by level (D-068) and the values a new
-// event starts with (her last event, her only community). T64b: the values of a copy («Repetir la última», «Duplicar»).
+// event starts with (her last event, her only community). T64b: the values of a copy («Duplicar»).
 import { DURATION_MAX, browserTimeZone, formFromEvent, isoToZonedLocal, zonedLocalToIso } from './eventForm.js'
 
 export const STEPS = [
@@ -120,19 +120,13 @@ export function lastPlaceOf(lastEvent) {
 // ---------- copies (T64b) ----------
 
 /**
- * The form of a new event copied from `event`: everything but the date and the status. `repeat` («Repetir la última»)
- * proposes the same slot the next time it comes after now and after it; a duplicate keeps only the clock time, so the day is still to choose.
- * The community stays if she can still organize in it (`communities`), and it is signed as the community only where
- * she is a captain (D-054).
+ * The form of a new event copied from `event` («Duplicar»): everything but the date and the status. The clock time
+ * stays, so only the day is still to choose. The community stays if she can still organize in it (`communities`), and
+ * it is signed as the community only where she is a captain (D-054).
  */
-export function copyValues(event, { communities = [], repeat = false, now = new Date() } = {}) {
+export function copyValues(event, { communities = [] } = {}) {
   const values = formFromEvent(event)
-  const timezone = values.timezone
-  // After the copied one too: repeating her next event proposes the week after it, not the same day
-  const after = new Date(Math.max(now.getTime(), Date.parse(event.startsAt) || 0))
-  values.startsAt = repeat
-    ? nextSameSlot(event.startsAt, timezone, after)
-    : joinLocal('', splitLocal(values.startsAt)[1])
+  values.startsAt = joinLocal('', splitLocal(values.startsAt)[1])
   values.endsAt = ''
   // An old event without a duration had an end: its length carries over as the duration
   if (!values.durationMin && event.startsAt && event.endsAt) {

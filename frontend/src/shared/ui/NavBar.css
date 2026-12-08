@@ -147,13 +147,6 @@
   color: var(--text-muted);
 }
 
-/* The title of her last event (T64b): one line, however long */
-.create-sheet__description--one-line {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .create-sheet__chevron {
   color: var(--text-muted);
 }

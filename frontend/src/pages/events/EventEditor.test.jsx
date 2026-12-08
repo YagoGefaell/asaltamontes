@@ -184,7 +184,7 @@ describe('EventEditor (T57c)', () => {
   })
 })
 
-describe('EventEditor: «Repetir la última» and «Duplicar» (T64b)', () => {
+describe('EventEditor: «Duplicar» (T64b)', () => {
   const source = {
     id: 'e-7', title: 'Escaleras + trote 25 min', type: 'TRAINING', status: 'FINISHED', communityId: 'c1', hostedByCommunity: true,
     startsAt: '2026-12-01T18:30:00Z', timezone: 'Europe/Madrid', durationMin: 45, meetingPointName: 'Castrelos', city: 'Vigo',
@@ -196,28 +196,19 @@ describe('EventEditor: «Repetir la última» and «Duplicar» (T64b)', () => {
     getEventRequest.mockResolvedValue(source)
   })
 
-  it('repeating copies her event with its slot the next week, on the date step, ready to publish with one tap', async () => {
+  it('duplicating opens on the date step and, once she picks the day, publishes with one tap', async () => {
     createEventRequest.mockResolvedValue({ id: 'e-10' })
-    renderAt('/events/new?repeat=e-7')
+    renderAt('/events/new?duplicate=e-7')
     expect(await screen.findByDisplayValue('Escaleras + trote 25 min')).toBeInTheDocument()
     expect(getEventRequest).toHaveBeenCalledWith('e-7')
-    expect(screen.getByText(`empieza: ${nextSameSlot(source.startsAt, 'Europe/Madrid')}`)).toBeInTheDocument()
     expect(screen.getByText('comunidad: c1 (firmada)')).toBeInTheDocument()
-    expect(screen.getByText('paso: 1 (publica desde cualquier paso)')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: '2999-01-05T19:30' } })
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     await waitFor(() => expect(createEventRequest).toHaveBeenCalledWith(expect.objectContaining({
       title: 'Escaleras + trote 25 min', type: 'TRAINING', distanceKm: 6, level: 'BEGINNER', terrain: 'MIXED', durationMin: 45,
       meetingPointName: 'Castrelos', communityId: 'c1', hostedByCommunity: true, publish: true,
     })))
     expect(await screen.findByText('ficha recién publicada')).toBeInTheDocument()
-  })
-
-  it('leaving a repeated one keeps it as a draft', async () => {
-    createEventRequest.mockResolvedValue({ id: 'e-11' })
-    renderAt('/events/new?repeat=e-7')
-    await screen.findByDisplayValue('Escaleras + trote 25 min')
-    fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
-    await waitFor(() => expect(createEventRequest).toHaveBeenCalledWith(expect.objectContaining({ title: 'Escaleras + trote 25 min', publish: false })))
   })
 
   it('duplicating copies everything but the day: the time stays and the day is hers to choose', async () => {
