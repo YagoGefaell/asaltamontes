@@ -195,7 +195,8 @@ public class CommunityService {
 
     @Transactional
     public JoinResult joinCommunity(UUID communityPublicId, UserAccount currentUser) {
-        // Shared lock (BUG-152): a delete in progress holds the row; once it commits the community is not found
+        // Shared lock (BUG-152, BUG-161): a delete or a merge in progress holds the row; once it commits the community
+        // is not found, so no member or request (requestToJoin runs under this lock) lands in the empty one
         Long communityId = communityRepository.findForShareByPublicId(communityPublicId)
                 .orElseThrow(() -> new NotFoundException("Comunidad no encontrada")).getId();
         communityMemberRepository.findStatus(communityId, currentUser.getId()).ifPresent(status -> {

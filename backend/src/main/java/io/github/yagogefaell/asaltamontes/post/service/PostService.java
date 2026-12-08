@@ -112,8 +112,9 @@ public class PostService {
 
         Long communityId = null;
         if (dto.communitySlug() != null && !dto.communitySlug().isBlank()) {
-            communityId = communityRepository.findIdBySlug(dto.communitySlug())
-                    .orElseThrow(() -> new NotFoundException(COMMUNITY_NOT_FOUND));
+            // Shared lock (BUG-161): a merge or a delete in progress holds the row; once it commits the community is not found
+            communityId = communityRepository.findForShareBySlug(dto.communitySlug())
+                    .orElseThrow(() -> new NotFoundException(COMMUNITY_NOT_FOUND)).getId();
             // Only the owner and the moderators publish in a community (D-025)
             if (!memberRepository.isModerator(communityId, user.getId())) {
                 // Whoever cannot even see the community gets its 404; the rest, a 403
