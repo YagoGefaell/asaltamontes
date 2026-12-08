@@ -196,10 +196,11 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
     @Query("SELECT CASE WHEN c.archivedAt IS NOT NULL THEN true ELSE false END FROM Conversation c WHERE c.id = :conversationId")
     boolean isArchived(@Param("conversationId") Long conversationId);
 
-    /** Who writes in this conversation (T37). One cheap lookup per message sent. */
+    /** Private chat or group (BUG-148: only groups fold the messages of someone she blocked). */
     @Query("SELECT c.type FROM Conversation c WHERE c.id = :conversationId")
     Optional<io.github.yagogefaell.asaltamontes.message.domain.ChatType> findTypeById(@Param("conversationId") Long conversationId);
 
+    /** Who writes in this conversation (T37). One cheap lookup per message sent. */
     @Query("SELECT c.writeMode FROM Conversation c WHERE c.id = :conversationId")
     Optional<io.github.yagogefaell.asaltamontes.message.domain.ChatWriteMode> findWriteMode(@Param("conversationId") Long conversationId);
 
