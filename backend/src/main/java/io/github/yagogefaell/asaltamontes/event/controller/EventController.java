@@ -33,6 +33,7 @@ import io.github.yagogefaell.asaltamontes.event.dto.EventDetailsDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventSummaryDto;
 import io.github.yagogefaell.asaltamontes.event.dto.UpcomingNearDto;
 import io.github.yagogefaell.asaltamontes.event.service.EventService;
+import io.github.yagogefaell.asaltamontes.event.service.SimilarEventsService;
 import io.github.yagogefaell.asaltamontes.event.service.UpcomingNearService;
 import io.github.yagogefaell.asaltamontes.event.service.UpdateEventReader;
 import io.github.yagogefaell.asaltamontes.message.dto.EventChatDto;
@@ -50,6 +51,7 @@ public class EventController {
     private final UpdateEventReader updateEventReader;
     private final EventChatService eventChatService;
     private final UpcomingNearService upcomingNearService;
+    private final SimilarEventsService similarEventsService;
 
     @PostMapping
     public ResponseEntity<EventDetailsDto> createEvent(
@@ -93,6 +95,19 @@ public class EventController {
             @AuthenticationPrincipal UserAccount currentUser,
             @RequestParam(required = false) Integer limit) {
         return ResponseEntity.ok(upcomingNearService.upcomingNear(currentUser, limit));
+    }
+
+    /**
+     * T78 (D-062): published events she can see within 1 km and 1 h (in the configuration) of the one she is creating, the
+     * closest in time first, at most 3. A notice in the form, never a block.
+     */
+    @GetMapping("/similar")
+    public ResponseEntity<java.util.List<EventSummaryDto>> getSimilarEvents(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @RequestParam Instant startsAt,
+            @RequestParam double lat,
+            @RequestParam double lng) {
+        return ResponseEntity.ok(similarEventsService.similar(currentUser, startsAt, lat, lng));
     }
 
     /** T79c: the celebrated events that still wait for her «¿Fuiste?» (at most 3, the most recent first). */

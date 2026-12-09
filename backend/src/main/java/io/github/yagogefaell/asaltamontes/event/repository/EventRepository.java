@@ -57,6 +57,19 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
     List<Long> findOpenIdsOrganizedBy(@Param("userId") Long userId, @Param("now") java.time.Instant now,
                                       @Param("defaultEndCutoff") java.time.Instant defaultEndCutoff);
 
+    /**
+     * T78 (D-062): her published events still to come that count towards the limit: not the drafts, and not the ones signed
+     * by a verified community.
+     */
+    @Query("""
+        SELECT COUNT(e) FROM Event e LEFT JOIN e.community c
+        WHERE e.organizer.id = :userId
+          AND e.status = io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED
+          AND e.startsAt > :now
+          AND (e.hostedByCommunity = false OR c.id IS NULL OR c.verifiedAt IS NULL)
+        """)
+    long countOpenTowardsLimit(@Param("userId") Long userId, @Param("now") java.time.Instant now);
+
     @Query("SELECT e.attendeeCount FROM Event e WHERE e.id = :id")
     int currentAttendeeCount(@Param("id") Long id);
 

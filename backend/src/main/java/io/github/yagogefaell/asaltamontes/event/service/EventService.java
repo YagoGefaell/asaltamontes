@@ -86,6 +86,7 @@ public class EventService {
     private final ProfileAccess profileAccess;
     private final EventChatService eventChat;
     private final UserFollowRepository followRepository;
+    private final OpenEventsLimit openEventsLimit;
 
     /** Creates the event; the organizer is its first attendee (GOING). */
     @Transactional
@@ -169,6 +170,10 @@ public class EventService {
         if (Boolean.TRUE.equals(request.publish())) {
             requireComplete(event);
         }
+        if (!draft) {
+            // T78 (D-062): the fourth open one waits; she can still keep it as a draft
+            openEventsLimit.check(organizer.getId(), community, hosted);
+        }
         // The principal comes from another persistence context: use a managed reference (lazy profile, T15a)
         event.setOrganizer(userAccountRepository.getReferenceById(organizer.getId()));
         event.setAttendeeCount(1);
@@ -198,6 +203,8 @@ public class EventService {
                 throw new BadRequestException("El evento tiene que empezar en el futuro");
             }
             requireComplete(event);
+            // T78: the limit is its organizer's, also when a captain publishes one signed by the community
+            openEventsLimit.check(event.getOrganizer().getId(), event.getCommunity(), event.isHostedByCommunity());
             event.setStatus(EventStatus.SCHEDULED);
             eventRepository.saveAndFlush(event);
             eventChat.ensureChat(event.getId());

@@ -200,6 +200,47 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         return withAttendeePreviews(entityManager.createQuery(query).getResultList(), userId);
     }
 
+    /** How many events of the box and the window are looked at before the distance is checked (T78). */
+    private static final int SIMILAR_CANDIDATES = 50;
+
+    /**
+     * The usual visibility predicates of {@link #search} and the box of the circle in SQL; the exact distance and the order
+     * by closeness in time in Java, over a handful of rows (a 2 km box and a window of a couple of hours).
+     */
+    @Override
+    public List<EventSummaryDto> similar(Long userId, Instant now, Instant from, Instant to, Around around, int limit) {
+        double[] box = boundingBox(around);
+        EventFilter inBox = new EventFilter(null, to, null, null, null, null, null, box[0], box[1], box[2], box[3],
+                false, false, null, false, null);
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<EventSummaryDto> query = cb.createQuery(EventSummaryDto.class);
+        Root<Event> e = query.from(Event.class);
+        Join<Object, Object> community = e.join("community", JoinType.LEFT);
+        selectSummary(cb, query, e, community);
+        List<Predicate> where = predicates(cb, query, e, community, userId, now, inBox);
+        where.add(cb.greaterThan(e.get("startsAt"), now));
+        where.add(cb.greaterThanOrEqualTo(e.get("startsAt"), from));
+        query.where(where.toArray(Predicate[]::new));
+        query.orderBy(cb.asc(e.get("startsAt")), cb.asc(e.get("id")));
+        Instant centre = from.plus(java.time.Duration.between(from, to).dividedBy(2));
+        List<EventSummaryDto> near = entityManager.createQuery(query).setMaxResults(SIMILAR_CANDIDATES).getResultList().stream()
+                .filter(s -> s.latitude() != null && s.longitude() != null
+                        && distanceKm(around.latitude(), around.longitude(), s.latitude(), s.longitude()) <= around.radiusKm())
+                .sorted(java.util.Comparator.comparing(s -> java.time.Duration.between(centre, s.startsAt()).abs()))
+                .limit(limit)
+                .toList();
+        return withAttendeePreviews(near, userId);
+    }
+
+    /** The haversine of {@link #upcomingNear}, in Java. */
+    static double distanceKm(double lat1, double lng1, double lat2, double lng2) {
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLng = Math.toRadians(lng2 - lng1);
+        double h = Math.pow(Math.sin(dLat / 2), 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) * Math.pow(Math.sin(dLng / 2), 2);
+        return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1.0, Math.sqrt(h)));
+    }
+
     /**
      * {minLat, maxLat, minLng, maxLng} of the smallest box that holds the circle (on a sphere, like the haversine).
      * Near a pole or across the antimeridian the longitude is not narrowed: the haversine alone decides there.

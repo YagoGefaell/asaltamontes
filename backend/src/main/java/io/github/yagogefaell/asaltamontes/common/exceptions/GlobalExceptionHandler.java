@@ -104,6 +104,14 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    /** T78 (D-062): a code, so a client can tell it from any other 409 and keep the event as a draft. */
+    @ExceptionHandler(OpenEventsLimitException.class)
+    public ProblemDetail handleOpenEventsLimit(OpenEventsLimitException ex, HttpServletRequest req) {
+        ProblemDetail problem = buildProblem(HttpStatus.CONFLICT, "Conflict", ex.getMessage(), req, null);
+        problem.setProperty("code", "OPEN_EVENTS_LIMIT");
+        return problem;
+    }
+
         @ExceptionHandler(BadRequestException.class)
     public ProblemDetail handleBadRequest(BadRequestException ex, HttpServletRequest req) {
         return buildProblem(HttpStatus.BAD_REQUEST, "Bad Request", ex.getMessage(), req, null);
