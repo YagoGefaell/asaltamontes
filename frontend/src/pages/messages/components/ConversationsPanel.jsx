@@ -3,6 +3,7 @@ import { isMuted } from "../../../features/messages/utils/chatMute";
 import Skeleton from "../../../shared/ui/Skeleton";
 import PageHeader from "../../../shared/ui/PageHeader";
 import EmptyState from "../../../shared/ui/EmptyState";
+import EmptyNote from "../../../shared/ui/EmptyNote";
 import Button from "../../../shared/forms/Button";
 import { formatters } from "../../../utils/helpers";
 import LoadMore from "../../../shared/ui/LoadMore";
@@ -106,10 +107,7 @@ const ConversationsPane = ({
         )}
 
         {!loadingChats && !errorChats && chats.length === 0 && (
-          <EmptyState
-            title="Aún no tienes conversaciones."
-            description="Escribe a alguien desde su perfil o crea un grupo con el botón +."
-          />
+          <EmptyNote text="Aún no tienes conversaciones." actionLabel="Crea un grupo" onAction={onCreateGroup} />
         )}
 
         {!loadingChats && !errorChats && chats.map((chat) => {

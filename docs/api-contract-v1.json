@@ -3839,7 +3839,10 @@
           "cursor": { "type": "string", "description": "Opaque token of this message, to use as `before` / `after` in the history", "example": "bXwxNzc0MzQ..." },
           "authorRole": { "type": "string", "nullable": true, "enum": ["OWNER", "MODERATOR"], "description": "T20e. Only in the chat that a community manages: the author is, today, the owner or a moderator of it. Null for plain members, other chats and SYSTEM messages. Public on purpose; also present in messages that arrive over the WebSocket." },
           "senderAvatarUrl": { "type": "string", "nullable": true, "description": "T29q. Current profile picture of the author; null when she has none and in SYSTEM messages. Also in the WebSocket frame." },
-          "senderFullName": { "type": "string", "nullable": true, "description": "T29q. Current display name of the author; null in SYSTEM messages. Also in the WebSocket frame." }
+          "senderFullName": { "type": "string", "nullable": true, "description": "T29q. Current display name of the author; null in SYSTEM messages. Also in the WebSocket frame." },
+          "fromBlocked": { "type": "boolean", "description": "T55b. Present (true) only in the WebSocket copy for a participant with a block either way with the author: no banner. Absent otherwise (and never in the history), never false." },
+          "blockedByMe": { "type": "boolean", "description": "BUG-148 (D-022.6). Present (true) only in a group, for the reader who blocked the author herself: in her WebSocket copy and in the history she reads. The app folds the message. Never sent to the blocked side (D-022.2). Absent otherwise, never false." },
+          "mutedForMe": { "type": "boolean", "description": "T55b. Present (true) only in the WebSocket copy for a participant who muted the chat (D-049): no banner. Absent otherwise." }
         }
       },
       "PrivateMessage": {

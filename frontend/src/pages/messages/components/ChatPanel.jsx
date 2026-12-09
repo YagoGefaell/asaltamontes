@@ -109,6 +109,11 @@ const ChatPane = ({
   const copyTimerRef = useRef(null);
   const openMessageMenu = useCallback((message, point) => setMessageMenu({ message, point }), []);
   const closeMessageMenu = useCallback(() => setMessageMenu(null), []);
+  // BUG-148 (D-022.6): in a group, a message of someone she blocked stays folded until she taps «Ver»
+  const [shownBlocked, setShownBlocked] = useState(() => new Set());
+  const isFolded = (message) => isGroup && message.blockedByMe === true && message.type !== "SYSTEM" && !message.deleted
+    && message.senderUsername !== currentUsername && !shownBlocked.has(message.id);
+  const showBlocked = (id) => setShownBlocked((prev) => new Set(prev).add(id));
 
   useEffect(() => () => clearTimeout(copyTimerRef.current), []);
 
@@ -239,7 +244,7 @@ const ChatPane = ({
     if (index === 0) return true;
     const message = messages[index];
     const previous = messages[index - 1];
-    if (previous.type === "SYSTEM" || previous.deleted) return true;
+    if (previous.type === "SYSTEM" || previous.deleted || isFolded(previous) || isFolded(message)) return true;
     if (previous.senderUsername !== message.senderUsername) return true;
     if (dayLabelFor(messages, index)) return true;
     const current = parseMessageDate(message.sentAt);
@@ -336,10 +341,11 @@ const ChatPane = ({
         {currentMessages.map((message, index) => {
           const isSystem = message.type === "SYSTEM";
           const isSent = message.senderUsername === currentUsername;
-          const runTime = !isSystem && !message.deleted && endsRun(currentMessages, index) ? formatMessageTime(message.sentAt) : "";
+          const folded = isFolded(message);
+          const runTime = !isSystem && !message.deleted && !folded && endsRun(currentMessages, index) ? formatMessageTime(message.sentAt) : "";
           const dayLabel = dayLabelFor(currentMessages, index);
 
-          const showAuthor = isGroup && !isSent && !isSystem && !message.deleted && Boolean(message.senderUsername);
+          const showAuthor = isGroup && !isSent && !isSystem && !message.deleted && !folded && Boolean(message.senderUsername);
           const blockStart = showAuthor && startsBlock(currentMessages, index);
           const authorName = message.senderFullName || message.senderUsername;
 
@@ -357,6 +363,11 @@ const ChatPane = ({
               ) : message.deleted ? (
                 // Deleted by its author or by moderation (T20d, T29ad): it stays as a notice while the chat is open
                 <div className="message-system message-deleted">{deletedMessageText(message)}</div>
+              ) : folded ? (
+                <div className="message-system message-folded">
+                  Mensaje de una usuaria bloqueada ·{" "}
+                  <button type="button" className="message-folded__show" onClick={() => showBlocked(message.id)}>Ver</button>
+                </div>
               ) : (
                 <div
                   className={`message-line ${isSent ? "sent" : "received"}${showAuthor ? " message-line--grouped" : ""}`}

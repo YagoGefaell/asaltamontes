@@ -87,15 +87,18 @@ const LocationPicker = lazy(() => import('./LocationPicker.jsx'))
  * `publishing` (T57c): the submit publishes it, so it says what is still missing (Q-4) and takes her to its step
  * instead of sending; without it (a published event being edited) every step can save.
  * `lastEvent` (creating): her last event, for the «Último: …» place and the hint of the slot it starts with.
+ * `initialStep` (T64b): a copy opens on its date.
+ * Buttons (Yago, PR 434): with nothing missing, only «Publicar» (or «Guardar cambios»), from any step; otherwise only
+ * «Siguiente» until the last step. Going back is done with the bars.
  */
 export default function EventForm({
   values, onChange, onSubmit, submitting = false, mode = 'create', communities = [], communityName = null, myEventVisibility = 'PUBLIC', visibilityChoices = [],
   original = null, serverErrors = {}, formError = null, submitLabel, publishing = mode === 'create', footer = null,
-  lastEvent = null,
+  lastEvent = null, initialStep = 0,
 }) {
   const formRef = useRef(null)
   const timeZone = values.timezone || browserTimeZone()
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(initialStep)
   const [submitted, setSubmitted] = useState(false)
   // The field to scroll to and focus once its step is shown (Q-4)
   const [focusField, setFocusField] = useState(null)
@@ -115,8 +118,11 @@ export default function EventForm({
   const missing = publishing ? missingToPublish(values) : {}
   const missingCodes = Object.keys(missing)
   const lastStep = step === STEPS.length - 1
-  // A published event saves from any step; creating or a draft goes through the steps to «Publicar»
-  const saveFromAnyStep = !publishing
+  // Complete (nothing missing, nothing to fix) or a published event being edited: it is sent from any step and
+  // «Siguiente» is not needed. Otherwise «Siguiente» until the last step
+  const complete = !publishing
+    || (missingCodes.length === 0 && Object.keys(validateEventForm(values, { timeZone, original })).length === 0)
+  const submitHere = complete || lastStep
 
   useEffect(() => {
     if (!focusField) return
@@ -145,7 +151,7 @@ export default function EventForm({
   const handleSubmit = (event) => {
     event.preventDefault()
     // Enter in a field of an earlier step moves on, as «Siguiente» does
-    if (!lastStep && !saveFromAnyStep) {
+    if (!submitHere) {
       next()
       return
     }
@@ -552,13 +558,10 @@ export default function EventForm({
         )}
         {/* Different keys: if React reused the «Siguiente» button as the submit one, the browser would submit the form
             with the same tap that opens the last step */}
-        {saveFromAnyStep || lastStep ? (
+        {submitHere ? (
           <Button key="submit" type="submit" loading={submitting}>{submitLabel ?? (mode === 'edit' ? 'Guardar cambios' : 'Publicar')}</Button>
         ) : (
           <Button key="next" type="button" onClick={next}>Siguiente</Button>
-        )}
-        {saveFromAnyStep && !lastStep && (
-          <Button type="button" variant="ghost" onClick={next}>Siguiente</Button>
         )}
         {footer}
       </div>

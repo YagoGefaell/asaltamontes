@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FaCalendarAlt, FaUsers } from "react-icons/fa";
-import EmptyState from "../../shared/ui/EmptyState";
+import EmptyNote from "../../shared/ui/EmptyNote";
 import Skeleton from "../../shared/ui/Skeleton";
 import Button from "../../shared/forms/Button";
 import PostsTab from "../../features/posts/components/PostsTab";
@@ -40,8 +39,9 @@ export function ProfilePosts({ username, isOwn = false }) {
       panelId="profile-panel-posts"
       tabId="profile-posts"
       fetchPage={fetchPage}
-      emptyTitle={isOwn ? "Aún no has publicado nada" : "Aún no hay publicaciones"}
-      emptyDescription={isOwn ? "Lo que publiques desde Inicio aparecerá aquí." : "Cuando publique algo, aparecerá aquí."}
+      emptyText={isOwn ? "Aún no has publicado nada." : "Aún no hay publicaciones."}
+      emptyActionLabel={isOwn ? "Publica algo" : undefined}
+      emptyTo="/posts/new"
     />
   );
 }
@@ -93,11 +93,9 @@ export function ProfileEvents({ username = null }) {
       {loading && <Rows height="104px" />}
       {!loading && error && <ErrorBox message={error} onRetry={refetch} />}
       {!loading && !error && events.length === 0 && (
-        <EmptyState
-          icon={<FaCalendarAlt />}
-          title={username ? "No hay quedadas a la vista" : "Aún no tienes quedadas"}
-          description={username ? "Cuando organice una que puedas ver, aparecerá aquí." : "Apúntate a una y aparecerá aquí."}
-        />
+        username
+          ? <EmptyNote text="No hay quedadas a la vista." />
+          : <EmptyNote text="Aún no tienes quedadas." actionLabel="Busca una" to="/events" />
       )}
       {!loading && !error && events.map((event) => (
         <div className="pf-item" key={event.id}>
@@ -121,11 +119,9 @@ export function ProfileCommunities({ username = null }) {
       {loading && <Rows count={3} height="64px" />}
       {!loading && error && <ErrorBox message={error} onRetry={retry} />}
       {!loading && !error && items.length === 0 && (
-        <EmptyState
-          icon={<FaUsers />}
-          title={username ? "Sin comunidades públicas" : "Aún no estás en ninguna comunidad"}
-          description={username ? "Aquí solo se ven sus comunidades públicas." : "Únete a una para correr acompañada."}
-        />
+        username
+          ? <EmptyNote text="Sin comunidades públicas." />
+          : <EmptyNote text="Aún no estás en ninguna comunidad." actionLabel="Únete a una" to="/communities" />
       )}
       {!loading && !error && items.map((community) => <CommunityRow key={community.id} community={community} />)}
       {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}

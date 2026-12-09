@@ -1,6 +1,6 @@
 // T64a: the event form in three steps (UX-6, Q-2 to Q-4), the pace suggested by level (D-068) and the values a new
-// event starts with (her last event, her only community).
-import { browserTimeZone, isoToZonedLocal, zonedLocalToIso } from './eventForm.js'
+// event starts with (her last event, her only community). T64b: the values of a copy («Duplicar»).
+import { DURATION_MAX, browserTimeZone, formFromEvent, isoToZonedLocal, zonedLocalToIso } from './eventForm.js'
 
 export const STEPS = [
   { key: 'what', label: 'Qué' },
@@ -115,4 +115,32 @@ export function lastPlaceOf(lastEvent) {
     latitude: lastEvent.latitude,
     longitude: lastEvent.longitude,
   }
+}
+
+// ---------- copies (T64b) ----------
+
+/**
+ * The form of a new event copied from `event` («Duplicar»): everything but the date and the status. The clock time
+ * stays, so only the day is still to choose. The community stays if she can still organize in it (`communities`), and
+ * it is signed as the community only where she is a captain (D-054).
+ */
+export function copyValues(event, { communities = [] } = {}) {
+  const values = formFromEvent(event)
+  values.startsAt = joinLocal('', splitLocal(values.startsAt)[1])
+  values.endsAt = ''
+  // An old event without a duration had an end: its length carries over as the duration
+  if (!values.durationMin && event.startsAt && event.endsAt) {
+    const minutes = Math.round((Date.parse(event.endsAt) - Date.parse(event.startsAt)) / 60000)
+    if (minutes >= 1 && minutes <= DURATION_MAX) values.durationMin = String(minutes)
+  }
+  const community = communities.find((c) => String(c.id) === values.communityId)
+  if (!community) {
+    values.communityId = ''
+    values.hostedByCommunity = false
+    // «Solo miembros» needs the community it no longer has: back to the setting
+    if (values.visibility === 'COMMUNITY') values.visibilityCustom = false
+  } else if (!isCaptain(community)) {
+    values.hostedByCommunity = false
+  }
+  return values
 }

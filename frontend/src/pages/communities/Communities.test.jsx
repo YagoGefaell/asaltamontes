@@ -6,6 +6,7 @@ vi.mock('../../features/communities/services/communities.service.js', () => ({
   getMyCommunitiesRequest: vi.fn(),
   getPendingCommunitiesRequest: vi.fn(),
   getCommunitiesRequest: vi.fn(),
+  getRecommendedCommunitiesRequest: vi.fn(),
 }))
 vi.mock('../../shared/components/CommunityJoinButton', () => ({ default: () => <button type="button">Unirse</button> }))
 vi.mock('../../shared/components/CommunityRequestButton', () => ({
@@ -16,10 +17,12 @@ vi.mock('react-router-dom', async (orig) => ({ ...(await orig()), useNavigate: (
 
 import Communities from './Communities.jsx'
 import { UserProfileContext } from '../../features/users/hooks/user.context'
+import { AuthContext } from '../../features/auth/hooks/auth.context'
 import {
   getMyCommunitiesRequest,
   getPendingCommunitiesRequest,
   getCommunitiesRequest,
+  getRecommendedCommunitiesRequest,
 } from '../../features/communities/services/communities.service.js'
 
 const page = (items, hasMore = false) => ({ items, hasMore })
@@ -29,14 +32,14 @@ const community = (over = {}) => ({
   ...over,
 })
 
-function renderPage(profile = { city: 'Vigo' }) {
+function renderPage(profile = { city: 'Vigo' }, homeZone = null) {
   return render(
     <MemoryRouter>
-      
+      <AuthContext.Provider value={{ currentUser: { username: 'ana', homeZone } }}>
         <UserProfileContext.Provider value={{ userProfile: profile, setUserProfile: vi.fn(), loading: false }}>
           <Communities />
         </UserProfileContext.Provider>
-      
+      </AuthContext.Provider>
     </MemoryRouter>,
   )
 }
@@ -47,6 +50,7 @@ describe('Communities: tus comunidades (T29i)', () => {
     getMyCommunitiesRequest.mockResolvedValue(page([]))
     getPendingCommunitiesRequest.mockResolvedValue({ toApprove: [], mine: [] })
     getCommunitiesRequest.mockResolvedValue(page([]))
+    getRecommendedCommunitiesRequest.mockResolvedValue({ items: [] })
   })
 
   it('shows skeleton rows while loading', () => {
@@ -124,7 +128,7 @@ describe('Communities: tus comunidades (T29i)', () => {
       { id: 's2', name: 'Ya soy miembro', slug: 'miembro', role: 'MEMBER', memberCount: 3, city: 'Vigo', visibility: 'PUBLIC' },
     ]))
     renderPage({ city: 'Vigo' })
-    expect(await screen.findByText('Aún no estás en ninguna comunidad')).toBeInTheDocument()
+    expect(await screen.findByText(/Aún no estás en ninguna comunidad\./)).toBeInTheDocument()
     expect(await screen.findByText('Cabras de Vigo')).toBeInTheDocument()
     expect(screen.queryByText('Ya soy miembro')).not.toBeInTheDocument()
     expect(getCommunitiesRequest).toHaveBeenCalledWith({ city: 'Vigo' })
@@ -144,9 +148,27 @@ describe('Communities: tus comunidades (T29i)', () => {
     expect(screen.getByRole('button', { name: 'Solicitar unirse' })).toBeInTheDocument()
   })
 
+  it('with none: one line that leads to the verified community of her zone (T86b, D-069)', async () => {
+    getRecommendedCommunitiesRequest.mockResolvedValue({ items: [
+      { id: 'r1', name: 'Trail Vigo', slug: 'trail-vigo', city: 'Vigo', verified: false },
+      { id: 'r2', name: 'Asaltamontes Vigo', slug: 'asaltamontes-vigo', city: 'Vigo', verified: true },
+    ] })
+    renderPage({ city: 'Vigo' }, { city: 'Vigo' })
+
+    const link = await screen.findByRole('link', { name: 'Únete a Asaltamontes Vigo' })
+    expect(link).toHaveAttribute('href', '/communities/asaltamontes-vigo')
+    expect(link.closest('p')).toHaveTextContent('Aún no estás en ninguna comunidad. Únete a Asaltamontes Vigo')
+    expect(link.closest('p').querySelector('svg')).toBeNull()
+  })
+
+  it('with none and nothing to recommend: the line leads to the search (T86b)', async () => {
+    renderPage({ city: '' })
+    expect(await screen.findByRole('link', { name: 'Busca la tuya' })).toHaveAttribute('href', '/search')
+  })
+
   it('with none and no city on the profile: no suggestions request', async () => {
     renderPage({ city: '' })
-    await screen.findByText('Aún no estás en ninguna comunidad')
+    await screen.findByText(/Aún no estás en ninguna comunidad\./)
     await waitFor(() => expect(getCommunitiesRequest).not.toHaveBeenCalled())
   })
 })

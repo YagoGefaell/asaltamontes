@@ -753,6 +753,25 @@ body.chat-open .bottom-nav {
   font-style: italic;
 }
 
+/* A message of someone with a block either way, folded in a group until she taps «Ver» (BUG-148, D-022.6) */
+.message-folded__show {
+  display: inline-block;
+  /* Larger tap area without growing the line */
+  padding: 0.9375rem 0.75rem;
+  margin: -0.9375rem -0.75rem;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--action-text);
+  cursor: pointer;
+}
+
+.message-folded__show:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -0.75rem;
+}
+
 /* Author of a received message in a group, with the owner / moderator badge of community chats (T20e) */
 .message-line .message-body {
   min-width: 0;

@@ -37,6 +37,11 @@ public interface UserBlockRepository extends JpaRepository<UserBlock, UserBlock.
     """)
     List<Long> findBlockedEitherWayAmong(@Param("userId") Long userId, @Param("others") Collection<Long> others);
 
+    /** The usernames among {@code usernames} that {@code blockerId} blocked (one direction only, one query). */
+    @Query("SELECT b.blocked.username FROM UserBlock b WHERE b.blocker.id = :blockerId AND b.blocked.username IN :usernames")
+    List<String> findBlockedUsernamesAmong(@Param("blockerId") Long blockerId,
+                                           @Param("usernames") Collection<String> usernames);
+
     /** The ids among {@code others} that blocked {@code userId} (one direction only). */
     @Query("SELECT b.blocker.id FROM UserBlock b WHERE b.blocked.id = :userId AND b.blocker.id IN :others")
     List<Long> findBlockersAmong(@Param("userId") Long userId, @Param("others") Collection<Long> others);

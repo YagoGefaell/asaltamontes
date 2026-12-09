@@ -1,6 +1,6 @@
-# T64 — Crear quedada en 3 pasos, «Repetir la última» y «Duplicar»
+# T64 — Crear quedada en 3 pasos y «Duplicar»
 
-- **Estado:** pendiente (T64a hecho)
+- **Estado:** hecho
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T57c, T58a (maqueta validada), T58b, T63; los textos de «quién ve el punto» de T61 (D-056)
 - **Rama sugerida:** `feat/T64a-guided-event-form`, `feat/T64b-repeat-duplicate`
@@ -33,8 +33,14 @@ Que una capitana cree una quedada completa en menos de 30 segundos y la comparta
 - Al publicar se entra en la ficha con `state.published`: arriba, «Publicada», la tarjeta final, «Compartir por WhatsApp» (`wa.me`, enlace público si la quedada es pública) y «Copiar enlace». Solo esa vez: la marca se quita del historial.
 - Fuera: el interruptor «Punto exacto» de la maqueta (D-056 lo dejó sin sentido) y la recurrencia (T80b).
 
-### T64b — «Repetir la última» y «Duplicar»
+
 - En el menú «+ Crear» y en la ficha (⋯ de la organizadora): copian todo menos fecha y estado; «Repetir la última» propone la misma franja la semana siguiente.
+#### Cómo quedó T64b (`feat/T64b-repeat-duplicate`, solo frontend)
+- **«Repetir la última» descartada** (Yago, 2026-12-08, PR 434): no va en «+ Crear».
+- **Ficha:** «Duplicar» en el ⋯ de la organizadora, también en una pasada, cancelada o borrador.
+- Abre el formulario de crear (`/events/new?duplicate=<id>`) ya relleno con todo menos el día y el estado (`copyValues`), en el paso «Cuándo y dónde», con la hora copiada y el día por elegir.
+- **Botones del formulario (Yago, PR 434; valen para crear, borrador y copia):** si no falta nada ni hay nada que corregir, solo «Publicar», desde cualquier paso; si falta algo, solo «Siguiente» hasta el último paso. Para volver atrás, las barras de progreso (todas se pueden tocar). Editar una publicada: solo «Guardar cambios», desde cualquier paso.
+- La comunidad se mantiene si aún puede organizar en ella, y firmada solo si sigue siendo capitana (D-054); si no, queda como suya (y una visibilidad «Solo miembros» elegida vuelve al ajuste). Una quedada antigua sin duración pasa su duración desde la hora de fin.
 
 ## Criterios de aceptación
 - [ ] Crear una quedada típica con valores por defecto se hace en menos de 30 s (medido en la prueba UX-24).
