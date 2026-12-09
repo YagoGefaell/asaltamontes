@@ -135,17 +135,36 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
     List<Long> findOpenEventIdsOf(@Param("userId") Long userId, @Param("now") java.time.Instant now,
                                   @Param("defaultEndCutoff") java.time.Instant defaultEndCutoff);
 
-    // Members-only events of a community that she attends (going or waiting), not organized by her and not cancelled
+    // Members-only events of a community that she is in (going, waiting or maybe), not organized by her and not cancelled;
+    // with allVisibilities (she was expelled, BUG-160) also the public ones and any other, and the ones signed by the
+    // community that she organized (they stay, but without her)
     @Query("""
         SELECT a.event.id FROM EventAttendee a
         WHERE a.user.id = :userId AND a.status <> io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.CANCELLED
           AND a.event.community.id = :communityId
-          AND a.event.visibility = io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.COMMUNITY
+          AND (:allVisibilities = true
+               OR a.event.visibility = io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.COMMUNITY)
           AND a.event.status IN (io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED, io.github.yagogefaell.asaltamontes.event.domain.EventStatus.DRAFT)
-          AND a.event.organizer.id <> :userId
+          AND (a.event.organizer.id <> :userId OR (:allVisibilities = true AND a.event.hostedByCommunity = true))
         ORDER BY a.event.id
         """)
-    List<Long> findOpenCommunityEventIds(@Param("communityId") Long communityId, @Param("userId") Long userId);
+    List<Long> findOpenCommunityEventIds(@Param("communityId") Long communityId, @Param("userId") Long userId,
+                                         @Param("allVisibilities") boolean allVisibilities);
+
+    /**
+     * Events of a community she went to whose chat may still be read: not ended before {@code since} (BUG-160, the chat is
+     * archived 7 days after the end). Same date rule as {@link #findOpenEventIdsOf}.
+     */
+    @Query("""
+        SELECT a.event.id FROM EventAttendee a
+        WHERE a.user.id = :userId AND a.status = io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.GOING
+          AND a.event.community.id = :communityId
+          AND ((a.event.endsAt IS NOT NULL AND a.event.endsAt >= :since) OR (a.event.endsAt IS NULL AND a.event.startsAt >= :defaultEndCutoff))
+        ORDER BY a.event.id
+        """)
+    List<Long> findCommunityEventIdsWithLiveChat(@Param("communityId") Long communityId, @Param("userId") Long userId,
+                                                 @Param("since") java.time.Instant since,
+                                                 @Param("defaultEndCutoff") java.time.Instant defaultEndCutoff);
 
     /**
      * Places affected by a block between {@code a} and {@code b} (BUG-130): events where one of them organizes and the other

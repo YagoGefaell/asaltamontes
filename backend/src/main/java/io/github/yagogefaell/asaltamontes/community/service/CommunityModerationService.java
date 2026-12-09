@@ -320,8 +320,8 @@ public class CommunityModerationService {
         communityRepository.decrementMemberCount(communityId);
         // Expelled: out of the chat too
         communityChat.removeMember(communityId, target.getUserAccount().getId(), "REMOVED");
-        // And out of the members-only events: place freed, waitlist promoted, out of their chats (BUG-074)
-        eventService.withdrawFromCommunityEvents(communityId, target.getUserAccount().getId(), "REMOVED");
+        // And out of its events, public ones too: place freed, waitlist promoted, out of their chats (BUG-074, BUG-160)
+        eventService.withdrawFromCommunityEvents(communityId, target.getUserAccount().getId(), true);
         log(communityId, user.getId(), target.getUserAccount().getId(), ModerationAction.BAN, cleanReason(reason));
     }
 

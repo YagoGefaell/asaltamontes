@@ -2462,6 +2462,7 @@
         "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }],
         "responses": {
           "200": { "description": "The event, with myStatus GOING or WAITLIST" },
+          "403": { "description": "Expelled from the community of the event, also a public one (BUG-160, D-078)" },
           "404": { "description": "Not found or not visible" },
           "409": { "description": "Already finished (BUG-122). Cancelling an already cancelled event is idempotent" }
         }
@@ -2475,6 +2476,7 @@
         "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }],
         "responses": {
           "200": { "description": "The event, with myStatus MAYBE and maybeCount" },
+          "403": { "description": "Expelled from the community of the event, also a public one (BUG-160, D-078)" },
           "404": { "description": "Not found or not visible" },
           "409": { "description": "The organizer (she goes to her own event), or the event is cancelled, finished or a draft" }
         }

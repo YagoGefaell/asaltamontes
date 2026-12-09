@@ -72,8 +72,8 @@ public class UserRecommendationRepository {
         ),
         events_together AS (
             -- T32f: going to the same quedadas, past (since :since) or coming; cancelled ones do not count. Only quedadas
-            -- she can see NOW (the rule of EventService.canView: a live organizer, and public or her community without a
-            -- ban), so a recommendation never tells who goes to one that is closed to her. «Solo amigas» ones (T72) are
+            -- she can see NOW (the rule of EventService.canView: a live organizer, public or her community, and never one of a
+            -- community that expelled her), so a recommendation never tells who goes to one closed to her. «Solo amigas» ones (T72) are
             -- left out, stricter than canView (which lets her see the ones she is in). Capped like fof.
             SELECT e.uid, LEAST(count(*), 3) AS n
             FROM (SELECT o.user_id AS uid
@@ -86,6 +86,10 @@ public class UserRecommendationRepository {
                          OR EXISTS (SELECT 1 FROM community_members cm
                                     WHERE cm.community_id = ev.community_id AND cm.user_account_id = :user
                                       AND cm.status <> 'BANNED'))
+                    -- BUG-160 (D-078): none of a community that expelled her, the public ones included
+                    AND NOT EXISTS (SELECT 1 FROM community_members cb
+                                    WHERE cb.community_id = ev.community_id AND cb.user_account_id = :user
+                                      AND cb.status = 'BANNED')
                   LIMIT :edgeLimit) e
             GROUP BY e.uid
         ),

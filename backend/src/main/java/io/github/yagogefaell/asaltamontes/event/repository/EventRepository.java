@@ -86,21 +86,22 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
     Optional<io.github.yagogefaell.asaltamontes.event.dto.EventTiming> findTiming(@Param("id") Long id);
 
     // Same rule as EventService.canView, in one query: public events, her own outside a community, a community she belongs
-    // to unbanned, (T72) a FRIENDS event of a friend (mutual follow), or (T72, T94) one she is already in
+    // to unbanned, (T72) a FRIENDS event of a friend (mutual follow), or (T72, T94) one she is already in; never one of a
+    // community that expelled her (BUG-160, D-078)
     @Query("""
         SELECT COUNT(e) > 0 FROM Event e
         WHERE e.id = :id
           AND (e.status <> io.github.yagogefaell.asaltamontes.event.domain.EventStatus.DRAFT OR e.organizer.id = :userId
                OR EXISTS (SELECT 1 FROM EventAttendee a WHERE a.event.id = e.id AND a.user.id = :userId
                           AND a.status <> io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.CANCELLED))
+          AND NOT EXISTS (SELECT 1 FROM CommunityMember mb WHERE mb.community.id = e.community.id AND mb.userAccount.id = :userId
+                          AND mb.status = io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED)
           AND (e.visibility = io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.PUBLIC
             OR (e.organizer.id = :userId AND e.community IS NULL)
             OR EXISTS (SELECT 1 FROM CommunityMember m WHERE m.community.id = e.community.id AND m.userAccount.id = :userId
                        AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED)
-            OR (EXISTS (SELECT 1 FROM EventAttendee fa WHERE fa.event.id = e.id AND fa.user.id = :userId
-                        AND fa.status <> io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.CANCELLED)
-                AND NOT EXISTS (SELECT 1 FROM CommunityMember mb WHERE mb.community.id = e.community.id AND mb.userAccount.id = :userId
-                                AND mb.status = io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED))
+            OR EXISTS (SELECT 1 FROM EventAttendee fa WHERE fa.event.id = e.id AND fa.user.id = :userId
+                       AND fa.status <> io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.CANCELLED)
             OR (e.visibility = io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.FRIENDS
                 AND EXISTS (SELECT 1 FROM UserFollow f1 WHERE f1.follower.id = e.organizer.id AND f1.following.id = :userId)
                 AND EXISTS (SELECT 1 FROM UserFollow f2 WHERE f2.follower.id = :userId AND f2.following.id = e.organizer.id))

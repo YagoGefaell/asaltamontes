@@ -205,8 +205,8 @@ class EventFieldsIT extends AbstractIntegrationTest {
         assertThat(statusOf(martas)).isEqualTo("CANCELLED");
         assertThat(statusOf(outside)).isEqualTo("SCHEDULED");
         assertThat(statusOf(signed)).isEqualTo("SCHEDULED");
-        // The expelled captain no longer edits what the community signs
-        update(captain, signed, Map.of("description", "Enlace raro")).andExpect(status().isForbidden());
+        // The expelled captain no longer edits what the community signs: she does not even see it (BUG-160, D-078)
+        update(captain, signed, Map.of("description", "Enlace raro")).andExpect(status().isNotFound());
     }
 
     private String statusOf(UUID id) {
