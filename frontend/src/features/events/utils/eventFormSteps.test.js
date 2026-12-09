@@ -65,7 +65,7 @@ describe('defaultValues', () => {
   }
 
   it('takes the community, the slot, the duration, the point and the pace of her last event', () => {
-    expect(defaultValues({ lastEvent: last, communities: [vigo, lugo] })).toEqual({
+    expect(defaultValues({ lastEvent: last, communities: [vigo, lugo], now: NOW })).toEqual({
       communityId: 'c1', hostedByCommunity: true, startsAt: '2026-12-08T19:30', timezone: MADRID, durationMin: '60',
       meetingPointName: 'Castrelos', city: 'Vigo', latitude: 42.21, longitude: -8.73, paceMinSPerKm: '390', paceMaxSPerKm: '420',
     })
