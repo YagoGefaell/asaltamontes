@@ -547,11 +547,10 @@ export const ConversationsProvider = ({ children }) => {
 
     // T55b (D-048): with the app visible there is no push; a message of another chat shows as a banner. Not her own,
     // not the chat she is reading, not a muted one (D-049; the server marks it even if the chat is not loaded), not
-    // from someone with a block either way (the server marks it: the app does not know the blocks of others), not
-    // group events
+    // from someone she blocked (BUG-148; the blocked side is not told, BUG-163), not group events
     const knownChat = chatsRef.current.find((chat) => String(chat.id) === String(conversationId));
     if (!isSystem && !isMyOwnMessage && !isCurrentlyReading && !isMuted(knownChat)
-        && !payload.mutedForMe && !payload.fromBlocked
+        && !payload.mutedForMe && !payload.blockedByMe
         && (typeof document === "undefined" || document.visibilityState !== "hidden")) {
       const sender = payload.senderFullName || payload.senderUsername || "Alguien";
       const isGroup = knownChat?.type === "GROUP";

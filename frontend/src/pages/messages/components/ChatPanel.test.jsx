@@ -280,8 +280,8 @@ describe('ChatPanel', () => {
       expect(screen.getByText('bea')).toBeInTheDocument()
     })
 
-    it('does not fold what is only marked for the banner (a block either way, T55b)', () => {
-      renderPanel({ selectedChat: group, currentMessages: [msg(1, 'bea', '10:00:00Z', { fromBlocked: true })] })
+    it('does not fold what is only marked for the banner (a muted chat, T55b)', () => {
+      renderPanel({ selectedChat: group, currentMessages: [msg(1, 'bea', '10:00:00Z', { mutedForMe: true })] })
 
       expect(screen.queryByText(/Mensaje de una usuaria bloqueada/)).not.toBeInTheDocument()
       expect(screen.getByText('m1')).toBeInTheDocument()

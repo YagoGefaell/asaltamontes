@@ -194,11 +194,10 @@ class ChatHistoryIT extends AbstractIntegrationTest {
         // Only who blocked sees the author's messages marked (D-022.6)
         assertThat(blockedByMe(fetch(history(group), blocker))).containsExactly("de bea");
         assertThat(blockedByMe(fetch(history(group), bea))).containsExactly("de blocked");
-        // The blocked side and third parties see nothing: the block is never revealed (D-022.2)
-        assertThat(rawHistory(group, blocked)).doesNotContain("blockedByMe").doesNotContain("fromBlocked");
-        assertThat(rawHistory(group, plain)).doesNotContain("blockedByMe").doesNotContain("fromBlocked");
-        String toBea = rawHistory(group, bea);
-        assertThat(toBea).doesNotContain("fromBlocked");
+        // The blocked side and third parties see nothing: the block is never revealed (D-022.2). BUG-163: the blocked
+        // side reads exactly the history of anyone else
+        assertThat(rawHistory(group, plain)).doesNotContain("blockedByMe");
+        assertThat(rawHistory(group, blocked)).isEqualTo(rawHistory(group, plain));
         assertThat(blockedByMe(fetch(history(group), bea))).doesNotContain("de blocker");
         // The catch-up after a reconnection (T11) marks them the same way
         assertThat(blockedByMe(fetch(history(group).param("after", first), blocker))).containsExactly("de bea");
@@ -212,7 +211,7 @@ class ChatHistoryIT extends AbstractIntegrationTest {
         messageService.processIncomingMessage(chat, bea.getId(), "hola");
         mockMvc.perform(post("/api/users/{u}/block", bea.getUsername()).with(auth.bearer(ana))).andExpect(status().isNoContent());
 
-        assertThat(rawHistory(chat, ana)).contains("hola").doesNotContain("blockedByMe").doesNotContain("fromBlocked");
+        assertThat(rawHistory(chat, ana)).contains("hola").doesNotContain("blockedByMe");
     }
 
     private static List<String> blockedByMe(MessagePageDto page) {

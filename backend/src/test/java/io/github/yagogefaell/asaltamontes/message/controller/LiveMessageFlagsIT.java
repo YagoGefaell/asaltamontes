@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
@@ -22,8 +23,9 @@ import io.github.yagogefaell.asaltamontes.support.StompTestClient.Connection;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 
 /**
- * T55b: the live copy of a group message says, per recipient, whether she has a block either way with the author or
- * muted the chat, so her app shows no banner. Everyone still gets the message (D-022.6).
+ * T55b: the live copy of a group message says, per recipient, whether she muted the chat or (BUG-148) blocked the
+ * author herself, so her app shows no banner. Everyone still gets the message (D-022.6). BUG-163: the blocked side gets
+ * exactly the copy she would get without the block (D-022.2).
  */
 class LiveMessageFlagsIT extends AbstractIntegrationTest {
 
@@ -41,7 +43,7 @@ class LiveMessageFlagsIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void blockEitherWayAndMute_markOnlyTheCopiesOfThoseRecipients() throws Exception {
+    void blockAndMute_markOnlyTheCopiesOfTheBlockerAndOfWhoMuted() throws Exception {
         UserAccount bea = testData.createUser();     // the author
         UserAccount blocker = testData.createUser(); // blocked bea
         UserAccount blocked = testData.createUser(); // bea blocked her
@@ -65,23 +67,53 @@ class LiveMessageFlagsIT extends AbstractIntegrationTest {
             MessageDto toQuiet = quietQueue.poll(5, TimeUnit.SECONDS);
             MessageDto toPlain = plainQueue.poll(5, TimeUnit.SECONDS);
             assertThat(toBlocker).isNotNull();
-            assertThat(toBlocker.fromBlocked()).isTrue();
-            assertThat(toBlocked.fromBlocked()).isTrue();
-            // BUG-148: only who blocked the author folds it; the blocked side is never told (D-022.2)
+            // BUG-148: only who blocked the author folds it (and gets no banner)
             assertThat(toBlocker.blockedByMe()).isTrue();
             assertThat(toBlocked.blockedByMe()).isNull();
             assertThat(toQuiet.blockedByMe()).isNull();
             assertThat(toPlain.blockedByMe()).isNull();
-            assertThat(toQuiet.fromBlocked()).isNull();
             assertThat(toQuiet.mutedForMe()).isTrue();
-            assertThat(toPlain.fromBlocked()).isNull();
+            assertThat(toBlocker.mutedForMe()).isNull();
+            assertThat(toBlocked.mutedForMe()).isNull();
             assertThat(toPlain.mutedForMe()).isNull();
             assertThat(toPlain.content()).isEqualTo("hola");
         } finally {
-            for (Connection connection : connections) {
-                if (connection != null) {
-                    connection.disconnect();
-                }
+            disconnect(connections);
+        }
+    }
+
+    /** BUG-163 (D-022.2): what the blocked side gets, frame by frame, is what she would get without the block. */
+    @Test
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    void theBlockedSide_getsTheSameFrameAsAnyoneElse() throws Exception {
+        UserAccount bea = testData.createUser();     // the author, blocked her
+        UserAccount blocked = testData.createUser();
+        UserAccount plain = testData.createUser();
+        UUID group = testData.createGroup(bea, blocked, plain);
+        mockMvc.perform(post("/api/users/{u}/block", blocked.getUsername()).with(auth.bearer(bea))).andExpect(status().isNoContent());
+
+        Connection[] connections = new Connection[2];
+        try {
+            connections[0] = stomp.connect("Bearer " + auth.loginAs(blocked));
+            connections[1] = stomp.connect("Bearer " + auth.loginAs(plain));
+            BlockingQueue<Map> blockedQueue = connections[0].subscribe("/user/queue/messages", Map.class);
+            BlockingQueue<Map> plainQueue = connections[1].subscribe("/user/queue/messages", Map.class);
+
+            messageService.processIncomingMessage(group, bea.getId(), "hola");
+
+            Map<String, Object> toBlocked = blockedQueue.poll(5, TimeUnit.SECONDS);
+            Map<String, Object> toPlain = plainQueue.poll(5, TimeUnit.SECONDS);
+            assertThat(toPlain).isNotNull().containsEntry("content", "hola");
+            assertThat(toBlocked).isEqualTo(toPlain);
+        } finally {
+            disconnect(connections);
+        }
+    }
+
+    private static void disconnect(Connection[] connections) {
+        for (Connection connection : connections) {
+            if (connection != null) {
+                connection.disconnect();
             }
         }
     }
