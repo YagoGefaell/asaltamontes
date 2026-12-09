@@ -172,7 +172,7 @@ public class EventService {
         }
         if (!draft) {
             // T78 (D-062): the fourth open one waits; she can still keep it as a draft
-            openEventsLimit.check(organizer.getId(), community, hosted);
+            openEventsLimit.check(organizer.getId(), community, hosted, organizer.getId());
         }
         // The principal comes from another persistence context: use a managed reference (lazy profile, T15a)
         event.setOrganizer(userAccountRepository.getReferenceById(organizer.getId()));
@@ -204,7 +204,7 @@ public class EventService {
             }
             requireComplete(event);
             // T78: the limit is its organizer's, also when a captain publishes one signed by the community
-            openEventsLimit.check(event.getOrganizer().getId(), event.getCommunity(), event.isHostedByCommunity());
+            openEventsLimit.check(event.getOrganizer().getId(), event.getCommunity(), event.isHostedByCommunity(), user.getId());
             event.setStatus(EventStatus.SCHEDULED);
             eventRepository.saveAndFlush(event);
             eventChat.ensureChat(event.getId());
@@ -395,6 +395,12 @@ public class EventService {
         }
 
         List<String> changedFields = changedNotifiableFields(event, startsAt, timezone, changes);
+        if (event.getStatus() == EventStatus.SCHEDULED && !event.getStartsAt().isAfter(Instant.now())
+                && startsAt.isAfter(Instant.now())) {
+            // T78 (security review): one already started that moves to the future is open again, so it counts as a new one.
+            // Before changing the entity: the count must not see it with its new date
+            openEventsLimit.check(event.getOrganizer().getId(), event.getCommunity(), event.isHostedByCommunity(), user.getId());
+        }
 
         if (changes.has("title")) event.setTitle(changes.title().strip());
         if (changes.has("description")) event.setDescription(changes.description());

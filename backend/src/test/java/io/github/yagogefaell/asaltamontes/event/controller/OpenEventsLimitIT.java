@@ -1,6 +1,7 @@
 package io.github.yagogefaell.asaltamontes.event.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -171,6 +172,47 @@ class OpenEventsLimitIT extends AbstractIntegrationTest {
                 community.getId(), bea.getId());
         // The owner publishes it for the community: signed by a verified one, it is not limited
         publish(owner, draft).andExpect(status().isOk());
+    }
+
+    @Test
+    void anEventAlreadyStarted_movedToTheFuture_countsAsANewOpenOne() throws Exception {
+        UserAccount ana = testData.createUser();
+        UUID started = id(create(ana, event(true)).andExpect(status().isCreated()));
+        jdbc.update("UPDATE events SET starts_at = now() - interval '10 minutes', ends_at = now() + interval '1 hour' WHERE public_id = ?", started);
+        for (int i = 0; i < 3; i++) {
+            create(ana, event(true)).andExpect(status().isCreated());
+        }
+
+        String later = Instant.now().plus(Duration.ofDays(7)).truncatedTo(ChronoUnit.SECONDS).toString();
+        mockMvc.perform(patch("/api/events/" + started).with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("startsAt", later, "durationMin", 60))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("OPEN_EVENTS_LIMIT"));
+        assertThat(jdbc.queryForObject("SELECT starts_at < now() FROM events WHERE public_id = ?", Boolean.class, started)).isTrue();
+
+        // A future one changing its date is not a new one
+        UUID future = id(create(ana, event(false)).andExpect(status().isCreated()));
+        mockMvc.perform(patch("/api/events/" + future).with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
+                .content(json(Map.of("startsAt", later)))).andExpect(status().isOk());
+    }
+
+    @Test
+    void aCaptainPublishingTheDraftOfAnother_isToldItIsHerOrganizersLimit() throws Exception {
+        UserAccount owner = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        UserAccount bea = testData.createUser();
+        communityService.joinCommunity(community.getPublicId(), bea);
+        jdbc.update("UPDATE community_members SET role = 'MODERATOR' WHERE community_id = ? AND user_account_id = ?",
+                community.getId(), bea.getId());
+        Map<String, Object> signed = hosted(community);
+        signed.put("publish", false);
+        UUID draft = id(create(bea, signed).andExpect(status().isCreated()));
+        for (int i = 0; i < 3; i++) {
+            create(bea, event(true)).andExpect(status().isCreated());
+        }
+
+        publish(owner, draft).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Su organizadora ya tiene 3 quedadas abiertas. Publícala cuando pase alguna"));
     }
 
     @Test

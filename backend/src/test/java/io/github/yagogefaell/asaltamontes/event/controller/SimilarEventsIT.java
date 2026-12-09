@@ -165,6 +165,11 @@ class SimilarEventsIT extends AbstractIntegrationTest {
                 .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/events/similar").param("startsAt", at).param("lat", "42").param("lng", "-8"))
                 .andExpect(status().isUnauthorized());
+        // An extreme date finds nothing instead of overflowing
+        for (String extreme : new String[] {"+1000000000-12-31T23:59:59Z", "-1000000000-01-01T00:00:00Z"}) {
+            mockMvc.perform(get("/api/events/similar").with(auth.bearer(ana)).param("startsAt", extreme).param("lat", "42").param("lng", "-8"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+        }
     }
 
     private JsonNode similar(UserAccount user, Instant startsAt, double lat, double lng) throws Exception {

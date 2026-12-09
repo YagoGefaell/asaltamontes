@@ -40,9 +40,11 @@ public class OpenEventsLimit {
      * @param organizerId the organizer of the event, who the limit is for
      * @param community   the community of the event, or null
      * @param hosted      whether it is signed by that community
+     * @param actorId     who publishes it: a captain publishing someone else's draft is told it is its organizer's limit
      */
-    public void check(Long organizerId, Community community, boolean hosted) {
-        if (hosted && community != null && community.getVerifiedAt() != null) {
+    public void check(Long organizerId, Community community, boolean hosted, Long actorId) {
+        if (hosted && community != null && community.getVerifiedAt() != null && community.getDeletedAt() == null
+                && community.getMergedIntoId() == null) {
             return;
         }
         if (communityMemberRepository.isCaptainOfVerifiedCommunity(organizerId)) {
@@ -50,7 +52,7 @@ public class OpenEventsLimit {
         }
         userAccountRepository.lockToPublishEvents(organizerId);
         if (eventRepository.countOpenTowardsLimit(organizerId, Instant.now()) >= max) {
-            throw new OpenEventsLimitException(max);
+            throw new OpenEventsLimitException(max, organizerId.equals(actorId));
         }
     }
 }

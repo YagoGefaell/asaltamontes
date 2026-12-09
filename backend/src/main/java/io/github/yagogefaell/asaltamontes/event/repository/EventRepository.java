@@ -66,7 +66,8 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
         WHERE e.organizer.id = :userId
           AND e.status = io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED
           AND e.startsAt > :now
-          AND (e.hostedByCommunity = false OR c.id IS NULL OR c.verifiedAt IS NULL)
+          AND (e.hostedByCommunity = false OR c.id IS NULL OR c.verifiedAt IS NULL OR c.deletedAt IS NOT NULL
+               OR c.mergedIntoId IS NOT NULL)
         """)
     long countOpenTowardsLimit(@Param("userId") Long userId, @Param("now") java.time.Instant now);
 
