@@ -1,6 +1,6 @@
 # T78 — Límite de quedadas abiertas y aviso de posible duplicado
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** A · **Área:** quedadas · **Prioridad:** alta · **Tipo:** feature
 - **Propuesta:** P13 · **Decisión:** D-062
 - **Depende de:** T75 (saber qué es oficial)
@@ -19,9 +19,16 @@ Evitar que una sola cuenta llene la oferta y que se creen dos quedadas casi igua
 - El error del límite se ve en el botón de publicar («qué falta», T57c).
 
 ## Criterios de aceptación
-- [ ] La cuarta quedada abierta no se publica (sí se guarda como borrador); las excepciones funcionan.
-- [ ] El aviso de duplicado aparece con fecha y punto cercanos, y no impide publicar.
-- [ ] El aviso no muestra quedadas que ella no puede ver.
+- [x] La cuarta quedada abierta no se publica (sí se guarda como borrador); las excepciones funcionan.
+- [x] El aviso de duplicado aparece con fecha y punto cercanos, y no impide publicar.
+- [x] El aviso no muestra quedadas que ella no puede ver.
 
 ## Tests requeridos
 - IT del límite y sus excepciones; IT de similares con visibilidad (`COMMUNITY`, amigas). Componente del aviso.
+
+## Interpretaciones (se confirman en la PR)
+- «Comunidad oficial» = comunidad **verificada** (✓, D-077). «Capitana» = propietaria o moderadora no expulsada (como en T59d).
+- «Futuras» = publicadas que **aún no han empezado**; las canceladas y las ya empezadas no cuentan.
+- El límite es de la **organizadora** de la quedada, también cuando una capitana publica un borrador firmado por una comunidad no verificada.
+- Una capitana que deja de serlo vuelve a tener límite, pero lo que firmó en nombre de una comunidad verificada no cuenta.
+- El aviso solo se muestra al crear o publicar un borrador (no al editar una publicada) y enseña la más cercana en hora.

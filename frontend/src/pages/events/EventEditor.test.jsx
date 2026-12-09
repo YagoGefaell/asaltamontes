@@ -125,6 +125,34 @@ describe('EventEditor (T57c)', () => {
     expect(await screen.findByText('ficha recién publicada')).toBeInTheDocument()
   })
 
+  it('the limit of open events (T78) is said above the button, and leaving keeps it as a draft', async () => {
+    const limit = 'Ya tienes 3 quedadas abiertas. Publica esta cuando pase alguna'
+    createEventRequest.mockRejectedValueOnce(new Error(limit)).mockResolvedValueOnce({ id: 'e-9' })
+    renderAt('/events/new')
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Cuarta' } })
+    fireEvent.change(screen.getByLabelText('Empieza'), { target: { value: FUTURE } })
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(await screen.findByText(`error: ${limit}`)).toBeInTheDocument()
+    expect(screen.queryByText(/ficha/)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+    await waitFor(() => expect(createEventRequest).toHaveBeenLastCalledWith(expect.objectContaining({ title: 'Cuarta', publish: false })))
+  })
+
+  it('publishing a draft over the limit (T78) says it and stays in the form', async () => {
+    const limit = 'Ya tienes 3 quedadas abiertas. Publica esta cuando pase alguna'
+    const draft = {
+      id: 'e-8', title: 'Borrador', type: 'MEETUP', status: 'DRAFT', canEdit: true, startsAt: '2999-01-02T08:30:00Z',
+      timezone: 'Europe/Madrid',
+    }
+    useEvent.mockReturnValue({ event: draft, loading: false, error: null, refetch: vi.fn() })
+    publishEventRequest.mockRejectedValue(new Error(limit))
+    renderAt('/events/e-8/edit')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar y publicar' }))
+    expect(await screen.findByText(`error: ${limit}`)).toBeInTheDocument()
+    expect(screen.getByText('Editar borrador')).toBeInTheDocument()
+  })
+
   it('leaving a draft keeps her changes, leaving a published event does not', async () => {
     const base = { id: 'e-4', title: 'Uno', type: 'MEETUP', canEdit: true, startsAt: '2999-01-02T08:30:00Z', timezone: 'Europe/Madrid' }
     useEvent.mockReturnValue({ event: { ...base, status: 'DRAFT' }, loading: false, error: null, refetch: vi.fn() })

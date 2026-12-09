@@ -6,6 +6,7 @@ import EventForm from './EventForm.jsx'
 import { EMPTY_FORM } from '../utils/eventForm.js'
 import { nextSameSlot } from '../utils/eventFormSteps.js'
 import { locateCity, searchPlaces } from '../services/places.service.js'
+import { getSimilarEventsRequest } from '../services/events.service.js'
 
 // Under a loaded CI/Pi the debounce plus the mocked answer can exceed the default 1 s (BUG-94)
 const SLOW = { timeout: 5000 }
@@ -22,6 +23,9 @@ vi.mock('./LocationPicker.jsx', () => ({
   ),
 }))
 vi.mock('../services/places.service.js', () => ({ searchPlaces: vi.fn(), locateCity: vi.fn() }))
+// T78: nothing near by default; the case of the notice sets one
+vi.mock('../services/events.service.js', () => ({ getSimilarEventsRequest: vi.fn(() => Promise.resolve([])) }))
+vi.mock('./EventCard.jsx', () => ({ default: ({ event }) => <article data-testid="card">{event.title}</article> }))
 // A saved zone (T59a): the map opens on it (never on the whole country, T64a)
 const ZONE = { city: 'Madrid', latitude: 40.42, longitude: -3.7 }
 const session = vi.hoisted(() => ({ currentUser: { username: 'yo', city: '' } }))
@@ -504,6 +508,34 @@ describe('EventForm', () => {
       expect(currentStep()).toBe('Qué')
       fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
       expect(onSubmit).toHaveBeenCalledTimes(1)
+    })
+
+    it('with a time and a point, tells her of one near at that time, and still publishes (T78)', async () => {
+      getSimilarEventsRequest.mockResolvedValueOnce([{ id: 'e1', title: 'Rodaje del faro' }])
+      const onSubmit = await renderForm({
+        publishing: true,
+        initial: {
+          ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30', timezone: 'Europe/Madrid', meetingPointName: 'Castrelos',
+          latitude: 42.2, longitude: -8.7, distanceKm: '5', level: 'ALL', terrain: 'MIXED',
+        },
+      })
+      await goToStep(2)
+      expect(await screen.findByText('Ya hay una quedada cerca a esa hora', {}, SLOW)).toBeInTheDocument()
+      expect(screen.getByTestId('card')).toHaveTextContent('Rodaje del faro')
+      expect(getSimilarEventsRequest).toHaveBeenCalledWith({ startsAt: '2999-01-02T08:30:00.000Z', latitude: 42.2, longitude: -8.7 })
+      fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+      expect(onSubmit).toHaveBeenCalledTimes(1)
+    })
+
+    it('editing a published event does not look for similar ones (T78)', async () => {
+      getSimilarEventsRequest.mockClear()
+      await renderForm({
+        mode: 'edit', publishing: false,
+        initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30', latitude: 42.2, longitude: -8.7 },
+      })
+      await goToStep(2)
+      await new Promise((resolve) => setTimeout(resolve, 700))
+      expect(getSimilarEventsRequest).not.toHaveBeenCalled()
     })
 
     it('«Publicar» takes her back to the step of the first field to fix', async () => {

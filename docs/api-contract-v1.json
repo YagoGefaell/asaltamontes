@@ -1557,7 +1557,8 @@
           "201": { "description": "Created (Location: /api/events/{id}, id = public UUID)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EventDetails" } } } },
           "400": { "description": "Invalid data (past start, end before start, half coordinates, unknown timezone, COMMUNITY without community…)" },
           "403": { "description": "Not staff of the community" },
-          "404": { "description": "Community not found" }
+          "404": { "description": "Community not found" },
+          "409": { "description": "OPEN_EVENTS_LIMIT (T78, D-062): published (or `publish` absent) while she already has `asaltamontes.events.max-open-per-user` (3) published events still to come. Drafts do not count, nor the ones signed by a verified community; the captains of a verified community and an event signed by one are exempt. The same body with publish=false is kept as a draft" }
         }
       },
       "get": {
@@ -2420,6 +2421,23 @@
         }
       }
     },
+    "/api/events/similar": {
+      "get": {
+        "summary": "T78 (D-062): published events she can see (the visibility rules of GET /api/events: COMMUNITY, FRIENDS, FOLLOWERS, blocks, expelled members) starting after now, within `asaltamontes.events.similar.radius-km` (1) of the point and `window-minutes` (60) of startsAt. The closest in time first, at most 3. For the notice in the form; never blocks publishing",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "startsAt", "in": "query", "required": true, "schema": { "type": "string", "format": "date-time" } },
+          { "name": "lat", "in": "query", "required": true, "schema": { "type": "number", "minimum": -90, "maximum": 90 } },
+          { "name": "lng", "in": "query", "required": true, "schema": { "type": "number", "minimum": -180, "maximum": 180 } }
+        ],
+        "responses": {
+          "200": { "description": "Array of EventSummary (same shape as GET /api/events content), possibly empty" },
+          "400": { "description": "Missing parameter or coordinates out of range" },
+          "401": { "description": "Not authenticated" }
+        }
+      }
+    },
     "/api/events/drafts": {
       "get": {
         "summary": "Her drafts (T57b): only the ones she organizes, soonest first. Drafts never appear in GET /api/events or any other listing",
@@ -2440,7 +2458,7 @@
         "responses": {
           "200": { "description": "Published", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EventDetails" } } } },
           "404": { "description": "Not found, or not someone who can edit it" },
-          "409": { "description": "Cancelled or finished" },
+          "409": { "description": "Cancelled or finished; or OPEN_EVENTS_LIMIT (T78): its organizer already has 3 open events (see POST /api/events). The draft stays a draft" },
           "422": { "description": "EVENT_INCOMPLETE" }
         }
       }
