@@ -11,3 +11,8 @@
   font-weight: 600;
   color: var(--text-color);
 }
+
+/* The compact card is sized for the strip of Home; here it takes the width of the form */
+.similar-event .event-card--compact {
+  width: 100%;
+}
