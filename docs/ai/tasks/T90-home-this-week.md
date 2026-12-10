@@ -31,4 +31,4 @@
 - **Seguidoras y siguiendo, como antes de T90** (Yago, D-079): contadores y listas igual que en `main` (contadores siempre; listas de un perfil privado, solo para ella y sus seguidoras aceptadas).
 - **Asistidas:** `GET /api/users/{username}/events/attended` (ella y sus amigas; 403 al resto, 404 si no existe o hay bloqueo). Cada quedada se filtra además con las reglas de visibilidad de quien mira, así que una amiga puede ver menos quedadas que el número.
 - El número (`attendedCount`, en `/api/users/me` y en el perfil ajeno) cuenta las quedadas publicadas en las que sigue apuntada y su asistencia está confirmada (`attended = true`, D-063).
-- **Sin acceso en el perfil todavía** (D-079): la cabecera no muestra el número ni enlaza la lista; las pantallas `/me/attended` y `/users/:username/attended` existen y las enlazará el perfil desplazable (ficha pendiente).
+- **Sin acceso en el perfil todavía** (D-079): la cabecera no muestra el número ni enlaza la lista; las pantallas `/me/attended` y `/users/:username/attended` existen y las enlazará el perfil desplazable (T97).
