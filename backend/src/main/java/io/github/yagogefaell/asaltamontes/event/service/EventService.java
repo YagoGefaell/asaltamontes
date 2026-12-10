@@ -363,6 +363,23 @@ public class EventService {
         return search(user, byOrganizer, pageable);
     }
 
+    /**
+     * T90 (D-072): the events she went to (confirmed, D-063), the most recent first. They reveal where and when she runs,
+     * so only she and her friends (they follow each other, D-059) may ask (403 for the rest, who only see the number);
+     * each event, besides, only if the caller can see it. Unknown or blocked in either direction: the same 404 (D-022).
+     */
+    @Transactional(readOnly = true)
+    public Page<EventSummaryDto> searchAttendedBy(String username, UserAccount user, Pageable pageable) {
+        Long attendeeId = userAccountRepository.findVisibleByUsernameIgnoreCase(username)
+                .filter(u -> !blockService.isBlockedEitherWay(user.getId(), u.getId()))
+                .orElseThrow(() -> new UserNotFoundException(username)).getId();
+        if (!attendeeId.equals(user.getId()) && !areFriends(attendeeId, user.getId())) {
+            throw new ForbiddenException("Solo sus amigas ven a qué quedadas ha ido");
+        }
+        Pageable page = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE));
+        return eventRepository.attended(user.getId(), attendeeId, page);
+    }
+
     /** Upcoming events of a community, with the same visibility rules as the general listing. */
     @Transactional(readOnly = true)
     public Page<EventSummaryDto> searchByCommunity(String slug, UserAccount user, EventFilter filter, Pageable pageable) {

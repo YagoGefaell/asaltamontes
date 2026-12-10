@@ -26,7 +26,7 @@ public class UserEventsController {
 
     private final EventService eventService;
 
-    /** Upcoming events she organizes and the caller can see; never her attendance. */
+    /** Upcoming events she organizes and the caller can see; never her attendance (that is /attended). */
     @GetMapping
     public ResponseEntity<Page<EventSummaryDto>> getUserEvents(
             @AuthenticationPrincipal UserAccount currentUser,
@@ -35,5 +35,14 @@ public class UserEventsController {
             @RequestParam(required = false) Instant to,
             @PageableDefault(size = 20) Pageable pageable) {
         return ResponseEntity.ok(eventService.searchByOrganizer(username, currentUser, from, to, pageable));
+    }
+
+    /** T90 (D-072): the events she went to, only for herself and her friends; the rest only see how many. */
+    @GetMapping("/attended")
+    public ResponseEntity<Page<EventSummaryDto>> getAttendedEvents(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable String username,
+            @PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(eventService.searchAttendedBy(username, currentUser, pageable));
     }
 }

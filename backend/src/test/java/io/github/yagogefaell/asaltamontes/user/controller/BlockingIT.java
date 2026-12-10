@@ -152,12 +152,14 @@ class BlockingIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/users/search").param("query", bea.getUsername()).with(auth.bearer(cris)))
                 .andExpect(jsonPath("$.content[*].username").value(hasItem(bea.getUsername())));
 
+        // D-072 (T90): the lists of others are hers alone, so the answer is the same 403 with or without a block
         mockMvc.perform(get("/api/users/followers/{u}", cris.getUsername()).with(auth.bearer(bea)))
-                .andExpect(jsonPath("$.content[*].username").value(not(hasItem(ana.getUsername()))))
-                .andExpect(jsonPath("$.content[*].username").value(hasItem(bea.getUsername())));
-        // The blocker's own lists are hidden from the blocked user
+                .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/users/followers/{u}", ana.getUsername()).with(auth.bearer(bea)))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/users/followers").with(auth.bearer(cris)))
+                .andExpect(jsonPath("$.content[*].username").value(hasItem(ana.getUsername())))
+                .andExpect(jsonPath("$.content[*].username").value(hasItem(bea.getUsername())));
     }
 
     @Test

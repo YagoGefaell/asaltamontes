@@ -82,7 +82,7 @@ public class UserFollowController {
             @AuthenticationPrincipal UserAccount currentUser,
             @PageableDefault(size = 20) Pageable pageable
     ) {
-        return followService.getUsersFollowedBy(currentUser.getUsername(), currentUser.getId(), pageable);
+        return followService.getUsersFollowedBy(currentUser.getUsername(), currentUser, pageable);
     }
 
     @GetMapping("/following/{username}")
@@ -91,7 +91,7 @@ public class UserFollowController {
             @PathVariable String username,
             @PageableDefault(size = 20) Pageable pageable
     ) {
-        return followService.getUsersFollowedBy(username, currentUser.getId(), pageable);
+        return followService.getUsersFollowedBy(username, currentUser, pageable);
     }
 
     @GetMapping("/followers")
@@ -99,7 +99,7 @@ public class UserFollowController {
             @AuthenticationPrincipal UserAccount currentUser,
             @PageableDefault(size = 20) Pageable pageable
     ) {
-        return followService.getUsersFollowing(currentUser.getUsername(), currentUser.getId(), pageable);
+        return followService.getUsersFollowing(currentUser.getUsername(), currentUser, pageable);
     }
 
     @GetMapping("/followers/{username}")
@@ -108,7 +108,7 @@ public class UserFollowController {
             @PathVariable String username,
             @PageableDefault(size = 20) Pageable pageable
     ) {
-        return followService.getUsersFollowing(username, currentUser.getId(), pageable);
+        return followService.getUsersFollowing(username, currentUser, pageable);
     }
 }
 

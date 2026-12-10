@@ -30,6 +30,7 @@ import lombok.RequiredArgsConstructor;
 public class FollowService {
 
     private static final String REQUEST_NOT_FOUND = "Solicitud no encontrada";
+    private static final String LISTS_ARE_HERS = "Solo cada usuaria ve sus seguidoras y a quién sigue";
 
     private final UserAccountRepository userAccountRepository;
     private final UserProfileRepository userProfileRepository;
@@ -38,7 +39,6 @@ public class FollowService {
     private final ApplicationEventPublisher eventPublisher;
     private final UserActionLimiter limiter;
     private final FollowRequestRepository followRequestRepository;
-    private final ProfileAccess profileAccess;
 
     /** What following someone did: she follows now, or (private profile) a request is waiting for approval. */
     public enum FollowOutcome { FOLLOWING, REQUESTED }
@@ -173,37 +173,25 @@ public class FollowService {
         }
     }
 
-    /** The lists of someone who blocked the requester are not visible to her (404). */
-    private void requireVisible(String username, Long currentUserId) {
-        userAccountRepository.findVisibleByUsernameIgnoreCase(username)
-                .filter(u -> blockService.hasBlocked(u.getId(), currentUserId))
-                .ifPresent(u -> {
-                    throw new UserNotFoundException(username);
-                });
-    }
-
-    /** The lists of a private profile are for herself and her accepted followers (T23a); the rest get an empty page. */
-    private boolean canViewLists(String username, Long currentUserId) {
-        return userAccountRepository.findVisibleByUsernameIgnoreCase(username)
-                .map(u -> profileAccess.canViewContent(currentUserId, u.getId()))
-                .orElse(true);
+    /**
+     * D-072 (T90): who follows her and whom she follows are hers alone. Another person's lists are refused (403) whoever
+     * she is, so the answer says nothing about the account, her privacy or a block.
+     */
+    private static void requireOwnLists(String username, UserAccount current) {
+        if (!current.getUsername().equalsIgnoreCase(username)) {
+            throw new ForbiddenException(LISTS_ARE_HERS);
+        }
     }
 
     @Transactional(readOnly = true)
-    public Page<UserSearchDto> getUsersFollowedBy(String username, Long currentUserId, Pageable pageable) {
-        requireVisible(username, currentUserId);
-        if (!canViewLists(username, currentUserId)) {
-            return Page.empty(pageable);
-        }
-        return userFollowRepository.findFollowingByUsername(username, currentUserId, pageable);
+    public Page<UserSearchDto> getUsersFollowedBy(String username, UserAccount current, Pageable pageable) {
+        requireOwnLists(username, current);
+        return userFollowRepository.findFollowingByUsername(current.getUsername(), current.getId(), pageable);
     }
 
     @Transactional(readOnly = true)
-    public Page<UserSearchDto> getUsersFollowing(String username, Long currentUserId, Pageable pageable) {
-        requireVisible(username, currentUserId);
-        if (!canViewLists(username, currentUserId)) {
-            return Page.empty(pageable);
-        }
-        return userFollowRepository.findFollowersByUsername(username, currentUserId, pageable);
+    public Page<UserSearchDto> getUsersFollowing(String username, UserAccount current, Pageable pageable) {
+        requireOwnLists(username, current);
+        return userFollowRepository.findFollowersByUsername(current.getUsername(), current.getId(), pageable);
     }
 }

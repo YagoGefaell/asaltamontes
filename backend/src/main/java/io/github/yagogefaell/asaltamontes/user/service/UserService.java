@@ -169,7 +169,7 @@ public class UserService implements UserDetailsService {
             followService.approveAllPending(id);
         }
 
-        return assembler.toUserMe(user, profile);
+        return assembler.toUserMe(user, profile, userProfileRepository.countAttendedEvents(user.getId()));
     }
 
     /** T94 (D-075): her personal events are for everyone or for her friends; her future ones follow the change. */
@@ -216,7 +216,7 @@ public class UserService implements UserDetailsService {
         profile.setCity(zone.city());
         profile.setHomeLat(HomeZone.round(zone.latitude()));
         profile.setHomeLng(HomeZone.round(zone.longitude()));
-        return assembler.toUserMe(user, profile);
+        return assembler.toUserMe(user, profile, userProfileRepository.countAttendedEvents(user.getId()));
     }
 
     /** Forgets her zone, city included (T59a): «Próximas cerca de ti» falls back to the events of her communities. */
@@ -237,7 +237,7 @@ public class UserService implements UserDetailsService {
         UserProfile profile = userProfileRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(id));
 
-        return assembler.toUserMe(user, profile);
+        return assembler.toUserMe(user, profile, userProfileRepository.countAttendedEvents(user.getId()));
     }
 
     public Page<UserSearchDto> searchUsersByUsername(String query, Long excludeId, Pageable pageable) {
@@ -281,8 +281,12 @@ public class UserService implements UserDetailsService {
         boolean canViewContent = requesterId.equals(user.getId())
                 || Boolean.TRUE.equals(profile.getIsPublicProfile()) || isFollowing;
         boolean isBlockedByMe = blockService.hasBlocked(requesterId, user.getId());
+        // D-072: which events she went to reveals where and when she runs, so only she and her friends (D-059) see it
+        boolean canViewAttended = requesterId.equals(user.getId())
+                || (isFollowing && userFollowRepository.existsByFollowerIdAndFollowingId(user.getId(), requesterId));
 
-        return assembler.toUserProfile(user, profile, isFollowing, isFollowRequested, canViewContent, isBlockedByMe);
+        return assembler.toUserProfile(user, profile, isFollowing, isFollowRequested, canViewContent, isBlockedByMe,
+                userProfileRepository.countAttendedEvents(user.getId()), canViewAttended);
     }
 
     public Page<UserSearchDto> getAllUsers(Long userId, Pageable pageable) {

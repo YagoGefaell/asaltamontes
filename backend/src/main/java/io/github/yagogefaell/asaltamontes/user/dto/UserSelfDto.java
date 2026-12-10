@@ -23,6 +23,8 @@ public record UserSelfDto(
 
     Long followersCount,
     Long followingCount,
+    /** T90 (D-072): how many events she went to (confirmed, D-063), the number the others see too. */
+    Long attendedCount,
     /** T59a: her zone for «Próximas cerca de ti»; null when she has not set one. Only in her own profile. */
     HomeZoneDto homeZone,
     /** T94 (D-075): who sees her personal events, PUBLIC or FRIENDS. Only in her own profile. */

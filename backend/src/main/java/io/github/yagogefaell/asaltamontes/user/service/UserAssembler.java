@@ -10,7 +10,7 @@ import io.github.yagogefaell.asaltamontes.user.dto.UserProfileDto;
 
 @Component
 public class UserAssembler {
-    public UserSelfDto toUserMe(UserAccount user, UserProfile profile) {
+    public UserSelfDto toUserMe(UserAccount user, UserProfile profile, long attendedCount) {
         return new UserSelfDto(
                 user.getUsername(),
                 user.getEmail(),
@@ -27,6 +27,7 @@ public class UserAssembler {
                 profile.getDmPolicy().name(),
                 profile.getFollowersCount(),
                 profile.getFollowingCount(),
+                attendedCount,
                 profile.getHomeLat() == null ? null
                         : new HomeZoneDto(profile.getCity(), profile.getHomeLat(), profile.getHomeLng()),
                 profile.getEventVisibility().name()
@@ -34,7 +35,8 @@ public class UserAssembler {
     }
 
     public UserProfileDto toUserProfile(UserAccount user, UserProfile profile, boolean isFollowing, boolean isFollowRequested,
-                                        boolean canViewContent, boolean isBlockedByMe) {
+                                        boolean canViewContent, boolean isBlockedByMe, long attendedCount,
+                                        boolean canViewAttended) {
         return new UserProfileDto(
                 user.getUsername(),
                 user.getIsVerified(),
@@ -49,8 +51,8 @@ public class UserAssembler {
                 isFollowRequested,
                 canViewContent,
                 isBlockedByMe,
-                profile.getFollowersCount(),
-                profile.getFollowingCount()
+                attendedCount,
+                canViewAttended
         );
     }
 

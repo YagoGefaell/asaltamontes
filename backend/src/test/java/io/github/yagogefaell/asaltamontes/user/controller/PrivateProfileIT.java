@@ -209,12 +209,12 @@ class PrivateProfileIT extends AbstractIntegrationTest {
             profile(nobody, secret).andExpect(status().isOk())
                     .andExpect(jsonPath("$.username").value(secret.getUsername()))
                     .andExpect(jsonPath("$.fullName").value("Test User"))
-                    .andExpect(jsonPath("$.followersCount").value(1))
-                    .andExpect(jsonPath("$.followingCount").value(1))
+                    .andExpect(jsonPath("$.followersCount").doesNotExist())
+                    .andExpect(jsonPath("$.followingCount").doesNotExist())
                     .andExpect(jsonPath("$.isPublicProfile").value(false))
                     .andExpect(jsonPath("$.canViewContent").value(false));
-            empty(nobody, "/api/users/followers/" + secret.getUsername());
-            empty(nobody, "/api/users/following/" + secret.getUsername());
+            forbidden(nobody, "/api/users/followers/" + secret.getUsername());
+            forbidden(nobody, "/api/users/following/" + secret.getUsername());
             empty(nobody, "/api/users/" + secret.getUsername() + "/events");
             empty(nobody, "/api/users/" + secret.getUsername() + "/communities");
             mockMvc.perform(get("/api/users/{u}/posts", secret.getUsername()).with(auth.bearer(nobody)))
@@ -222,12 +222,15 @@ class PrivateProfileIT extends AbstractIntegrationTest {
             mockMvc.perform(get("/api/posts/{id}", postId).with(auth.bearer(nobody))).andExpect(status().isNotFound());
         }
 
-        // The approved follower and the owner see all of it
+        // Her followers and following are hers alone (D-072), also for an approved follower
+        mockMvc.perform(get("/api/users/followers/{u}", secret.getUsername()).with(auth.bearer(secret)))
+                .andExpect(jsonPath("$.content[0].username").value(friend.getUsername()));
+        mockMvc.perform(get("/api/users/following/{u}", secret.getUsername()).with(auth.bearer(secret)))
+                .andExpect(jsonPath("$.content[0].username").value(friend.getUsername()));
+        forbidden(friend, "/api/users/followers/" + secret.getUsername());
+        forbidden(friend, "/api/users/following/" + secret.getUsername());
+        // The approved follower and the owner see the rest
         for (UserAccount viewer : List.of(friend, secret)) {
-            mockMvc.perform(get("/api/users/followers/{u}", secret.getUsername()).with(auth.bearer(viewer)))
-                    .andExpect(jsonPath("$.content[0].username").value(friend.getUsername()));
-            mockMvc.perform(get("/api/users/following/{u}", secret.getUsername()).with(auth.bearer(viewer)))
-                    .andExpect(jsonPath("$.content[0].username").value(friend.getUsername()));
             mockMvc.perform(get("/api/users/{u}/events", secret.getUsername()).with(auth.bearer(viewer)))
                     .andExpect(jsonPath("$.content.length()").value(1));
             mockMvc.perform(get("/api/users/{u}/communities", secret.getUsername()).with(auth.bearer(viewer)))
@@ -302,7 +305,7 @@ class PrivateProfileIT extends AbstractIntegrationTest {
                 .andExpect(status().isNoContent());
 
         profile(ana, secret).andExpect(jsonPath("$.canViewContent").value(false));
-        empty(ana, "/api/users/followers/" + secret.getUsername());
+        forbidden(ana, "/api/users/followers/" + secret.getUsername());
         assertThat(followers(secret)).isZero();
     }
 
@@ -328,6 +331,10 @@ class PrivateProfileIT extends AbstractIntegrationTest {
     private void empty(UserAccount viewer, String url) throws Exception {
         mockMvc.perform(get(url).with(auth.bearer(viewer))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(0)).andExpect(jsonPath("$.totalElements").value(0));
+    }
+
+    private void forbidden(UserAccount viewer, String url) throws Exception {
+        mockMvc.perform(get(url).with(auth.bearer(viewer))).andExpect(status().isForbidden());
     }
 
     private void setPublic(UserAccount user, boolean value) throws Exception {

@@ -437,7 +437,15 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         List<Predicate> where = new ArrayList<>();
         where.add(endsAtOrAfter(cb, e, from));
         where.add(cb.equal(e.get("status"), EventStatus.SCHEDULED));
+        where.addAll(visibleTo(cb, query, e, community, userId));
+        filters(cb, query, e, community, userId, f, where);
+        return where;
+    }
 
+    /** Whether the user may see the event, whatever its date: the same rules as the detail page (EventService.canView). */
+    private static List<Predicate> visibleTo(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e,
+            Join<Object, Object> community, Long userId) {
+        List<Predicate> where = new ArrayList<>();
         // Visible: public, her own, of a community she belongs to (not banned), (T72) a FRIENDS one of a friend, or (T72,
         // T94) one she is already in
         Subquery<Integer> member = query.subquery(Integer.class);
@@ -473,7 +481,11 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 cb.and(cb.equal(block.get("blocked").get("id"), userId),
                         cb.equal(block.get("blocker"), e.get("organizer")))));
         where.add(cb.not(cb.exists(blocked)));
+        return where;
+    }
 
+    private static void filters(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e,
+            Join<Object, Object> community, Long userId, EventFilter f, List<Predicate> where) {
         if (f.to() != null) {
             where.add(cb.lessThanOrEqualTo(e.get("startsAt"), f.to()));
         }
@@ -527,6 +539,51 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                     cb.equal(follow.get("following"), e.get("organizer")));
             where.add(cb.exists(followed));
         }
+    }
+
+    @Override
+    public Page<EventSummaryDto> attended(Long viewerId, Long attendeeId, Pageable pageable) {
+        if (pageable.getOffset() > Integer.MAX_VALUE) {
+            return Page.empty(pageable);
+        }
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<EventSummaryDto> query = cb.createQuery(EventSummaryDto.class);
+        Root<Event> e = query.from(Event.class);
+        Join<Object, Object> community = e.join("community", JoinType.LEFT);
+        selectSummary(cb, query, e, community);
+        query.where(attendedBy(cb, query, e, community, viewerId, attendeeId).toArray(Predicate[]::new));
+        query.orderBy(cb.desc(e.get("startsAt")), cb.desc(e.get("id")));
+        List<EventSummaryDto> content = withAttendeePreviews(entityManager.createQuery(query)
+                .setFirstResult((int) pageable.getOffset())
+                .setMaxResults(pageable.getPageSize())
+                .getResultList(), viewerId);
+        return PageableExecutionUtils.getPage(content, pageable, () -> {
+            CriteriaQuery<Long> count = cb.createQuery(Long.class);
+            Root<Event> ce = count.from(Event.class);
+            Join<Object, Object> cc = ce.join("community", JoinType.LEFT);
+            count.select(cb.count(ce));
+            count.where(attendedBy(cb, count, ce, cc, viewerId, attendeeId).toArray(Predicate[]::new));
+            return entityManager.createQuery(count).getSingleResult();
+        });
+    }
+
+    /**
+     * T90: published events where she is going and her attendance is confirmed (the number of her profile), that the
+     * viewer may also see: a friend outside a members-only community does not learn of its events through her.
+     */
+    private static List<Predicate> attendedBy(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e,
+            Join<Object, Object> community, Long viewerId, Long attendeeId) {
+        Subquery<Integer> went = query.subquery(Integer.class);
+        Root<EventAttendee> a = went.from(EventAttendee.class);
+        went.select(cb.literal(1)).where(
+                cb.equal(a.get("event"), e),
+                cb.equal(a.get("user").get("id"), attendeeId),
+                cb.equal(a.get("status"), AttendeeStatus.GOING),
+                cb.isTrue(a.get("attended")));
+        List<Predicate> where = new ArrayList<>();
+        where.add(cb.exists(went));
+        where.add(cb.equal(e.get("status"), EventStatus.SCHEDULED));
+        where.addAll(visibleTo(cb, query, e, community, viewerId));
         return where;
     }
 }

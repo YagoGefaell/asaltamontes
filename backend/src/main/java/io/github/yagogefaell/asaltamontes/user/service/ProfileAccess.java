@@ -8,9 +8,9 @@ import io.github.yagogefaell.asaltamontes.user.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Who may see what a profile holds besides its header (T23a, D-025): followers and following lists, the events she
- * organizes, her communities and her posts. The header (name, picture, bio, counters, the Follow button) is always
- * visible. A private profile is visible to herself and to her accepted followers; blocks (D-022) are checked
+ * Who may see what a profile holds besides its header (T23a, D-025): the events she organizes, her communities and her
+ * posts. The header (name, picture, bio, the number of events she went to, the Follow button) is always visible. Her
+ * followers and following, counters and lists, are hers alone (D-072, {@code FollowService}). A private profile is visible to herself and to her accepted followers; blocks (D-022) are checked
  * separately by each caller. Post queries apply the same rule in JPQL ({@code PostQueryRepository.PROFILE_VISIBLE}).
  */
 @Service
