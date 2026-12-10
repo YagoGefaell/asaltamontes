@@ -64,7 +64,7 @@ Ejemplos: `feat/T15-events-api`, `fix/BUG-006-follow-recount-tx`, `docs/bugs-cha
 
 - [ ] Cumple todos los **criterios de aceptación** de la tarea/bug.
 - [ ] Tests nuevos: backend con JUnit + Testcontainers (integración) y/o unitarios; frontend con Vitest cuando aplique. Un bug arreglado incluye un test que **falla sin el arreglo**.
-- [ ] `cd backend && ./mvnw verify` en verde.
+- [ ] `cd backend && ./mvnw verify` en verde (suite completa una vez antes del push; mientras se desarrolla, solo los tests afectados: ver `do-task` §4).
 - [ ] `cd frontend && npm run lint && npm run build` (y `npm test` cuando exista) en verde.
 - [ ] Si hay cambio de esquema: migración Flyway nueva, probada sobre una BD con datos (no solo vacía).
 - [ ] Si la migración toca objetos que ya existían antes de Flyway (constraints, índices): localízalos por su definición, no por su nombre. La BD de producción la creó Hibernate y sus nombres no son los de `V1__baseline.sql` (BUG-049).
@@ -74,7 +74,7 @@ Ejemplos: `feat/T15-events-api`, `fix/BUG-006-follow-recount-tx`, `docs/bugs-cha
 - [ ] `Estado` de la tarea/bugs actualizado en el diff.
 - [ ] Sección "Cómo probarlo" de la PR con pasos manuales reproducibles.
 - [ ] Si cambia lo que se ve (pantallas, componentes, CSS): cumple [`DESIGN.md`](DESIGN.md) y lleva `/ui-review` hecho (capturas antes/después en la PR).
-- [ ] **CI de la PR en verde en GitHub** (`gh pr checks <N> --watch`). La rama `main` está protegida: sin checks verdes la PR no se puede mergear aunque Yago la apruebe. Si la CI falla, arreglarlo en la misma rama antes de darla por lista; una PR roja no cuenta como "en revisión" sino como "en curso".
+- [ ] **CI de la PR en verde en GitHub** (`gh pr checks <N>`; una comprobación, sin `--watch` ni bucles de espera: si sigue en curso, se mira en la siguiente vuelta). La rama `main` está protegida: sin checks verdes la PR no se puede mergear aunque Yago la apruebe. Si la CI falla, arreglarlo en la misma rama antes de darla por lista; una PR roja no cuenta como "en revisión" sino como "en curso".
 
 > **Nombres de los jobs de CI**: `validate-backend` y `validate-frontend` (`.github/workflows/ci.yml`) son checks obligatorios en la protección de `main`. **No se renombran ni se eliminan** sin avisar a Yago en la PR (tendría que actualizar la regla). Se pueden añadir pasos dentro de esos jobs.
 
@@ -108,6 +108,6 @@ Claude y sus agentes trabajan en el servidor de la LAN de Yago, donde también c
 - **Producción es intocable a mano**: nunca `docker compose down/rm/restart`, ni borrar volúmenes, ni tocar la BD del proyecto desplegado. Solo cambia vía merge → `deploy.yml`. (Bloqueado también en `.claude/settings.json`.)
 - **El checkout que usa el runner** (`_work/` del runner) no se toca. Claude trabaja en su propio clon (p. ej. `~/work/asaltamontes`) y en worktrees `~/work/asaltamontes-wt/<rama>`.
 - **Pruebas manuales del stack**: `docker compose -p asaltamontes-dev -f docker-compose.yml -f docker-compose.dev.yml up -d` con puertos alternativos (frontend 8081, backend 8091, BD 5434) y volúmenes propios del proyecto `-dev`. El override `docker-compose.dev.yml` se crea en T07. Solo un stack `-dev` a la vez; bájalo al terminar (`docker compose -p asaltamontes-dev down`; esto lo hace Yago o se pide permiso puntual, porque `down` está en la lista de denegados).
-- **Recursos (Raspberry Pi 5, D-016)**: máximo **2 agentes en paralelo**. Antes de lanzar el segundo, comprueba el margen: `free -m` (memoria disponible > 3 GB) y `uptime` (carga de 1 min < 3). Si no hay margen, trabaja en secuencial. Solo una suite completa de `./mvnw verify` a la vez; mientras otro agente la ejecuta, haz trabajo que no compile (specs, revisión, frontend). Si la app desplegada se queda sin memoria (`docker stats`), para los agentes.
+- **Recursos (Raspberry Pi 5, D-016)**: por defecto, **de uno en uno** (cada agente vuelve a leer la documentación y compite por la CPU); máximo **2 agentes en paralelo**. Antes de lanzar el segundo, comprueba el margen: `free -m` (memoria disponible > 3 GB) y `uptime` (carga de 1 min < 3). Si no hay margen, trabaja en secuencial. Solo una suite completa de `./mvnw verify` a la vez; mientras otro agente la ejecuta, haz trabajo que no compile (specs, revisión, frontend). Si la app desplegada se queda sin memoria (`docker stats`), para los agentes.
 - **ARM64**: cualquier imagen o binario nuevo debe tener variante `linux/arm64`.
 - **Tras cada merge**: si hay acceso, verifica que el deploy terminó (`gh run list --workflow deploy.yml -L 1`) y que `/actuator/health` responde. Si falla, avisa en STATUS como bloqueo prioritario; no lo arregles tocando producción.

@@ -1,6 +1,6 @@
 ---
 name: ui-review
-description: Revisión visual de una PR de interfaz de Asaltamontes. Saca capturas móviles (390 y 360 px, claro y oscuro) de las pantallas tocadas, las revisa contra docs/ai/DESIGN.md, corrige y publica el antes/después en la PR. Obligatorio antes de abrir o actualizar cualquier PR que cambie lo que se ve (pages, components, CSS). Úsalo con las rutas, p. ej. "/ui-review /search /events".
+description: Revisión visual de una PR de interfaz de Asaltamontes. Saca capturas móviles (390 px en claro y oscuro; 360 px si hay riesgo de desborde) de las pantallas tocadas, las revisa contra docs/ai/DESIGN.md, corrige y publica el antes/después en la PR. Obligatorio antes de abrir o actualizar cualquier PR que cambie lo que se ve (pages, components, CSS). Úsalo con las rutas, p. ej. "/ui-review /search /events".
 ---
 
 # Revisión visual (mobile first)
@@ -8,7 +8,7 @@ description: Revisión visual de una PR de interfaz de Asaltamontes. Saca captur
 Argumento: rutas a capturar (`/search /events /communities/<slug>`). Sin argumento: las pantallas que toca el diff (`git diff --name-only origin/main...HEAD -- frontend/src`), traducidas a rutas con `frontend/src/app/router.jsx`.
 
 ## 0. Leer
-- `docs/ai/DESIGN.md` entera (sobre todo §4, §6 y §7) y la spec de la tarea.
+- De `docs/ai/DESIGN.md`, §4, §6 y §7 (si no los has leído ya en esta tarea); el resto, solo la sección que necesites. Y la spec de la tarea.
 - Abre la pantalla existente más parecida a la que vas a tocar y úsala como modelo (DESIGN §6).
 
 ## 1. Entorno (nunca contra producción)
@@ -36,7 +36,8 @@ SHOTS_BASE_URL=http://localhost:5174 SHOTS_OUT="$AI/ui-shots/<rama>/before" npm 
 SHOTS_OUT="$AI/ui-shots/<rama>/after" npm run shots -- /search /events
 ```
 En una pantalla nueva no hay "antes": omite ese paso.
-Variables: `SHOTS_BASE_URL` (por defecto `http://localhost:5173`), `SHOTS_USER`/`SHOTS_PASSWORD`, `SHOTS_FULL=1` para página completa. El script navega dentro de la SPA (cada recarga gasta un `/auth/refresh`, limitado a 30/min); si pierde la sesión, espera un minuto.
+**Cada captura que miras cuesta tokens**: por defecto el script saca 390 px en claro y oscuro a escala 1. Añade 360 px (`SHOTS_VIEWPORTS=390-light,390-dark,360-light`) solo si la pantalla tiene filas horizontales (chips, botones en línea, cabeceras con varias acciones) o textos largos que puedan desbordar. Captura solo las rutas que cambian, no todas las de la sección.
+Variables: `SHOTS_VIEWPORTS` (lista separada por comas: `390-light`, `390-dark`, `360-light`), `SHOTS_SCALE` (por defecto 1; 2 si hace falta ver un detalle fino), `SHOTS_BASE_URL` (por defecto `http://localhost:5173`), `SHOTS_USER`/`SHOTS_PASSWORD`, `SHOTS_FULL=1` para página completa. El script navega dentro de la SPA (cada recarga gasta un `/auth/refresh`, limitado a 30/min); si pierde la sesión, espera un minuto.
 
 Para estados que no salen con los datos de ejemplo (vacío, error, hoja de filtros abierta, formulario con errores), haz un script de Playwright puntual en el scratchpad o captura esa pantalla tras la interacción; no lo subas al repo.
 
@@ -46,7 +47,7 @@ Para cada captura, comprueba y anota lo que falla:
 - [ ] Una sola fila de chips; el resto de filtros en hoja inferior. Sin `<select>` ni campos sueltos de filtro.
 - [ ] Mismos componentes y estilo que la pantalla modelo: `Input`/`Button`, cabecera, filas, `EmptyState`, `Skeleton`.
 - [ ] Una acción principal; botones sin mayúsculas; textos en femenino y sin jerga.
-- [ ] Nada cortado ni desbordado a 360 px; el último elemento no queda bajo la barra inferior.
+- [ ] Nada cortado ni desbordado (a 360 px si la has capturado); el último elemento no queda bajo la barra inferior.
 - [ ] Objetivos táctiles ≥ 44 px; contraste correcto en **oscuro** (texto pequeño legible, sin blancos sueltos).
 - [ ] Color: mayoría de neutros; turquesa para acciones, naranja para contadores y fechas de quedada, amarillo casi nunca; iconos de cabecera y barra inferior en gris `--text-muted`.
 - [ ] `console-errors.txt` vacío (o errores explicados).

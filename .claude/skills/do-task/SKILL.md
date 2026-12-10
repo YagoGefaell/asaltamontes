@@ -12,7 +12,14 @@ Argumento: `Txx`, `Txxa` (sub-PR) o `BUG-xxx`. Sin argumento: elige con `/start-
 ROOT=$(git rev-parse --path-format=absolute --git-common-dir)/..; AI="$ROOT/.ai"
 git -C "$ROOT" fetch --prune
 ```
-- Lee la spec: `docs/ai/tasks/<ID>-*.md` o `docs/ai/bugs/<ID>-*.md`, y además `CLAUDE.md`, `docs/ai/WORKFLOW.md` y las decisiones aplicables de `docs/ai/DECISIONS.md`. Si la tarea toca lo que se ve (pantallas, componentes, CSS), también `docs/ai/DESIGN.md`.
+- **Lee lo justo** (cada documento entero son miles de tokens que se pagan en cada agente):
+  - La spec: `docs/ai/tasks/<ID>-*.md` o `docs/ai/bugs/<ID>-*.md`.
+  - `docs/ai/WORKFLOW.md` solo si no lo has leído en esta sesión; para el resto de la tarea basta con este skill.
+  - Decisiones: `docs/ai/DECISIONS-INDEX.md` (no `DECISIONS.md` entero). Abre solo las que cita la spec o las que el índice relaciona con lo que tocas: `grep -n -A12 '^## D-0NN' docs/ai/DECISIONS.md`. Las marcadas con ⚠ se leen enteras.
+  - `CLAUDE.md` ya está cargado: no lo vuelvas a leer.
+  - UI: de `docs/ai/DESIGN.md` lee §4 (patrones obligatorios) y §7 (antipatrones); el resto, solo la sección que necesites (`grep -n '^## ' docs/ai/DESIGN.md`).
+  - Brief, guía de producto y ROADMAP: solo si la spec los cita o está sin refinar (🔍).
+- Si te lanzan con un paquete de contexto (archivos, decisiones, comandos), confía en él y no repitas esas lecturas.
 - Comprueba que las **dependencias** están mergeadas en `origin/main`. Si alguna está en PR abierta, apila (WORKFLOW §2). Si no existe, para y elige otra tarea.
 - Comprueba en STATUS y en las PRs abiertas que nadie (otro agente) la tiene ya en curso.
 - Rama y worktree (si no estás ya en un worktree aislado):
@@ -33,10 +40,23 @@ Rellena la plantilla `docs/ai/templates/TASK.md` con lo que encuentres en el có
 - Cambios de esquema → nueva migración Flyway.
 
 ## 4. Verificar (Definition of Done, WORKFLOW §6)
+**Mientras desarrollas, ejecuta solo los tests afectados**; la suite completa, **una vez** al final, antes del push. Toda la salida va a un archivo y se leen **solo los fallos**: un log de Maven entero son decenas de miles de tokens.
 ```bash
-cd backend && ./mvnw -B verify
-cd frontend && npm ci && npm run lint && npm test && npm run build
+LOG="$AI/logs/$(git branch --show-current | tr / -)"; mkdir -p "$(dirname "$LOG")"
+# Iterando (backend): clases de test afectadas (patrones separados por comas)
+(cd backend && ./mvnw -B -q verify -Dtest='Event*Test' -Dit.test='Event*IT' \
+  -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false > "$LOG-be.log" 2>&1); echo "exit=$?"
+# Iterando (frontend): solo los tests de la carpeta tocada
+(cd frontend && npx vitest run src/features/events)
+# Al final, una vez: suite completa
+(cd backend && ./mvnw -B -q verify > "$LOG-be.log" 2>&1); echo "exit=$?"
+(cd frontend && { [ node_modules/.package-lock.json -nt package-lock.json ] || npm ci; } \
+  && npm run lint && npm test && npm run build) > "$LOG-fe.log" 2>&1; echo "exit=$?"
+# Si exit≠0, lee solo lo que falla:
+grep -E 'Tests run:.*(Failures|Errors): [1-9]|<<< (FAIL|ERR)|\[ERROR\]' "$LOG-be.log" | head -40
 ```
+- `npm ci` solo si `package-lock.json` ha cambiado desde la última instalación (la línea de arriba lo comprueba).
+- En la Pi, una sola suite completa a la vez (`pgrep -f surefire`). Mientras otra corre, sigue con lo que no compila.
 - Pruebas manuales que tengan sentido (p. ej. levantar el stack y probar el flujo); anota los pasos para la sección "Cómo probarlo".
 - Si cambia lo que se ve: **`/ui-review`** con las rutas tocadas (capturas antes/después en la PR). Sin capturas no está terminada.
 - Autorrevisión del diff (`git diff origin/main...HEAD`) y, si está disponible, `/code-review`.
@@ -47,7 +67,7 @@ cd frontend && npm ci && npm run lint && npm test && npm run build
 - Cuerpo según `docs/ai/templates/PR_BODY.md` → guárdalo en `$AI/pr-bodies/<rama>.md`.
 - `gh pr create --base <main|rama-padre> --title "<conventional title> (<ID>)" --body-file "$AI/pr-bodies/<rama>.md"`.
   Sin `gh`: deja en STATUS el enlace `https://github.com/YagoGefaell/asaltamontes/compare/main...<rama>?expand=1`.
-- Espera la CI: `gh pr checks <N> --watch`. Si falla, arréglalo en la rama; la PR no pasa a "En revisión" hasta tener los checks verdes.
+- **No esperes a la CI** (nada de `--watch` ni bucles de espera). Comprueba una sola vez `gh pr checks <N>` justo antes de terminar y anota el resultado en STATUS: verde → "En revisión"; en curso → "En revisión (CI pendiente)"; roja → arréglala ahora en la rama. La siguiente vuelta (`/start-session`) recoge las que quedaron pendientes.
 - STATUS: mueve la tarea de "En curso" a "En revisión" con el número o enlace de la PR.
 
 ## 6. No esperar
