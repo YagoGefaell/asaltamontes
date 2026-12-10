@@ -556,6 +556,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** propuestas posteriores al despliegue completo; sin fichas todavía.
 
 ## D-072 · Perfil: seguidoras privadas y quedadas asistidas solo para amigas (2026-12-02)
+- **Modificada por D-079 (2026-12-10):** el punto 1 se revierte (seguidoras y siguiendo vuelven a ser públicos). Los puntos 2 y 3 siguen en pie, pero las asistidas no van con los contadores de la cabecera: tienen su sección en el perfil desplazable (T97).
 - **Contexto:** pregunta D10 de la guía (P10, brief P-2). Hoy los contadores de seguidoras y siguiendo, y sus listas, se ven en todo perfil público (`Profile.jsx`). La pestaña de quedadas del perfil solo muestra las que organiza, nunca a cuáles va (`UserEventsController`, D-023).
 - **Decisión (Yago):**
   1. **Contadores y listas de seguidoras y siguiendo: solo los ve ella.**
@@ -632,3 +633,18 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - Ya no puede denunciar una quedada de esa comunidad (no la ve: 404).
   - La página web pública de una quedada (`/q/…`, sin sesión) no sabe quién la mira, así que no se puede vetar.
 - **Consecuencias:** BUG-160 resuelto.
+
+## D-079 · Perfil desplazable por secciones; seguidoras y siguiendo, públicos (2026-12-10)
+- **Contexto:** revisión de Yago en #445 (T90). Ocultar seguidoras y siguiendo (D-072.1) no encaja, y las quedadas asistidas no deben ir junto a esos contadores.
+- **Decisión (Yago):**
+  1. **Los contadores de seguidoras y siguiendo son públicos siempre**, también en un perfil privado. Sustituye a D-072.1. **Las listas no cambian** (D-025, T23a): en un perfil privado solo las ven ella y sus seguidoras aceptadas.
+  2. **El perfil pasa a ser desplazable, por secciones, sin pestañas ni filtros** (Publicaciones · Quedadas · Comunidades desaparecen), como la ficha de comunidad (D-053.5). La referencia **estructural, no visual**, es el perfil de Duolingo: al bajar, cada sección enseña un resumen y, si hay más, un botón para ver el detalle en su propia pantalla.
+  3. **Quedadas a las que ha ido:** en su propia sección, con el número (público, D-072.2) y un botón a la lista. El botón solo lo ven ella y sus amigas (D-072.3). Nunca en la cabecera, junto a seguidoras y siguiendo.
+  4. **Logros:** serán otra sección cuando existan (Q3). Mientras tanto no se reserva hueco ni se pone texto de relleno.
+  5. **Las publicaciones pierden peso:** son una sección más, al final. Se acepta a cambio de un perfil más interesante.
+- **Consecuencias:**
+  - **T90** se queda con la API de asistidas (`attendedCount`, `canViewAttended`, `GET /api/users/{username}/events/attended`) y con las pantallas `/me/attended` y `/users/:username/attended`, sin enlace desde el perfil.
+  - **T97** hace el perfil desplazable.
+  - Sustituye al **brief P-2** (seguidoras «en segundo plano») y **P-3** (pestañas Recuerdos · Quedadas · Logros), y a la regla de pestañas de `DESIGN.md` §4 Perfil.
+  - **BUG-166** (las recomendaciones dejaban deducir a quién sigue otra) se retira, porque ese dato vuelve a ser público.
+
