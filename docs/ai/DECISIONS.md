@@ -445,6 +445,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** T72 (backend + formulario, `security-reviewer`, migración del `CHECK` de visibilidad) y T73 (selector «Quién la organiza»). Los textos de T61 (`whoSeesThePoint`) ganan el caso «Solo tus seguidoras». T64a usa el selector de T73.
 
 ## D-058 · Guía de producto del 2026-12-02: referencia complementaria, dónde se documenta y decisiones de partida (2026-12-02)
+- **Modificada por D-080 (2026-12-10):** el despliegue completo tiene fecha: lanzamiento cerrado hacia el 21 de febrero de 2027 y apertura pública el 8 de marzo. La puerta B es una métrica de seguimiento, no una condición.
 - **Orden (punto 5) concretado por D-074 (2026-12-02):** orden unificado en `ROADMAP.md` y T74 dividida en T74a/T74b.
 - **Contexto:** Yago entrega una guía ([`GUIA-2026-12-02-producto.md`](GUIA-2026-12-02-producto.md)) con posicionamiento, principios de publicidad, métricas, propuestas P1–P14 / M1–M7 y fases A–C. Auditoría frente al código en [`AUDITORIA.md`](AUDITORIA.md).
 - **Decisión (Yago):**
@@ -574,6 +575,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** T91 (panel solo de administración), T93 (umbral, agregación, nombre de la cifra), M3 después del despliegue. Matiza la guía §5 («canjes») y `METRICAS.md`.
 
 ## D-074 · Revisión de coherencia del backlog tras la guía (2026-12-02)
+- **Modificada por D-080 (2026-12-10):** la puerta A ya no condiciona nada (punto 5) y React Native se decide después del 8M (punto 6).
 - **Contexto:** revisión de todas las fichas pendientes o en curso frente a T74–T93 y D-058 a D-073 (PR #412). Yago aprobó los cambios uno a uno.
 - **Decisión (Yago):**
   1. **Fichas al día:** T54 y T24 hechas; T07 sustituida por T07c; T29 y T38 cerradas (absorbidas por T58a/T70 y T65b); T32 cerrada y **T32d descartada** (ordenar Explorar por «me gusta» es un feed algorítmico, guía §3).
@@ -648,3 +650,32 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - Sustituye al **brief P-2** (seguidoras «en segundo plano») y **P-3** (pestañas Recuerdos · Quedadas · Logros), y a la regla de pestañas de `DESIGN.md` §4 Perfil.
   - **BUG-166** (las recomendaciones dejaban deducir a quién sigue otra) se retira, porque ese dato vuelve a ser público.
 
+
+## D-080 · Lanzamiento: fase cerrada en producción hacia el 21 de febrero y apertura pública el 8 de marzo de 2027 (2026-12-10)
+- **Contexto:** Yago, al revisar el roadmap tras #445. Lo prioritario no es el patrocinio: es tener la app lista y pensada para las usuarias, y anunciarla oficialmente el **8 de marzo de 2027** (8M). Antes del anuncio, las comunidades principales de cada zona deben estar ya en uso por corredoras de confianza.
+- **Decisión (Yago):**
+  1. **Dos hitos:**
+     - **Lanzamiento cerrado en producción hacia el 21 de febrero de 2027.** El registro sigue solo con invitación.
+     - **Apertura pública el 8 de marzo**, con `REGISTRATION_MODE=OPEN`.
+     - Las funcionalidades se **congelan hacia el 8 de febrero**: después, solo arreglos, pruebas y preparación.
+  2. **Fase cerrada:**
+     - la dueña de la asociación nombra a corredoras de confianza por zona;
+     - cada una lleva la comunidad de su zona y la prepara;
+     - la administración le da **códigos de invitación creados desde el panel** (un código por coordinadora, con un número máximo de usos) para que invite a unas pocas personas de su zona.
+     - Las coordinadoras no generan sus propios códigos: así la dirección controla quién tiene cada uno.
+     - Se comparten como **enlace** con el código ya puesto (T98).
+  3. **Los datos de la demo del VPS se borran** antes del lanzamiento cerrado: cuentas, contenido e imágenes. Producción empieza vacía (T99).
+  4. **Sin marca prevista:** la Fase C (T34, T91–T93) va **después del 8M**. Si apareciera una marca para el evento, se replanifica: T34 necesita revisión jurídica con semanas de margen.
+  5. **La fecha manda sobre las puertas** de D-058.4 y D-074.5: las puertas A y B pasan a ser **métricas de seguimiento**, no condiciones para lanzar. La revisión del 2027-03-31 se mantiene como primera lectura de datos tras la apertura.
+  6. **La release es la PWA.** La app nativa (D-051, T43, T44) se decide después del 8M y se usa como gancho del anuncio: «si funciona, habrá app nativa». No es un compromiso con fecha.
+- **Propuestas de Claude, a confirmar en la revisión de esta PR:**
+  7. **Comunidades de zona:** las crea la administración desde la cuenta de la asociación, con el nombre «Asaltamontes <Zona>», la zona (T82) y el ✓. Después se **transfiere la propiedad a la coordinadora** desde el panel, sin perder el sello (T76, D-061.3), y la cuenta de la asociación se queda como moderadora.
+     - **Por qué:** hoy casi todo lo de una comunidad (visibilidad, quién abre quedadas, roles) es solo de la propietaria, así que la coordinadora necesita serlo para prepararla a su gusto.
+     - Crearla la administración garantiza nombre, zona y sello desde el primer día, sin pasar por la solicitud de verificación (T33).
+     - La alternativa (que la cree la coordinadora y la administración la verifique) ya funciona hoy. Se puede usar si una coordinadora ya tiene su comunidad.
+  8. **Enlace de quedada como invitación (D-052.3):** durante la fase cerrada **no vale como invitación**, para que solo entre quien tiene un código. Desde el 8M da igual, porque el registro es abierto. T60c queda como «registrarse desde el enlace y volver a la quedada».
+- **Consecuencias:**
+  - `ROADMAP.md` gana la sección «Lanzamiento (D-080)», que manda sobre el orden unificado de D-074.
+  - Tareas nuevas: **T98** (enlace de invitación) y **T99** (reinicio de producción y puesta en marcha de los dos hitos).
+  - T74 se ejecuta **después** del reinicio, porque lo que se haga antes en el VPS se borra.
+  - Modifica D-058.4, D-074.5, D-074.6 y D-052.3 (si se confirma el punto 8).

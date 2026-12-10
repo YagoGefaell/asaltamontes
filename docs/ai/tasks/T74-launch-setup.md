@@ -5,6 +5,7 @@
 - **Propuesta:** P11, P13, P1 · **Decisión:** D-061, D-069.3
 - **Depende de:** T74a, nada; T74b, de T66 (fusión de Vigo), T75 (sello y renombrado por la administración) y T76 (roles desde el panel)
 - **División (Yago, D-074.5):** **T74a ya**, operativa; **T74b** donde estaba T74 en el orden.
+- **Ajuste (D-080):** los datos de la demo del VPS se borran antes del lanzamiento cerrado (T99), así que **todo esto se hace después del reinicio**. Lo que se haga antes se pierde. Las comunidades de zona siguen D-080.7.
 - **Rama sugerida:** `docs/T74-launch-checklist` (solo la lista; los pasos los ejecuta Yago en producción)
 - **Tamaño:** S
 
