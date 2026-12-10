@@ -524,6 +524,9 @@ export const ConversationsProvider = ({ children }) => {
         id: payload.id,
         content: payload.content,
         senderUsername: payload.senderUsername,
+        // Photo and name of the author in group blocks, like the history brings them (BUG-162)
+        senderAvatarUrl: payload.senderAvatarUrl,
+        senderFullName: payload.senderFullName,
         sentAt: payload.sentAt,
         cursor: payload.cursor,
         // Owner or moderator badge of the author in community chats (T20e)

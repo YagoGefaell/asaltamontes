@@ -1,6 +1,6 @@
 # BUG-162 — Los mensajes que llegan en directo pierden el avatar y el nombre de su autora
 
-- **Estado:** abierto
+- **Estado:** resuelto (`fix/BUG-162-live-message-author`)
 - **Severidad:** baja
 - **Confianza:** probable (lectura de código)
 - **Área:** frontend/messages

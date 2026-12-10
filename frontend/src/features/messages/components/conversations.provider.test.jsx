@@ -414,6 +414,16 @@ describe('ConversationsProvider in-app banner (T55b, D-048)', () => {
     expect(ctx.current.chatMessages.g1[0].blockedByMe).toBe(true)
   })
 
+  it('keeps the photo and full name of the author of a live message (BUG-162)', async () => {
+    const ctx = await loadChats([{ conversationId: 'g1', displayName: 'Trail Vigo', type: 'GROUP', unreadCount: 0 }])
+    act(() => ctx.current.setActiveChatId('g1'))
+    act(() => {
+      listener.onMessage({ id: 1, conversationId: 'g1', content: 'hola', senderUsername: 'bea', senderFullName: 'Bea Ríos',
+        senderAvatarUrl: '/media/bea.jpg', sentAt: '2026-11-20T10:00:00Z' })
+    })
+    expect(ctx.current.chatMessages.g1[0]).toMatchObject({ senderFullName: 'Bea Ríos', senderAvatarUrl: '/media/bea.jpg' })
+  })
+
   it('clears the banner on logout', async () => {
     const ctx = await loadChats([{ conversationId: 'g1', displayName: 'Trail Vigo', type: 'GROUP', unreadCount: 0 }])
     act(() => {
