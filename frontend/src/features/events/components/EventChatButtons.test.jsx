@@ -7,9 +7,10 @@ vi.mock('react-router-dom', async (importOriginal) => ({ ...(await importOrigina
 vi.mock('../services/events.service.js', () => ({
   getEventChatRequest: vi.fn(),
   getEventCalendarRequest: vi.fn(),
+  eventSharedRequest: vi.fn(),
 }))
 
-import { getEventCalendarRequest, getEventChatRequest } from '../services/events.service.js'
+import { eventSharedRequest, getEventCalendarRequest, getEventChatRequest } from '../services/events.service.js'
 import AddToCalendarButton from './AddToCalendarButton.jsx'
 import EventChatButton from './EventChatButton.jsx'
 import ShareEventButton from './ShareEventButton.jsx'
@@ -110,6 +111,8 @@ describe('ShareEventButton', () => {
 
     expect(await screen.findByText('Enlace copiado')).toBeTruthy()
     expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/q/e-1`)
+    // T69a: the server is told it was shared, and how
+    expect(eventSharedRequest).toHaveBeenCalledWith('e-1', 'COPY')
   })
 
   it('does not report an error when she closes the share sheet', async () => {

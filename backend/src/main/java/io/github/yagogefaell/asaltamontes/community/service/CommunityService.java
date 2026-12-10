@@ -16,6 +16,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import io.github.yagogefaell.asaltamontes.analytics.domain.ProductEventName;
+import io.github.yagogefaell.asaltamontes.analytics.service.ProductEventRecorded;
 import io.github.yagogefaell.asaltamontes.auth.service.VerifiedGuard;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
@@ -218,6 +220,9 @@ public class CommunityService {
         }
         communityMemberRepository.saveAndFlush(communityMember);
         communityRepository.incrementMemberCount(communityId);
+        // T69a
+        eventPublisher.publishEvent(new ProductEventRecorded(ProductEventName.COMUNIDAD_UNIDA, currentUser.getId(), null,
+                communityId, ProductEventRecorded.props("via", "DIRECT")));
         return JoinResult.JOINED;
     }
 

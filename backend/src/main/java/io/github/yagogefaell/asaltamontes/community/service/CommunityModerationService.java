@@ -15,6 +15,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
+import io.github.yagogefaell.asaltamontes.analytics.domain.ProductEventName;
+import io.github.yagogefaell.asaltamontes.analytics.service.ProductEventRecorded;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
@@ -398,6 +400,9 @@ public class CommunityModerationService {
             }
             memberRepository.saveAndFlush(joined);
             communityRepository.incrementMemberCount(communityId);
+            // T69a: she is the one who joined, not the captain who approved
+            eventPublisher.publishEvent(new ProductEventRecorded(ProductEventName.COMUNIDAD_UNIDA, requester.getId(), null,
+                    communityId, ProductEventRecorded.props("via", "REQUEST")));
         }
         log(communityId, staff.getId(), requester.getId(),
                 approve ? ModerationAction.REQUEST_APPROVED : ModerationAction.REQUEST_REJECTED, null);

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../auth/hooks/useAuth.js', () => ({ useAuth: vi.fn() }))
@@ -98,7 +98,26 @@ describe('EventCard (T58b, UX-1)', () => {
     card()
     fireEvent.click(screen.getByRole('button', { name: 'Voy' }))
     expect(await screen.findByRole('button', { name: /Ya vas/ })).toBeInTheDocument()
-    await waitFor(() => expect(joinEventRequest).toHaveBeenCalledWith('e-9'))
+    await waitFor(() => expect(joinEventRequest).toHaveBeenCalledWith('e-9', undefined))
+  })
+
+  it('carries its origin to the event and to «Voy» (T69a)', async () => {
+    joinEventRequest.mockResolvedValue({ ...base, myStatus: 'GOING' })
+    function Detail() {
+      return <p>origen {useLocation().state?.origin}</p>
+    }
+    render(
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<EventCard event={base} origin="HOME" />} />
+          <Route path="/events/:id" element={<Detail />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Voy' }))
+    await waitFor(() => expect(joinEventRequest).toHaveBeenCalledWith('e-9', 'HOME'))
+    fireEvent.click(screen.getByText('Escaleras + trote'))
+    expect(await screen.findByText('origen HOME')).toBeInTheDocument()
   })
 
   it('gives each state its action: full, waitlist, organizer, draft', () => {

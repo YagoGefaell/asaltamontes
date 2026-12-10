@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { FaShareAlt } from 'react-icons/fa'
 import { shareUrl } from '../utils/eventFormat.js'
+import { eventSharedRequest } from '../services/events.service.js'
 import './EventActions.css'
 
 /**
  * Shares the link of the event with the Web Share API; where it does not exist (desktop browsers) the link is
- * copied and the label says so in place (no pop-up, DESIGN «Diálogos y avisos»).
+ * copied and the label says so in place (no pop-up, DESIGN «Diálogos y avisos»). Once shared, the server is told (T69a).
  */
 export default function ShareEventButton({ event, onError }) {
   const [copied, setCopied] = useState(false)
@@ -19,9 +20,11 @@ export default function ShareEventButton({ event, onError }) {
     try {
       if (navigator.share) {
         await navigator.share({ title: event.title, url })
+        eventSharedRequest(event.id, 'NATIVE')
         return
       }
       await navigator.clipboard.writeText(url)
+      eventSharedRequest(event.id, 'COPY')
       setCopied(true)
       clearTimeout(timer.current)
       timer.current = setTimeout(() => setCopied(false), 2500)

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import EventCard from '../../features/events/components/EventCard.jsx'
+import { EVENT_ORIGINS } from '../../features/events/utils/eventOrigins.js'
 import { getPublicEventRequest } from '../../features/events/services/publicEvents.service.js'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import './PublicEvent.css'
@@ -29,7 +30,7 @@ export default function PublicEvent() {
   }, [id, checkingAuth, isAuthenticated])
 
   if (checkingAuth) return null
-  if (isAuthenticated) return <Navigate to={`/events/${id}`} replace />
+  if (isAuthenticated) return <Navigate to={`/events/${id}`} replace state={{ origin: EVENT_ORIGINS.LINK }} />
 
   const back = { from: `/events/${id}` }
   return (

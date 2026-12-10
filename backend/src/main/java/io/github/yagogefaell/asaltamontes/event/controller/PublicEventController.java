@@ -37,8 +37,9 @@ public class PublicEventController {
 
     @GetMapping("/api/public/events/{eventId}")
     public ResponseEntity<PublicEventDto> get(@PathVariable UUID eventId) {
-        limiter.publicEventRead(ClientIp.current());
-        PublicEventDto event = publicEvents.find(eventId).orElseThrow(() -> new NotFoundException("Evento no encontrado"));
+        String ip = ClientIp.current();
+        limiter.publicEventRead(ip);
+        PublicEventDto event = publicEvents.open(eventId, ip == null ? null : ClientIp.key(ip)).orElseThrow(() -> new NotFoundException("Evento no encontrado"));
         return ResponseEntity.ok().cacheControl(SHORT).body(event);
     }
 

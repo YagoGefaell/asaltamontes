@@ -3,9 +3,12 @@ package io.github.yagogefaell.asaltamontes.report.service;
 import java.time.Duration;
 import java.time.Instant;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
+import io.github.yagogefaell.asaltamontes.analytics.domain.ProductEventName;
+import io.github.yagogefaell.asaltamontes.analytics.service.ProductEventRecorded;
 import io.github.yagogefaell.asaltamontes.auth.service.VerifiedGuard;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
@@ -35,6 +38,7 @@ public class ReportService {
     private final ReportTargetResolver resolver;
     private final UserActionLimiter limiter;
     private final VerifiedGuard verifiedGuard;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ReportDto create(UserAccount reporter, CreateReportDto dto) {
         verifiedGuard.require(reporter);
@@ -78,6 +82,9 @@ public class ReportService {
             }
             throw alreadyReported();
         }
+        // T69a: anonymous on purpose (a report is confidential): only the kind of thing and the reason
+        eventPublisher.publishEvent(new ProductEventRecorded(ProductEventName.REPORTE_CREADO, null, null, null,
+                ProductEventRecorded.props("target", dto.targetType(), "reason", dto.reason())));
         return new ReportDto(report.getPublicId(), report.getTargetType(), report.getReason(), report.getStatus(), report.getCreatedAt());
     }
 

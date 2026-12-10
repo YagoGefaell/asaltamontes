@@ -40,6 +40,18 @@ describe('useEvent', () => {
     expect(result.current.loading).toBe(true)
   })
 
+  it('sends the origin with the first load of each event only, not with a refetch (T69a)', async () => {
+    getEventRequest.mockResolvedValue({ id: 'a' })
+    const hook = renderHook(({ id }) => useEvent(id, { origin: 'HOME' }), { initialProps: { id: 'a' } })
+    await act(async () => {})
+    expect(getEventRequest).toHaveBeenLastCalledWith('a', { origin: 'HOME' })
+    await act(async () => { await hook.result.current.refetch() })
+    expect(getEventRequest).toHaveBeenLastCalledWith('a', undefined)
+    hook.rerender({ id: 'b' })
+    await act(async () => {})
+    expect(getEventRequest).toHaveBeenLastCalledWith('b', { origin: 'HOME' })
+  })
+
   it('ignores a late error for the previous id', async () => {
     const { first, second, result } = setup()
     await act(async () => { second.resolve({ id: 'b' }) })

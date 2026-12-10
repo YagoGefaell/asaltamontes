@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const auth = vi.hoisted(() => ({ value: { isAuthenticated: false, checkingAuth: false, currentUser: null } }))
@@ -16,12 +16,17 @@ const event = {
   communityName: null, communitySlug: null,
 }
 
+// T69a: the event knows she came from a shared link
+function SignedIn() {
+  return <p>ficha con sesión desde {useLocation().state?.origin}</p>
+}
+
 function renderAt() {
   return render(
     <MemoryRouter initialEntries={[`/quedada/${ID}`]}>
       <Routes>
         <Route path="/quedada/:id" element={<PublicEvent />} />
-        <Route path="/events/:id" element={<p>ficha con sesión</p>} />
+        <Route path="/events/:id" element={<SignedIn />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -60,7 +65,7 @@ describe('PublicEvent (T60b)', () => {
   it('with a session, goes straight to the event', () => {
     auth.value = { isAuthenticated: true, checkingAuth: false, currentUser: { username: 'ana' } }
     renderAt()
-    expect(screen.getByText('ficha con sesión')).toBeInTheDocument()
+    expect(screen.getByText('ficha con sesión desde LINK')).toBeInTheDocument()
     expect(getPublicEventRequest).not.toHaveBeenCalled()
   })
 })

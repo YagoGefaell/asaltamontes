@@ -18,17 +18,18 @@ export function optimisticEvent(event, action) {
   return { ...event, myStatus: 'CANCELLED', maybeCount, attendeeCount }
 }
 
-function request(action, eventId) {
-  if (action === 'join') return joinEventRequest(eventId)
-  return action === 'maybe' ? maybeEventRequest(eventId) : leaveEventRequest(eventId)
+function request(action, eventId, origin) {
+  if (action === 'join') return joinEventRequest(eventId, origin)
+  return action === 'maybe' ? maybeEventRequest(eventId, origin) : leaveEventRequest(eventId, origin)
 }
 
 /**
  * Join/leave with optimistic update and rollback. `event` and `onChange(event)` belong to the owner of the
  * event (the detail page); onChange gets the optimistic event, then the server's, or the previous one on error.
  * useOptimisticToggle does not fit: there are three outcomes (GOING / WAITLIST / out) and the server decides.
+ * `origin` (T69a): where she came from, measured with the change.
  */
-export function useEventAttendance(event, onChange, { onError } = {}) {
+export function useEventAttendance(event, onChange, { onError, origin } = {}) {
   const [pending, setPending] = useState(false)
   const busyRef = useRef(false)
 
@@ -40,7 +41,7 @@ export function useEventAttendance(event, onChange, { onError } = {}) {
       const previous = event
       onChange(optimisticEvent(previous, action))
       try {
-        const confirmed = await request(action, previous.id)
+        const confirmed = await request(action, previous.id, origin)
         // 204 (no body) when a block hides the event: keep what she sees (she is out)
         onChange(confirmed?.id ? confirmed : optimisticEvent(previous, action))
       } catch (err) {
@@ -51,7 +52,7 @@ export function useEventAttendance(event, onChange, { onError } = {}) {
         setPending(false)
       }
     },
-    [event, onChange, onError],
+    [event, onChange, onError, origin],
   )
 
   const join = useCallback(() => run('join'), [run])

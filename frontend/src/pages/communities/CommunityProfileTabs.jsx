@@ -8,6 +8,7 @@ import PostsTab from "../../features/posts/components/PostsTab";
 import { getCommunityPostsRequest } from "../../features/posts/services/posts.service";
 import UserCard from "../../shared/ui/UserCard";
 import EventCard from "../../features/events/components/EventCard";
+import { EVENT_ORIGINS } from "../../features/events/utils/eventOrigins.js";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import { getCommunityMembersPageRequest } from "../../features/communities/services/communities.service";
 import { isStaff } from "../../features/communities/utils/communityErrors";
@@ -77,7 +78,7 @@ export function CommunityEventsTab({ community, section }) {
       )}
       {!loading && !error && items.map((event) => (
         <div className="pf-item" key={event.id}>
-          <EventCard event={event} />
+          <EventCard event={event} origin={EVENT_ORIGINS.COMMUNITY} />
         </div>
       ))}
       {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}

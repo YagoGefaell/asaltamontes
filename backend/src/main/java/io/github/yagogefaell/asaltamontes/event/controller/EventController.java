@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.github.yagogefaell.asaltamontes.analytics.domain.EventOrigin;
+import io.github.yagogefaell.asaltamontes.analytics.domain.ShareChannel;
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
 import io.github.yagogefaell.asaltamontes.event.dto.AttendanceDto;
@@ -133,11 +135,23 @@ public class EventController {
         return ResponseEntity.ok(eventService.publish(eventId, currentUser));
     }
 
+    /** T69a: {@code origin} (Inicio, mapa, enlace...) only on the first load of the page, which is what is measured. */
     @GetMapping("/{eventId}")
     public ResponseEntity<EventDetailsDto> getEvent(
             @AuthenticationPrincipal UserAccount currentUser,
-            @PathVariable UUID eventId) {
-        return ResponseEntity.ok(eventService.get(eventId, currentUser));
+            @PathVariable UUID eventId,
+            @RequestParam(required = false) String origin) {
+        return ResponseEntity.ok(eventService.get(eventId, currentUser, EventOrigin.parse(origin)));
+    }
+
+    /** T69a: she shared its link (share sheet, copied or WhatsApp). Only measured; 404 if she cannot see it. */
+    @PostMapping("/{eventId}/shared")
+    public ResponseEntity<Void> eventShared(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable UUID eventId,
+            @RequestParam(required = false) String channel) {
+        eventService.shared(eventId, currentUser, ShareChannel.parse(channel));
+        return ResponseEntity.noContent().build();
     }
 
     /** "Add to calendar" (T21): an iCalendar file the calendar apps open. Same visibility as the event itself. */
@@ -178,16 +192,18 @@ public class EventController {
     @PostMapping("/{eventId}/join")
     public ResponseEntity<EventDetailsDto> joinEvent(
             @AuthenticationPrincipal UserAccount currentUser,
-            @PathVariable UUID eventId) {
-        return ResponseEntity.ok(eventService.join(eventId, currentUser));
+            @PathVariable UUID eventId,
+            @RequestParam(required = false) String origin) {
+        return ResponseEntity.ok(eventService.join(eventId, currentUser, EventOrigin.parse(origin)));
     }
 
     // T62a: «Puede que sí»
     @PostMapping("/{eventId}/maybe")
     public ResponseEntity<EventDetailsDto> maybeEvent(
             @AuthenticationPrincipal UserAccount currentUser,
-            @PathVariable UUID eventId) {
-        return ResponseEntity.ok(eventService.maybe(eventId, currentUser));
+            @PathVariable UUID eventId,
+            @RequestParam(required = false) String origin) {
+        return ResponseEntity.ok(eventService.maybe(eventId, currentUser, EventOrigin.parse(origin)));
     }
 
     /** T79a (D-063): «¿Fuiste?», her own answer. */
@@ -213,8 +229,9 @@ public class EventController {
     @PostMapping("/{eventId}/leave")
     public ResponseEntity<EventDetailsDto> leaveEvent(
             @AuthenticationPrincipal UserAccount currentUser,
-            @PathVariable UUID eventId) {
-        EventDetailsDto left = eventService.leave(eventId, currentUser);
+            @PathVariable UUID eventId,
+            @RequestParam(required = false) String origin) {
+        EventDetailsDto left = eventService.leave(eventId, currentUser, EventOrigin.parse(origin));
         return left == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(left);
     }
 

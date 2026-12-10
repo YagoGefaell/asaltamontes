@@ -5,6 +5,7 @@ import Button from "../../shared/forms/Button";
 import PostsTab from "../../features/posts/components/PostsTab";
 import { getUserPostsRequest } from "../../features/posts/services/posts.service";
 import EventCard from "../../features/events/components/EventCard";
+import { EVENT_ORIGINS } from "../../features/events/utils/eventOrigins.js";
 import CommunityRow from "../../features/search/components/CommunityRow";
 import { useEvents } from "../../features/events/hooks/useEvents";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
@@ -99,7 +100,7 @@ export function ProfileEvents({ username = null }) {
       )}
       {!loading && !error && events.map((event) => (
         <div className="pf-item" key={event.id}>
-          <EventCard event={event} onChange={replace} />
+          <EventCard event={event} onChange={replace} origin={EVENT_ORIGINS.PROFILE} />
         </div>
       ))}
       {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}

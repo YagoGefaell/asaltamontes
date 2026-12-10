@@ -13,6 +13,7 @@ import AddToCalendarButton from '../../features/events/components/AddToCalendarB
 import EventChatButton from '../../features/events/components/EventChatButton.jsx'
 import ShareEventButton from '../../features/events/components/ShareEventButton.jsx'
 import PublishedPanel from '../../features/events/components/PublishedPanel.jsx'
+import { EVENT_ORIGINS } from '../../features/events/utils/eventOrigins.js'
 import {
   EVENT_LEVELS, EVENT_TERRAINS, EVENT_TYPES, directionsUrl, formatDateBadge, formatDistance, formatDuration,
   formatEventDateTime, formatPaceRange, formatTime, formatViewerDateTime, formatWhen,
@@ -134,10 +135,12 @@ export default function EventDetail() {
   const navigate = useNavigate()
   const goBack = useBack('/events')
   const { currentUser } = useAuth()
-  const { event, setEvent, loading, error, refetch } = useEvent(id)
+  const location = useLocation()
+  // T69a: where she came from (the link's router state), measured on the first load and with her «Voy»; OTHER without one
+  const [origin] = useState(() => location.state?.origin || EVENT_ORIGINS.OTHER)
+  const { event, setEvent, loading, error, refetch } = useEvent(id, { origin })
   // T64a (UX-8): right after publishing, the final card and «Compartir por WhatsApp» on top. Only that first time: the
   // mark is taken out of the history entry, so going back to it or reloading shows the plain event
-  const location = useLocation()
   const [justPublished] = useState(() => Boolean(location.state?.published))
   useEffect(() => {
     if (location.state?.published) navigate(location.pathname, { replace: true, state: null })
@@ -152,7 +155,7 @@ export default function EventDetail() {
   const [cancelError, setCancelError] = useState('')
   const username = currentUser?.username
   const myStatus = event?.myStatus
-  const { pending, join, leave, maybe } = useEventAttendance(event, setEvent, { onError: setAttendError })
+  const { pending, join, leave, maybe } = useEventAttendance(event, setEvent, { onError: setAttendError, origin })
   const attend = (action) => () => {
     setAttendError('')
     return action()

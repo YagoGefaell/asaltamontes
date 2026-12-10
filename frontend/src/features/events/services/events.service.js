@@ -136,9 +136,15 @@ export async function getSimilarEventsRequest({ startsAt, latitude, longitude })
   }
 }
 
-export async function getEventRequest(eventId) {
+// T69a: where she came from to an event (EVENT_ORIGINS), sent with the requests the app already makes; measured by the server
+function withOrigin(path, origin) {
+  return origin ? `${path}?origin=${encodeURIComponent(origin)}` : path
+}
+
+/** `origin` only on the first load of the page: that is the view that is measured, not the reloads of its data. */
+export async function getEventRequest(eventId, { origin } = {}) {
   try {
-    return await apiClient.get(`/api/events/${encodeURIComponent(eventId)}`)
+    return await apiClient.get(withOrigin(`/api/events/${encodeURIComponent(eventId)}`, origin))
   } catch (error) {
     throw new Error(error.message || 'Error obteniendo la quedada')
   }
@@ -146,28 +152,37 @@ export async function getEventRequest(eventId) {
 
 // -------- JOIN / LEAVE --------
 // Both return the updated event (myStatus GOING / WAITLIST / CANCELLED)
-export async function joinEventRequest(eventId) {
+export async function joinEventRequest(eventId, origin) {
   try {
-    return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/join`, {})
+    return await apiClient.post(withOrigin(`/api/events/${encodeURIComponent(eventId)}/join`, origin), {})
   } catch (error) {
     throw new Error(error.message || 'Error al apuntarte a la quedada')
   }
 }
 
 /** «Puede que sí» (T62a): no place, no chat; counted apart in maybeCount. From GOING it frees her place. */
-export async function maybeEventRequest(eventId) {
+export async function maybeEventRequest(eventId, origin) {
   try {
-    return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/maybe`, {})
+    return await apiClient.post(withOrigin(`/api/events/${encodeURIComponent(eventId)}/maybe`, origin), {})
   } catch (error) {
     throw new Error(error.message || 'Error al marcar «Puede que sí»')
   }
 }
 
-export async function leaveEventRequest(eventId) {
+export async function leaveEventRequest(eventId, origin) {
   try {
-    return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/leave`, {})
+    return await apiClient.post(withOrigin(`/api/events/${encodeURIComponent(eventId)}/leave`, origin), {})
   } catch (error) {
     throw new Error(error.message || 'Error al salir de la quedada')
+  }
+}
+
+/** T69a: she shared the link (channel NATIVE, COPY or WHATSAPP). Only a measure: it never fails for her. */
+export async function eventSharedRequest(eventId, channel) {
+  try {
+    await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/shared?channel=${encodeURIComponent(channel)}`, {})
+  } catch {
+    // Nothing to tell her: the link was shared all the same
   }
 }
 
