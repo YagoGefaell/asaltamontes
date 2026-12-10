@@ -76,7 +76,7 @@ Un mensaje corto: qué ha cambiado desde la última sesión, qué vas a hacer ah
 ## Feedback pendiente de atender
 - #N: resumen del comentario
 
-## Hecho recientemente (últimas 10)
+## Hecho recientemente (últimas 5)
 - AAAA-MM-DD #N Txx — título
 
 ## Siguiente en la cola

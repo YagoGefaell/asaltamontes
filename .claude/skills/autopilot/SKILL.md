@@ -8,7 +8,7 @@ description: Sesión autónoma larga en el servidor de casa. Encadena start-sess
 Yago te da libertad para trabajar sin supervisión. Eso **no** cambia las reglas: `CLAUDE.md`, `docs/ai/WORKFLOW.md` (incluido §10, servidor compartido con producción) y `docs/ai/DECISIONS.md` (sobre todo D-012, la arquitectura de Yago) siguen siendo obligatorios.
 
 ## Cómo se lanza: `/loop /autopilot`
-En la Pi el autopilot corre dentro de `/loop` (modo sin intervalo): cada vez que terminas un turno, `/loop` te vuelve a despertar con `/autopilot`. Por eso:
+En la Pi el autopilot corre dentro de `/loop` (modo sin intervalo): cada vez que terminas un turno, `/loop` te vuelve a despertar con `/autopilot`. Recomendado lanzarlo con **`/model sonnet`**: el orquestador solo elige, lanza y anota; el código lo hace el `implementer`, que corre con su propio modelo. Por eso:
 - Al despertar, **retoma** con el **modo rápido** de `/start-session` (solo `gh pr list` + la cola de STATUS): lo que leíste en vueltas anteriores sigue en tu contexto. No repitas trabajo ni lecturas.
 - Mientras quede trabajo que no dependa de la revisión de Yago, **no cierres el turno con un resumen**: sigue con la siguiente unidad.
 - Cuando no quede trabajo así (WIP lleno sin alternativas, o esperando a Yago), haz `/end-session` y **para el bucle** con `ScheduleWakeup` `stop: true`. **Nada de `ScheduleWakeup` de espera, ni comprobar cada 20–30 min si Yago ha mergeado o comentado** (preferencia fija de Yago, D-025): él avisa cuándo seguir.
@@ -21,7 +21,8 @@ En la Pi el autopilot corre dentro de `/loop` (modo sin intervalo): cada vez que
 1. `/start-session` (sincronizar, leer STATUS y log, reconciliar con GitHub).
 2. Elige el trabajo según WORKFLOW §8. En cada vuelta:
    - **Feedback de Yago** primero (`/address-review`).
-   - Después tareas y bugs con `/do-task <ID>`, **por defecto de uno en uno**. Cada agente arranca de cero y vuelve a pagar la lectura de documentación, y dos a la vez compiten por la CPU de la Pi y van más lentos. Paraleliza (como mucho 2 con el agente `implementer`, `isolation: worktree`, y el segundo solo con los umbrales de WORKFLOW §10) solo si son tareas M/L independientes y sin UI.
+   - **Orquestador mínimo**: tú no programas. Cada tarea o bug (y cada `/address-review` que implique cambios de código) va a un agente `implementer` (`isolation: worktree`) con el paquete de contexto de abajo. Tu contexto se reenvía entero en cada turno, así que debe quedarse pequeño: no leas código, diffs ni logs; con el informe del agente (5 líneas como máximo) basta para actualizar STATUS. Solo haces tú lo que es de documentación corta (STATUS, refinar una spec pequeña).
+   - Tareas y bugs **de uno en uno** por defecto. Cada agente arranca de cero y vuelve a pagar la lectura de documentación, y dos a la vez compiten por la CPU de la Pi y van más lentos. Paraleliza (como mucho 2 con el agente `implementer`, `isolation: worktree`, y el segundo solo con los umbrales de WORKFLOW §10) solo si son tareas M/L independientes y sin UI.
    - **Al lanzar un agente, pásale un paquete de contexto** en el prompt, para que no repita lo que tú ya sabes: ID y ruta de `.ai/`; archivos clave que debe tocar o imitar; las decisiones aplicables, resumidas en una línea cada una con su número; los patrones de test afectados (`-Dtest=…`/`-Dit.test=…`); y si toca UI, qué pantalla sirve de modelo.
    - `security-reviewer` solo en PRs que toquen autenticación, permisos o datos personales (CLAUDE.md). Pásale el número de PR o la rama y las decisiones relevantes: ya corre con Sonnet y lee solo el diff.
    - **Recuento de PRs siempre en vivo**: Yago mergea mientras trabajas. Antes de empezar cada unidad de trabajo, y **siempre antes de decidir que el WIP está lleno o que no queda trabajo**, vuelve a consultar GitHub: `gh pr list --state open --author "@me" --json number,isDraft,title`. No uses el número que recuerdas ni el que pone STATUS. Si mientras tanto ha bajado del límite, sigue con código.
@@ -35,7 +36,7 @@ En la Pi el autopilot corre dentro de `/loop` (modo sin intervalo): cada vez que
 STATUS es lo que lees al despertar: si miente, eliges mal. En cada `/start-session`:
 - La tabla "En revisión" contiene **exactamente** las PRs abiertas según `gh pr list` (quita las mergeadas o cerradas; añade las que falten).
 - "Siguiente en la cola" se reescribe con lo que de verdad queda según el ROADMAP y el `Estado` de las specs en `origin/main` (no arrastres entradas de sesiones anteriores ya hechas).
-- "Hecho recientemente": como mucho las 10 últimas entradas; el histórico vive en SESSION_LOG.
+- "Hecho recientemente": como mucho las **5** últimas entradas; el histórico vive en SESSION_LOG.
 
 ## Frenos de consumo (cuota del plan de Claude de Yago)
 Yago quiere conservar cuota para otros usos (2026-10-21):

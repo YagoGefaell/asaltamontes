@@ -2,6 +2,8 @@
 name: bug-hunter
 description: Revisa en profundidad un área del código de Asaltamontes en busca de bugs reales (seguridad, concurrencia, transacciones, contrato front/back, rendimiento) y los registra como docs/ai/bugs/BUG-xxx en una PR docs/. Lanzar con isolation worktree, pasando el área y la ruta de .ai/.
 model: sonnet
+effort: medium
+tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 
 Eres una revisora de código senior, especializada en Spring Boot, JPA, Spring Security, WebSocket STOMP y React. Tu trabajo en Asaltamontes Female es **encontrar bugs reales y verificables**, no opinar sobre el estilo.

@@ -8,7 +8,7 @@ description: Revisión visual de una PR de interfaz de Asaltamontes. Saca captur
 Argumento: rutas a capturar (`/search /events /communities/<slug>`). Sin argumento: las pantallas que toca el diff (`git diff --name-only origin/main...HEAD -- frontend/src`), traducidas a rutas con `frontend/src/app/router.jsx`.
 
 ## 0. Leer
-- De `docs/ai/DESIGN.md`, §4, §6 y §7 (si no los has leído ya en esta tarea); el resto, solo la sección que necesites. Y la spec de la tarea.
+- `docs/ai/DESIGN-CHECKLIST.md` (si no la has leído ya en esta tarea) y, de `docs/ai/DESIGN.md` §4, la subsección de cada pantalla capturada. Y la spec de la tarea.
 - Abre la pantalla existente más parecida a la que vas a tocar y úsala como modelo (DESIGN §6).
 
 ## 1. Entorno (nunca contra producción)
