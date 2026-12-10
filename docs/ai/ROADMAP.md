@@ -65,7 +65,7 @@
 | T74a | [Cuenta de la asociación y quedada semanal fija en Vigo](tasks/T74-launch-setup.md) | Operativa (Yago y la dirección). Asistencia fuera de la app hasta T79 |
 
 ### 1. En vuelo
-#410 T62b · #412 docs (esta guía) · cerrar #407.
+#445 T90 (asistidas, sin enlace en el perfil) · PR `docs/` de D-079 (perfil desplazable, T97).
 
 ### 2. Cierre de Q1 y Fase 0
 | # | Tarea | Depende de | Paralelizable con | Notas |
@@ -90,7 +90,7 @@
 | 12 | [T59c Tarjetas en el feed e Inicio «Quedadas esta semana»](tasks/T59-home-upcoming-and-feed-cards.md) | T59a (hecha) | T78 | Absorbe la parte de Inicio de T90 |
 | 13 | [T78 Límite de abiertas y aviso de duplicado](tasks/T78-open-events-limit.md) | T75 | T59c | D-062 |
 | 14 | [T80a/b/c Series](tasks/T80-recurring-events.md) | T79, T64a | T90 | D-065; botón en la ficha en iPhone |
-| 15 | [T90 Perfil: seguidoras privadas y asistidas](tasks/T90-home-this-week.md) | T79 | T80 | `security-reviewer`; D-072 |
+| 15 | [T90 Perfil: quedadas asistidas (API y pantallas)](tasks/T90-home-this-week.md) | T79 | T80 | `security-reviewer`; D-072.2–3. Seguidoras públicas y sin enlace en el perfil (D-079): lo enlaza T97 |
 | 16 | [T65a/b Ficha de comunidad y muro](tasks/T65-community-page-and-wall.md) | T75, T58b | T67 | `security-reviewer` en T65b; zona cuando exista T82 |
 | 17 | [T67 Mensajes](tasks/T67-messages-inbox-filter.md) · [T68 Denunciar](tasks/T68-report-everywhere.md) · [T70 a/c/d Diseño](tasks/T70-design-system-rollout.md) | T65c / T62b / pantallas | entre sí | — |
 
@@ -104,15 +104,16 @@
 | 20 | [T87 Primera quedada sin miedo](tasks/T87-first-event-without-fear.md) | T79, T62b | T89 | D-067 |
 | 21 | [T89 Tarjeta de recuerdo](tasks/T89-memory-card.md) | T79, T60 | T87 | — |
 | 22 | [T88 Herramientas para organizadoras](tasks/T88-organizer-tools.md) | T79, T64b | T89 | `security-reviewer` |
+| 23 | [T97 Perfil desplazable por secciones](tasks/T97-scrollable-profile.md) | T90 | T88, T89 | D-079. Maqueta antes de programar. Después de lo que mueve la activación: el perfil no la empuja directamente |
 
 **Puerta B:** activación a 7 días ≥ 50 %. Despliegue completo al cumplirla; revisión obligatoria el **2027-03-31** si no (D-058.4).
 
 ### 5. Fase C — Primer patrocinador
 | # | Tarea | Depende de | Paralelizable con | Notas |
 |---|---|---|---|---|
-| 23 | [T34 Textos legales de publicidad](tasks/T34-monetization-legal.md) | — | T91 (backend) | Revisión jurídica antes de la primera campaña |
-| 24 | [T91 Quedada patrocinada y ficha de marca](tasks/T91-sponsored-event.md) | T79, T34, T69a | — | D-073.1 |
-| 25 | [T92 Límite de pagado](tasks/T92-paid-content-cap.md) ‖ [T93 Informe para marcas](tasks/T93-brand-report.md) | T91, T85 / T91, T69c | entre sí | D-073.3 en T93 |
+| 24 | [T34 Textos legales de publicidad](tasks/T34-monetization-legal.md) | — | T91 (backend) | Revisión jurídica antes de la primera campaña |
+| 25 | [T91 Quedada patrocinada y ficha de marca](tasks/T91-sponsored-event.md) | T79, T34, T69a | — | D-073.1 |
+| 26 | [T92 Límite de pagado](tasks/T92-paid-content-cap.md) ‖ [T93 Informe para marcas](tasks/T93-brand-report.md) | T91, T85 / T91, T69c | entre sí | D-073.3 en T93 |
 
 **Puerta C:** un patrocinador local cerrado y un informe enviado.
 

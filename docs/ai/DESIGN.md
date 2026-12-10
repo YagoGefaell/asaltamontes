@@ -10,7 +10,7 @@
 > - **Elegir entre 4 o más opciones con desplegable** (§4 Formularios): nivel, terreno, ritmo y plazas van con **chips, selectores y deslizadores** (UX-7).
 > - **Opcionales plegados en «Más opciones»** (§4 Formularios): sección secundaria **visible** (Q-2).
 > - **Éxito: sin aviso** (§4 Diálogos): se mantiene «ningún pop-up», pero «Voy» confirma en el propio botón con una animación breve (UX-12) y, al publicar una quedada, se entra en ella con la tarjeta final y «Compartir por WhatsApp» (UX-8). Ver D-052, «Interpretaciones».
-> - **Perfil con contadores Quedadas · Seguidoras · Siguiendo** (§4 Perfil): en Q2 pasan a quedadas asistidas, comunidades y logros (P-2).
+> - **Perfil con pestañas de contenido** (§4 Perfil): **sin pestañas**, secciones al hacer scroll y un botón «Ver…» por sección. Los contadores Seguidoras · Siguiendo siguen en la cabecera, públicos (D-079, T97). Sustituye a P-2 y P-3 del brief.
 > - **Perfil de comunidad con Publicaciones · Quedadas · Miembros + Chat** (§4): **sin pestañas**, próximas quedadas y muro en una sola lista, miembros desde la cabecera y sin chat de comunidad (D-053.5, T65).
 > - **Tarjeta de quedada**: una sola, igual en todas partes, con chips de distancia · nivel · terreno · ritmo y la fecha en lenguaje natural con año si no es el actual (UX-1 a UX-4, T58b). **Sin sesión, sin caras ni nombres** (D-052.4).
 > - **Nivel fuera** (D-045): el nivel vuelve en la quedada (obligatorio) y en el perfil (opcional), D-052.2.
@@ -146,8 +146,14 @@ Inicio · Quedadas · **+** · Comunidades · Perfil, **solo iconos** (con `aria
 - Vacío: `EmptyNote`, una frase y **un enlace** como acción («Aún no hay quedadas. Sé la primera en organizar una»; §2 bis). Error: mensaje + "Reintentar".
 
 ### Perfil (propio y ajeno)
-- Como Instagram: cabecera compacta (avatar 80–96 px a la izquierda, contadores a la derecha: Quedadas · Seguidoras · Siguiendo), nombre, bio (sin nivel, D-045), botón(es) de acción ("Editar perfil" / "Seguir" + "Mensaje").
-- Debajo, **pestañas de contenido** (p. ej. Quedadas · Comunidades; más adelante Publicaciones). Nunca textos de relleno ("Aquí podrías agregar logros…").
+- Cabecera compacta: avatar de 80–96 px a la izquierda y, a la derecha, los contadores **Seguidoras · Siguiendo**, públicos (D-079). Debajo, nombre, bio (sin nivel, D-045) y los botones de acción («Editar perfil» o «Seguir» + «Mensaje»).
+- **Debajo, secciones al hacer scroll, sin pestañas ni filtros** (D-079, T97). La estructura (no el aspecto) sigue el perfil de Duolingo:
+  - cada sección tiene un título corto y un resumen (un número, una fila horizontal o las 2–3 primeras);
+  - si hay más, un enlace «Ver todas» a una pantalla de detalle;
+  - una sección sin contenido no se muestra en el perfil ajeno.
+- Orden: Quedadas (asistidas y las que organiza) · Comunidades · Logros (cuando existan) · Publicaciones, al final.
+- Perfil privado sin aprobación: solo la cabecera, con sus contadores.
+- Nunca textos de relleno («Aquí podrías agregar logros…»).
 
 ### Perfil de comunidad
 - Mismo esqueleto que el perfil de usuaria: avatar a la izquierda, contadores (Miembros · Quedadas), descripción, ciudad, botones con el **mismo estilo** que Seguir/Mensaje (Unirse/Miembro; sin botón de chat desde T65c: el chat de comunidad está archivado y se lee desde Ajustes → «Chat archivado»).
