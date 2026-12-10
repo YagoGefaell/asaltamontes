@@ -188,6 +188,6 @@
   font-size: var(--text-sm);
 }
 
-.pf-stat:disabled {
+.pf-stat--static {
   cursor: default;
 }

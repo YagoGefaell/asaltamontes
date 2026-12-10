@@ -73,6 +73,17 @@ export async function getUserEventsRequest(username, { page = 0, size = EVENTS_P
   }
 }
 
+// T90 (D-072): the events she went to, most recent first; only for herself and her friends (403 for the rest)
+export async function getUserAttendedEventsRequest(username, { page = 0, size = EVENTS_PAGE_SIZE } = {}) {
+  try {
+    const params = new URLSearchParams({ page: String(page), size: String(size) })
+    const response = await apiClient.get(`/api/users/${encodeURIComponent(username)}/events/attended?${params}`)
+    return toPage(response, page)
+  } catch (error) {
+    throw new Error(error.message || 'Error obteniendo sus quedadas')
+  }
+}
+
 // How far back «her last event» is looked for (T64a)
 export const LAST_EVENT_DAYS = 90
 

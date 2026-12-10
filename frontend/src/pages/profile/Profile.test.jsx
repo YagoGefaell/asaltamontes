@@ -33,8 +33,7 @@ const data = {
   bio: 'Corro por el Moncayo',
   city: 'Zaragoza',
   runningLevel: 'INTERMEDIATE', // an old cached response: never shown (D-045)
-  followersCount: 12,
-  followingCount: 5,
+  attendedCount: 12,
 }
 
 const renderProfile = (props) => render(<MemoryRouter><Profile {...props} /></MemoryRouter>)
@@ -64,8 +63,14 @@ describe('Profile (own)', () => {
   it('uses the counters of the session and links them to the lists', () => {
     renderProfile({ userData: data, isOwnProfile: true })
     expect(screen.getByText('7')).toBeTruthy()
+    expect(screen.getByText('3')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Ver seguidoras' }))
     expect(navigate).toHaveBeenCalledWith('/me/followers')
+    fireEvent.click(screen.getByRole('button', { name: 'Ver a quién sigues' }))
+    expect(navigate).toHaveBeenCalledWith('/me/following')
+    // T90: and the events she went to, which she can always open
+    fireEvent.click(screen.getByRole('button', { name: 'Ver las 12 quedadas a las que has ido' }))
+    expect(navigate).toHaveBeenCalledWith('/me/attended')
     fireEvent.click(screen.getByRole('button', { name: 'Editar perfil' }))
     expect(navigate).toHaveBeenCalledWith('/settings/profile')
     expect(screen.queryByRole('button', { name: 'Nueva publicación' })).toBeNull()
@@ -87,8 +92,24 @@ describe('Profile (someone else)', () => {
     expect(screen.getByRole('tablist')).toBeTruthy()
     expect(screen.getByText('tab-publicaciones')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Nueva publicación' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Ver seguidoras' }))
-    expect(navigate).toHaveBeenCalledWith('/users/ana/followers')
+  })
+
+  it('shows only how many events she went to, never her followers or following (D-072)', () => {
+    renderProfile({ userData: { ...data, followersCount: 99, followingCount: 98 }, isOwnProfile: false, onBack: vi.fn() })
+    expect(screen.getByText('12')).toBeTruthy()
+    expect(screen.getByText('Quedadas', { selector: '.pf-stat__label' })).toBeTruthy()
+    expect(screen.queryByText('Seguidoras')).toBeNull()
+    expect(screen.queryByText('Siguiendo')).toBeNull()
+    expect(screen.queryByText('99')).toBeNull()
+    expect(screen.queryByText('7')).toBeNull()
+    // Not her friend: the number, without a way to see which ones
+    expect(screen.queryByRole('button', { name: /quedadas a las que ha ido/ })).toBeNull()
+  })
+
+  it('lets her friends open which events she went to', () => {
+    renderProfile({ userData: { ...data, canViewAttended: true }, isOwnProfile: false, onBack: vi.fn() })
+    fireEvent.click(screen.getByRole('button', { name: 'Ver las 12 quedadas a las que ha ido' }))
+    expect(navigate).toHaveBeenCalledWith('/users/ana/attended')
   })
 
   it('shows a private profile as locked: lock, request button, no tabs and no lists', () => {
@@ -98,8 +119,7 @@ describe('Profile (someone else)', () => {
     expect(screen.getByRole('button', { name: 'Solicitar' })).toBeTruthy()
     expect(screen.queryByRole('tablist')).toBeNull()
     expect(screen.queryByText('tab-eventos')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Ver seguidoras' }).disabled).toBe(true)
-    // The header stays: name and counters
+    // The header stays: name and how many events she went to
     expect(screen.getByText('Ana Pérez')).toBeTruthy()
     expect(screen.getByText('12')).toBeTruthy()
   })
