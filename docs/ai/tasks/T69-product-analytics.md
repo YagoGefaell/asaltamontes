@@ -1,6 +1,6 @@
 # T69 — Medición propia, métricas en el panel y política de privacidad
 
-- **Estado:** pendiente
+- **Estado:** en curso (T69a hecha; pendientes T69b y T69c)
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T57b (publicar), T62a (asistencia). T69b se puede hacer en paralelo a T69a
 - **Rama sugerida:** `feat/T69a-product-events`, `docs/T69b-privacy-policy-analytics`, `feat/T69c-admin-metrics`
@@ -17,6 +17,13 @@ Saber si el ciclo funciona (criterio de salida de la Fase 1) sin mandar datos a 
 - Eventos de la Fase 1: `quedada_publicada` (organizadora usuaria/comunidad, tipo, opcionales rellenados), `quedada_vista` (origen), `asistencia_cambiada` (estado, origen), `enlace_quedada_compartido`, `enlace_quedada_abierto` (con o sin sesión), `registro_desde_enlace`, `comunidad_unida`, `reporte_creado`. El resto, con sus funcionalidades.
 - El **origen** (Inicio, feed, mapa, notificación, enlace, comunidad, perfil) lo manda el frontend como parámetro en la petición que ya hace (ver, apuntarse); nada de un endpoint genérico de seguimiento que acepte cualquier cosa.
 - Sin IP, sin user-agent, sin texto libre.
+#### Cómo quedó T69a
+- Paquete `analytics`: `ProductEventName` (nombres del brief y lista blanca de `props`: solo valores de listas cerradas o booleanos), evento de Spring `ProductEventRecorded` que publica cada dominio (D-001) y `ProductEventWriter`, que escribe tras el commit en su propio pool (`analyticsExecutor`). Un fallo de medición nunca llega a la usuaria.
+- Origen: parámetro `origin` en `GET /api/events/{id}` (solo en la primera carga de la ficha) y en `join`/`maybe`/`leave`. El frontend lo lleva en el `state` del enlace (`EVENT_ORIGINS`). Sin origen o desconocido → `OTHER`. Compartir: `POST /api/events/{id}/shared?channel=NATIVE|COPY|WHATSAPP`.
+- Contra el inflado: una vista o una apertura por persona (o por cliente, sin sesión; la IP solo en memoria) y quedada cada 30 min, tope de 20 por usuaria y minuto y de 2000 por hora y nombre para lo anónimo.
+- `reporte_creado` sin `user_id` ni ids (un reporte es confidencial). `registro_desde_enlace` queda definido; lo escribe T60c.
+- Retención 13 meses (`ProductEventRetentionService`, 03:45). Al purgar la cuenta, sus filas se anonimizan (`user_id = NULL`). Van en el export de datos (`productEvents`).
+
 ### T69b — Política de privacidad
 - Actualizar el texto legal (`features/legal/legalDocuments.js`) con la medición propia, la zona aproximada (T59a) y el enlace público (T60). Lo valida Yago (textos de la asociación, BUG-93).
 - «Usar mi ubicación» de Inicio (T59b) manda a Photon (Komoot) la posición **redondeada a 2 decimales (~1 km)** para saber la ciudad; a Asaltamontes solo llega la ciudad y su centro. Añadirlo a la línea de Photon de «Terceros».

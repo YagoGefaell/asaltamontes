@@ -2368,9 +2368,10 @@
     "/api/events/{eventId}": {
       "get": {
         "summary": "Event detail with myStatus (GOING, WAITLIST, MAYBE, CANCELLED or null) and canEdit",
+        "description": "T69a: with origin (the app sends it on the first load of the page only) the view is measured as quedada_vista, once per person and event every 30 min; origin=LINK also as enlace_quedada_abierto with a session",
         "tags": ["Events"],
         "security": [{ "bearerAuth": [] }],
-        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }, { "name": "origin", "in": "query", "required": false, "schema": { "type": "string", "enum": ["HOME", "EVENTS", "MAP", "FEED", "NOTIFICATION", "LINK", "COMMUNITY", "PROFILE", "SEARCH", "OTHER"] }, "description": "T69a: where she came from, only measured (product_events). Unknown values count as OTHER and never fail" }],
         "responses": {
           "200": { "description": "The event", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EventDetails" } } } },
           "404": { "description": "Not found, or a COMMUNITY event and the user is not an (unbanned) member" }
@@ -2477,7 +2478,7 @@
         "summary": "Join an event (T15b): GOING if there is a place, otherwise WAITLIST at the end. Idempotent",
         "tags": ["Events"],
         "security": [{ "bearerAuth": [] }],
-        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }, { "name": "origin", "in": "query", "required": false, "schema": { "type": "string", "enum": ["HOME", "EVENTS", "MAP", "FEED", "NOTIFICATION", "LINK", "COMMUNITY", "PROFILE", "SEARCH", "OTHER"] }, "description": "T69a: where she came from, only measured (product_events). Unknown values count as OTHER and never fail" }],
         "responses": {
           "200": { "description": "The event, with myStatus GOING or WAITLIST" },
           "403": { "description": "Expelled from the community of the event, also a public one (BUG-160, D-078)" },
@@ -2491,7 +2492,7 @@
         "summary": "T62a: «Puede que sí». MAYBE takes no place (even when full), gives no chat and gets only the 24 h reminder; going or waiting before, she gives the place up (the waitlist moves up) and leaves the chat. Joining from MAYBE follows the places and the waitlist. The organizer is not notified. Idempotent",
         "tags": ["Events"],
         "security": [{ "bearerAuth": [] }],
-        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }, { "name": "origin", "in": "query", "required": false, "schema": { "type": "string", "enum": ["HOME", "EVENTS", "MAP", "FEED", "NOTIFICATION", "LINK", "COMMUNITY", "PROFILE", "SEARCH", "OTHER"] }, "description": "T69a: where she came from, only measured (product_events). Unknown values count as OTHER and never fail" }],
         "responses": {
           "200": { "description": "The event, with myStatus MAYBE and maybeCount" },
           "403": { "description": "Expelled from the community of the event, also a public one (BUG-160, D-078)" },
@@ -2505,8 +2506,17 @@
         "summary": "Leave an event or its waitlist; the first on the waitlist takes the free place. Idempotent",
         "tags": ["Events"],
         "security": [{ "bearerAuth": [] }],
-        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }, { "name": "origin", "in": "query", "required": false, "schema": { "type": "string", "enum": ["HOME", "EVENTS", "MAP", "FEED", "NOTIFICATION", "LINK", "COMMUNITY", "PROFILE", "SEARCH", "OTHER"] }, "description": "T69a: where she came from, only measured (product_events). Unknown values count as OTHER and never fail" }],
         "responses": { "200": { "description": "The event, myStatus CANCELLED" }, "204": { "description": "She left, but a block between her and the organizer hides the event (D-022, BUG-119): no body" }, "409": { "description": "The organizer cannot leave her own event" } }
+      }
+    },
+    "/api/events/{eventId}/shared": {
+      "post": {
+        "summary": "T69a: she shared the link of the event (only measured, enlace_quedada_compartido). Same visibility as GET /api/events/{eventId}",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }, { "name": "channel", "in": "query", "required": false, "schema": { "type": "string", "enum": ["NATIVE", "COPY", "WHATSAPP"] }, "description": "Unknown values are left out" }],
+        "responses": { "204": { "description": "Measured" }, "404": { "description": "Not found or not visible" } }
       }
     },
     "/api/events/attendance/pending": {
@@ -2556,7 +2566,7 @@
     },
     "/api/public/events/{eventId}": {
       "get": {
-        "summary": "T60a: a public event without a session, for a shared link. Only published (SCHEDULED), PUBLIC, not over, of an account that is not leaving; anything else (community, friends, followers, draft, cancelled, past, unknown) is the same 404. Limited per IP (60/min); Cache-Control public, 1 min",
+        "summary": "T60a: a public event without a session, for a shared link. Only published (SCHEDULED), PUBLIC, not over, of an account that is not leaving; anything else (community, friends, followers, draft, cancelled, past, unknown) is the same 404. Limited per IP (60/min); Cache-Control public, 1 min. T69a: measured as enlace_quedada_abierto without a session (anonymous; one per client and event every 30 min, the IP only in memory)",
         "tags": ["Events"],
         "security": [],
         "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
