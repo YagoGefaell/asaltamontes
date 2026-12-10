@@ -5,6 +5,7 @@
 - **Depende de:** T58b (tarjeta). Sin sesión nunca se ve el punto exacto ni su nombre, solo la ciudad (D-056.3, sustituye a la dependencia de T61). T60b depende de T60a; T60c de T60b
 - **Rama sugerida:** `feat/T60a-public-event-og`, `feat/T60b-public-event-page`, `feat/T60c-signup-from-event-link`
 - **Tamaño:** L (3 PRs)
+- **Ajuste (D-080.8, 2026-12-10):** **T60c ya no hace del enlace una invitación** (sin `eventInvite`, sin tocar `AuthService`). Hasta el 8M solo se entra con código, y desde entonces el registro es abierto. T60c se queda en registrarse desde la ficha pública y volver a la quedada, que puede estar ya cubierto por `keepReturnTo`: compruébalo antes de programar. Lo que dice abajo sobre `eventInvite` queda sin efecto.
 - **Brief:** V-5, S-2, §8.3. Decisiones: D-052.3, .4, D-023, D-012
 
 ## Objetivo

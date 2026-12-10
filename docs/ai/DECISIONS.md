@@ -370,6 +370,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Consecuencias:** sustituye a D-037 puntos 3 a 5 mientras dure. Lo que se haga debe poder migrarse a nativo: lógica en servicios y hooks, nada de dependencias exclusivas del navegador en el núcleo, y contratos de API que sirvan igual a la app (D-037, «Consecuencias»).
 
 ## D-052 · El brief de quedadas es la referencia del producto; respuestas de Yago al análisis de diferencias (2026-11-30)
+- **Modificada por D-080 (2026-12-10):** el punto 3 queda sin efecto. Hasta el 8M solo se entra con código de invitación, y desde entonces el registro es abierto.
 - **Modificada por** D-053 (puntos 10 y 15), D-056 (punto 17), D-059 (quedada personal «Solo amigas»), D-064 (zona de comunidad: lista de zonas de la administración en lugar de C-5) y D-067 (punto 4: sin sesión, quién organiza solo si es una comunidad oficial). **Completada por D-058** (guía de producto del 2026-12-02).
 - **Contexto:** Yago entregó un brief que pone la quedada en el centro de la app ([`BRIEF-2026-11-30-quedadas.md`](BRIEF-2026-11-30-quedadas.md)). El análisis de diferencias está en [`BRIEF-GAP-ANALYSIS.md`](BRIEF-GAP-ANALYSIS.md).
 - **Decisión (Yago):**
@@ -668,14 +669,12 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   4. **Sin marca prevista:** la Fase C (T34, T91–T93) va **después del 8M**. Si apareciera una marca para el evento, se replanifica: T34 necesita revisión jurídica con semanas de margen.
   5. **La fecha manda sobre las puertas** de D-058.4 y D-074.5: las puertas A y B pasan a ser **métricas de seguimiento**, no condiciones para lanzar. La revisión del 2027-03-31 se mantiene como primera lectura de datos tras la apertura.
   6. **La release es la PWA.** La app nativa (D-051, T43, T44) se decide después del 8M y se usa como gancho del anuncio: «si funciona, habrá app nativa». No es un compromiso con fecha.
-- **Propuestas de Claude, a confirmar en la revisión de esta PR:**
-  7. **Comunidades de zona:** las crea la administración desde la cuenta de la asociación, con el nombre «Asaltamontes <Zona>», la zona (T82) y el ✓. Después se **transfiere la propiedad a la coordinadora** desde el panel, sin perder el sello (T76, D-061.3), y la cuenta de la asociación se queda como moderadora.
-     - **Por qué:** hoy casi todo lo de una comunidad (visibilidad, quién abre quedadas, roles) es solo de la propietaria, así que la coordinadora necesita serlo para prepararla a su gusto.
-     - Crearla la administración garantiza nombre, zona y sello desde el primer día, sin pasar por la solicitud de verificación (T33).
-     - La alternativa (que la cree la coordinadora y la administración la verifique) ya funciona hoy. Se puede usar si una coordinadora ya tiene su comunidad.
-  8. **Enlace de quedada como invitación (D-052.3):** durante la fase cerrada **no vale como invitación**, para que solo entre quien tiene un código. Desde el 8M da igual, porque el registro es abierto. T60c queda como «registrarse desde el enlace y volver a la quedada».
+- **Confirmado por Yago en la revisión (2026-12-10):**
+  7. **Comunidades de zona:** **la coordinadora invitada crea su comunidad** (queda como propietaria) y la prepara a su gusto. Después **la administración la verifica** con la solicitud de verificación de siempre (T33). Sin transferencias desde el panel. La regla de D-061.3 se cumple: la propietaria es una coordinadora nombrada por la dirección.
+  8. **Sin invitación por enlace de quedada:** hasta el 8M, las usuarias nuevas entran **solo con código de invitación**. El enlace de una quedada pública no vale como invitación (deja sin efecto D-052.3). Desde el 8M el registro es abierto.
 - **Consecuencias:**
   - `ROADMAP.md` gana la sección «Lanzamiento (D-080)», que manda sobre el orden unificado de D-074.
   - Tareas nuevas: **T98** (enlace de invitación) y **T99** (reinicio de producción y puesta en marcha de los dos hitos).
   - T74 se ejecuta **después** del reinicio, porque lo que se haga antes en el VPS se borra.
-  - Modifica D-058.4, D-074.5, D-074.6 y D-052.3 (si se confirma el punto 8).
+  - Modifica D-058.4, D-074.5, D-074.6 y D-052.3.
+  - T76 deja de hacer falta para arrancar y pasa a la fase cerrada.

@@ -25,7 +25,7 @@ Una lista paso a paso, en `PRODUCTION_SETUP.md`, para los dos hitos de D-080. Qu
 6. `REGISTRATION_MODE=INVITE_ONLY`.
 7. **Puesta en marcha (T74, ahora después del reinicio):**
    - cuenta de la asociación con su ✓ (T77);
-   - comunidades «Asaltamontes <Zona>» con zona (T82), ✓ y propiedad transferida a cada coordinadora (T76, D-080.7);
+   - cada coordinadora entra con su código, crea la comunidad de su zona y pide la verificación; la administración la verifica (T33) y le asigna la zona (T82) (D-080.7);
    - quedada semanal de Vigo como serie (T80).
 8. **Un código por coordinadora** desde el panel, con su nota (zona y nombre) y su número de usos, enviado como enlace (T98).
 9. Checklist de salida de `PRODUCTION_SETUP.md` repasado.

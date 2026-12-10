@@ -62,8 +62,8 @@
 ### 1. Producto para la fase cerrada (hasta ~8 feb), en este orden
 | # | Tarea | Depende de | Paralelizable con | Notas |
 |---|---|---|---|---|
-| 1 | [T98 Enlace de invitación](tasks/T98-invite-link.md) | — | T76 | S. Cómo entran las invitadas de cada coordinadora |
-| 2 | [T76 Coordinadoras](tasks/T76-coordinators-panel.md) · [T77 ✓ de la cuenta de la asociación](tasks/T77-official-account-badge.md) | T75 (hecha) | entre sí | `security-reviewer`. Transferir la comunidad de zona a su coordinadora (D-080.7) |
+| 1 | [T98 Enlace de invitación](tasks/T98-invite-link.md) | — | T77 | S. La única forma de entrar hasta el 8M (D-080.8) |
+| 2 | [T77 ✓ de la cuenta de la asociación](tasks/T77-official-account-badge.md) | T75 (hecha) | T98 | `security-reviewer`. Las comunidades de zona las crea cada coordinadora y se verifican con T33 (D-080.7) |
 | 3 | [T82 Zonas de comunidad](tasks/T82-community-zones.md) | — | T59c | Las zonas de arranque las da la dirección |
 | 4 | [T59c Inicio «Quedadas esta semana» y tarjetas en el feed](tasks/T59-home-upcoming-and-feed-cards.md) | T59a (hecha) | T82 | Lo primero que ve cada invitada |
 | 5 | [T65a/b Ficha de comunidad y muro](tasks/T65-community-page-and-wall.md) | T75, T58b | T80 | `security-reviewer` en T65b. Lo que preparan las coordinadoras |
@@ -85,10 +85,11 @@
 
 ### 3. Durante la fase cerrada (21 feb – 8 mar)
 Arreglos de lo que encuentren las coordinadoras, primero. Si hay hueco, en este orden:
-1. [T60c Registro desde el enlace](tasks/T60-public-event-link.md): volver a la quedada tras registrarse, útil desde la apertura. **OK de Yago a la spec** (D-012).
-2. [T69c Métricas](tasks/T69-product-analytics.md): medir la apertura.
-3. [T67 Mensajes «Quedadas · Privados»](tasks/T67-messages-inbox-filter.md).
-4. [T84 Etiquetas y filtros](tasks/T84-event-tags-filters.md).
+1. [T76 Coordinadoras](tasks/T76-coordinators-panel.md): que la administración pueda cambiar o retirar capitanas en las comunidades verificadas (D-061.2). `security-reviewer`.
+2. [T60c Registro desde el enlace](tasks/T60-public-event-link.md): volver a la quedada tras registrarse, para la apertura. Sin valor de invitación ni cambios en la autenticación (D-080.8); puede estar casi hecho (`keepReturnTo`).
+3. [T69c Métricas](tasks/T69-product-analytics.md): medir la apertura.
+4. [T67 Mensajes «Quedadas · Privados»](tasks/T67-messages-inbox-filter.md).
+5. [T84 Etiquetas y filtros](tasks/T84-event-tags-filters.md).
 
 ### 4. Después del 8M
 - **Producto:** [T83](tasks/T83-community-governance.md), [T85](tasks/T85-event-ranking.md), [T88](tasks/T88-organizer-tools.md), [T89](tasks/T89-memory-card.md).
