@@ -18,7 +18,7 @@ Lee este índice y abre solo las decisiones que necesites: `grep -n -A12 '^## D-
 `⚠` = la decisión menciona que sustituye a otra o que ha sido sustituida: léela entera antes de aplicarla.
 
 HEAD
-  LC_ALL=C awk -v max=140 '
+  LC_ALL=C awk -v max=80 '
     function flush() {
       if (id == "") return
       if (summary == "") summary = first

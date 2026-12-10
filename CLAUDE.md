@@ -18,10 +18,10 @@ Objetivo a largo plazo: producción con miles de usuarias concurrentes y monetiz
 | `docs/ai/BRIEF-2026-11-30-quedadas.md` | **Brief de producto: referencia de qué se construye** (la quedada en el centro, fases Q1–Q5). Manda sobre lo anterior salvo lo que matiza D-052. Análisis de diferencias en `BRIEF-GAP-ANALYSIS.md` | sí |
 | `docs/ai/GUIA-2026-12-02-producto.md` | **Guía de producto** (posicionamiento, principios de publicidad, P1–P14 / M1–M7, fases A–C). Completa el brief (D-058). Auditoría en `AUDITORIA.md`, métricas en `METRICAS.md` | sí |
 | `docs/ai/WORKFLOW.md` | Flujo de ramas, PRs, commits, revisión y Definition of Done. **Obligatorio leerlo.** | sí |
-| `docs/ai/ROADMAP.md` | Orden de implementación, fases y dependencias entre tareas | sí |
+| `docs/ai/ROADMAP.md` | Orden de implementación, fases y dependencias entre tareas. Las fases anteriores, en `ROADMAP-HISTORICO.md` | sí |
 | `docs/ai/tasks/Txx-*.md` | Especificación detallada de cada tarea (+ su `Estado`) | sí |
 | `docs/ai/bugs/BUG-xxx-*.md` | Registro de bugs, uno por archivo (+ su `Estado`) | sí |
-| `docs/ai/DESIGN.md` | Guía de diseño (mobile first, estilo Instagram, patrones obligatorios). **Obligatorio antes de tocar UI**; verificar con `/ui-review` | sí |
+| `docs/ai/DESIGN.md` | Guía de diseño (mobile first, estilo Instagram, patrones obligatorios). **Obligatorio antes de tocar UI**: para revisar o retocar basta `DESIGN-CHECKLIST.md` + la subsección de §4 de la pantalla; entera para diseñar una pantalla nueva. Verificar con `/ui-review` | sí |
 | `docs/ai/DECISIONS.md` | Decisiones de arquitectura/producto ya tomadas. No se re-discuten sin motivo nuevo. **No se lee entero**: índice en `DECISIONS-INDEX.md` (generado con `scripts/docs/decisions-index.sh`; regenerarlo al añadir una decisión, la CI lo comprueba) y `grep` de las D-xxx necesarias | sí |
 | `docs/ai/templates/` | Plantillas de tarea, bug y cuerpo de PR | sí |
 | `.ai/STATUS.md` | Estado vivo: PRs abiertas, en qué se trabaja, bloqueos, preguntas para Yago | **no** (local) |

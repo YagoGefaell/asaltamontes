@@ -21,5 +21,6 @@ ROOT=$(git rev-parse --path-format=absolute --git-common-dir)/..; AI="$ROOT/.ai"
    **Siguiente paso concreto:** la primera acción de la próxima sesión.
    ```
 4. Si Yago ha dado una **preferencia general** durante la sesión ("siempre…", "no hagas…"), guárdala en la memoria de Claude y propón añadirla a `CLAUDE.md` o `WORKFLOW.md` en una PR `docs/`.
-5. Limpia los worktrees de PRs ya mergeadas: `git worktree remove …` y `git branch -d …`.
-6. Despídete de Yago con 3-5 líneas: qué queda en revisión y qué necesitas de él.
+5. **Archiva el log** si pasa de 30 KB (`wc -c "$AI/SESSION_LOG.md"`): mueve, sin cambiarlas, las entradas de hace más de 14 días al final de `$AI/SESSION_LOG-archivo.md`. En `SESSION_LOG.md` quedan las recientes. "Hecho recientemente" de STATUS: como mucho 5 entradas.
+6. Limpia los worktrees de PRs ya mergeadas: `git worktree remove …` y `git branch -d …`.
+7. Despídete de Yago con 3-5 líneas: qué queda en revisión y qué necesitas de él.

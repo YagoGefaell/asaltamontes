@@ -17,7 +17,7 @@ git -C "$ROOT" fetch --prune
   - `docs/ai/WORKFLOW.md` solo si no lo has leído en esta sesión; para el resto de la tarea basta con este skill.
   - Decisiones: `docs/ai/DECISIONS-INDEX.md` (no `DECISIONS.md` entero). Abre solo las que cita la spec o las que el índice relaciona con lo que tocas: `grep -n -A12 '^## D-0NN' docs/ai/DECISIONS.md`. Las marcadas con ⚠ se leen enteras.
   - `CLAUDE.md` ya está cargado: no lo vuelvas a leer.
-  - UI: de `docs/ai/DESIGN.md` lee §4 (patrones obligatorios) y §7 (antipatrones); el resto, solo la sección que necesites (`grep -n '^## ' docs/ai/DESIGN.md`).
+  - UI: `docs/ai/DESIGN-CHECKLIST.md` y, de `docs/ai/DESIGN.md` §4, solo la subsección de la pantalla que tocas (el comando está en la checklist). La guía entera, solo para diseñar una pantalla nueva.
   - Brief, guía de producto y ROADMAP: solo si la spec los cita o está sin refinar (🔍).
 - Si te lanzan con un paquete de contexto (archivos, decisiones, comandos), confía en él y no repitas esas lecturas.
 - Comprueba que las **dependencias** están mergeadas en `origin/main`. Si alguna está en PR abierta, apila (WORKFLOW §2). Si no existe, para y elige otra tarea.
@@ -25,6 +25,14 @@ git -C "$ROOT" fetch --prune
 - Rama y worktree (si no estás ya en un worktree aislado):
   `git -C "$ROOT" worktree add "$ROOT/../asaltamontes-wt/<rama>" -b <rama> origin/main` → trabaja en esa carpeta.
 - Anota en `$AI/STATUS.md` → "En curso".
+
+## Higiene de herramientas (todo el procedimiento)
+Cada llamada a una herramienta vuelve a enviar el contexto entero: **menos turnos = menos tokens**.
+- Agrupa en **una** llamada de Bash los comandos que no dependen entre sí (`git status && git diff --stat && …`), y las lecturas independientes en paralelo.
+- Lee por tramos: `grep -n` para localizar y `Read` con `offset`/`limit`, o `sed -n 'a,bp'`. Un archivo entero solo si es corto o lo vas a reescribir.
+- No vuelvas a leer un archivo para comprobar una edición que no ha dado error, ni el mismo archivo dos veces sin cambios.
+- Limita siempre la salida (`| head`, `| tail -40`, `-q`, `--stat`, `--oneline`); los logs largos van a archivo (§4).
+- Para buscar en muchos archivos, `grep -rn` con un patrón concreto, no listados ni lecturas de carpetas enteras.
 
 ## 1. Refinar (solo specs 🔍 o si la spec ha quedado desfasada)
 Rellena la plantilla `docs/ai/templates/TASK.md` con lo que encuentres en el código **actual**: archivos concretos, alcance, criterios y tests. Si el alcance cambia de forma relevante respecto a lo planificado, o la tarea es `L`, divídela en sub-PRs (`T17a`, `T17b`…) y documéntalo en la spec. La spec refinada va en el primer commit de la PR.
