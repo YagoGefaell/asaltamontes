@@ -16,7 +16,7 @@ import {
 } from '../utils/eventFormat.js'
 import {
   CITY_MAX, DESCRIPTION_MAX, DURATION_CHOICES, LINK_MAX, MEETING_POINT_MAX, PACE_CHOICES, TITLE_MAX, browserTimeZone,
-  missingToPublish, roundCoordinate, validateEventForm,
+  missingToPublish, roundCoordinate, validateEventForm, zonedLocalToIso,
 } from '../utils/eventForm.js'
 import {
   STEPS, firstStepWith, joinLocal, lastPlaceOf, nextSameSlot, splitLocal, stepOf, suggestedPaces,
@@ -24,6 +24,7 @@ import {
 import { zoneLabel } from '../utils/timeZones.js'
 import { useCityCenter, useHomeArea } from '../hooks/useHomeArea.js'
 import PlaceAutocomplete from './PlaceAutocomplete.jsx'
+import SimilarEventNotice from './SimilarEventNotice.jsx'
 import TimeZoneSelect from './TimeZoneSelect.jsx'
 import './EventForm.css'
 
@@ -434,6 +435,10 @@ export default function EventForm({
           )}
           <FormError message={errors.location} />
         </fieldset>
+        {/* T78: another one close to that time and place; only a notice, publishing stays as it is */}
+        {publishing && (
+          <SimilarEventNotice startsAt={zonedLocalToIso(values.startsAt, timeZone)} latitude={values.latitude} longitude={values.longitude} />
+        )}
         </>
       )}
 

@@ -125,6 +125,17 @@ export async function getUpcomingNearRequest({ limit = UPCOMING_NEAR_LIMIT } = {
   }
 }
 
+// T78: published events she can see near that place and time (≤ 1 km, ± 1 h, at most 3), the closest in time first
+export async function getSimilarEventsRequest({ startsAt, latitude, longitude }) {
+  const params = new URLSearchParams({ startsAt, lat: String(latitude), lng: String(longitude) })
+  try {
+    const list = await apiClient.get(`/api/events/similar?${params}`)
+    return Array.isArray(list) ? list : []
+  } catch (error) {
+    throw new Error(error.message || 'Error buscando quedadas parecidas')
+  }
+}
+
 export async function getEventRequest(eventId) {
   try {
     return await apiClient.get(`/api/events/${encodeURIComponent(eventId)}`)

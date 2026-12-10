@@ -28,6 +28,12 @@ public interface EventSearchRepository {
      */
     List<EventSummaryDto> upcomingNear(Long userId, Instant now, Instant until, Around around, int limit);
 
+    /**
+     * T78: published events she can see (the rules of {@link #search}) that start after {@code now}, between {@code from}
+     * and {@code to}, inside {@code around}. The closest in time first, at most {@code limit}.
+     */
+    List<EventSummaryDto> similar(Long userId, Instant now, Instant from, Instant to, Around around, int limit);
+
     /** A circle on the map: the centre of her zone and how far to look from it. */
     record Around(double latitude, double longitude, double radiusKm) {}
 }

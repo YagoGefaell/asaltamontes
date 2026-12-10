@@ -101,6 +101,13 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     @Query(value = "SELECT id FROM users WHERE role = 'ADMIN' AND account_type <> 'STAFF' AND deletion_requested_at IS NULL AND deleted_at IS NULL ORDER BY id FOR UPDATE", nativeQuery = true)
     java.util.List<Long> lockActiveAdminIds();
 
+    /**
+     * T78 (D-062): publishing her events one after the other, so two at the same time cannot both slip under the limit of
+     * open events. NO KEY UPDATE: rows that only point at her (a new event, a message) are not held up by it.
+     */
+    @Query(value = "SELECT id FROM users WHERE id = :id FOR NO KEY UPDATE", nativeQuery = true)
+    Optional<Long> lockToPublishEvents(@Param("id") Long id);
+
     /** Active STAFF accounts other than {@code keepId}: the ones left behind when {@code STAFF_ADMIN_USERNAME} changes (T45a). */
     @Query("SELECT u FROM UserAccount u WHERE u.accountType = io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF AND u.id <> :keepId AND u.suspendedPermanently = false")
     java.util.List<UserAccount> findActiveStaffExcept(@Param("keepId") Long keepId);
