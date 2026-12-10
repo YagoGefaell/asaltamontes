@@ -13,6 +13,8 @@ vi.mock('../../features/admin/services/admin.service.js', () => ({
   getAdminUserRequest: vi.fn(),
   unsuspendUserRequest: vi.fn(),
   suspendUserRequest: vi.fn(),
+  verifyUserRequest: vi.fn(),
+  unverifyUserRequest: vi.fn(),
   getAdminInvitesRequest: vi.fn(),
 }))
 
@@ -209,6 +211,34 @@ describe('Detalle de usuaria (T46c)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Reactivar cuenta' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Reactivar' }))
     expect(await screen.findByText(/No se ha podido reactivar/)).toBeInTheDocument()
+  })
+
+  it('gives the ✓ after confirming, and takes it away (T77)', async () => {
+    service.getAdminUserRequest.mockResolvedValue(detail())
+    service.verifyUserRequest.mockResolvedValue(undefined)
+    service.unverifyUserRequest.mockResolvedValue(undefined)
+    renderUsers('/admin/users/ana')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Verificar cuenta' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Verificar' }))
+    await waitFor(() => expect(service.verifyUserRequest).toHaveBeenCalledWith('ana'))
+    expect(await screen.findByRole('img', { name: 'Verificada' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar verificación' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitar' }))
+    await waitFor(() => expect(service.unverifyUserRequest).toHaveBeenCalledWith('ana'))
+    expect(await screen.findByRole('button', { name: 'Verificar cuenta' })).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: 'Verificada' })).toBeNull()
+  })
+
+  it('shows a conflict on the ✓ inside the sheet', async () => {
+    service.getAdminUserRequest.mockResolvedValue(detail({ verified: true }))
+    service.unverifyUserRequest.mockRejectedValue(Object.assign(new Error('x'), { status: 409 }))
+    renderUsers('/admin/users/ana')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitar verificación' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitar' }))
+    expect(await screen.findByText('Esta cuenta ya no está verificada.')).toBeInTheDocument()
   })
 
   it('says she does not exist on 404', async () => {

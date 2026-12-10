@@ -30,7 +30,7 @@ import { OverflowMenu, PopoverMenuItem } from '../../shared/ui/PopoverMenu.jsx'
 import ConfirmSheet from '../../shared/ui/ConfirmSheet.jsx'
 import Input from '../../shared/forms/Input.jsx'
 import { communityPath } from '../../features/communities/utils/communityPath.js'
-import CommunityName, { VerifiedBadge } from '../../shared/ui/VerifiedBadge.jsx'
+import CommunityName, { UserName, VerifiedBadge } from '../../shared/ui/VerifiedBadge.jsx'
 import '../../features/events/components/EventActions.css'
 import '../../features/events/components/EventCard.css'
 import './EventDetail.css'
@@ -309,7 +309,7 @@ export default function EventDetail() {
           {event.hostedByCommunity && event.communityName ? (
             <span>Quedada de <Link to={communityPath({ slug: event.communitySlug, name: event.communityName })}><CommunityName name={event.communityName} verified={event.communityVerified} /></Link></span>
           ) : (
-            <span>Quedada de <Link to={`/users/${event.organizerUsername}`}><b>{event.organizerFullName || event.organizerUsername}</b></Link></span>
+            <span>Quedada de <Link to={`/users/${event.organizerUsername}`}><UserName name={event.organizerFullName || event.organizerUsername} verified={event.organizerVerified} className="event-detail__by-user" /></Link></span>
           )}
           {isOrganizer && <span className="event-detail__organizer-label">Eres la organizadora</span>}
           {/* T61 (D-056): who can see it, and so its exact point */}

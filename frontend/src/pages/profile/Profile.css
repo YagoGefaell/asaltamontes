@@ -83,10 +83,6 @@
   font-weight: 700;
 }
 
-.pf-verified {
-  color: var(--primary);
-}
-
 .pf-bio {
   white-space: pre-line;
   overflow-wrap: anywhere;

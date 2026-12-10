@@ -105,3 +105,13 @@ export function suspendUserRequest(username, { days, permanent }, resolution) {
 export function unsuspendUserRequest(username) {
   return apiClient.post(`/api/admin/users/${encodeURIComponent(username)}/unsuspend`)
 }
+
+/** T77: gives the ✓ to an account (ADMIN only, audited). */
+export function verifyUserRequest(username) {
+  return apiClient.post(`/api/admin/users/${encodeURIComponent(username)}/verify`)
+}
+
+/** T77: takes the ✓ away. */
+export function unverifyUserRequest(username) {
+  return apiClient.post(`/api/admin/users/${encodeURIComponent(username)}/unverify`)
+}

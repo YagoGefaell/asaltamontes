@@ -57,6 +57,14 @@ describe('PostCard', () => {
     expect(screen.getByRole('button', { name: '3 comentarios' })).toBeInTheDocument()
   })
 
+  it('a verified author carries the ✓ on her profile posts, never on a community one (T77)', () => {
+    const { unmount } = renderCard({ community: null, author: { ...post.author, verified: true } })
+    expect(screen.getByRole('img', { name: 'Verificada' })).toBeInTheDocument()
+    unmount()
+    renderCard({ author: { ...post.author, verified: true }, community: { slug: 'cabras', name: 'Cabras', imageUrl: 'c.jpg', verified: false } })
+    expect(screen.queryByRole('img', { name: 'Verificada' })).not.toBeInTheDocument()
+  })
+
   it('signs a community post with the community, and without author for who is not its staff (T38)', () => {
     renderCard({ author: null, community: { slug: 'cabras', name: 'Cabras', imageUrl: 'c.jpg', verified: true } })
     expect(screen.getByRole('article', { name: 'Publicación de Cabras' })).toBeInTheDocument()

@@ -10,7 +10,7 @@ import PostCard from "../../features/posts/components/PostCard";
 import { getFeedRequest } from "../../features/posts/services/posts.service";
 import { useCursorList } from "../../features/communities/hooks/useCursorList";
 import Avatar from "../../shared/ui/Avatar";
-import CommunityName from "../../shared/ui/VerifiedBadge";
+import CommunityName, { UserName } from "../../shared/ui/VerifiedBadge";
 import CommunityJoinButton from "../../shared/components/CommunityJoinButton";
 import FollowUserButton from "../../shared/components/FollowUserButton";
 import { getRecommendedUsersRequest } from "../../features/users/services/users.service";
@@ -81,7 +81,7 @@ function SuggestedUsers({ items }) {
           <li key={user.username} className="home-rail__item">
             <Link to={`/users/${user.username}`} className="home-rail__link">
               <Avatar src={user.profilePictureUrl} name={user.fullName || user.username} size={SUGGESTION_AVATAR} />
-              <span className="home-rail__name">{user.fullName || user.username}</span>
+              <UserName name={user.fullName || user.username} verified={Boolean(user.verified)} className="home-rail__name" />
               <span className="home-rail__meta">@{user.username}</span>
             </Link>
             <FollowUserButton userId={user.username} isPrivate={Boolean(user.isPrivate)} />

@@ -87,6 +87,7 @@ export default function PostCard({ post, openComments = false, detail = false, o
           <span className="post-card__title">
             <Link to={signer.path} className="post-card__name">{signer.name}</Link>
             {community?.verified && <VerifiedBadge className="post-card__verified" />}
+            {!community && author?.verified && <VerifiedBadge className="post-card__verified" label="Verificada" />}
           </span>
           <span className="post-card__meta">
             {formatAge(post.createdAt)}

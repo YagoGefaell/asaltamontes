@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FaHeart, FaPaperPlane, FaRegHeart } from "react-icons/fa";
+import { VerifiedBadge } from "../../../shared/ui/VerifiedBadge";
 import Button from "../../../shared/forms/Button";
 import Avatar from "../../../shared/ui/Avatar";
 import PopoverMenu, { PopoverMenuItem } from "../../../shared/ui/PopoverMenu";
@@ -38,7 +39,8 @@ function CommentBody({ comment, name, hasMenu, active, onOpenMenu }) {
   const content = (
     <>
       <p className="post-comment__text">
-        <Link to={`/users/${encodeURIComponent(comment.author.username)}`} className="post-comment__name">{name}</Link>{" "}
+        <Link to={`/users/${encodeURIComponent(comment.author.username)}`} className="post-comment__name">{name}</Link>
+        {comment.author.verified && <VerifiedBadge className="post-comment__verified" label="Verificada" />}{" "}
         {comment.body}
       </p>
       <span className="post-comment__age">{formatAge(comment.createdAt)}</span>
