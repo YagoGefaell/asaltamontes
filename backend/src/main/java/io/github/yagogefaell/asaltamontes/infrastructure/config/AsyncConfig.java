@@ -22,6 +22,7 @@ public class AsyncConfig {
     public static final String NOTIFICATIONS_EXECUTOR = "notificationExecutor";
     public static final String PUSH_EXECUTOR = "pushExecutor";
     public static final String ACTIVITY_EXECUTOR = "activityExecutor";
+    public static final String ANALYTICS_EXECUTOR = "analyticsExecutor";
 
     private static final Logger log = LoggerFactory.getLogger(AsyncConfig.class);
 
@@ -63,6 +64,21 @@ public class AsyncConfig {
         executor.setQueueCapacity(500);
         executor.setRejectedExecutionHandler((Runnable task, ThreadPoolExecutor pool) ->
                 log.warn("Activity queue full ({} queued): dropping an activity task", pool.getQueue().size()));
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(5);
+        return executor;
+    }
+
+    /** Product events (T69a): one tiny INSERT each; when the queue is full they are dropped (a measure, never a must). */
+    @Bean(ANALYTICS_EXECUTOR)
+    public Executor analyticsExecutor() {
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setThreadNamePrefix("analytics-");
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(2);
+        executor.setQueueCapacity(1000);
+        executor.setRejectedExecutionHandler((Runnable task, ThreadPoolExecutor pool) ->
+                log.warn("Analytics queue full ({} queued): dropping a product event", pool.getQueue().size()));
         executor.setWaitForTasksToCompleteOnShutdown(true);
         executor.setAwaitTerminationSeconds(5);
         return executor;

@@ -115,7 +115,13 @@ public class DataExportService {
                     SELECT r.id AS k, r.public_id AS id, r.target_type AS "targetType", r.target_public_id AS "targetId",
                            r.reason, r.details, r.status, r.created_at AS "createdAt"
                     FROM reports r
-                    WHERE r.reporter_id = ? AND r.id > ? ORDER BY r.id LIMIT ?"""));
+                    WHERE r.reporter_id = ? AND r.id > ? ORDER BY r.id LIMIT ?"""),
+            // T69a: what the app measured of her use (props is the whitelisted JSON, as text)
+            new Section("productEvents", """
+                    SELECT pe.id AS k, pe.name, e.public_id AS "eventId", c.slug AS "communitySlug", pe.props::text AS props,
+                           pe.created_at AS "createdAt"
+                    FROM product_events pe LEFT JOIN events e ON e.id = pe.event_id LEFT JOIN communities c ON c.id = pe.community_id
+                    WHERE pe.user_id = ? AND pe.id > ? ORDER BY pe.id LIMIT ?"""));
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper objectMapper;

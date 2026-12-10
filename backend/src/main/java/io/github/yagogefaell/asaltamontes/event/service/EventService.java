@@ -2,6 +2,7 @@ package io.github.yagogefaell.asaltamontes.event.service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -19,6 +20,11 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import io.github.yagogefaell.asaltamontes.analytics.domain.EventOrigin;
+import io.github.yagogefaell.asaltamontes.analytics.domain.ProductEventName;
+import io.github.yagogefaell.asaltamontes.analytics.domain.ProductEventName.PublishedFields;
+import io.github.yagogefaell.asaltamontes.analytics.domain.ShareChannel;
+import io.github.yagogefaell.asaltamontes.analytics.service.ProductEventRecorded;
 import io.github.yagogefaell.asaltamontes.auth.service.VerifiedGuard;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
@@ -183,6 +189,7 @@ public class EventService {
         if (!draft) {
             eventChat.ensureChat(event.getId());
             announceToMembers(event, organizer.getId());
+            recordPublished(event, organizer.getId());
         }
         return toDetails(event, organizer, AttendeeStatus.GOING);
     }
@@ -217,8 +224,38 @@ public class EventService {
                 eventPublisher.publishEvent(new EventUpdated(event.getId(), user.getId(), List.of("meetingPoint")));
             }
             announceToMembers(event, user.getId());
+            recordPublished(event, user.getId());
         }
         return toDetails(event, user, attendeeRepository.findStatus(event.getId(), user.getId()).orElse(null));
+    }
+
+    /** T69a: {@code quedada_publicada}, by who published it, with who signs it, its type and the optional fields filled. */
+    private void recordPublished(Event event, Long actorId) {
+        List<String> filled = new ArrayList<>();
+        if (event.getDescription() != null && !event.getDescription().isBlank()) filled.add(PublishedFields.DESCRIPTION);
+        if (event.getElevationGainM() != null) filled.add(PublishedFields.ELEVATION);
+        if (event.getCapacity() != null) filled.add(PublishedFields.CAPACITY);
+        if (event.getPaceMinSPerKm() != null || event.getPaceMaxSPerKm() != null) filled.add(PublishedFields.PACE);
+        if (event.isNoOneLeftBehind()) filled.add(PublishedFields.NO_ONE_LEFT_BEHIND);
+        if (event.getDurationMin() != null) filled.add(PublishedFields.DURATION);
+        if (event.getRouteUrl() != null) filled.add(PublishedFields.ROUTE);
+        if (event.getExternalUrl() != null) filled.add(PublishedFields.REGISTRATION_LINK);
+        Community community = event.getCommunity();
+        eventPublisher.publishEvent(new ProductEventRecorded(ProductEventName.QUEDADA_PUBLICADA, actorId, event.getId(),
+                community == null ? null : community.getId(), ProductEventRecorded.props(
+                        "organizer", event.isHostedByCommunity() ? "COMMUNITY" : "USER",
+                        "type", event.getType(),
+                        "filled", filled)));
+    }
+
+    /** T69a: {@code asistencia_cambiada}, only when her status really changed. */
+    private void recordAttendance(Event event, Long userId, AttendeeStatus status, EventOrigin origin) {
+        eventPublisher.publishEvent(new ProductEventRecorded(ProductEventName.ASISTENCIA_CAMBIADA, userId, event.getId(),
+                communityIdOf(event), ProductEventRecorded.props("status", status, "origin", origin)));
+    }
+
+    private static Long communityIdOf(Event event) {
+        return event.getCommunity() == null ? null : event.getCommunity().getId();
     }
 
     /**
@@ -262,8 +299,33 @@ public class EventService {
     /** 404 also when the user may not see it (COMMUNITY events for non-members), so it cannot be guessed. */
     @Transactional(readOnly = true)
     public EventDetailsDto get(UUID eventPublicId, UserAccount user) {
+        return get(eventPublicId, user, null);
+    }
+
+    /**
+     * T69a: with an {@code origin} (the frontend sends it on the first load of the page, not on reloads of the data) the
+     * view is measured as {@code quedada_vista}; arriving from a shared link, also as {@code enlace_quedada_abierto}.
+     */
+    @Transactional(readOnly = true)
+    public EventDetailsDto get(UUID eventPublicId, UserAccount user, EventOrigin origin) {
         Event event = findVisible(eventPublicId, user);
+        if (origin != null) {
+            eventPublisher.publishEvent(new ProductEventRecorded(ProductEventName.QUEDADA_VISTA, user.getId(), event.getId(),
+                    communityIdOf(event), ProductEventRecorded.props("origin", origin)));
+            if (origin == EventOrigin.LINK) {
+                eventPublisher.publishEvent(new ProductEventRecorded(ProductEventName.ENLACE_QUEDADA_ABIERTO, user.getId(),
+                        event.getId(), communityIdOf(event), ProductEventRecorded.props("session", true)));
+            }
+        }
         return toDetails(event, user, attendeeRepository.findStatus(event.getId(), user.getId()).orElse(null));
+    }
+
+    /** T69a: she shared the link of an event she can see ({@code enlace_quedada_compartido}). 404 like {@link #get}. */
+    @Transactional(readOnly = true)
+    public void shared(UUID eventPublicId, UserAccount user, ShareChannel channel) {
+        Event event = findVisible(eventPublicId, user);
+        eventPublisher.publishEvent(new ProductEventRecorded(ProductEventName.ENLACE_QUEDADA_COMPARTIDO, user.getId(),
+                event.getId(), communityIdOf(event), ProductEventRecorded.props("channel", channel)));
     }
 
     /** The event as an iCalendar file (T21); 404 also when the user may not see it, as in {@link #get}. */
@@ -651,6 +713,12 @@ public class EventService {
      */
     @Transactional
     public EventDetailsDto join(UUID eventPublicId, UserAccount user) {
+        return join(eventPublicId, user, null);
+    }
+
+    /** {@link #join(UUID, UserAccount)}, measured with where she came from (T69a). */
+    @Transactional
+    public EventDetailsDto join(UUID eventPublicId, UserAccount user, EventOrigin origin) {
         Event event = findJoinable(eventPublicId, user);
         Long eventId = event.getId();
         // Same lock a block takes first (BlockService.block): a join and a block between her and the organizer run in
@@ -688,6 +756,7 @@ public class EventService {
         }
         attendeeRepository.saveAndFlush(attendee);
         eventPublisher.publishEvent(new EventAttendeeJoined(eventId, user.getId(), attendee.getStatus() == AttendeeStatus.WAITLIST));
+        recordAttendance(event, user.getId(), attendee.getStatus(), origin);
         if (attendee.getStatus() == AttendeeStatus.GOING) {
             eventChat.addAttendee(eventId, user.getId());
         }
@@ -703,6 +772,12 @@ public class EventService {
      */
     @Transactional
     public EventDetailsDto maybe(UUID eventPublicId, UserAccount user) {
+        return maybe(eventPublicId, user, null);
+    }
+
+    /** {@link #maybe(UUID, UserAccount)}, measured with where she came from (T69a). */
+    @Transactional
+    public EventDetailsDto maybe(UUID eventPublicId, UserAccount user, EventOrigin origin) {
         Event event = findJoinable(eventPublicId, user);
         Long eventId = event.getId();
         if (event.getOrganizer().getId().equals(user.getId())) {
@@ -731,6 +806,7 @@ public class EventService {
         attendee.setStatus(AttendeeStatus.MAYBE);
         attendee.setWaitlistPosition(null);
         attendeeRepository.saveAndFlush(attendee);
+        recordAttendance(event, user.getId(), AttendeeStatus.MAYBE, origin);
 
         entityManager.refresh(event);
         return toDetails(event, user, AttendeeStatus.MAYBE);
@@ -743,6 +819,12 @@ public class EventService {
      */
     @Transactional
     public EventDetailsDto leave(UUID eventPublicId, UserAccount user) {
+        return leave(eventPublicId, user, null);
+    }
+
+    /** {@link #leave(UUID, UserAccount)}, measured with where she came from (T69a). */
+    @Transactional
+    public EventDetailsDto leave(UUID eventPublicId, UserAccount user, EventOrigin origin) {
         Event event = findViewable(eventPublicId, user);
         Long eventId = event.getId();
         lockAndRefresh(event);
@@ -763,6 +845,7 @@ public class EventService {
         }
 
         cancelAttendance(event, current.get(), "LEFT");
+        recordAttendance(event, user.getId(), AttendeeStatus.CANCELLED, origin);
 
         if (blocked) {
             return null; // the event is hidden from her: she leaves, but gets nothing of it back (BUG-119)

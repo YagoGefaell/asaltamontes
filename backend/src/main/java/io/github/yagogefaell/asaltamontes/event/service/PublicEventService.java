@@ -4,9 +4,12 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import io.github.yagogefaell.asaltamontes.analytics.domain.ProductEventName;
+import io.github.yagogefaell.asaltamontes.analytics.service.ProductEventRecorded;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.event.domain.Event;
 import io.github.yagogefaell.asaltamontes.event.domain.EventSchedule;
@@ -25,10 +28,24 @@ import lombok.RequiredArgsConstructor;
 public class PublicEventService {
 
     private final EventRepository eventRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public Optional<PublicEventDto> find(UUID publicId) {
         return eventRepository.findByPublicId(publicId).filter(PublicEventService::isPublic).map(PublicEventService::toDto);
+    }
+
+    /**
+     * {@link #find}, from the page of a shared link opened without a session (T60b): measured as
+     * {@code enlace_quedada_abierto} without a session (T69a). Not for the preview of WhatsApp, which reads {@code /q/}.
+     */
+    @Transactional(readOnly = true)
+    public Optional<PublicEventDto> open(UUID publicId) {
+        return eventRepository.findByPublicId(publicId).filter(PublicEventService::isPublic).map(event -> {
+            eventPublisher.publishEvent(new ProductEventRecorded(ProductEventName.ENLACE_QUEDADA_ABIERTO, null, event.getId(),
+                    event.getCommunity() == null ? null : event.getCommunity().getId(), ProductEventRecorded.props("session", false)));
+            return toDto(event);
+        });
     }
 
     static boolean isPublic(Event event) {

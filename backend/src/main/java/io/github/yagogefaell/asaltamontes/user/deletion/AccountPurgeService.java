@@ -41,7 +41,7 @@ import lombok.RequiredArgsConstructor;
  *   the events she organizes that are not over are cancelled and the attendees told, she gives up her places in the others.</li>
  *   <li>Kept, anonymised: the messages she wrote (their sender is the tombstone) and the usernames in system messages
  *   ("ana salió del grupo") are rewritten to the tombstone name; her community posts with their photos, which are signed
- *   by the community (D-032, T38c).</li>
+ *   by the community (D-032, T38c); her product events (T69a), without her id.</li>
  *   <li>Kept on purpose: the version of the terms she accepted and its date ({@code terms_version}, {@code terms_accepted_at}): proof of consent that identifies nobody once the account is a tombstone (T25c); reports she filed or that are about her and the audit log (moderation and legal records, with
  *   their own retention) and her place in finished events.</li>
  * </ul>
@@ -166,6 +166,8 @@ public class AccountPurgeService {
         // posts stay: they are signed by the community (D-032, T38c) and now point at the anonymous tombstone
         // Her community posts that were already deleted (by her or by moderation) go too: only the live ones are kept
         jdbc.update("DELETE FROM posts WHERE author_id = ? AND (community_id IS NULL OR deleted_at IS NOT NULL)", id);
+        // T69a: her product events stay in the weekly figures, but anonymous: no longer hers, nor linked to one another
+        jdbc.update("UPDATE product_events SET user_id = NULL WHERE user_id = ?", id);
     }
 
     private void anonymise(Long id, String ghost) {
