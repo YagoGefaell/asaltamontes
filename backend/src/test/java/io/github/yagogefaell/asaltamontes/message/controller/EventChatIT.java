@@ -227,6 +227,7 @@ class EventChatIT extends AbstractIntegrationTest {
 
     @Test
     void remindersAreSentOnceTo24hAnd2hBefore_onlyToThoseGoing() throws Exception {
+        drainRemindersOfOtherTests();
         UserAccount organizer = testData.createUser();
         UserAccount ana = testData.createUser();
         UserAccount waiting = testData.createUser();
@@ -270,6 +271,7 @@ class EventChatIT extends AbstractIntegrationTest {
 
     @Test
     void anEventCreatedSoon_doesNotGetTheTwentyFourHourReminder_andAMovedOneGetsThemAgain() throws Exception {
+        drainRemindersOfOtherTests();
         UserAccount organizer = testData.createUser();
         UUID soon = newEvent(organizer, null);
         jdbc.update("UPDATE events SET starts_at = now() + interval '5 hours' WHERE public_id = ?", soon);
@@ -595,6 +597,15 @@ class EventChatIT extends AbstractIntegrationTest {
     private int reminders(UserAccount user) {
         return jdbc.queryForObject("SELECT count(*) FROM notifications WHERE recipient_id = ? AND type = 'EVENT_REMINDER'",
                 Integer.class, user.getId());
+    }
+
+    /**
+     * The job is global and the database is shared by every integration test: events other classes left in the
+     * 24 h or 2 h window would be counted by the next run (BUG-168). One run first claims them, so the exact counts
+     * below only see the events of the test.
+     */
+    private void drainRemindersOfOtherTests() {
+        reminderJob.run(Instant.now());
     }
 
     private void awaitReminders(UserAccount user, int expected) {
