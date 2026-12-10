@@ -9,11 +9,11 @@ Yago te da libertad para trabajar sin supervisión. Eso **no** cambia las reglas
 
 ## Cómo se lanza: `/loop /autopilot`
 En la Pi el autopilot corre dentro de `/loop` (modo sin intervalo): cada vez que terminas un turno, `/loop` te vuelve a despertar con `/autopilot`. Por eso:
-- Al despertar, **retoma** desde STATUS y GitHub (`/start-session` rápido); no repitas trabajo ya hecho.
+- Al despertar, **retoma** con el **modo rápido** de `/start-session` (solo `gh pr list` + la cola de STATUS): lo que leíste en vueltas anteriores sigue en tu contexto. No repitas trabajo ni lecturas.
 - Mientras quede trabajo que no dependa de la revisión de Yago, **no cierres el turno con un resumen**: sigue con la siguiente unidad.
 - Cuando no quede trabajo así (WIP lleno sin alternativas, o esperando a Yago), haz `/end-session` y **para el bucle** con `ScheduleWakeup` `stop: true`. **Nada de `ScheduleWakeup` de espera, ni comprobar cada 20–30 min si Yago ha mergeado o comentado** (preferencia fija de Yago, D-025): él avisa cuándo seguir.
 - `ScheduleWakeup` con `stop: true` también con los frenos de consumo o una parada obligatoria (abajo), siempre después de `/end-session`.
-- No dejes agentes colgados esperando a la CI: que empujen, comprueben `gh pr checks` una vez y devuelvan su informe.
+- Nadie espera a la CI (ni tú ni los agentes): push, **una** comprobación de `gh pr checks` y a lo siguiente. Las que queden en curso se miran en la siguiente vuelta.
 - Si no estás dentro de `/loop` (lanzado a mano con `/autopilot`), aplica lo mismo dentro de un único turno: no lo cierres mientras quede trabajo.
 
 ## Bucle
@@ -21,7 +21,9 @@ En la Pi el autopilot corre dentro de `/loop` (modo sin intervalo): cada vez que
 1. `/start-session` (sincronizar, leer STATUS y log, reconciliar con GitHub).
 2. Elige el trabajo según WORKFLOW §8. En cada vuelta:
    - **Feedback de Yago** primero (`/address-review`).
-   - Después tareas y bugs con `/do-task <ID>`. Si hay 2 o 3 independientes, puedes lanzar **como mucho 2 a la vez** con el agente `implementer` (`isolation: worktree`), y el segundo solo si se cumplen los umbrales de memoria y carga de WORKFLOW §10 (Raspberry Pi 5). Ante la duda, en secuencial.
+   - Después tareas y bugs con `/do-task <ID>`, **por defecto de uno en uno**. Cada agente arranca de cero y vuelve a pagar la lectura de documentación, y dos a la vez compiten por la CPU de la Pi y van más lentos. Paraleliza (como mucho 2 con el agente `implementer`, `isolation: worktree`, y el segundo solo con los umbrales de WORKFLOW §10) solo si son tareas M/L independientes y sin UI.
+   - **Al lanzar un agente, pásale un paquete de contexto** en el prompt, para que no repita lo que tú ya sabes: ID y ruta de `.ai/`; archivos clave que debe tocar o imitar; las decisiones aplicables, resumidas en una línea cada una con su número; los patrones de test afectados (`-Dtest=…`/`-Dit.test=…`); y si toca UI, qué pantalla sirve de modelo.
+   - `security-reviewer` solo en PRs que toquen autenticación, permisos o datos personales (CLAUDE.md). Pásale el número de PR o la rama y las decisiones relevantes: ya corre con Sonnet y lee solo el diff.
    - **Recuento de PRs siempre en vivo**: Yago mergea mientras trabajas. Antes de empezar cada unidad de trabajo, y **siempre antes de decidir que el WIP está lleno o que no queda trabajo**, vuelve a consultar GitHub: `gh pr list --state open --author "@me" --json number,isDraft,title`. No uses el número que recuerdas ni el que pone STATUS. Si mientras tanto ha bajado del límite, sigue con código.
    - **Límite WIP** (4 PRs sin revisar, o el valor que Yago ponga en STATUS como `WIP: n`): si se alcanza, no abras más PRs de código. Haz, en este orden: refinar las specs 🔍 de las siguientes tareas del roadmap (PR `docs/`), `/bug-hunt` de un área no revisada recientemente, o preparar trabajo apilado **solo** si su base está en PR y es claramente correcta.
 3. Tras cada PR abierta: actualiza `.ai/STATUS.md` (checkpoint) antes de seguir.

@@ -31,6 +31,9 @@ jobs:
           docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.public.yml config -q
           docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.public.yml config --format json \
             | jq -e '.services.frontend.ports == null and (.services.caddy.ports | length) == 3'
+      - name: Check the decisions index is up to date
+        working-directory: .
+        run: scripts/docs/decisions-index.sh --check
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4

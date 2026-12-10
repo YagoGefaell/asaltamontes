@@ -7,6 +7,19 @@ description: Arranque de sesión en Asaltamontes. Reconstruye el contexto (estad
 
 Objetivo: en pocos minutos saber **qué ha pasado desde la última sesión** y **qué toca hacer ahora**, sin preguntarle a Yago lo que ya está registrado.
 
+## Modo rápido (vueltas de `/loop`, o si ya hiciste el arranque completo en esta conversación)
+Lo que leíste antes sigue en tu contexto: no lo vuelvas a leer. Solo:
+```bash
+ROOT=$(git rev-parse --path-format=absolute --git-common-dir)/..; AI="$ROOT/.ai"
+git -C "$ROOT" fetch --prune -q
+gh pr list --state open --author "@me" --json number,title,isDraft,reviewDecision,updatedAt
+sed -n '/^## Siguiente en la cola/,/^## Notas/p' "$AI/STATUS.md"
+grep -n 'AUTOPILOT: STOP' "$AI/STATUS.md"
+```
+- Solo para las PRs con `updatedAt` posterior a tu última comprobación: `gh pr view <N> --comments` y sus comentarios en línea. Las que ya no están abiertas, revisa si se mergearon (`gh pr list --state merged --limit 5`).
+- Actualiza en STATUS solo lo que haya cambiado y pasa al §4. Nada de leer ROADMAP, SESSION_LOG ni DECISIONS de nuevo.
+- Haz el arranque completo (abajo) solo si la conversación es nueva, si el contexto se ha compactado y ya no recuerdas el estado, o si algo no cuadra.
+
 ## 1. Sincronizar
 ```bash
 ROOT=$(git rev-parse --path-format=absolute --git-common-dir)/..; AI="$ROOT/.ai"
@@ -19,8 +32,8 @@ git -C "$ROOT" worktree list
 
 ## 2. Leer el contexto
 1. `$AI/STATUS.md` completo.
-2. Las **3 últimas entradas** de `$AI/SESSION_LOG.md`.
-3. `docs/ai/ROADMAP.md` (orden y dependencias) y `docs/ai/DECISIONS.md` si no los conoces de esta sesión.
+2. La **última entrada** de `$AI/SESSION_LOG.md` (`awk '/^## /{e=""} {e=e $0 "\n"} END{printf "%s", e}' "$AI/SESSION_LOG.md"`); las anteriores, solo si esa no basta para entender el estado.
+3. La cola: si "Siguiente en la cola" de STATUS está al día, basta con ella. `docs/ai/ROADMAP.md` solo para rehacer la cola o comprobar dependencias (busca la tarea con `grep`, no lo leas entero). De las decisiones, `docs/ai/DECISIONS-INDEX.md`; nunca `DECISIONS.md` entero.
 
 ## 3. Reconciliar con GitHub
 Con `gh` disponible (`gh auth status`):
