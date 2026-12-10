@@ -134,6 +134,9 @@ class AccountVerificationIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.verified").value(true));
         mockMvc.perform(get("/api/users/" + other.getUsername()).with(auth.bearer(viewer)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.verified").value(false));
+        // Her own profile
+        mockMvc.perform(get("/api/users/me").with(auth.bearer(official)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.verified").value(true));
 
         // Search
         JsonNode found = body(mockMvc.perform(get("/api/users/search").param("query", official.getUsername()).with(auth.bearer(viewer)))
