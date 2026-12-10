@@ -1,6 +1,6 @@
 # BUG-163 — `fromBlocked` del WebSocket le revela a la bloqueada que la han bloqueado
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código y `LiveMessageFlagsIT`; `security-reviewer` en la PR de BUG-148, 2026-12-08)
 - **Área:** backend/chat
@@ -22,3 +22,6 @@ A la parte bloqueada no le hace falta saber el motivo, solo que no salga el bann
 - Mandarle a la bloqueada solo una marca que no distinga el motivo.
 
 Hay que ajustar `conversations.provider.jsx`, que hoy mira `fromBlocked` y `mutedForMe`, y `LiveMessageFlagsIT`.
+
+## Resolución (2026-12-08)
+Se elimina `fromBlocked` del todo, sin campo neutro que lo sustituya. Un `quiet` por mensaje no bastaba: el silencio vale para todo el chat, así que una marca solo en los mensajes de una autora seguiría señalando el bloqueo. La bloqueada recibe ahora la misma copia que si no hubiera bloqueo. Quien bloquea ya recibía `blockedByMe` (BUG-148), y la app quita el banner con esa marca. Con un bloqueo, los privados no dejan escribir y el resto de chats son `GROUP`, así que no queda ningún caso sin cubrir. El historial REST no llevaba `fromBlocked`. `LiveMessageFlagsIT` y `ChatHistoryIT` comprueban que el frame en directo y el historial de la bloqueada son idénticos a los de una tercera. Queda fuera el canal lateral del contador de no leídos y del push, registrado como BUG-165.

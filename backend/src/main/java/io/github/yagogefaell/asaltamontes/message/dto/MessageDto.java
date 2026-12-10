@@ -36,13 +36,11 @@ public record MessageDto(
     CommunityRole authorRole,
     String senderAvatarUrl,
     String senderFullName,
-    // T55b: true only in the copy sent live to a participant with a block either way with the author (D-022.6 keeps
-    // the groups working); her app shows no banner for it. Absent everywhere else
-    @JsonInclude(JsonInclude.Include.NON_NULL) Boolean fromBlocked,
     // T55b: true only in the live copy for a participant who muted the chat (D-049): no banner. Absent elsewhere
     @JsonInclude(JsonInclude.Include.NON_NULL) Boolean mutedForMe,
     // BUG-148 (D-022.6): true, in a group, only for the reader who blocked the author herself (live and history), so
-    // her app folds it. Never for the blocked side: she must not learn about the block (D-022.2). Absent elsewhere
+    // her app folds it and shows no banner for it. Never for the blocked side: she gets exactly the copy she would get
+    // without the block, so she cannot learn about it (D-022.2, BUG-163). Absent elsewhere
     @JsonInclude(JsonInclude.Include.NON_NULL) Boolean blockedByMe
 ) {
     /** SYSTEM messages (no sender). */
@@ -55,31 +53,30 @@ public record MessageDto(
     public MessageDto(UUID id, UUID conversationId, String senderUsername, String content, LocalDateTime sentAt,
                       MessageType type, Map<String, Object> systemPayload, String senderAvatarUrl, String senderFullName) {
         this(id, conversationId, senderUsername, content, sentAt, type, systemPayload,
-                OpaqueCursor.encode(OpaqueCursor.MESSAGE, sentAt, id), null, senderAvatarUrl, senderFullName, null, null, null);
+                OpaqueCursor.encode(OpaqueCursor.MESSAGE, sentAt, id), null, senderAvatarUrl, senderFullName, null, null);
     }
 
     public MessageDto withAuthorRole(CommunityRole role) {
         return new MessageDto(id, conversationId, senderUsername, content, sentAt, type, systemPayload, cursor, role,
-                senderAvatarUrl, senderFullName, fromBlocked, mutedForMe, blockedByMe);
+                senderAvatarUrl, senderFullName, mutedForMe, blockedByMe);
     }
 
     /**
-     * T55b: the live copy for one participant: a block either way with the author, and/or the chat muted by her.
-     * BUG-148: {@code blockedByMe} when she is the one who blocked the author.
+     * T55b: the live copy for one participant: the chat muted by her, and/or (BUG-148) she blocked the author.
+     * BUG-163: nothing tells the blocked side apart; she gets the same copy as if there were no block (D-022.2).
      */
-    public MessageDto forRecipient(boolean blocked, boolean muted, boolean blockedByMe) {
-        if (!blocked && !muted && !blockedByMe) {
+    public MessageDto forRecipient(boolean muted, boolean blockedByMe) {
+        if (!muted && !blockedByMe) {
             return this;
         }
         return new MessageDto(id, conversationId, senderUsername, content, sentAt, type, systemPayload, cursor, authorRole,
-                senderAvatarUrl, senderFullName, blocked ? Boolean.TRUE : null, muted ? Boolean.TRUE : null,
-                blockedByMe ? Boolean.TRUE : null);
+                senderAvatarUrl, senderFullName, muted ? Boolean.TRUE : null, blockedByMe ? Boolean.TRUE : null);
     }
 
     /** BUG-148: the copy in the history of the reader who blocked the author. */
     public MessageDto withBlockedByMe() {
         return new MessageDto(id, conversationId, senderUsername, content, sentAt, type, systemPayload, cursor, authorRole,
-                senderAvatarUrl, senderFullName, fromBlocked, mutedForMe, Boolean.TRUE);
+                senderAvatarUrl, senderFullName, mutedForMe, Boolean.TRUE);
     }
 
     /** A message of a user. */
