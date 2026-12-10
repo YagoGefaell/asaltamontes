@@ -104,13 +104,22 @@ class AccountVerificationIT extends AbstractIntegrationTest {
         }
         assertThat(isVerified(staff)).isFalse();
         assertThat(isVerified(purged)).isFalse();
+
+        // Pending deletion: no seal (409), but one she had can still be taken away
+        UserAccount leaving = testData.createUser();
+        jdbc.update("UPDATE users SET deletion_requested_at = now() WHERE id = ?", leaving.getId());
+        mockMvc.perform(post("/api/admin/users/" + leaving.getUsername() + "/verify").with(auth.bearer(admin))).andExpect(status().isConflict());
+        assertThat(isVerified(leaving)).isFalse();
+        jdbc.update("UPDATE users SET verified_at = now() WHERE id = ?", leaving.getId());
+        mockMvc.perform(post("/api/admin/users/" + leaving.getUsername() + "/unverify").with(auth.bearer(admin))).andExpect(status().isNoContent());
     }
 
     @Test
     void anAccount_cannotSetIt_byEditingHerProfile_andAnEntitySaveNeverClearsIt() throws Exception {
         UserAccount ana = testData.createUser();
         mockMvc.perform(patch("/api/users/me").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
-                .content(json(Map.of("bio", "hola", "verified", true, "verifiedAt", "2026-01-01T00:00:00"))));
+                .content(json(Map.of("bio", "hola", "verified", true, "verifiedAt", "2026-01-01T00:00:00"))))
+                .andExpect(status().isOk());
         assertThat(isVerified(ana)).isFalse();
 
         // Verified by an admin, then a save of a stale copy of the entity (any profile update) does not take it away

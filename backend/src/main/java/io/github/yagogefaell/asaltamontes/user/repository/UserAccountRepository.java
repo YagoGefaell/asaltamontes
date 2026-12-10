@@ -131,10 +131,11 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
 
     /**
      * T77: gives the ✓ to an account that does not have it. Native because the entity maps the column read-only. 0 if it
-     * was already verified (two admins at once: one wins).
+     * was already verified (two admins at once: one wins), or was purged, asked to be deleted or is STAFF meanwhile.
      */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query(value = "UPDATE users SET verified_at = now() WHERE id = :id AND verified_at IS NULL", nativeQuery = true)
+    @Query(value = "UPDATE users SET verified_at = now() WHERE id = :id AND verified_at IS NULL "
+            + "AND deleted_at IS NULL AND deletion_requested_at IS NULL AND account_type <> 'STAFF'", nativeQuery = true)
     int markVerified(@Param("id") Long id);
 
     /** T77: takes the ✓ away. 0 if it did not have it. */

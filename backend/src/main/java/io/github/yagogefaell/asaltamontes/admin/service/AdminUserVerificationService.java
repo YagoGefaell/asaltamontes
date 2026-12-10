@@ -29,6 +29,9 @@ public class AdminUserVerificationService {
     @Transactional
     public void verify(UserAccount actor, String username) {
         UserAccount target = target(actor, username);
+        if (target.getDeletionRequestedAt() != null) {
+            throw new ConflictException("Esta cuenta está pendiente de borrado");
+        }
         if (userRepository.markVerified(target.getId()) != 1) {
             throw new ConflictException("Esta cuenta ya está verificada");
         }

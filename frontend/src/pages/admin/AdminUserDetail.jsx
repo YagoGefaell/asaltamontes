@@ -201,11 +201,14 @@ export default function AdminUserDetail() {
               )}
             </section>
 
-            <div className="admin-actions">
-              <Button variant="secondary" onClick={() => { setActionError(''); setConfirming(user.verified ? 'unverify' : 'verify') }}>
-                {user.verified ? 'Quitar verificación' : 'Verificar cuenta'}
-              </Button>
-            </div>
+            {/* Pending deletion: no new seal (the backend refuses too), but one she has can be taken away */}
+            {(user.verified || user.status !== 'PENDING_DELETION') && (
+              <div className="admin-actions">
+                <Button variant="secondary" onClick={() => { setActionError(''); setConfirming(user.verified ? 'unverify' : 'verify') }}>
+                  {user.verified ? 'Quitar verificación' : 'Verificar cuenta'}
+                </Button>
+              </div>
+            )}
             {user.status === 'SUSPENDED' && (
               <div className="admin-actions">
                 <Button variant="secondary" onClick={() => { setActionError(''); setConfirming('reactivate') }}>Reactivar cuenta</Button>
