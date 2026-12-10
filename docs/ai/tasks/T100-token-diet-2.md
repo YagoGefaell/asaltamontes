@@ -13,7 +13,7 @@ Después de T96, lo que más pesa es **turnos × tamaño del contexto**: cada ll
 ## Alcance
 - `autopilot`: orquestador mínimo (no programa; todo el código va a `implementer` con paquete de contexto; informes de 5 líneas como máximo); lanzarlo con `/model sonnet`. "Hecho recientemente" con 5 entradas.
 - `do-task`: sección «Higiene de herramientas» (agrupar comandos, leer por tramos, no releer, limitar la salida).
-- Agentes: `implementer` con `tools:` explícitas (sin las de los conectores) y respuesta corta; también puede atender un `/address-review`. `bug-hunter` con `tools:` y `effort: medium`; `security-reviewer` con `effort: medium`.
+- Agentes: `implementer` con `model: opus` fijo (si no, hereda el modelo del orquestador, que se lanza con Sonnet) y `tools:` explícitas (sin las de los conectores) y respuesta corta; también puede atender un `/address-review`. `bug-hunter` con `tools:` y `effort: medium`; `security-reviewer` con `effort: medium`.
 - `DESIGN-CHECKLIST.md` (~3,7 KB): resumen de las reglas transversales de `DESIGN.md` §4 y §7 (17 KB). Para revisar o retocar: checklist + la subsección de §4 de la pantalla. La guía manda y se lee entera para pantallas nuevas.
 - `ROADMAP.md` (34 → 18 KB): las fases anteriores al orden actual (Paso 0 a «Descubrimiento y confianza») pasan sin cambios a `ROADMAP-HISTORICO.md`. Lo que seguía abierto de ahí ya estaba en «Fuera de este orden», salvo T36, que se añade.
 - `DECISIONS-INDEX.md`: resúmenes de 80 caracteres (17 → 13,5 KB).
