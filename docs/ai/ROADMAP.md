@@ -1,6 +1,6 @@
 # Roadmap — orden de implementación
 
-> Prioridades de producto acordadas (2026-10-21): **Chat → Quedadas/eventos → Comunidades**. **Desde el 2026-11-30 manda el brief de quedadas** (D-052): ver «Fase Q1». **Desde el 2026-12-02, la guía de producto** (D-058) añade el **orden unificado** (cierre de Q1 + Fases 0, A, B y C, D-074), que manda sobre la tabla «Fase Q1».
+> Prioridades de producto acordadas (2026-10-21): **Chat → Quedadas/eventos → Comunidades**. **Desde el 2026-11-30 manda el brief de quedadas** (D-052): ver «Fase Q1». **Desde el 2026-12-02, la guía de producto** (D-058) añade el **orden unificado** (cierre de Q1 + Fases 0, A, B y C, D-074), que manda sobre la tabla «Fase Q1». **Desde el 2026-12-10 manda el lanzamiento (D-080):** fase cerrada en producción hacia el 21 de febrero de 2027 y apertura pública el 8 de marzo. Ver «Lanzamiento».
 > Entorno objetivo actual: **servidor privado de Yago** (docker compose). El hosting gestionado se planificará después de la demo.
 > El estado de cada tarea está en su archivo (`tasks/Txx-*.md`); este documento solo define **orden y dependencias**.
 
@@ -53,7 +53,53 @@
 
 **Q2–Q5** (sin fichas todavía): Explorar con mapa vectorial, onboarding, Inicio completo, después de la quedada, comunidades por zona, perfil de corredora, solicitudes de mensaje, recurrencia (Q2) · logros, retos y carreras (Q3) · Strava (Q4) · app nativa (Q5). Ver el brief §9.
 
+## Lanzamiento: fase cerrada hacia el 21 de febrero y apertura el 8 de marzo de 2027 (D-080)
+
+> **Manda sobre el orden unificado de abajo.** Prioridad: una app bien hecha para las usuarias, en uso real por corredoras de confianza antes del anuncio del 8M. El patrocinio va después.
+> **Congelación hacia el 8 de febrero:** después solo hay arreglos, pruebas y preparación. Si no da tiempo, se recorta **desde el final del bloque 1**, nunca del bloque 2.
+> Las puertas A y B se siguen como métricas, no como condición (D-080.5). Límite WIP de siempre (2–3 PRs abiertas).
+
+### 1. Producto para la fase cerrada (hasta ~8 feb), en este orden
+| # | Tarea | Depende de | Paralelizable con | Notas |
+|---|---|---|---|---|
+| 1 | [T98 Enlace de invitación](tasks/T98-invite-link.md) | — | T77 | S. La única forma de entrar hasta el 8M (D-080.8) |
+| 2 | [T77 ✓ de la cuenta de la asociación](tasks/T77-official-account-badge.md) | T75 (hecha) | T98 | `security-reviewer`. Las comunidades de zona las crea cada coordinadora y se verifican con T33 (D-080.7) |
+| 3 | [T82 Zonas de comunidad](tasks/T82-community-zones.md) | — | T59c | Las zonas de arranque las da la dirección |
+| 4 | [T59c Inicio «Quedadas esta semana» y tarjetas en el feed](tasks/T59-home-upcoming-and-feed-cards.md) | T59a (hecha) | T82 | Lo primero que ve cada invitada |
+| 5 | [T65a/b Ficha de comunidad y muro](tasks/T65-community-page-and-wall.md) | T75, T58b | T80 | `security-reviewer` en T65b. Lo que preparan las coordinadoras |
+| 6 | [T80a/b/c Series](tasks/T80-recurring-events.md) | T79, T64a | T65 | La quedada semanal de cada zona |
+| 7 | [T68 Denunciar en todas partes](tasks/T68-report-everywhere.md) | T62b | T87 | Seguridad antes de abrir |
+| 8 | [T87 Primera quedada sin miedo](tasks/T87-first-event-without-fear.md) | T79, T62b | T68 | Para las nuevas que traiga el 8M |
+| 9 | [T97 Perfil desplazable](tasks/T97-scrollable-profile.md) | T90 | T70 | D-079. Maqueta antes de programar |
+| 10 | [T70 a/c/d Aplicar el sistema de diseño](tasks/T70-design-system-rollout.md) | pantallas anteriores | T97 | Repaso final de pantallas |
+
+### 2. Producción lista (en paralelo, antes del ~21 feb; casi todo lo ejecuta Yago)
+| Tarea | Qué falta |
+|---|---|
+| [T28 Pruebas de carga](tasks/T28-load-testing.md) | Ejecutarla contra el VPS, informe y ajustes. **Antes del reinicio** de T99 |
+| [T27 Observabilidad](tasks/T27-observability.md) | `SENTRY_DSN` en el VPS y monitor externo (T27d) |
+| [T26d PWA en móviles reales](tasks/T26-pwa.md) | Prueba en iPhone y Android contra el VPS |
+| [T07c4](tasks/T07c-public-vps.md) | Checklist de salida de `PRODUCTION_SETUP.md` |
+| [T69b Política de privacidad](tasks/T69-product-analytics.md) | Texto (lo valida Yago) y `TERMS_VERSION` en el despliegue del lanzamiento (D-074.7) |
+| [T99 Puesta en marcha](tasks/T99-launch-runbook.md) | Reinicio de datos, comunidades de zona y códigos (incluye [T74](tasks/T74-launch-setup.md)) y la apertura del 8M |
+
+### 3. Durante la fase cerrada (21 feb – 8 mar)
+Arreglos de lo que encuentren las coordinadoras, primero. Si hay hueco, en este orden:
+1. [T76 Coordinadoras](tasks/T76-coordinators-panel.md): que la administración pueda cambiar o retirar capitanas en las comunidades verificadas (D-061.2). `security-reviewer`.
+2. [T60c Registro desde el enlace](tasks/T60-public-event-link.md): volver a la quedada tras registrarse, para la apertura. Sin valor de invitación ni cambios en la autenticación (D-080.8); puede estar casi hecho (`keepReturnTo`).
+3. [T69c Métricas](tasks/T69-product-analytics.md): medir la apertura.
+4. [T67 Mensajes «Quedadas · Privados»](tasks/T67-messages-inbox-filter.md).
+5. [T84 Etiquetas y filtros](tasks/T84-event-tags-filters.md).
+
+### 4. Después del 8M
+- **Producto:** [T83](tasks/T83-community-governance.md), [T85](tasks/T85-event-ranking.md), [T88](tasks/T88-organizer-tools.md), [T89](tasks/T89-memory-card.md).
+- **Decisión sobre la app nativa** (D-080.6, T43, T44).
+- **Patrocinio (Fase C):** T34, T91–T93, cuando haya una marca.
+- **Infraestructura:** T45c, T48 si el uso lo pide.
+
 ## Orden unificado: cierre de Q1 + Fases 0, A, B y C (guía del 2026-12-02)
+
+> **Sustituido en el orden por «Lanzamiento» (D-080).** Se conserva por las dependencias y las notas de cada tarea.
 
 > **Referencia:** [`GUIA-2026-12-02-producto.md`](GUIA-2026-12-02-producto.md), D-058 a D-074. Auditoría: [`AUDITORIA.md`](AUDITORIA.md). Métricas: [`METRICAS.md`](METRICAS.md).
 > **Este orden manda sobre la tabla «Fase Q1» de abajo** en lo que choquen (D-074). Máximo **2–3 PRs abiertas** antes de abrir otra (D-058.5), salvo excepción de Yago.
@@ -94,7 +140,7 @@
 | 16 | [T65a/b Ficha de comunidad y muro](tasks/T65-community-page-and-wall.md) | T75, T58b | T67 | `security-reviewer` en T65b; zona cuando exista T82 |
 | 17 | [T67 Mensajes](tasks/T67-messages-inbox-filter.md) · [T68 Denunciar](tasks/T68-report-everywhere.md) · [T70 a/c/d Diseño](tasks/T70-design-system-rollout.md) | T65c / T62b / pantallas | entre sí | — |
 
-**Puerta A:** una quedada semanal fija en Vigo, 4 semanas seguidas, ≥ 3 asistentes **confirmadas**, contando desde T79 en producción (D-074.5). Al cumplirla: decisión sobre React Native (D-074.6) y prueba UX-24 con 3–5 usuarias.
+**Puerta A** (métrica de seguimiento desde D-080): una quedada semanal fija en Vigo, 4 semanas seguidas, ≥ 3 asistentes **confirmadas**, contando desde T79 en producción (D-074.5). Al cumplirla: decisión sobre React Native (D-074.6) y prueba UX-24 con 3–5 usuarias.
 
 ### 4. Fase B — Activación, descubrimiento y captación
 | # | Tarea | Depende de | Paralelizable con | Notas |
@@ -106,7 +152,7 @@
 | 22 | [T88 Herramientas para organizadoras](tasks/T88-organizer-tools.md) | T79, T64b | T89 | `security-reviewer` |
 | 23 | [T97 Perfil desplazable por secciones](tasks/T97-scrollable-profile.md) | T90 | T88, T89 | D-079. Maqueta antes de programar. Después de lo que mueve la activación: el perfil no la empuja directamente |
 
-**Puerta B:** activación a 7 días ≥ 50 %. Despliegue completo al cumplirla; revisión obligatoria el **2027-03-31** si no (D-058.4).
+**Puerta B** (métrica de seguimiento desde D-080): activación a 7 días ≥ 50 %. Despliegue completo al cumplirla; revisión obligatoria el **2027-03-31** si no (D-058.4).
 
 ### 5. Fase C — Primer patrocinador
 | # | Tarea | Depende de | Paralelizable con | Notas |
