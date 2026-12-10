@@ -14,7 +14,7 @@ ROOT=$(git rev-parse --path-format=absolute --git-common-dir)/..; AI="$ROOT/.ai"
 git -C "$ROOT" fetch --prune -q
 gh pr list --state open --author "@me" --json number,title,isDraft,reviewDecision,updatedAt
 sed -n '/^## Siguiente en la cola/,/^## Notas/p' "$AI/STATUS.md"
-grep -n 'AUTOPILOT: STOP' "$AI/STATUS.md"
+grep -nE 'AUTOPILOT: STOP|^WIP' "$AI/STATUS.md"
 ```
 - Solo para las PRs con `updatedAt` posterior a tu última comprobación: `gh pr view <N> --comments` y sus comentarios en línea. Las que ya no están abiertas, revisa si se mergearon (`gh pr list --state merged --limit 5`).
 - Actualiza en STATUS solo lo que haya cambiado y pasa al §4. Nada de leer ROADMAP, SESSION_LOG ni DECISIONS de nuevo.
