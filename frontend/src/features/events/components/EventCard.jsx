@@ -8,6 +8,7 @@ import {
   EVENT_LEVELS, EVENT_TERRAINS, formatDateBadge, formatDistance, formatPaceRange, formatTime, formatWhen, hasStarted, isFull,
 } from '../utils/eventFormat.js'
 import { EventIcon, LevelBars } from './EventIcons.jsx'
+import { originState } from '../utils/eventOrigins.js'
 import './EventCard.css'
 
 const MAX_AVATARS = 3
@@ -17,8 +18,8 @@ const firstName = (person) => (person?.fullName || person?.username || '').trim(
 
 /** «Quedada de Asaltamontes Vigo ✓» when the community signs it, «Quedada de Irene» otherwise (A-2). */
 /** T60b: the public page shows the card without a link (the event itself needs a session). */
-function Main({ asLink, to, className, children }) {
-  return asLink ? <Link to={to} className={className}>{children}</Link> : <div className={className}>{children}</div>
+function Main({ asLink, to, state, className, children }) {
+  return asLink ? <Link to={to} state={state} className={className}>{children}</Link> : <div className={className}>{children}</div>
 }
 
 function Organizer({ event }) {
@@ -101,10 +102,10 @@ function Who({ event, anon, draft }) {
 }
 
 /** The one action of the card: «Voy» · «Ya vas» · «En espera» · «Lista de espera» · «Organizas», with the detail's join flow. */
-function CardAction({ event, onChange }) {
+function CardAction({ event, onChange, origin }) {
   const currentUser = useAuth()?.currentUser
   const [error, setError] = useState('')
-  const { pending, join, leave } = useEventAttendance(event, onChange, { onError: setError })
+  const { pending, join, leave } = useEventAttendance(event, onChange, { onError: setError, origin })
   const attempt = (action) => () => {
     setError('')
     return action()
@@ -151,8 +152,9 @@ function CardAction({ event, onChange }) {
  * action. `variant`: 'full' (lists) or 'compact' (the strip of Home, two chips). `grouped`: the list already shows the
  * day in a header, so the block gives the time. `draft` (T57c): one of her drafts. `onChange` gets the event after
  * joining or leaving; without it the card keeps the change itself. Without a session, only the number of people.
+ * `origin` (T69a, EVENT_ORIGINS): the surface the card is in, measured when she opens it or joins from it.
  */
-export default function EventCard({ event: given, onChange, grouped = false, draft = false, variant = 'full', asLink = true }) {
+export default function EventCard({ event: given, onChange, grouped = false, draft = false, variant = 'full', asLink = true, origin }) {
   const currentUser = useAuth()?.currentUser
   const [own, setOwn] = useState(null)
   const event = !onChange && own?.id === given.id ? own : given
@@ -170,11 +172,11 @@ export default function EventCard({ event: given, onChange, grouped = false, dra
   let action = null
   if (draft) action = <span className="event-card__state event-card__state--draft">Borrador</span>
   else if (cancelled) action = <span className="event-card__state event-card__state--cancel">Cancelada</span>
-  else if (!anon) action = <CardAction event={event} onChange={onChange ?? setOwn} />
+  else if (!anon) action = <CardAction event={event} onChange={onChange ?? setOwn} origin={origin} />
 
   return (
     <article className={className}>
-      <Main asLink={asLink} to={`/events/${event.id}`} className="event-card__main">
+      <Main asLink={asLink} to={`/events/${event.id}`} state={originState(origin)} className="event-card__main">
         <div className={`event-card__date${event.inProgress ? ' event-card__date--live' : ''}`} aria-hidden="true">
           {event.inProgress ? (
             <span className="event-card__live">Ahora</span>

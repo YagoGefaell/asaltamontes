@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import EventCard from './EventCard.jsx'
+import { EVENT_ORIGINS } from '../utils/eventOrigins.js'
 import { canLocate, useLocateZone } from '../hooks/useLocateZone.js'
 import './UpcomingNearStrip.css'
 
@@ -20,7 +21,7 @@ export default function UpcomingNearStrip({ events = [], hasZone = true, reload 
           <ul className="upcoming-strip">
             {events.map((event) => (
               <li key={event.id} className="upcoming-strip__item">
-                <EventCard event={event} variant="compact" />
+                <EventCard event={event} variant="compact" origin={EVENT_ORIGINS.HOME} />
               </li>
             ))}
           </ul>

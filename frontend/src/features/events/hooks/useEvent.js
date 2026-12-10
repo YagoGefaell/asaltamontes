@@ -1,21 +1,28 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { getEventRequest } from '../services/events.service.js'
 
-/** One event by id; `setEvent` lets the attendance button apply optimistic changes. */
-export function useEvent(eventId) {
+/**
+ * One event by id; `setEvent` lets the attendance button apply optimistic changes. `origin` (T69a) goes only with the
+ * first load of each event, which is the view the server measures; `refetch` never sends it.
+ */
+export function useEvent(eventId, { origin } = {}) {
   const [event, setEvent] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   // Only the answer to the latest request counts (the id can change while one is in flight)
   const requestRef = useRef(0)
+  const viewedRef = useRef(null)
+  const originRef = useRef(origin)
 
   const load = useCallback(async () => {
     const requestId = ++requestRef.current
     setLoading(true)
     setError(null)
     try {
-      const loaded = await getEventRequest(eventId)
+      const first = viewedRef.current !== eventId
+      viewedRef.current = eventId
+      const loaded = await getEventRequest(eventId, first ? { origin: originRef.current } : undefined)
       if (requestId === requestRef.current) setEvent(loaded)
     } catch (err) {
       if (requestId !== requestRef.current) return

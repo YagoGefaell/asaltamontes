@@ -1,4 +1,5 @@
 import { formatEventDateTime, formatViewerDateTime } from '../../events/utils/eventFormat.js'
+import { EVENT_ORIGINS } from '../../events/utils/eventOrigins.js'
 
 /** Types in the order of the settings page, with the label of each switch. */
 export const NOTIFICATION_TYPE_LABELS = {
@@ -152,7 +153,7 @@ export function notificationDestination(notification) {
   const ref = encodeURIComponent(target.ref)
   switch (target.type) {
     case 'EVENT':
-      return { to: `/events/${ref}` }
+      return { to: `/events/${ref}`, state: { origin: EVENT_ORIGINS.NOTIFICATION } }
     case 'COMMUNITY':
       // Moderation staff land on the pending requests
       if (notification.type === 'COMMUNITY_JOIN_REQUEST') return { to: `/communities/${ref}/settings/requests` }

@@ -49,6 +49,21 @@ beforeEach(() => {
   })
 })
 
+describe('EventDetail origin (T69a)', () => {
+  it('asks for the event with the origin of the link, or OTHER without one', () => {
+    renderPage()
+    expect(useEvent).toHaveBeenLastCalledWith('e-1', { origin: 'OTHER' })
+    cleanup()
+    useEvent.mockClear()
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/events/e-1', state: { origin: 'MAP' } }]}>
+        <Routes><Route path="events/:id" element={<EventDetail />} /></Routes>
+      </MemoryRouter>,
+    )
+    expect(useEvent).toHaveBeenLastCalledWith('e-1', { origin: 'MAP' })
+  })
+})
+
 describe('EventDetail (T29m)', () => {
   it('shows her own waitlist position and the public count, with no waitlist request (D-038.4)', async () => {
     renderPage({ myStatus: 'WAITLIST', myWaitlistPosition: 51, waitlistCount: 60 })

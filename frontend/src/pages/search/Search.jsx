@@ -11,6 +11,7 @@ import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import ExploreGrid from "../../features/search/components/ExploreGrid";
 import CommunityRow from "../../features/search/components/CommunityRow";
 import EventCard from "../../features/events/components/EventCard";
+import { EVENT_ORIGINS } from "../../features/events/utils/eventOrigins.js";
 import UserCard from "../../shared/ui/UserCard";
 import Tabs from "../../shared/ui/Tabs";
 import SearchField from "../../shared/ui/SearchField";
@@ -164,7 +165,7 @@ const Search = () => {
   const renderCommunity = (community) => <CommunityRow key={community.id} community={community} />;
   const renderEvent = (event) => (
     <div className="search-event" key={event.id}>
-      <EventCard event={event} />
+      <EventCard event={event} origin={EVENT_ORIGINS.SEARCH} />
     </div>
   );
 

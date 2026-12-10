@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import 'leaflet/dist/leaflet.css'
 import { DEFAULT_CENTER, DEFAULT_ZOOM, myEventIcon, OSM_ATTRIBUTION, OSM_TILES, otherEventIcon } from './mapSetup.js'
 import { formatEventDateTime, formatPlaces, isMine } from '../utils/eventFormat.js'
+import { EVENT_ORIGINS, originState } from '../utils/eventOrigins.js'
 import { useAuth } from '../../auth/hooks/useAuth.js'
 import { toBounds } from '../services/events.service.js'
 import './EventMap.css'
@@ -41,7 +42,7 @@ export default function EventsMapView({ events, onBoundsChange }) {
           zIndexOffset={isMine(event, username) ? 1000 : 0}
         >
           <Popup>
-            <Link to={`/events/${event.id}`} className="events-map-popup">
+            <Link to={`/events/${event.id}`} state={originState(EVENT_ORIGINS.MAP)} className="events-map-popup">
               <strong>{event.title}</strong>
               <span>{formatEventDateTime(event.startsAt, event.timezone)}</span>
               <span>{formatPlaces(event.attendeeCount, event.capacity)}</span>

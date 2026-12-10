@@ -4,6 +4,7 @@ import { useMonthEvents } from '../hooks/useMonthEvents.js'
 import { useAuth } from '../../auth/hooks/useAuth.js'
 import { isMine } from '../utils/eventFormat.js'
 import EventCard from './EventCard.jsx'
+import { EVENT_ORIGINS } from '../utils/eventOrigins.js'
 import EmptyState from '../../../shared/ui/EmptyState.jsx'
 import EmptyNote from '../../../shared/ui/EmptyNote.jsx'
 import Skeleton from '../../../shared/ui/Skeleton.jsx'
@@ -117,7 +118,7 @@ export default function EventsCalendar({ now }) {
         {loading && <Skeleton height="104px" />}
         {!loading && error && <EmptyState title="No se han podido cargar las quedadas" description={error} />}
         {!loading && !error && dayEvents.length === 0 && <DayEmpty monthEmpty={events.length === 0} past={selected < today} />}
-        {!loading && dayEvents.map((event) => <EventCard key={event.id} event={event} grouped onChange={replaceEvent} />)}
+        {!loading && dayEvents.map((event) => <EventCard key={event.id} event={event} grouped onChange={replaceEvent} origin={EVENT_ORIGINS.EVENTS} />)}
       </div>
     </div>
   )

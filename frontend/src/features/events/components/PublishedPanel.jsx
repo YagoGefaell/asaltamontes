@@ -6,6 +6,7 @@ import FormError from '../../../shared/forms/FormError.jsx'
 import EventCard from './EventCard.jsx'
 import { EventIcon } from './EventIcons.jsx'
 import { shareUrl, whatsappUrl } from '../utils/eventFormat.js'
+import { eventSharedRequest } from '../services/events.service.js'
 import '../../../shared/forms/Button.css'
 import './PublishedPanel.css'
 
@@ -23,6 +24,7 @@ export default function PublishedPanel({ event }) {
     setError('')
     try {
       await navigator.clipboard.writeText(shareUrl(event))
+      eventSharedRequest(event.id, 'COPY')
       setCopied(true)
       clearTimeout(timer.current)
       timer.current = setTimeout(() => setCopied(false), 2500)
@@ -36,7 +38,8 @@ export default function PublishedPanel({ event }) {
       <p id="published-panel-title" className="published-panel__title"><EventIcon name="check" /> Publicada</p>
       <p className="published-panel__text">Compártela con quien aún no está en la app.</p>
       <EventCard event={event} asLink={false} />
-      <a className="btn primary medium published-panel__whatsapp" href={whatsappUrl(event)} target="_blank" rel="noopener noreferrer">
+      <a className="btn primary medium published-panel__whatsapp" href={whatsappUrl(event)} target="_blank" rel="noopener noreferrer"
+        onClick={() => eventSharedRequest(event.id, 'WHATSAPP')}>
         <FaWhatsapp aria-hidden="true" /> Compartir por WhatsApp
       </a>
       <Button variant="ghost" onClick={copy} className="published-panel__copy">

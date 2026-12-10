@@ -72,7 +72,7 @@ describe('notificationText', () => {
       payload: { title: 'Escaleras', communityName: 'Asaltamontes Vigo', startsAt: '2026-12-02T18:30:00Z', timeZone: 'Europe/Madrid' } }
     expect(notificationText(n).text).toBe('«Asaltamontes Vigo» ha publicado «Escaleras»')
     expect(notificationText(n).detail).not.toBe('')
-    expect(notificationDestination(n)).toEqual({ to: '/events/e-1' })
+    expect(notificationDestination(n)).toEqual({ to: '/events/e-1', state: { origin: 'NOTIFICATION' } })
     expect(NOTIFICATION_TYPE_LABELS.COMMUNITY_EVENT_PUBLISHED).toBe('Una comunidad mía publica una quedada')
   })
 
@@ -112,7 +112,7 @@ describe('notificationText', () => {
 
 describe('notificationDestination', () => {
   it('maps each target type to a route', () => {
-    expect(notificationDestination({ target: { type: 'EVENT', ref: 'u-1' } })).toEqual({ to: '/events/u-1' })
+    expect(notificationDestination({ target: { type: 'EVENT', ref: 'u-1' } })).toEqual({ to: '/events/u-1', state: { origin: 'NOTIFICATION' } })
     expect(notificationDestination({ type: 'POST_COMMENT', target: { type: 'POST', ref: 'p-1' } })).toEqual({ to: '/posts/p-1?comments=1' })
     expect(notificationDestination({ target: { type: 'COMMUNITY', ref: 'trail-vigo' } })).toEqual({ to: '/communities/trail-vigo' })
     expect(notificationDestination({ target: { type: 'USER', ref: 'ana' } })).toEqual({ to: '/users/ana' })

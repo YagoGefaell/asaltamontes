@@ -7,6 +7,7 @@ vi.mock('../../../lib/api-client.js', () => ({
 import { apiClient } from '../../../lib/api-client.js'
 import {
   buildEventsQuery, getEventAttendeesRequest, getEventCalendarRequest, getEventChatRequest, getEventsInBoundsRequest, getEventsRequest, toBounds, joinEventRequest, leaveEventRequest,
+  getEventRequest, maybeEventRequest, eventSharedRequest,
 } from './events.service.js'
 
 describe('buildEventsQuery', () => {
@@ -54,6 +55,27 @@ describe('events service', () => {
     expect(apiClient.post).toHaveBeenCalledWith('/api/events/7/join', {})
     await leaveEventRequest(7)
     expect(apiClient.post).toHaveBeenCalledWith('/api/events/7/leave', {})
+  })
+
+  it('sends where she came from (T69a) only when there is one', async () => {
+    apiClient.get.mockResolvedValue({ id: 'e 1' })
+    await getEventRequest('e 1', { origin: 'HOME' })
+    expect(apiClient.get).toHaveBeenLastCalledWith('/api/events/e%201?origin=HOME')
+    await getEventRequest('e 1')
+    expect(apiClient.get).toHaveBeenLastCalledWith('/api/events/e%201')
+    apiClient.post.mockResolvedValue({ id: 7 })
+    await joinEventRequest(7, 'MAP')
+    expect(apiClient.post).toHaveBeenLastCalledWith('/api/events/7/join?origin=MAP', {})
+    await maybeEventRequest(7, 'LINK')
+    expect(apiClient.post).toHaveBeenLastCalledWith('/api/events/7/maybe?origin=LINK', {})
+    await leaveEventRequest(7, 'OTHER')
+    expect(apiClient.post).toHaveBeenLastCalledWith('/api/events/7/leave?origin=OTHER', {})
+  })
+
+  it('tells the server she shared, and never fails for her (T69a)', async () => {
+    apiClient.post.mockRejectedValue(new Error('Boom'))
+    await expect(eventSharedRequest('e-1', 'WHATSAPP')).resolves.toBeUndefined()
+    expect(apiClient.post).toHaveBeenLastCalledWith('/api/events/e-1/shared?channel=WHATSAPP', {})
   })
 
   it('asks for the attendees of a status', async () => {
