@@ -40,6 +40,7 @@ public class UserAssembler {
         return new UserProfileDto(
                 user.getUsername(),
                 user.getIsVerified(),
+                user.getVerifiedAt() != null,
                 safe(profile.getFullName()),
                 safe(profile.getBio()),
                 // T59a (Yago, 2026-12-01): her city is private, only used inside for suggestions; whoever wants to say

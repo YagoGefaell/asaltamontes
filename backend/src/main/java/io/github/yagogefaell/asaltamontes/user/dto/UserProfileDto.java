@@ -3,7 +3,10 @@ package io.github.yagogefaell.asaltamontes.user.dto;
 
 public record UserProfileDto(
     String username,
+    // Email confirmed (T24a). Not the ✓: that is {@code verified}
     Boolean isVerified,
+    // T77 (D-070): the account carries the ✓ of a verified account, set only by the administration
+    boolean verified,
 
     String fullName,
     String bio,

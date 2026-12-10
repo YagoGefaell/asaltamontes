@@ -21,6 +21,8 @@ public record AdminUserDetailDto(
         long eventsOrganized,
         String email,
         boolean emailVerified,
+        /** T77: the account carries the ✓ (set from this panel only). */
+        boolean verified,
         /** PASSWORD or GOOGLE (an account with no password was created with Google). No provider ids. */
         String signInMethod,
         long followers,

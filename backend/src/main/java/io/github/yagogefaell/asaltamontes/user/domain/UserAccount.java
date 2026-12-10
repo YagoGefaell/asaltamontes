@@ -56,6 +56,14 @@ public class UserAccount implements UserDetails {
     @Column(name = "is_verified", nullable = false)
     private Boolean isVerified;
 
+    /**
+     * T77 (D-070, D-077): the ✓ of a verified account, set only from the administration panel. Read-only for the entity:
+     * no save of an account (profile edit, sign-up, a stale copy) can set or clear it; only the bulk updates of
+     * {@code UserAccountRepository#markVerified}/{@code #clearVerified} and the purge write the column.
+     */
+    @Column(name = "verified_at", insertable = false, updatable = false)
+    private LocalDateTime verifiedAt;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 

@@ -122,13 +122,14 @@ public class AdminUserDirectoryService {
                        (SELECT COUNT(*) FROM community_members m WHERE m.user_account_id = u.id AND m.status <> 'BANNED'),
                        (SELECT COUNT(*) FROM events e WHERE e.organizer_id = u.id),
                        (SELECT COUNT(*) FROM reports r WHERE r.reported_user_id = u.id),
-                       (SELECT COUNT(*) FROM reports r WHERE r.reported_user_id = u.id AND r.status = 'OPEN')
+                       (SELECT COUNT(*) FROM reports r WHERE r.reported_user_id = u.id AND r.status = 'OPEN'),
+                       (u.verified_at IS NOT NULL)
                 FROM users u LEFT JOIN user_profiles p ON p.user_id = u.id
                 WHERE lower(u.username) = lower(?) AND %s
                 """.formatted(AVATAR_SQL, STATUS_SQL, VISIBLE), (rs, i) -> new Object[] {
                 rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5), rs.getString(6),
                 rs.getTimestamp(7).toLocalDateTime(), localDate(rs.getDate(8)), rs.getString(9), rs.getBoolean(10),
-                rs.getBoolean(11), rs.getLong(12), rs.getLong(13), rs.getLong(14), rs.getLong(15), rs.getLong(16), rs.getLong(17)},
+                rs.getBoolean(11), rs.getLong(12), rs.getLong(13), rs.getLong(14), rs.getLong(15), rs.getLong(16), rs.getLong(17), rs.getBoolean(18)},
                 username);
         if (found.isEmpty()) {
             throw new NotFoundException("Usuaria no encontrada");
@@ -151,7 +152,7 @@ public class AdminUserDirectoryService {
 
         return new AdminUserDetailDto((String) r[1], (String) r[2], (String) r[3], (String) r[4], (String) r[5],
                 (LocalDateTime) r[6], (LocalDate) r[7], (Long) r[13], (Long) r[14],
-                (String) r[8], (Boolean) r[9], (Boolean) r[10] ? "PASSWORD" : "GOOGLE", (Long) r[11], (Long) r[12],
+                (String) r[8], (Boolean) r[9], (Boolean) r[17], (Boolean) r[10] ? "PASSWORD" : "GOOGLE", (Long) r[11], (Long) r[12],
                 new AdminUserDetailDto.Reports((Long) r[15], (Long) r[16]), suspensions);
     }
 

@@ -115,6 +115,7 @@ public class UserRecommendationRepository {
         eligible AS (
             SELECT u.id, u.username, p.full_name, p.profile_picture_url,
                    NOT COALESCE(p.is_public_profile, true) AS private_profile,
+                   (u.verified_at IS NOT NULL) AS verified,
                    COALESCE(p.followers_count, 0) AS followers,
                    COALESCE(f.n, 0) AS fof_n, COALESCE(m.n, 0) AS mates_n,
                    CASE WHEN fm.uid IS NOT NULL THEN 1.0 ELSE 0.0 END AS follows_me,
@@ -152,7 +153,7 @@ public class UserRecommendationRepository {
                    ) * 100)::int AS score
             FROM eligible e
         )
-        SELECT username, full_name, profile_picture_url, private_profile, score
+        SELECT username, full_name, profile_picture_url, private_profile, verified, score
         FROM scored
         WHERE (NOT :hasCursor OR score < :cursorScore OR (score = :cursorScore AND username < :cursorKey))
         ORDER BY score DESC, username DESC
@@ -194,7 +195,8 @@ public class UserRecommendationRepository {
         return jdbc.query(SQL, params, (rs, i) -> new Scored(
                 // Never one she follows or asked to follow (filtered above); private ones need «Solicitar» (BUG-102)
                 new UserSearchDto(rs.getString("username"), rs.getString("full_name"),
-                        rs.getString("profile_picture_url"), false, false, rs.getBoolean("private_profile")),
+                        rs.getString("profile_picture_url"), false, false, rs.getBoolean("private_profile"),
+                        rs.getBoolean("verified")),
                 rs.getInt("score")));
     }
 }

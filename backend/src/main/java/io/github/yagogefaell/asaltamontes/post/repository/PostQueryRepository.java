@@ -45,7 +45,7 @@ public class PostQueryRepository {
      * columns are read for every post, but a community post only sends them to the staff of that community (D-032).
      */
     public record PostRow(Long postId, UUID publicId, String body, Instant createdAt, long likeCount, long commentCount,
-                          String authorUsername, String authorFullName, String authorPicture,
+                          String authorUsername, String authorFullName, String authorPicture, boolean authorVerified,
                           String communitySlug, String communityName, String communityImageUrl, boolean communityVerified,
                           boolean likedByMe, boolean canDelete,
                           boolean staff, Long authorId, Long communityId) {
@@ -53,7 +53,7 @@ public class PostQueryRepository {
 
     /** A comment as the database returns it. */
     public record CommentRow(UUID publicId, String body, Instant createdAt, String authorUsername, String authorFullName,
-                             String authorPicture, boolean canDelete, long likeCount, boolean likedByMe) {
+                             String authorPicture, boolean authorVerified, boolean canDelete, long likeCount, boolean likedByMe) {
     }
 
     /** T53a: {@code width}/{@code height} of the processed original (null if the row is missing), for the Explore mosaic. */
@@ -88,7 +88,9 @@ public class PostQueryRepository {
     private static final String SELECT = """
             SELECT new io.github.yagogefaell.asaltamontes.post.repository.PostQueryRepository$PostRow(
                 p.id, p.publicId, p.body, p.createdAt, p.likeCount, p.commentCount,
-                u.username, pr.fullName, pr.profilePictureUrl, c.slug, c.name, c.imageUrl,
+                u.username, pr.fullName, pr.profilePictureUrl,
+                (CASE WHEN u.verifiedAt IS NOT NULL THEN true ELSE false END),
+                c.slug, c.name, c.imageUrl,
                 (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END),
                 (CASE WHEN EXISTS (SELECT 1 FROM PostLike l WHERE l.postId = p.id AND l.userId = :viewer)
                       THEN true ELSE false END),
@@ -207,6 +209,7 @@ public class PostQueryRepository {
         StringBuilder jpql = new StringBuilder("""
                 SELECT new io.github.yagogefaell.asaltamontes.post.repository.PostQueryRepository$CommentRow(
                     cm.publicId, cm.body, cm.createdAt, u.username, pr.fullName, pr.profilePictureUrl,
+                    (CASE WHEN u.verifiedAt IS NOT NULL THEN true ELSE false END),
                     (CASE WHEN cm.authorId = :viewer OR :staff = true OR :postOwner = true THEN true ELSE false END),
                     (SELECT COUNT(cl) FROM PostCommentLike cl JOIN UserAccount lu ON lu.id = cl.userId
                      WHERE cl.commentId = cm.id AND lu.deletionRequestedAt IS NULL),
@@ -243,6 +246,7 @@ public class PostQueryRepository {
         return entityManager.createQuery("""
                 SELECT new io.github.yagogefaell.asaltamontes.post.repository.PostQueryRepository$CommentRow(
                     cm.publicId, cm.body, cm.createdAt, u.username, pr.fullName, pr.profilePictureUrl,
+                    (CASE WHEN u.verifiedAt IS NOT NULL THEN true ELSE false END),
                     (CASE WHEN cm.authorId = :viewer OR :staff = true OR :postOwner = true THEN true ELSE false END),
                     (SELECT COUNT(cl) FROM PostCommentLike cl JOIN UserAccount lu ON lu.id = cl.userId
                      WHERE cl.commentId = cm.id AND lu.deletionRequestedAt IS NULL),
