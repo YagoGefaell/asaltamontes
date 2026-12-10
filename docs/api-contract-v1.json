@@ -460,8 +460,8 @@
                     "isPublicProfile": { "type": "boolean", "example": true },
                     "dmPolicy": { "type": "string", "enum": ["EVERYONE", "FOLLOWING", "MUTUALS", "NOBODY"], "description": "T13: who can start a NEW private chat with her (existing chats are not affected). Default EVERYONE (D-018)" },
                     "eventVisibility": { "type": "string", "enum": ["PUBLIC", "FOLLOWERS", "FRIENDS"], "description": "T94 (D-075): who sees her personal events (outside a community): everyone, her accepted followers, or her friends (mutual follow). Her future ones, published or drafts, follow; whoever is in one keeps seeing it. COMMUNITY is a 400. Also returned by GET /api/users/me" },
-                    "followersCount": { "type": "integer", "example": 150, "description": "D-072 (T90): only here, never in another user's profile" },
-                    "followingCount": { "type": "integer", "example": 200, "description": "D-072 (T90): only here, never in another user's profile" },
+                    "followersCount": { "type": "integer", "example": 150 },
+                    "followingCount": { "type": "integer", "example": 200 },
                     "attendedCount": { "type": "integer", "example": 12, "description": "T90 (D-072): events she went to (confirmed attendance, D-063, still going, event published and not cancelled). The same number others see in her profile" },
                     "homeZone": {
                       "type": "object", "nullable": true,
@@ -789,9 +789,11 @@
                     "isPublicProfile": { "type": "boolean", "example": true },
                     "isFollowing": { "type": "boolean", "example": false },
                     "isFollowRequested": { "type": "boolean", "description": "T23a: the caller asked to follow this private profile and waits for approval", "example": false },
-                    "canViewContent": { "type": "boolean", "description": "T23a (D-025): false for a private profile the caller is not an accepted follower of (nor herself). The header, attendedCount and Follow button are always visible; the events she organizes, her communities and her posts come back empty", "example": true },
+                    "canViewContent": { "type": "boolean", "description": "T23a (D-025): false for a private profile the caller is not an accepted follower of (nor herself). The header, counters and Follow button are always visible; the followers/following lists, events she organizes, her communities and her posts come back empty", "example": true },
                     "isBlockedByMe": { "type": "boolean", "description": "T13: the caller has blocked this user", "example": false },
-                    "attendedCount": { "type": "integer", "example": 12, "description": "T90 (D-072): how many events she went to (confirmed attendance, D-063). Public. Her followers and following counters are never here (only in GET /api/users/me)" },
+                    "followersCount": { "type": "integer", "example": 150, "description": "Public, also in a private profile (D-079)" },
+                    "followingCount": { "type": "integer", "example": 200, "description": "Public, also in a private profile (D-079)" },
+                    "attendedCount": { "type": "integer", "example": 12, "description": "T90 (D-072.2): how many events she went to (confirmed attendance, D-063). Public. The web does not show it yet: it waits for the scrollable profile (D-079)" },
                     "canViewAttended": { "type": "boolean", "example": false, "description": "T90 (D-072): true for herself and her friends (they follow each other, D-059): they may call GET /api/users/{username}/events/attended" }
                   }
                 }
@@ -957,7 +959,6 @@
     "/api/users/following": {
       "get": {
         "summary": "Get users followed by authenticated user",
-        "description": "D-072 (T90): hers alone. GET /api/users/following/{username} answers the same for her own username and 403 for anyone else's, whatever the account, its privacy or a block.",
         "tags": ["Followers"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -1014,7 +1015,6 @@
     "/api/users/followers": {
       "get": {
         "summary": "Get authenticated user's followers",
-        "description": "D-072 (T90): hers alone. GET /api/users/followers/{username} answers the same for her own username and 403 for anyone else's, whatever the account, its privacy or a block.",
         "tags": ["Followers"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [

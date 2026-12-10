@@ -138,14 +138,15 @@ function Profile({
     isVerified = false,
     followersCount = 0,
     followingCount = 0,
-    attendedCount = 0,
   } = profileData;
 
-  // D-072: her followers and following are hers alone; the others only get how many events she went to
-  const displayFollowersCount = currentUser?.followersCount ?? followersCount;
-  const displayFollowingCount = currentUser?.followingCount ?? followingCount;
-  // Which ones: herself and her friends (canViewAttended)
-  const canOpenAttended = isOwnProfile || profileData.canViewAttended === true;
+  const displayFollowersCount = isOwnProfile && currentUser
+    ? currentUser.followersCount
+    : (followersCount || 0);
+
+  const displayFollowingCount = isOwnProfile && currentUser
+    ? currentUser.followingCount
+    : (followingCount || 0);
 
   const isBlockedByMe = blockedOverride ?? Boolean(profileData.isBlockedByMe);
   // Private profile she is not approved for: header only, no lists, events or communities (D-025)
@@ -193,31 +194,16 @@ function Profile({
       />
 
       <section className="pf-top" aria-label="Datos del perfil">
-        <Avatar src={profilePictureUrl} name={fullName || username} size={80} />
+        <Avatar src={profilePictureUrl} name={fullName || username} size="xl" />
         <div className="pf-stats">
-          {canOpenAttended ? (
-            <button type="button" className="pf-stat" onClick={() => navigate(`${base}/attended`)} aria-label={`Ver las ${attendedCount} quedadas a las que ${isOwnProfile ? "has" : "ha"} ido`}>
-              <span className="pf-stat__count">{attendedCount}</span>
-              <span className="pf-stat__label">Quedadas</span>
-            </button>
-          ) : (
-            <div className="pf-stat pf-stat--static">
-              <span className="pf-stat__count">{attendedCount}</span>
-              <span className="pf-stat__label">Quedadas</span>
-            </div>
-          )}
-          {isOwnProfile && (
-            <>
-              <button type="button" className="pf-stat" onClick={() => navigate("/me/followers")} aria-label="Ver seguidoras">
-                <span className="pf-stat__count">{displayFollowersCount}</span>
-                <span className="pf-stat__label">Seguidoras</span>
-              </button>
-              <button type="button" className="pf-stat" onClick={() => navigate("/me/following")} aria-label="Ver a quién sigues">
-                <span className="pf-stat__count">{displayFollowingCount}</span>
-                <span className="pf-stat__label">Siguiendo</span>
-              </button>
-            </>
-          )}
+          <button type="button" className="pf-stat" onClick={() => navigate(`${base}/followers`)} aria-label="Ver seguidoras" disabled={isLocked}>
+            <span className="pf-stat__count">{displayFollowersCount}</span>
+            <span className="pf-stat__label">Seguidoras</span>
+          </button>
+          <button type="button" className="pf-stat" onClick={() => navigate(`${base}/following`)} aria-label="Ver a quién sigue" disabled={isLocked}>
+            <span className="pf-stat__count">{displayFollowingCount}</span>
+            <span className="pf-stat__label">Siguiendo</span>
+          </button>
         </div>
       </section>
 

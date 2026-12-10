@@ -21,13 +21,14 @@
 - `security-reviewer`: cambia qué datos personales devuelve el perfil.
 
 ## Criterios de aceptación
-- [x] Nadie más que ella ve sus contadores ni sus listas de seguidoras y siguiendo, en ningún endpoint.
-- [x] La lista de asistidas solo la ven ella y sus amigas; el número, todas.
+- [x] ~~Nadie más que ella ve sus contadores ni sus listas de seguidoras y siguiendo, en ningún endpoint.~~ Revertido por Yago en la revisión de #445 (D-079): seguidoras y siguiendo son públicos, también en un perfil privado.
+- [x] La lista de asistidas solo la ven ella y sus amigas; el número, todas (en la API).
 
 ## Tests requeridos
 - Componentes de Inicio y Perfil; IT del DTO de perfil si cambia. `/ui-review`.
 
-## Decisiones en la PR
-- **Listas ajenas: 403**, no página vacía (acordado con `security-reviewer`). `GET /api/users/followers|following/{username}` responde 403 a cualquier nombre que no sea el suyo, sin mirar la cuenta: no revela si existe, si es privada ni si hay un bloqueo, y no hace creer al cliente que «no tiene seguidoras». Se quitan las rutas `/users/:username/followers|following` del frontend.
-- **Asistidas:** `GET /api/users/{username}/events/attended` (ella y sus amigas; 403 al resto, 404 si no existe o hay bloqueo). Cada quedada se filtra además con las reglas de visibilidad de quien mira, así que una amiga puede ver menos quedadas que el número público.
-- El número cuenta las quedadas publicadas en las que sigue apuntada y su asistencia está confirmada (`attended = true`, D-063).
+## Decisiones en la PR (#445)
+- **Seguidoras y siguiendo, como antes de T90** (Yago, D-079): contadores y listas igual que en `main` (contadores siempre; listas de un perfil privado, solo para ella y sus seguidoras aceptadas).
+- **Asistidas:** `GET /api/users/{username}/events/attended` (ella y sus amigas; 403 al resto, 404 si no existe o hay bloqueo). Cada quedada se filtra además con las reglas de visibilidad de quien mira, así que una amiga puede ver menos quedadas que el número.
+- El número (`attendedCount`, en `/api/users/me` y en el perfil ajeno) cuenta las quedadas publicadas en las que sigue apuntada y su asistencia está confirmada (`attended = true`, D-063).
+- **Sin acceso en el perfil todavía** (D-079): la cabecera no muestra el número ni enlaza la lista; las pantallas `/me/attended` y `/users/:username/attended` existen y las enlazará el perfil desplazable (ficha pendiente).

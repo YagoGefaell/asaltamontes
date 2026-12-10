@@ -1,14 +1,17 @@
 import { getFollowingRequest } from "../../features/users/services/users.service";
 import FollowListPage from "./FollowListPage";
+import { useParams } from "react-router-dom";
 
-/** Hers alone (D-072): nobody else sees who follows her or whom she follows. */
 function Following() {
+  const { username } = useParams();
+
   return (
     <FollowListPage
       type="following"
       title="Siguiendo"
       fetchFunction={getFollowingRequest}
-      emptyMessage="No sigues a nadie aún"
+      username={username}
+      emptyMessage={username ? `@${username} no sigue a nadie aún` : `No sigues a nadie aún`}
       searchPlaceholder="Buscar en siguiendo..."
       resultsCountMessage={(count) => `Siguiendo a ${count} usuarias`}
     />

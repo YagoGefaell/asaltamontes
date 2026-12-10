@@ -19,8 +19,11 @@ public record UserProfileDto(
     // True when the requester has blocked this user (so the client offers "Desbloquear")
     Boolean isBlockedByMe,
 
-    // T90 (D-072): her followers and following are hers alone (UserSelfDto), never here. In public, how many events she
-    // went to (confirmed, D-063)
+    // Public even in a private profile (D-079)
+    Long followersCount,
+    Long followingCount,
+    // T90 (D-072.2): how many events she went to (confirmed, D-063), for everybody. Not shown yet: it waits for the
+    // scrollable profile (D-079)
     Long attendedCount,
     // True for herself and her friends (they follow each other, D-059): they may open which events those were
     Boolean canViewAttended

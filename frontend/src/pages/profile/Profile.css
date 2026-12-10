@@ -19,8 +19,7 @@
 .pf-top {
   display: flex;
   align-items: center;
-  /* T90: three counters on her own profile (Quedadas · Seguidoras · Siguiendo) fit at 360 px */
-  gap: var(--space-4);
+  gap: var(--space-6);
   padding: var(--space-4) var(--space-4) var(--space-2);
   background: var(--background);
 }
@@ -33,19 +32,16 @@
   display: flex;
   flex: 1;
   justify-content: space-around;
-  gap: var(--space-1);
-  min-width: 0;
+  gap: var(--space-2);
 }
 
 .pf-stat {
   display: flex;
   flex-direction: column;
   align-items: center;
-  flex: 1 1 0;
   min-width: var(--touch-min);
-  max-width: 7rem;
   min-height: var(--touch-min);
-  padding: 0;
+  padding: 0 var(--space-2);
   border: 0;
   background: transparent;
   color: var(--text-color);
@@ -192,6 +188,6 @@
   font-size: var(--text-sm);
 }
 
-.pf-stat--static {
+.pf-stat:disabled {
   cursor: default;
 }

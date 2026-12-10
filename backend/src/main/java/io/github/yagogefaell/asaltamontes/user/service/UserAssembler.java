@@ -51,6 +51,8 @@ public class UserAssembler {
                 isFollowRequested,
                 canViewContent,
                 isBlockedByMe,
+                profile.getFollowersCount(),
+                profile.getFollowingCount(),
                 attendedCount,
                 canViewAttended
         );

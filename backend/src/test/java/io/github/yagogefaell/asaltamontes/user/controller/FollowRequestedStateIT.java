@@ -32,8 +32,9 @@ class FollowRequestedStateIT extends AbstractIntegrationTest {
         UserAccount secret = testData.createUser();
         UserAccount open = testData.createUser();
         setPublic(secret, false);
-        // secret follows ana (public), so she is in ana's own list of followers
-        follow(secret, ana);
+        // Both follow "open", so they show in each other's lists of followers of "open"
+        follow(ana, open);
+        follow(secret, open);
 
         JsonNode before = find(get("/api/users/search").param("query", secret.getUsername()), ana, secret);
         assertThat(before.get("isPrivate").asBoolean()).isTrue();
@@ -43,7 +44,7 @@ class FollowRequestedStateIT extends AbstractIntegrationTest {
         follow(ana, secret); // a request, not a follow
 
         assertThat(find(get("/api/users/search").param("query", secret.getUsername()), ana, secret).get("isFollowRequested").asBoolean()).isTrue();
-        JsonNode inFollowers = find(get("/api/users/followers"), ana, secret);
+        JsonNode inFollowers = find(get("/api/users/followers/" + open.getUsername()), ana, secret);
         assertThat(inFollowers.get("isFollowRequested").asBoolean()).isTrue();
         assertThat(inFollowers.get("isFollowing").asBoolean()).isFalse();
         // A public profile is not private

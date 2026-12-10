@@ -96,7 +96,7 @@ class InactiveAccountsInListsIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.content[*].username", contains(visible)))
                 .andExpect(jsonPath("$.totalElements").value(1));
 
-        mockMvc.perform(get("/api/users/followers").with(auth.bearer(ana)))
+        mockMvc.perform(get("/api/users/followers/" + ana.getUsername()).with(auth.bearer(friend)))
                 .andExpect(jsonPath("$.content[*].username", contains(visible, friend.getUsername())))
                 .andExpect(jsonPath("$.totalElements").value(2));
         mockMvc.perform(get("/api/users/followers/" + friend.getUsername()).with(auth.bearer(friend)))
@@ -113,7 +113,7 @@ class InactiveAccountsInListsIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.totalElements").value(1));
         // A never-suspended account (suspendedUntil null, not permanent) stays in the lists
-        mockMvc.perform(get("/api/users/followers").with(auth.bearer(ana)))
+        mockMvc.perform(get("/api/users/followers/" + ana.getUsername()).with(auth.bearer(friend)))
                 .andExpect(jsonPath("$.content[*].username", org.hamcrest.Matchers.hasItem(friend.getUsername())));
     }
 }

@@ -24,8 +24,8 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
 
 /**
- * T90 (D-072): in public, only how many events she went to; which ones, only for herself and her friends. Her followers
- * and following, counters and lists, are hers alone.
+ * T90 (D-072): how many events she went to, for everybody; which ones, only for herself and her friends. Her followers
+ * and following stay public, as before (D-079).
  */
 class ProfileAttendedIT extends AbstractIntegrationTest {
 
@@ -50,12 +50,12 @@ class ProfileAttendedIT extends AbstractIntegrationTest {
         UUID cancelled = went(ana, org, "Cancelada", 4, true);
         jdbc.update("UPDATE events SET status = 'CANCELLED', cancelled_at = now() WHERE public_id = ?", cancelled);
 
-        // The number, for everybody; the counters of followers and following, for nobody else
+        // The number, for everybody, next to the counters of followers and following (public, D-079)
         for (UserAccount viewer : List.of(stranger, follower, friend)) {
             profile(viewer, ana).andExpect(status().isOk())
                     .andExpect(jsonPath("$.attendedCount").value(2))
-                    .andExpect(jsonPath("$.followersCount").doesNotExist())
-                    .andExpect(jsonPath("$.followingCount").doesNotExist());
+                    .andExpect(jsonPath("$.followersCount").value(2))
+                    .andExpect(jsonPath("$.followingCount").value(1));
         }
         mockMvc.perform(get("/api/users/me").with(auth.bearer(ana)))
                 .andExpect(jsonPath("$.attendedCount").value(2))
@@ -109,27 +109,6 @@ class ProfileAttendedIT extends AbstractIntegrationTest {
         attended(bea, testData.createUser()).andExpect(status().isForbidden());
         mockMvc.perform(get("/api/users/{u}/events/attended", "nadie-" + UUID.randomUUID()).with(auth.bearer(bea)))
                 .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void theListsOfFollowersAndFollowing_areHersAlone() throws Exception {
-        UserAccount ana = testData.createUser();
-        UserAccount friend = testData.createUser();
-        follow(friend, ana);
-        follow(ana, friend);
-
-        for (String list : List.of("followers", "following")) {
-            mockMvc.perform(get("/api/users/" + list + "/{u}", ana.getUsername()).with(auth.bearer(friend)))
-                    .andExpect(status().isForbidden());
-            // Unknown accounts get the same answer: it does not tell who exists
-            mockMvc.perform(get("/api/users/" + list + "/{u}", "nadie-" + UUID.randomUUID()).with(auth.bearer(friend)))
-                    .andExpect(status().isForbidden());
-            mockMvc.perform(get("/api/users/" + list + "/{u}", ana.getUsername().toUpperCase()).with(auth.bearer(ana)))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.content[*].username").value(contains(friend.getUsername())));
-            mockMvc.perform(get("/api/users/" + list).with(auth.bearer(ana)))
-                    .andExpect(jsonPath("$.content[*].username").value(contains(friend.getUsername())));
-        }
     }
 
     /** She went ({@code attended}: true, false or null without answering) to an event of {@code org} {@code daysAgo} days ago. */

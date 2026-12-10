@@ -92,6 +92,8 @@ class AccountDeletionIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(0));
         mockMvc.perform(get("/api/users/" + ana.getUsername() + "/posts").with(auth.bearer(bea))).andExpect(status().isNotFound());
         assertThat(feedOf(bea)).doesNotContain(post.toString());
+        mockMvc.perform(get("/api/users/followers/" + ana.getUsername()).with(auth.bearer(bea)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(0));
         mockMvc.perform(get("/api/users/following").with(auth.bearer(bea)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(0));
         // Nobody can follow her or write to her
