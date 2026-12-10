@@ -462,6 +462,7 @@
                     "eventVisibility": { "type": "string", "enum": ["PUBLIC", "FOLLOWERS", "FRIENDS"], "description": "T94 (D-075): who sees her personal events (outside a community): everyone, her accepted followers, or her friends (mutual follow). Her future ones, published or drafts, follow; whoever is in one keeps seeing it. COMMUNITY is a 400. Also returned by GET /api/users/me" },
                     "followersCount": { "type": "integer", "example": 150 },
                     "followingCount": { "type": "integer", "example": 200 },
+                    "attendedCount": { "type": "integer", "example": 12, "description": "T90 (D-072): events she went to (confirmed attendance, D-063, still going, event published and not cancelled). The same number others see in her profile" },
                     "homeZone": {
                       "type": "object", "nullable": true,
                       "description": "T59a (D-052.12): her zone for «Próximas cerca de ti», set with PUT /api/users/me/zone; null when she has none. Private: it is never in another user's profile, search or listing",
@@ -720,6 +721,24 @@
         }
       }
     },
+    "/api/users/{username}/events/attended": {
+      "get": {
+        "summary": "Events a user went to (T90, D-072)",
+        "description": "Published events where she is going and her attendance is confirmed (D-063), most recent first. They reveal where and when she runs, so only she and her friends (mutual follow, D-059) may ask; each event, besides, only if the caller can see it (same rules as the detail: a members-only event of a community the caller is not in is left out). The number in the profile (attendedCount) may therefore be higher than what a friend sees here.",
+        "tags": ["Users", "Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "username", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 0 } },
+          { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+        ],
+        "responses": {
+          "200": { "description": "Spring Page of EventSummary" },
+          "403": { "description": "The caller is neither her nor a friend of hers" },
+          "404": { "description": "Unknown user, or a block with the caller in either direction (same response, D-022)" }
+        }
+      }
+    },
     "/api/users/{username}/communities": {
       "get": {
         "summary": "PUBLIC communities of another user (T31b, D-023)",
@@ -772,8 +791,10 @@
                     "isFollowRequested": { "type": "boolean", "description": "T23a: the caller asked to follow this private profile and waits for approval", "example": false },
                     "canViewContent": { "type": "boolean", "description": "T23a (D-025): false for a private profile the caller is not an accepted follower of (nor herself). The header, counters and Follow button are always visible; the followers/following lists, events she organizes, her communities and her posts come back empty", "example": true },
                     "isBlockedByMe": { "type": "boolean", "description": "T13: the caller has blocked this user", "example": false },
-                    "followersCount": { "type": "integer", "example": 150 },
-                    "followingCount": { "type": "integer", "example": 200 }
+                    "followersCount": { "type": "integer", "example": 150, "description": "Public, also in a private profile (D-079)" },
+                    "followingCount": { "type": "integer", "example": 200, "description": "Public, also in a private profile (D-079)" },
+                    "attendedCount": { "type": "integer", "example": 12, "description": "T90 (D-072.2): how many events she went to (confirmed attendance, D-063). Public. The web does not show it yet: it waits for the scrollable profile (D-079)" },
+                    "canViewAttended": { "type": "boolean", "example": false, "description": "T90 (D-072): true for herself and her friends (they follow each other, D-059): they may call GET /api/users/{username}/events/attended" }
                   }
                 }
               }

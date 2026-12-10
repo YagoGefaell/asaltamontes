@@ -34,6 +34,12 @@ public interface EventSearchRepository {
      */
     List<EventSummaryDto> similar(Long userId, Instant now, Instant from, Instant to, Around around, int limit);
 
+    /**
+     * T90 (D-072): the events {@code attendeeId} went to (confirmed attendance, D-063) that the viewer can see, the most
+     * recent first. Who may ask for them is checked by the caller.
+     */
+    Page<EventSummaryDto> attended(Long viewerId, Long attendeeId, Pageable pageable);
+
     /** A circle on the map: the centre of her zone and how far to look from it. */
     record Around(double latitude, double longitude, double radiusKm) {}
 }

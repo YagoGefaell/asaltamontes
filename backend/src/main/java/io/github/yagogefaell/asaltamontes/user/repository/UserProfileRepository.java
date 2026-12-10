@@ -14,6 +14,16 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserProfile;
 
 @Repository
 public interface UserProfileRepository extends JpaRepository<UserProfile, Long> {
+    /**
+     * T90 (D-072): how many events she went to (confirmed, D-063, and still going, like «N fueron»), the public number of
+     * her profile. Native so that user does not depend on event; idx_event_attendees_user_status serves it.
+     */
+    @Query(value = """
+        SELECT count(*) FROM event_attendees a JOIN events e ON e.id = a.event_id
+        WHERE a.user_id = :userId AND a.status = 'GOING' AND a.attended = true AND e.status = 'SCHEDULED'
+        """, nativeQuery = true)
+    long countAttendedEvents(@Param("userId") Long userId);
+
     @Modifying
     @Query("""
         update UserProfile p
