@@ -74,19 +74,22 @@ class ProductEventsIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void aView_isMeasuredOnlyWithAnOrigin_andAnUnknownOneIsOther_neverItsText() throws Exception {
+    void aView_isMeasuredOnlyWithAnOrigin_oncePerHalfHour_andAnUnknownOneIsOther_neverItsText() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();
+        UserAccount cris = testData.createUser();
         UUID id = idOf(create(ana, body(Map.of())));
 
         mockMvc.perform(get("/api/events/" + id).with(auth.bearer(bea))).andExpect(status().isOk());
         mockMvc.perform(get("/api/events/" + id).param("origin", "<script>ana@mail.com").with(auth.bearer(bea)))
                 .andExpect(status().isOk());
-        mockMvc.perform(get("/api/events/" + id).param("origin", "map").with(auth.bearer(bea))).andExpect(status().isOk());
+        // A reload (or a repeated request) is not another view
+        mockMvc.perform(get("/api/events/" + id).param("origin", "HOME").with(auth.bearer(bea))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/events/" + id).param("origin", "map").with(auth.bearer(cris))).andExpect(status().isOk());
 
         List<Map<String, Object>> views = awaitRows("quedada_vista", id, 2);
         assertThat(views).extracting(row -> props(row).get("origin").asText()).containsExactly("OTHER", "MAP");
-        assertThat(views).extracting(row -> row.get("user_id")).containsOnly(bea.getId());
+        assertThat(views).extracting(row -> row.get("user_id")).containsExactly(bea.getId(), cris.getId());
         assertThat(rows("enlace_quedada_abierto", id)).isEmpty();
     }
 

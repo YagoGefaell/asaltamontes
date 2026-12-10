@@ -310,11 +310,13 @@ public class EventService {
     public EventDetailsDto get(UUID eventPublicId, UserAccount user, EventOrigin origin) {
         Event event = findVisible(eventPublicId, user);
         if (origin != null) {
+            // One view per person and event every half hour: reloading or going back is not another one
+            String once = user.getId() + ":" + event.getId();
             eventPublisher.publishEvent(new ProductEventRecorded(ProductEventName.QUEDADA_VISTA, user.getId(), event.getId(),
-                    communityIdOf(event), ProductEventRecorded.props("origin", origin)));
+                    communityIdOf(event), ProductEventRecorded.props("origin", origin), "view:" + once));
             if (origin == EventOrigin.LINK) {
                 eventPublisher.publishEvent(new ProductEventRecorded(ProductEventName.ENLACE_QUEDADA_ABIERTO, user.getId(),
-                        event.getId(), communityIdOf(event), ProductEventRecorded.props("session", true)));
+                        event.getId(), communityIdOf(event), ProductEventRecorded.props("session", true), "open:" + once));
             }
         }
         return toDetails(event, user, attendeeRepository.findStatus(event.getId(), user.getId()).orElse(null));
