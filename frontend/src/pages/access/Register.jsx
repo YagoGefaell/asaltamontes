@@ -39,8 +39,12 @@ const PasswordRegister = ({ googleExpired, routerState }) => {
 
   const mode = useRegistrationMode();
   const [searchParams, setSearchParams] = useSearchParams();
-  // Invitation link (?invite=CODE): fills the field and leaves the code out of the address bar
-  const [inviteCode, setInviteCode] = useState(() => searchParams.get("invite") ?? "");
+  // Invitation link (?invite=CODE): fills the field and leaves the code out of the address bar. Coming back
+  // from the Google form (expired token, another email) the code travels in the router state (T98).
+  const [inviteCode, setInviteCode] = useState(() => {
+    const fromState = routerState?.inviteCode;
+    return searchParams.get("invite") ?? (typeof fromState === "string" ? fromState : "");
+  });
   const [inviteError, setInviteError] = useState("");
   const [googleError, setGoogleError] = useState("");
   // Unticked on purpose: it is her explicit acceptance
