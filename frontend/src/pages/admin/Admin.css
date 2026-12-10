@@ -164,13 +164,19 @@
   color: var(--text-muted);
 }
 
-/* The code is read aloud or typed by hand: big, monospaced, selectable in one tap */
-.admin-invite__code {
+/* The code is read aloud or typed by hand: big, monospaced, selectable in one tap.
+   The copy icon sits inside the box, on the right; the code stays centred in the box. */
+.admin-invite__code-box {
+  position: relative;
   margin: 0 0 var(--space-4);
-  padding: var(--space-4);
   background: var(--background);
   border: 1px solid var(--border-soft);
   border-radius: var(--radius-md);
+}
+
+.admin-invite__code {
+  margin: 0;
+  padding: var(--space-4) calc(var(--touch-min) + var(--space-1));
   color: var(--text-color);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--text-2xl);
@@ -178,6 +184,36 @@
   letter-spacing: 0.12em;
   text-align: center;
   user-select: all;
+}
+
+.admin-invite__copy {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-muted);
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .admin-invite__copy:hover {
+    color: var(--text-color);
+  }
+}
+
+.admin-invite__copy:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .admin-verification__actions {

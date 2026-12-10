@@ -77,6 +77,39 @@ describe('Admin invitations screen (T25b, T29af)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/register?invite=K7MQ2XW9TH`))
     expect(await screen.findByRole('button', { name: 'Enlace copiado' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hecho' })).toBeInTheDocument()
+  })
+
+  it('copies the bare code with the icon next to it', async () => {
+    const writeText = vi.fn().mockResolvedValue()
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    service.getAdminInvitesRequest.mockResolvedValue(page([]))
+    service.createInviteRequest.mockResolvedValue({ id: 'i9', code: 'K7MQ2XW9TH', maxUses: 1 })
+    open()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Crear invitación' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Crear código' }))
+    await screen.findByTestId('invite-code')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar código' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('K7MQ2XW9TH'))
+    expect(await screen.findByRole('button', { name: 'Código copiado' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copiar enlace' })).toBeInTheDocument()
+  })
+
+  it('tells her to copy it by hand when the clipboard fails', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'))
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    service.getAdminInvitesRequest.mockResolvedValue(page([]))
+    service.createInviteRequest.mockResolvedValue({ id: 'i9', code: 'K7MQ2XW9TH', maxUses: 1 })
+    open()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Crear invitación' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Crear código' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Copiar código' }))
+
+    expect(await screen.findByText(/cópialo a mano/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copiar código' })).toBeInTheDocument()
   })
 
   it('rejects an out-of-range number of uses without calling the server', async () => {

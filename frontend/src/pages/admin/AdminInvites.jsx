@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { FiCheck, FiCopy } from 'react-icons/fi'
 import { createInviteRequest, revokeInviteRequest } from '../../features/admin/services/admin.service.js'
 import { useAdminInvites } from '../../features/admin/hooks/useAdminInvites.js'
 import { INVITE_STATUS_LABELS, formatDate, inviteLink } from '../../features/admin/utils/inviteLabels.js'
@@ -59,14 +60,22 @@ function CreatedInvite({ created, onDone }) {
   return (
     <>
       <p className="admin-invite__warning">Guárdalo ahora: no se volverá a mostrar.</p>
-      <p className="admin-invite__code" data-testid="invite-code">{created.code}</p>
+      <div className="admin-invite__code-box">
+        <p className="admin-invite__code" data-testid="invite-code">{created.code}</p>
+        <button
+          type="button"
+          className="admin-invite__copy"
+          aria-label={copied === 'code' ? 'Código copiado' : 'Copiar código'}
+          title={copied === 'code' ? 'Código copiado' : 'Copiar código'}
+          onClick={() => copy('code', created.code)}
+        >
+          {copied === 'code' ? <FiCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}
+        </button>
+      </div>
       <div className="admin-actions">
         <FormError message={copyError} />
         <Button variant="primary" onClick={() => copy('link', inviteLink(created.code))}>
           {copied === 'link' ? 'Enlace copiado' : 'Copiar enlace'}
-        </Button>
-        <Button variant="secondary" onClick={() => copy('code', created.code)}>
-          {copied === 'code' ? 'Código copiado' : 'Copiar código'}
         </Button>
         <Button variant="ghost" onClick={onDone}>Hecho</Button>
       </div>
