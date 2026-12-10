@@ -20,7 +20,7 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
      */
     @Query(value = """
         SELECT count(*) FROM event_attendees a JOIN events e ON e.id = a.event_id
-        WHERE a.user_id = :userId AND a.status = 'GOING' AND a.attended = true AND e.status <> 'CANCELLED'
+        WHERE a.user_id = :userId AND a.status = 'GOING' AND a.attended = true AND e.status = 'SCHEDULED'
         """, nativeQuery = true)
     long countAttendedEvents(@Param("userId") Long userId);
 

@@ -193,7 +193,7 @@ function Profile({
       />
 
       <section className="pf-top" aria-label="Datos del perfil">
-        <Avatar src={profilePictureUrl} name={fullName || username} size="xl" />
+        <Avatar src={profilePictureUrl} name={fullName || username} size={80} />
         <div className="pf-stats">
           {canOpenAttended ? (
             <button type="button" className="pf-stat" onClick={() => navigate(`${base}/attended`)} aria-label={`Ver las ${attendedCount} quedadas a las que ${isOwnProfile ? "has" : "ha"} ido`}>
