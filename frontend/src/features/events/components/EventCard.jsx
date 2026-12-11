@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import Avatar from '../../../shared/ui/Avatar.jsx'
-import CommunityName from '../../../shared/ui/VerifiedBadge.jsx'
+import CommunityName, { UserName } from '../../../shared/ui/VerifiedBadge.jsx'
 import { useAuth } from '../../auth/hooks/useAuth.js'
 import { useEventAttendance } from '../hooks/useEventAttendance.js'
 import {
@@ -36,7 +36,7 @@ function Organizer({ event }) {
   if (!name) return null
   return (
     <p className="event-card__by">
-      Quedada de <b>{name}</b>
+      Quedada de <UserName name={name} verified={event.organizerVerified} className="event-card__by-name" />
     </p>
   )
 }

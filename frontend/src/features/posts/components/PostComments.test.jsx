@@ -43,6 +43,15 @@ describe('PostComments', () => {
     expect(getCommentsRequest).toHaveBeenLastCalledWith('p1', 'cur')
   })
 
+  it('a verified author carries the ✓ next to her name (T77)', async () => {
+    getCommentsRequest.mockResolvedValueOnce({
+      items: [comment('c1', { author: { ...author('oficial'), verified: true } }), comment('c2')], nextBefore: null,
+    })
+    renderComments()
+    expect(await screen.findByText('texto c2')).toBeInTheDocument()
+    expect(screen.getAllByRole('img', { name: 'Verificada' })).toHaveLength(1)
+  })
+
   it('invites to comment when there are none', async () => {
     getCommentsRequest.mockResolvedValue({ items: [], nextBefore: null })
     renderComments()

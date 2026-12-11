@@ -434,7 +434,7 @@ public class PostService {
 
     private static CommentDto toDto(CommentRow r) {
         return new CommentDto(r.publicId(), r.body(), r.createdAt(),
-                new PostDto.Author(r.authorUsername(), r.authorFullName(), r.authorPicture()), r.canDelete(),
+                new PostDto.Author(r.authorUsername(), r.authorFullName(), r.authorPicture(), r.authorVerified()), r.canDelete(),
                 r.likeCount(), r.likedByMe());
     }
 
@@ -482,7 +482,7 @@ public class PostService {
         }
         return rows.stream().map(r -> new PostDto(
                 r.publicId(), r.body(), r.createdAt(),
-                showsAuthor(r, viewerId) ? new PostDto.Author(r.authorUsername(), r.authorFullName(), r.authorPicture()) : null,
+                showsAuthor(r, viewerId) ? new PostDto.Author(r.authorUsername(), r.authorFullName(), r.authorPicture(), r.authorVerified()) : null,
                 r.communitySlug() == null ? null
                         : new PostDto.Community(r.communitySlug(), r.communityName(), r.communityImageUrl(), r.communityVerified()),
                 mediaByPost.getOrDefault(r.postId(), List.of()),

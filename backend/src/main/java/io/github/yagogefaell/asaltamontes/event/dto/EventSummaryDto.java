@@ -26,6 +26,8 @@ public record EventSummaryDto(
     String communityName,
     boolean communityVerified,
     String organizerUsername,
+    // T77: the organizer carries the ✓ of a verified account
+    boolean organizerVerified,
     String imageUrl,
     // Meeting point; null when the event has none (BUG-062)
     Double latitude,
@@ -49,25 +51,25 @@ public record EventSummaryDto(
     public EventSummaryDto(UUID id, String title, EventType type, Instant startsAt, String timezone,
             String meetingPointName, String city, BigDecimal distanceKm, Integer elevationGainM,
             Integer capacity, int attendeeCount, String communitySlug, String communityName, boolean communityVerified,
-            String organizerUsername, String imageUrl, Double latitude, Double longitude, boolean inProgress,
+            String organizerUsername, boolean organizerVerified, String imageUrl, Double latitude, Double longitude, boolean inProgress,
             EventLevel level, EventTerrain terrain, Integer paceMinSPerKm, Integer paceMaxSPerKm, boolean noOneLeftBehind,
             boolean hostedByCommunity) {
         this(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm, elevationGainM, capacity,
-                attendeeCount, communitySlug, communityName, communityVerified, organizerUsername, imageUrl, latitude, longitude,
+                attendeeCount, communitySlug, communityName, communityVerified, organizerUsername, organizerVerified, imageUrl, latitude, longitude,
                 List.of(), inProgress, null, level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, hostedByCommunity);
     }
 
     public EventSummaryDto withAttendeePreview(List<EventAttendeePreviewDto> preview) {
         return new EventSummaryDto(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm,
                 elevationGainM, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
-                imageUrl, latitude, longitude, preview, inProgress, myStatus, level, terrain, paceMinSPerKm, paceMaxSPerKm,
+                organizerVerified, imageUrl, latitude, longitude, preview, inProgress, myStatus, level, terrain, paceMinSPerKm, paceMaxSPerKm,
                 noOneLeftBehind, hostedByCommunity);
     }
 
     public EventSummaryDto withMyStatus(String status) {
         return new EventSummaryDto(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm,
                 elevationGainM, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
-                imageUrl, latitude, longitude, attendeePreview, inProgress, status, level, terrain, paceMinSPerKm, paceMaxSPerKm,
+                organizerVerified, imageUrl, latitude, longitude, attendeePreview, inProgress, status, level, terrain, paceMinSPerKm, paceMaxSPerKm,
                 noOneLeftBehind, hostedByCommunity);
     }
 }

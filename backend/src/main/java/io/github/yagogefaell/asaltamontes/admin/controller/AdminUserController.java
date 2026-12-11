@@ -18,6 +18,7 @@ import io.github.yagogefaell.asaltamontes.admin.dto.AdminUserSummaryDto;
 import io.github.yagogefaell.asaltamontes.admin.dto.SuspendUserDto;
 import io.github.yagogefaell.asaltamontes.admin.service.AdminReportService;
 import io.github.yagogefaell.asaltamontes.admin.service.AdminUserDirectoryService;
+import io.github.yagogefaell.asaltamontes.admin.service.AdminUserVerificationService;
 import io.github.yagogefaell.asaltamontes.community.dto.CursorPageDto;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import jakarta.validation.Valid;
@@ -32,6 +33,7 @@ public class AdminUserController {
 
     private final AdminReportService service;
     private final AdminUserDirectoryService directory;
+    private final AdminUserVerificationService verification;
 
     /**
      * The method-level rule replaces the class-level one: the directory is for ADMIN only, a MODERATOR gets 403. No
@@ -69,6 +71,22 @@ public class AdminUserController {
     @PostMapping("/{username}/unsuspend")
     public ResponseEntity<Void> unsuspend(@AuthenticationPrincipal UserAccount actor, @PathVariable String username) {
         service.unsuspend(actor, username);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** T77 (D-070): gives the ✓ to an account. ADMIN only, audited; 409 if it already has it. 204. */
+    @PostMapping("/{username}/verify")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> verify(@AuthenticationPrincipal UserAccount actor, @PathVariable String username) {
+        verification.verify(actor, username);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** T77: takes the ✓ away. ADMIN only, audited; 409 if it does not have it. 204. */
+    @PostMapping("/{username}/unverify")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> unverify(@AuthenticationPrincipal UserAccount actor, @PathVariable String username) {
+        verification.unverify(actor, username);
         return ResponseEntity.noContent().build();
     }
 }

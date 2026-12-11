@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import FollowUserButton from "../components/FollowUserButton";
 import Button from "../forms/Button";
 import Avatar from "./Avatar";
+import { UserName } from "./VerifiedBadge";
 import { formatters } from "../../utils/helpers";
 import "./UserCard.css";
 
@@ -11,6 +12,7 @@ const UserCard = ({
   fullName, 
   username, 
   profilePictureUrl, 
+  verified = false,
   showFollowButton = false,
   isFollowing = false,
   isFollowRequested = false,
@@ -61,7 +63,7 @@ const UserCard = ({
     >
       <Avatar src={avatarUrl} name={fullName || username} className="user-avatar" />
       <div className="user-info">
-        <span className="user-name">{fullName || username}</span>
+        <UserName name={fullName || username} verified={verified} className="user-name" />
         <span className="user-username">@{username}</span>
       </div>
       {showFollowButton && (

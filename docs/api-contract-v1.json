@@ -449,7 +449,8 @@
                     "username": { "type": "string", "example": "runner123" },
                     "email": { "type": "string", "example": "runner@example.com" },
                     "accountType": { "type": "string", "enum": ["PERSON", "STAFF"], "example": "PERSON", "description": "T45a (D-041): STAFF es la cuenta de administración oculta creada por el despliegue (rol ADMIN, email marcador @staff.invalid). Solo puede llamar a /auth/login, /auth/refresh, /auth/logout, GET /api/users/me y /api/admin/**; cualquier otra ruta de la API responde 403, no puede abrir el WebSocket y su perfil es 404 para el resto" },
-                    "isVerified": { "type": "boolean", "example": true },
+                    "isVerified": { "type": "boolean", "example": true, "description": "Email confirmed (T24a)" },
+                    "verified": { "type": "boolean", "example": false, "description": "T77 (D-070, D-077): the account carries the ✓ of a verified account (the same seal as a verified community). Set only by an ADMIN from the panel. Not the email: that is isVerified" },
                     "hasPassword": { "type": "boolean", "example": true, "description": "false en cuentas solo-Google" },
                     "fullName": { "type": "string", "example": "María Runner" },
                     "bio": { "type": "string", "example": "Passionate runner" },
@@ -648,7 +649,8 @@
                         "properties": {
                           "username": { "type": "string", "example": "runner123" },
                           "fullName": { "type": "string", "example": "María Runner" },
-                          "profilePictureUrl": { "type": "string", "example": "https://example.com/pic.jpg" }
+                          "profilePictureUrl": { "type": "string", "example": "https://example.com/pic.jpg" },
+                          "verified": { "type": "boolean", "description": "T77: the account carries the ✓" }
                         }
                       }
                     },
@@ -781,7 +783,8 @@
                   "type": "object",
                   "properties": {
                     "username": { "type": "string", "example": "runner123" },
-                    "isVerified": { "type": "boolean", "example": true },
+                    "isVerified": { "type": "boolean", "example": true, "description": "Email confirmed (T24a)" },
+                    "verified": { "type": "boolean", "example": false, "description": "T77 (D-070, D-077): the account carries the ✓ of a verified account (the same seal as a verified community). Set only by an ADMIN from the panel. Not the email: that is isVerified" },
                     "fullName": { "type": "string", "example": "María Runner" },
                     "bio": { "type": "string", "example": "Passionate runner" },
                     "city": { "type": "string", "example": "Madrid" },
@@ -993,7 +996,7 @@
                           "username": { "type": "string", "example": "runner456" },
                           "fullName": { "type": "string", "example": "Juan Runner" },
                           "profilePictureUrl": { "type": "string", "example": "https://example.com/pic2.jpg" },
-                          "isFollowing": { "type": "boolean", "example": true }, "isFollowRequested": { "type": "boolean", "description": "BUG-102: the caller asked to follow this private profile and is waiting" }, "isPrivate": { "type": "boolean", "description": "BUG-102: following needs her approval («Solicitar»)" }
+                          "isFollowing": { "type": "boolean", "example": true }, "isFollowRequested": { "type": "boolean", "description": "BUG-102: the caller asked to follow this private profile and is waiting" }, "isPrivate": { "type": "boolean", "description": "BUG-102: following needs her approval («Solicitar»)" }, "verified": { "type": "boolean", "description": "T77: the account carries the ✓" }
                         }
                       }
                     },
@@ -1049,7 +1052,7 @@
                           "username": { "type": "string", "example": "runner789" },
                           "fullName": { "type": "string", "example": "Ana Runner" },
                           "profilePictureUrl": { "type": "string", "example": "https://example.com/pic3.jpg" },
-                          "isFollowing": { "type": "boolean", "example": false }, "isFollowRequested": { "type": "boolean", "description": "BUG-102: the caller asked to follow this private profile and is waiting" }, "isPrivate": { "type": "boolean", "description": "BUG-102: following needs her approval («Solicitar»)" }
+                          "isFollowing": { "type": "boolean", "example": false }, "isFollowRequested": { "type": "boolean", "description": "BUG-102: the caller asked to follow this private profile and is waiting" }, "isPrivate": { "type": "boolean", "description": "BUG-102: following needs her approval («Solicitar»)" }, "verified": { "type": "boolean", "description": "T77: the account carries the ✓" }
                         }
                       }
                     },
@@ -3011,7 +3014,7 @@
     "/api/admin/users/{username}": {
       "get": {
         "summary": "User detail for the administration panel (T46b). ADMIN only, not MODERATOR. Audited",
-        "description": "The list row plus the email and whether it is verified, sign-in method (PASSWORD, or GOOGLE when the account has no password; no provider ids), followers/following, reports received (total and open; the queue is the reports tab) and the suspension history (most recent 20 from the audit log). Every successful read is written to admin_audit_log as ADMIN_VIEW_USER (actor, target; nothing else). 404 for the STAFF account, purged accounts and unknown usernames (not audited). `Cache-Control: no-store`. Suspending and reactivating reuse the existing report resolution and `POST /api/admin/users/{username}/unsuspend`.",
+        "description": "The list row plus the email and whether it is verified (emailVerified), verified (T77: the account carries the ✓), sign-in method (PASSWORD, or GOOGLE when the account has no password; no provider ids), followers/following, reports received (total and open; the queue is the reports tab) and the suspension history (most recent 20 from the audit log). Every successful read is written to admin_audit_log as ADMIN_VIEW_USER (actor, target; nothing else). 404 for the STAFF account, purged accounts and unknown usernames (not audited). `Cache-Control: no-store`. Suspending and reactivating reuse the existing report resolution and `POST /api/admin/users/{username}/unsuspend`.",
         "tags": [
           "Admin"
         ],
@@ -3086,6 +3089,10 @@
                     },
                     "emailVerified": {
                       "type": "boolean"
+                    },
+                    "verified": {
+                      "type": "boolean",
+                      "description": "T77: the account carries the ✓ (given and taken with /verify and /unverify)"
                     },
                     "signInMethod": {
                       "type": "string",
@@ -3422,6 +3429,24 @@
         }
       }
     },
+    "/api/admin/users/{username}/verify": {
+      "post": {
+        "summary": "Give the ✓ of a verified account (T77, D-070, D-077)",
+        "description": "ADMIN only (a MODERATOR gets 403); never from the app or the profile edit. Audited as USER_VERIFIED in admin_audit_log. The hidden STAFF account and purged accounts are 404. The public DTOs that show the user carry it as verified (organizerVerified in events).",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "204": { "description": "Verified" }, "403": { "description": "Not ADMIN" }, "404": { "description": "No such account" }, "409": { "description": "Already verified" } }
+      }
+    },
+    "/api/admin/users/{username}/unverify": {
+      "post": {
+        "summary": "Take the ✓ of a verified account away (T77)",
+        "description": "ADMIN only. Audited as USER_UNVERIFIED.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "204": { "description": "Taken away" }, "403": { "description": "Not ADMIN" }, "404": { "description": "No such account" }, "409": { "description": "Not verified" } }
+      }
+    },
     "/api/admin/users/{username}/unsuspend": {
       "post": {
         "summary": "Lift the suspension of an account (T23c2)",
@@ -3612,7 +3637,7 @@
           "id": { "type": "string", "format": "uuid" },
           "body": { "type": "string", "description": "Plain text, render it as text" },
           "createdAt": { "type": "string", "format": "date-time" },
-          "author": { "type": "object", "nullable": true, "description": "T38 / D-032: a community post is signed by the community, so author is null unless the caller is the owner or a moderator (not banned) of that community, or wrote it herself. Always present on a profile post", "properties": { "username": { "type": "string" }, "fullName": { "type": "string", "nullable": true }, "profilePictureUrl": { "type": "string", "nullable": true } } },
+          "author": { "type": "object", "nullable": true, "description": "T38 / D-032: a community post is signed by the community, so author is null unless the caller is the owner or a moderator (not banned) of that community, or wrote it herself. Always present on a profile post", "properties": { "username": { "type": "string" }, "fullName": { "type": "string", "nullable": true }, "profilePictureUrl": { "type": "string", "nullable": true }, "verified": { "type": "boolean", "description": "T77: the account carries the ✓" } } },
           "community": { "type": "object", "nullable": true, "description": "null for a post on a profile", "properties": { "slug": { "type": "string" }, "name": { "type": "string" }, "imageUrl": { "type": "string", "nullable": true, "description": "Picture of the community (T38)" }, "verified": { "type": "boolean", "description": "Community has the Verificada seal (T33)" } } },
           "media": { "type": "array", "maxItems": 4, "description": "T23d: URLs of POST_IMAGE photos are signed (/media/post-image/<uuid>/medium.jpg?e=<expiry>&s=<signature>), valid for 2-4 h and identical inside a window; without a valid signature nginx answers 403. Use them as given; never build or cache them beyond the page. The same applies to the urls returned by POST /api/media for purpose POST_IMAGE.", "items": { "type": "object", "properties": { "thumb": { "type": "string" }, "medium": { "type": "string" }, "large": { "type": "string" }, "width": { "type": ["integer", "null"], "description": "T53a: width in px of the processed original; null for photos stored without it" }, "height": { "type": ["integer", "null"], "description": "T53a: height in px of the processed original; null for photos stored without it" } } } },
           "likeCount": { "type": "integer" },
@@ -3628,7 +3653,7 @@
           "id": { "type": "string", "format": "uuid" },
           "body": { "type": "string", "description": "Plain text, render it as text" },
           "createdAt": { "type": "string", "format": "date-time" },
-          "author": { "type": "object", "properties": { "username": { "type": "string" }, "fullName": { "type": "string", "nullable": true }, "profilePictureUrl": { "type": "string", "nullable": true } } },
+          "author": { "type": "object", "properties": { "username": { "type": "string" }, "fullName": { "type": "string", "nullable": true }, "profilePictureUrl": { "type": "string", "nullable": true }, "verified": { "type": "boolean", "description": "T77: the account carries the ✓" } } },
           "canDelete": { "type": "boolean", "description": "She wrote it, or she is the owner/moderator of the community of the post" },
           "likeCount": { "type": "integer", "description": "T50a: likes of the comment (accounts that asked to be deleted do not count)" },
           "likedByMe": { "type": "boolean", "description": "T50a: she likes it. PUT/DELETE /api/posts/{postId}/comments/{commentId}/like (idempotent) answer { likedByMe, likeCount }" }
@@ -3785,7 +3810,7 @@
       },
       "EventDetails": {
         "type": "object",
-        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (DRAFT, SCHEDULED, CANCELLED, FINISHED; a DRAFT is only returned to whoever can edit it), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled). T57a: level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity. T62a: maybeCount (public number of «Puede que sí», active accounts only). T79a (D-063): celebratedAt (when it was over and «¿Fuiste?» went out, null before), attendanceOpen (celebrated, not cancelled, less than 7 days ago), attendedCount («N fueron»: confirmed attendances only; null before the celebration, and not public: only the organizer, the administration (ADMIN and MODERATOR) and the captains of its community get it), myAttended (her own answer or the organizer's mark about her, null without confirming), canMarkAttendance (she sees and marks who went). T95: customVisibility (its visibility was chosen for it; a change of the setting keeps it; only for whoever can edit it, false for everybody else) and visibilityChoices (what she may choose when editing it; empty if she cannot edit it). Listing items (EventSummary) also carry level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind and hostedByCommunity for the card"
+        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (DRAFT, SCHEDULED, CANCELLED, FINISHED; a DRAFT is only returned to whoever can edit it), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, organizerVerified (T77: the organizer's account carries the ✓; EventSummary listing items carry it too), imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled). T57a: level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity. T62a: maybeCount (public number of «Puede que sí», active accounts only). T79a (D-063): celebratedAt (when it was over and «¿Fuiste?» went out, null before), attendanceOpen (celebrated, not cancelled, less than 7 days ago), attendedCount («N fueron»: confirmed attendances only; null before the celebration, and not public: only the organizer, the administration (ADMIN and MODERATOR) and the captains of its community get it), myAttended (her own answer or the organizer's mark about her, null without confirming), canMarkAttendance (she sees and marks who went). T95: customVisibility (its visibility was chosen for it; a change of the setting keeps it; only for whoever can edit it, false for everybody else) and visibilityChoices (what she may choose when editing it; empty if she cannot edit it). Listing items (EventSummary) also carry level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind and hostedByCommunity for the card"
       },
       "ChatResponse": {
         "type": "object",

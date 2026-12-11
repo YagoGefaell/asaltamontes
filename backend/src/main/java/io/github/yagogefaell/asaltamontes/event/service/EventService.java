@@ -1416,6 +1416,7 @@ public class EventService {
             organizer.getUsername(),
             profile != null ? profile.getFullName() : null,
             profile != null ? profile.getProfilePictureUrl() : null,
+            organizer.getVerifiedAt() != null,
             event.getImageUrl(),
             event.getCancelReason(),
             event.getCancelledAt(),

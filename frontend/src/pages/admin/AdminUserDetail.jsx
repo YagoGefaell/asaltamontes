@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useAdminUser } from '../../features/admin/hooks/useAdminData.js'
-import { suspendUserRequest, unsuspendUserRequest } from '../../features/admin/services/admin.service.js'
+import { suspendUserRequest, unsuspendUserRequest, unverifyUserRequest, verifyUserRequest } from '../../features/admin/services/admin.service.js'
 import {
   SIGN_IN_LABELS,
   SUSPENSION_ACTION_LABELS,
@@ -25,6 +25,7 @@ import Avatar from '../../shared/ui/Avatar.jsx'
 import ConfirmSheet from '../../shared/ui/ConfirmSheet.jsx'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
+import { UserName } from '../../shared/ui/VerifiedBadge.jsx'
 import './Admin.css'
 import './AdminTiles.css'
 
@@ -39,7 +40,8 @@ function Field({ label, children }) {
 
 /**
  * One user for the administration (T46c). The email is only here, never in the list. Suspending is also possible from
- * here, without a report (D-044); both suspending and reactivating ask first.
+ * here, without a report (D-044); both suspending and reactivating ask first. T77: the ✓ of a verified account is
+ * given and taken only here, also after confirming.
  */
 export default function AdminUserDetail() {
   const { username } = useParams()
@@ -47,7 +49,7 @@ export default function AdminUserDetail() {
   const { isStaffAccount, currentUser } = useAuth()
   const queryClient = useQueryClient()
   const { data: user, isPending, error } = useAdminUser(username)
-  const [confirming, setConfirming] = useState(null) // 'suspend' | 'reactivate' | null
+  const [confirming, setConfirming] = useState(null) // 'suspend' | 'reactivate' | 'verify' | 'unverify' | null
   const [days, setDays] = useState('7')
   const [permanent, setPermanent] = useState(false)
   const [note, setNote] = useState('')
@@ -71,6 +73,25 @@ export default function AdminUserDetail() {
         err.status === 409 ? 'Esta cuenta ya no está suspendida.'
           : err.status === 403 ? 'No tienes permiso para hacer esto.'
             : 'No se ha podido reactivar la cuenta. Inténtalo de nuevo.',
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const toggleVerified = async () => {
+    const verify = confirming === 'verify'
+    setBusy(true)
+    setActionError('')
+    try {
+      await (verify ? verifyUserRequest(user.username) : unverifyUserRequest(user.username))
+      queryClient.setQueryData(queryKeys.adminUser(user.username), { ...user, verified: verify })
+      setConfirming(null)
+    } catch (err) {
+      setActionError(
+        err.status === 409 ? (verify ? 'Esta cuenta ya está verificada.' : 'Esta cuenta ya no está verificada.')
+          : err.status === 403 ? 'No tienes permiso para hacer esto.'
+            : 'No se ha podido guardar. Inténtalo de nuevo.',
       )
     } finally {
       setBusy(false)
@@ -137,7 +158,7 @@ export default function AdminUserDetail() {
             <div className="admin-user admin-user--head">
               <Avatar src={user.avatarUrl} name={user.fullName || user.username} size="lg" />
               <span className="admin-user__body">
-                <h2 className="admin-detail__title">{user.fullName || user.username}</h2>
+                <h2 className="admin-detail__title"><UserName name={user.fullName || user.username} verified={user.verified} /></h2>
                 <span className="admin-user__meta">
                   @{user.username} · {USER_STATUS_LABELS[user.status] ?? user.status}
                   {user.role !== 'USER' && ` · ${USER_ROLE_LABELS[user.role] ?? user.role}`}
@@ -148,6 +169,7 @@ export default function AdminUserDetail() {
             <dl className="admin-fields admin-block">
               <Field label="Email">{user.email}</Field>
               <Field label="Email verificado">{user.emailVerified ? 'Sí' : 'No'}</Field>
+              <Field label="Cuenta verificada">{user.verified ? 'Sí' : 'No'}</Field>
               <Field label="Acceso con">{SIGN_IN_LABELS[user.signInMethod] ?? user.signInMethod}</Field>
               <Field label="Alta">{formatDay(user.createdAt)}</Field>
               <Field label="Última actividad">{formatLastActive(user.lastActiveOn)}</Field>
@@ -179,6 +201,14 @@ export default function AdminUserDetail() {
               )}
             </section>
 
+            {/* Pending deletion: no new seal (the backend refuses too), but one she has can be taken away */}
+            {(user.verified || user.status !== 'PENDING_DELETION') && (
+              <div className="admin-actions">
+                <Button variant="secondary" onClick={() => { setActionError(''); setConfirming(user.verified ? 'unverify' : 'verify') }}>
+                  {user.verified ? 'Quitar verificación' : 'Verificar cuenta'}
+                </Button>
+              </div>
+            )}
             {user.status === 'SUSPENDED' && (
               <div className="admin-actions">
                 <Button variant="secondary" onClick={() => { setActionError(''); setConfirming('reactivate') }}>Reactivar cuenta</Button>
@@ -192,6 +222,29 @@ export default function AdminUserDetail() {
           </>
         )}
       </main>
+
+      <ConfirmSheet
+        open={confirming === 'verify'}
+        title="Verificar cuenta"
+        message={`@${user?.username} llevará el ✓ junto a su nombre.`}
+        confirmLabel="Verificar"
+        loading={busy}
+        error={actionError}
+        onConfirm={toggleVerified}
+        onCancel={() => setConfirming(null)}
+      />
+
+      <ConfirmSheet
+        open={confirming === 'unverify'}
+        title="Quitar verificación"
+        message={`@${user?.username} dejará de llevar el ✓.`}
+        confirmLabel="Quitar"
+        destructive
+        loading={busy}
+        error={actionError}
+        onConfirm={toggleVerified}
+        onCancel={() => setConfirming(null)}
+      />
 
       <ConfirmSheet
         open={confirming === 'reactivate'}

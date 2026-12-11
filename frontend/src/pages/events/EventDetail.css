@@ -260,6 +260,13 @@
   text-decoration: none;
 }
 
+/* T77: her name with the ✓, inline after «Quedada de» */
+.event-detail__by-user {
+  display: inline-flex;
+  vertical-align: bottom;
+  font-weight: 700;
+}
+
 /* What she needs to know if she fits: two columns of facts with their icon */
 .event-facts {
   display: grid;

@@ -43,6 +43,13 @@ describe('EventCard (T58b, UX-1)', () => {
     expect(screen.queryByText('Asaltamontes Vigo')).not.toBeInTheDocument()
   })
 
+  it('her name carries the ✓ when her account is verified (T77)', () => {
+    const { rerender } = card({ hostedByCommunity: false, organizerVerified: true })
+    expect(screen.getByRole('img', { name: 'Verificada' })).toBeInTheDocument()
+    rerender(<MemoryRouter><EventCard event={{ ...base, hostedByCommunity: false, organizerVerified: false }} /></MemoryRouter>)
+    expect(screen.queryByRole('img', { name: 'Verificada' })).not.toBeInTheDocument()
+  })
+
   it('reads level and terrain as text with an icon, plus distance, pace and «Nadie se queda atrás» (UX-2)', () => {
     const { container } = card()
     expect(screen.getByText('Todos los niveles')).toBeInTheDocument()

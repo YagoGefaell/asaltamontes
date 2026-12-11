@@ -27,5 +27,9 @@ public enum AdminAction {
     /** T75 (D-077): an admin renamed a community; the seal stays (note = old → new name). */
     COMMUNITY_RENAMED,
     /** T66: an admin merged a community into another (target = the one kept; note = what moved). */
-    COMMUNITY_MERGED
+    COMMUNITY_MERGED,
+    /** T77 (D-070): an admin gave the ✓ to an account (target = that user). */
+    USER_VERIFIED,
+    /** T77: an admin took the ✓ away from an account. */
+    USER_UNVERIFIED
 }

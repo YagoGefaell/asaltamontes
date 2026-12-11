@@ -23,7 +23,8 @@ public record PostDto(
         boolean likedByMe,
         boolean canDelete) {
 
-    public record Author(String username, String fullName, String profilePictureUrl) {
+    /** {@code verified}: the account carries the ✓ (T77). */
+    public record Author(String username, String fullName, String profilePictureUrl, boolean verified) {
     }
 
     public record Community(String slug, String name, String imageUrl, boolean verified) {

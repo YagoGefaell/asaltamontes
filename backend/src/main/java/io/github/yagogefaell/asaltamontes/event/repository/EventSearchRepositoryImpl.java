@@ -301,7 +301,9 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 cb.<String>selectCase().when(cb.isNull(community.get("deletedAt")), community.<String>get("slug")).otherwise(cb.nullLiteral(String.class)),
                 cb.<String>selectCase().when(cb.isNull(community.get("deletedAt")), community.<String>get("name")).otherwise(cb.nullLiteral(String.class)),
                 cb.<Boolean>selectCase().when(cb.isNotNull(community.get("verifiedAt")), true).otherwise(false),
-                organizer.get("username"), e.get("imageUrl"),
+                organizer.get("username"),
+                cb.<Boolean>selectCase().when(cb.isNotNull(organizer.get("verifiedAt")), true).otherwise(false),
+                e.get("imageUrl"),
                 e.get("latitude"), e.get("longitude"), inProgress(cb, e, Instant.now()),
                 e.get("level"), e.get("terrain"), e.get("paceMinSPerKm"), e.get("paceMaxSPerKm"),
                 e.get("noOneLeftBehind"), e.get("hostedByCommunity")));

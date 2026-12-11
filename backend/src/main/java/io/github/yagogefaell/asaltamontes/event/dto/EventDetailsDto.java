@@ -41,6 +41,8 @@ public record EventDetailsDto(
     String organizerUsername,
     String organizerFullName,
     String organizerPictureUrl,
+    // T77: the organizer carries the ✓ of a verified account
+    boolean organizerVerified,
     String imageUrl,
     String cancelReason,
     Instant cancelledAt,

@@ -24,7 +24,8 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
             (CASE WHEN f.id IS NOT NULL THEN true ELSE false END),
             (CASE WHEN EXISTS (SELECT 1 FROM FollowRequest fr WHERE fr.follower.id = :userId AND fr.followed.id = u.id)
                   THEN true ELSE false END),
-            (CASE WHEN p.isPublicProfile = false THEN true ELSE false END)
+            (CASE WHEN p.isPublicProfile = false THEN true ELSE false END),
+            (CASE WHEN u.verifiedAt IS NOT NULL THEN true ELSE false END)
         )
         FROM UserAccount u
         LEFT JOIN u.profile p
@@ -52,7 +53,8 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
             (CASE WHEN f.id IS NOT NULL THEN true ELSE false END),
             (CASE WHEN EXISTS (SELECT 1 FROM FollowRequest fr WHERE fr.follower.id = :userId AND fr.followed.id = u.id)
                   THEN true ELSE false END),
-            (CASE WHEN p.isPublicProfile = false THEN true ELSE false END)
+            (CASE WHEN p.isPublicProfile = false THEN true ELSE false END),
+            (CASE WHEN u.verifiedAt IS NOT NULL THEN true ELSE false END)
         )
         FROM UserAccount u
         LEFT JOIN u.profile p
@@ -126,6 +128,20 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     @Query("UPDATE UserAccount u SET u.isVerified = true, u.passwordHash = NULL WHERE u.id = :id AND u.isVerified = false "
             + "AND u.passwordHash IS NOT NULL AND u.accountType <> io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF")
     int claimUnverified(@Param("id") Long id);
+
+    /**
+     * T77: gives the ✓ to an account that does not have it. Native because the entity maps the column read-only. 0 if it
+     * was already verified (two admins at once: one wins), or was purged, asked to be deleted or is STAFF meanwhile.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE users SET verified_at = now() WHERE id = :id AND verified_at IS NULL "
+            + "AND deleted_at IS NULL AND deletion_requested_at IS NULL AND account_type <> 'STAFF'", nativeQuery = true)
+    int markVerified(@Param("id") Long id);
+
+    /** T77: takes the ✓ away. 0 if it did not have it. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE users SET verified_at = NULL WHERE id = :id AND verified_at IS NOT NULL", nativeQuery = true)
+    int clearVerified(@Param("id") Long id);
 
     /** BUG-145: suspends only an account that is not suspended now (permanently, or until a date still ahead). */
     @Modifying(flushAutomatically = true, clearAutomatically = true)

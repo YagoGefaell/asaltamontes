@@ -124,6 +124,7 @@ function FollowListPage({
                     isFollowing={Boolean(user.isFollowing)}
                     isFollowRequested={Boolean(user.isFollowRequested)}
                     isPrivate={Boolean(user.isPrivate)}
+                    verified={Boolean(user.verified)}
                   />
                 ))}
                 

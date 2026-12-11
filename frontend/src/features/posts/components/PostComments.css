@@ -97,6 +97,12 @@
   text-decoration: none;
 }
 
+/* T77: the ✓ of a verified account, inline after her name */
+.post-comment__verified {
+  margin-left: 0.25em;
+  vertical-align: -0.125em;
+}
+
 .post-comment__age {
   font-size: var(--text-xs);
   color: var(--text-muted);

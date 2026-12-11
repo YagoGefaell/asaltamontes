@@ -1,6 +1,7 @@
 import "./Profile.css";
 import { useState, useEffect } from "react";
-import { FaCheckCircle, FaLock } from "react-icons/fa";
+import { FaLock } from "react-icons/fa";
+import { VerifiedBadge } from "../../shared/ui/VerifiedBadge";
 import { FiMenu } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
@@ -135,7 +136,7 @@ function Profile({
     fullName = "",
     bio = "",
     profilePictureUrl,
-    isVerified = false,
+    verified = false,
     followersCount = 0,
     followingCount = 0,
   } = profileData;
@@ -211,7 +212,7 @@ function Profile({
         <p className="pf-name">
           {fullName || username}
           {isPrivate && <FaLock className="pf-lock" aria-label="Perfil privado" />}
-          {isVerified && <FaCheckCircle className="pf-verified" aria-label="Cuenta verificada" />}
+          {verified && <VerifiedBadge label="Verificada" />}
         </p>
         {bio && <p className="pf-bio">{bio}</p>}
       </div>
