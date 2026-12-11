@@ -14,7 +14,7 @@ Que la cuenta `@asaltamontesfemale` se reconozca y no se pueda suplantar con el 
 - Migración: `users.verified_at timestamp NULL` (mismo nombre de concepto que en comunidades).
 - Panel: marcar y desmarcar una cuenta como verificada (solo ADMIN, `admin_audit_log`). Nunca desde la app.
 - DTOs públicos de usuaria (perfil, autoría de publicaciones y comentarios, listas, organizadora de quedada): `verified: boolean`.
-- Front: el mismo ✓ (y la misma etiqueta accesible, «Verificada») junto al nombre donde aparezca. Si Yago cambia el icono del ✓ (pendiente de D-077), cambia en los dos sitios.
+- Front: el mismo ✓ (y la misma etiqueta accesible, «Verificada») junto al nombre donde aparezca. Icono: sello festoneado (Yago, 2026-12-11), el mismo en los dos sitios.
 
 ## Fuera de alcance
 - Rótulo «Oficial Asaltamontes» (D-077). Verificar cuentas que no sean la de la asociación: solo si Yago lo pide.

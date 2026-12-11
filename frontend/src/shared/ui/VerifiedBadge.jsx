@@ -1,4 +1,4 @@
-import { FaCheckCircle } from "react-icons/fa";
+import { MdVerified } from "react-icons/md";
 import "./VerifiedBadge.css";
 
 const COMMUNITY_LABEL = "Comunidad verificada";
@@ -6,12 +6,12 @@ const COMMUNITY_LABEL = "Comunidad verificada";
 const ACCOUNT_LABEL = "Verificada";
 
 /**
- * Sello «Verificada» (T33 en comunidades, T77 en cuentas): icono de check (la forma lo distingue, no solo el color)
+ * Sello «Verificada» (T33 en comunidades, T77 en cuentas): sello festoneado con check (la forma lo distingue, no solo el color)
  * con nombre accesible. Sin tooltip: la explicación va como texto en la cabecera de la comunidad.
  */
 export function VerifiedBadge({ className = "", label = COMMUNITY_LABEL }) {
   return (
-    <FaCheckCircle
+    <MdVerified
       role="img"
       aria-label={label}
       className={["verified-badge", className].filter(Boolean).join(" ")}

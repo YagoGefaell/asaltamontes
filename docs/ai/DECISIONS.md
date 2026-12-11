@@ -618,7 +618,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   2. No hay migración: nada se desfirma.
   3. Sigue de D-060: **renombrar desde la administración no quita el sello** (para la fusión de Vigo).
   4. Sigue de D-060: el aviso a las miembros (V-3) salta cuando **cualquier capitana** publica en la comunidad, firmada o no. El texto dice quién: la comunidad si va firmada, ella si es suya.
-- **Pendiente (Yago, sin prioridad):** el icono del ✓ no le convence.
+- **Icono (Yago, 2026-12-11):** sello festoneado con check (`MdVerified`), el mismo en cuentas y comunidades.
 - **Consecuencias:** T75 se reduce a lo anterior. T77 (distintivo de cuenta) y T76 (coordinadoras), que partían de D-060, se revisan antes de empezarlas.
 
 ## D-078 · Una expulsada queda fuera de todo lo de la comunidad, también de sus quedadas públicas (2026-12-08)
