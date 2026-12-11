@@ -79,5 +79,7 @@ public record EventDetailsDto(
     // edit it (it would hint at the private setting of the organizer); false for everybody else
     boolean customVisibility,
     // T95: what she may choose when editing it (empty if she cannot edit it)
-    java.util.List<EventVisibility> visibilityChoices
+    java.util.List<EventVisibility> visibilityChoices,
+    // T80a (D-065): the series it belongs to («Se repite cada martes»), or null
+    EventSeriesDto series
 ) {}

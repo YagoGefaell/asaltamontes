@@ -100,8 +100,24 @@ public record CreateEventDto(
 
     // T95 (D-076): true = the visibility was chosen for this event (it may differ from the setting either way, within
     // what she may choose); absent = the old rule of T94, a visibility can only narrow the setting
-    Boolean customVisibility
+    Boolean customVisibility,
+
+    // T80a (D-065): it repeats every week or every two weeks; absent = a single event
+    @jakarta.validation.Valid
+    RepeatDto repeat
 ) {
+
+    /** The fields before T80a: a single event. */
+    public CreateEventDto(String title, String description, EventType type, Instant startsAt, Instant endsAt,
+            String timezone, String meetingPointName, Double latitude, Double longitude, String city,
+            BigDecimal distanceKm, Integer elevationGainM, Integer capacity, EventVisibility visibility, UUID communityId,
+            EventLevel level, EventTerrain terrain, Integer paceMinSPerKm, Integer paceMaxSPerKm, Boolean noOneLeftBehind,
+            Integer durationMin, String routeUrl, String externalUrl, Boolean hostedByCommunity, Boolean publish,
+            Boolean customVisibility) {
+        this(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude, longitude, city,
+                distanceKm, elevationGainM, capacity, visibility, communityId, level, terrain, paceMinSPerKm, paceMaxSPerKm,
+                noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity, publish, customVisibility, null);
+    }
 
     /** The fields before T95: the visibility can only narrow the setting. */
     public CreateEventDto(String title, String description, EventType type, Instant startsAt, Instant endsAt,
@@ -111,7 +127,7 @@ public record CreateEventDto(
             Integer durationMin, String routeUrl, String externalUrl, Boolean hostedByCommunity, Boolean publish) {
         this(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude, longitude, city,
                 distanceKm, elevationGainM, capacity, visibility, communityId, level, terrain, paceMinSPerKm, paceMaxSPerKm,
-                noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity, publish, null);
+                noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity, publish, null, null);
     }
 
     /** The fields before T57a; the new ones stay empty. */

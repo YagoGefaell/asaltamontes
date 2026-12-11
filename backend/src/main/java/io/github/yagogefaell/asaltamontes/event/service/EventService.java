@@ -44,15 +44,19 @@ import io.github.yagogefaell.asaltamontes.event.domain.Event;
 import io.github.yagogefaell.asaltamontes.event.domain.EventAttendee;
 import io.github.yagogefaell.asaltamontes.event.domain.EventSchedule;
 import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
+import io.github.yagogefaell.asaltamontes.event.domain.EventSeries;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
+import io.github.yagogefaell.asaltamontes.event.domain.SeriesTemplate;
 import io.github.yagogefaell.asaltamontes.event.dto.CreateEventDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventAttendeeDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventDetailsDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventFilter;
+import io.github.yagogefaell.asaltamontes.event.dto.EventSeriesDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventSummaryDto;
 import io.github.yagogefaell.asaltamontes.event.dto.UpdateEventDto;
 import io.github.yagogefaell.asaltamontes.event.repository.EventAttendeeRepository;
 import io.github.yagogefaell.asaltamontes.event.repository.EventRepository;
+import io.github.yagogefaell.asaltamontes.event.repository.EventSeriesRepository;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccountRole;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
@@ -93,6 +97,7 @@ public class EventService {
     private final EventChatService eventChat;
     private final UserFollowRepository followRepository;
     private final OpenEventsLimit openEventsLimit;
+    private final EventSeriesRepository seriesRepository;
 
     /** Creates the event; the organizer is its first attendee (GOING). */
     @Transactional

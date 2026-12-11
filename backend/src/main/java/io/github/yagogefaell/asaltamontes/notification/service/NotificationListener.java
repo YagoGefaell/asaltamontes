@@ -26,6 +26,8 @@ import io.github.yagogefaell.asaltamontes.event.service.EventCancelled;
 import io.github.yagogefaell.asaltamontes.event.service.EventCelebrated;
 import io.github.yagogefaell.asaltamontes.event.service.EventNotificationSource;
 import io.github.yagogefaell.asaltamontes.event.service.EventReminder;
+import io.github.yagogefaell.asaltamontes.event.service.EventSeriesCancelled;
+import io.github.yagogefaell.asaltamontes.event.service.EventSeriesUpdated;
 import io.github.yagogefaell.asaltamontes.event.service.EventNotificationSource.EventInfo;
 import io.github.yagogefaell.asaltamontes.event.service.EventUpdated;
 import io.github.yagogefaell.asaltamontes.infrastructure.config.AsyncConfig;
@@ -137,6 +139,48 @@ public class NotificationListener {
             deliver(new NewNotification(NotificationType.EVENT_CANCELLED, liveActor(event.actorId()), NotificationTargetType.EVENT,
                     info.publicId().toString(), payload), withoutActor(eventSource.attendeeUserIds(event.eventId(), ACTIVE), event.actorId()));
         }));
+    }
+
+    /** T80a: an edit of a series, once per person (the first of its occurrences she is in), not once per occurrence. */
+    @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onEventSeriesUpdated(EventSeriesUpdated event) {
+        safely("EVENT_UPDATED", () -> onceEach(event.eventIds()).forEach((eventId, recipients) ->
+                eventSource.find(eventId).ifPresent(info -> {
+                    Map<String, Object> payload = eventPayload(info);
+                    payload.put("changed", event.changedFields());
+                    payload.put("series", true);
+                    deliver(new NewNotification(NotificationType.EVENT_UPDATED, liveActor(event.actorId()),
+                            NotificationTargetType.EVENT, info.publicId().toString(), payload), recipients);
+                })));
+    }
+
+    /** T80a: a cancelled series, once per person (the first of its occurrences she was in). */
+    @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onEventSeriesCancelled(EventSeriesCancelled event) {
+        safely("EVENT_CANCELLED", () -> onceEach(event.eventIds()).forEach((eventId, recipients) ->
+                eventSource.find(eventId).ifPresent(info -> {
+                    Map<String, Object> payload = eventPayload(info);
+                    payload.put("reason", event.reason());
+                    payload.put("series", true);
+                    deliver(new NewNotification(NotificationType.EVENT_CANCELLED, liveActor(event.actorId()),
+                            NotificationTargetType.EVENT, info.publicId().toString(), payload),
+                            withoutActor(recipients, event.actorId()));
+                })));
+    }
+
+    /** The people in these events (soonest first), each under the first one she is in. */
+    private Map<Long, List<Long>> onceEach(List<Long> eventIds) {
+        Map<Long, List<Long>> byEvent = new LinkedHashMap<>();
+        Set<Long> seen = new java.util.HashSet<>();
+        for (Long eventId : eventIds) {
+            List<Long> recipients = eventSource.attendeeUserIds(eventId, ACTIVE).stream().filter(seen::add).toList();
+            if (!recipients.isEmpty()) {
+                byEvent.put(eventId, recipients);
+            }
+        }
+        return byEvent;
     }
 
     /**

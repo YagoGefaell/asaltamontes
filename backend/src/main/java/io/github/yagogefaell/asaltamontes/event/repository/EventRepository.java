@@ -59,10 +59,11 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
 
     /**
      * T78 (D-062): her published events still to come that count towards the limit: not the drafts, and not the ones signed
-     * by a verified community.
+     * by a verified community. T80a: the occurrences of a series count as one (all of them minus those of a series, plus
+     * one per series).
      */
     @Query("""
-        SELECT COUNT(e) FROM Event e LEFT JOIN e.community c
+        SELECT COUNT(e) - COUNT(s.id) + COUNT(DISTINCT s.id) FROM Event e LEFT JOIN e.community c LEFT JOIN e.series s
         WHERE e.organizer.id = :userId
           AND e.status = io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED
           AND e.startsAt > :now
