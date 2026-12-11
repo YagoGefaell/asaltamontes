@@ -1,6 +1,6 @@
 # T65 — Ficha de comunidad, Muro y chat de comunidad archivado
 
-- **Estado:** pendiente (T65c hecho)
+- **Estado:** pendiente (T65a y T65c hechos)
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T58a (maqueta validada), T58b
 - **Rama sugerida:** `feat/T65a-community-page`, `feat/T65b-community-wall`, `feat/T65c-archive-community-chat`
@@ -20,6 +20,7 @@ Que la ficha de una comunidad diga de un vistazo cuándo quedan y lleve a la pr�
 - Comprobar que `events_30d` cuenta solo quedadas publicadas, no borradores ni canceladas.
 - Sin próxima quedada: estado vacío con acción («¿Organizas la próxima?», solo si es miembro).
 - En la interfaz, la propietaria y las moderadoras se llaman **capitanas**. El código no se renombra.
+- **Hecho (T65a):** bajo la cabecera (nombre, descripción y Unirse/Miembro), «Próxima quedada» con la `EventCard` (la primera de `GET /api/communities/{slug}/events`, que ya aplica visibilidad, bloqueos y expulsiones; solo publicadas) o «No hay ninguna a la vista.» con «¿Organizas la próxima?» para miembros; después ciudad, capitanas (propietaria primero; en una comunidad privada solo las ven sus miembros, como la lista de miembros, BUG-066), «Verificada por Asaltamontes» (el ✓ de D-077) y «N quedadas en los últimos 30 días» (solo si N > 0). `events_30d` (V28) no sirve para esto: cuenta las publicadas (sin borradores ni canceladas) en una ventana de ±30 días para las recomendaciones; la ficha cuenta en vivo las publicadas que empezaron en los últimos 30 días (`eventsLast30Days`, índice `idx_events_community_starts_at`). Zona (T82), enlace de coordinadoras (T76) y cifras (T69c) quedan para cuando estén en `main`. «Eres la propietaria» pasa a «Eres capitana».
 ### T65b — Una sola lista: próximas quedadas y muro, sin pestañas (D-053.5, sustituye a C-2)
 - **Muro**: avisos firmados por la comunidad, que **solo publican las capitanas** (D-052.7; el backend lo exige), más las tarjetas de sus quedadas publicadas, en orden cronológico. Los álbumes llegan en la Fase 2 (D-3).
 - Las publicaciones de comunidad que ya existen se quedan en el Muro (no se migra nada). Las escritas por miembros que no son capitanas siguen visibles; solo se cierra la creación de nuevas.
@@ -35,7 +36,7 @@ Que la ficha de una comunidad diga de un vistazo cuándo quedan y lleve a la pr�
 Zona en mapa, días habituales, niveles y formulario de creación (C-4, C-5, Fase 2), álbumes (Fase 2), fusión (T66).
 
 ## Criterios de aceptación
-- [ ] La ficha muestra la próxima quedada como primer elemento (V-4) y el orden de C-1.
+- [x] La ficha muestra la próxima quedada como primer elemento (V-4) y el orden de C-1.
 - [ ] Sin pestañas: próximas quedadas y muro en una lista; miembros desde la cabecera; solo las capitanas publican avisos (comprobado en el backend).
 - [x] Ningún chat de comunidad admite mensajes nuevos ni aparece en la bandeja; su historial se puede leer.
 - [x] La migración se prueba sobre una BD con chats de comunidad con mensajes.

@@ -1,12 +1,89 @@
 /* The community profile reuses the .pf-* skeleton of Profile.css */
 .community-profile-page .pf-meta {
-  gap: var(--space-3);
-}
-
-.pf-verified-note {
-  margin: 0;
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+
+/* T65a (C-1, V-4): the next event first, then the facts of the community */
+.cp-next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-3);
+  background: var(--background);
+}
+
+.cp-heading {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+
+.cp-next .empty-note {
+  margin: 0;
+}
+
+.cp-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
+  list-style: none;
+  background: var(--background);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.cp-fact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.cp-fact__icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.cp-fact--captains {
+  align-items: flex-start;
+}
+
+.cp-fact__label {
+  flex: none;
+  line-height: var(--touch-min);
+}
+
+.cp-captains {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-3);
+  min-width: 0;
+}
+
+.cp-captain {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
+  color: var(--text-color);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cp-captain:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+@media (hover: hover) {
+  .cp-captain:hover span {
+    text-decoration: underline;
+  }
 }
 
 /* The owner cannot leave: a label next to the name instead of a button that looks disabled (T29aj) */
