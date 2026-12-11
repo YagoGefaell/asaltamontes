@@ -2,7 +2,6 @@ import "../profile/Profile.css";
 import "./CommunityProfileDetail.css";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { FaMapMarkerAlt } from "react-icons/fa";
 import { FiMenu } from "react-icons/fi";
 import CommunityJoinButton from "../../shared/components/CommunityJoinButton";
 import Loading from "../../shared/components/Loading";
@@ -13,6 +12,7 @@ import { VerifiedBadge } from "../../shared/ui/VerifiedBadge";
 import Tabs from "../../shared/ui/Tabs";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import { getCommunityEventsRequest } from "../../features/events/services/events.service";
+import CommunityHighlights from "./CommunityHighlights";
 import { CommunityPostsTab, CommunityEventsTab, CommunityMembersTab } from "./CommunityProfileTabs";
 import { useCommunityDetail } from "../../features/communities/hooks/useCommunityDetail";
 import { communityPath } from "../../features/communities/utils/communityPath";
@@ -84,7 +84,6 @@ function CommunityProfile() {
     { id: "events", label: "Quedadas" },
     { id: "members", label: "Miembros" },
   ];
-  const location = [community.city, community.province].filter(Boolean).join(", ");
   const eventsCount = eventsSection.loading || eventsSection.error
     ? "–"
     : `${eventsSection.items.length}${eventsSection.hasMore ? "+" : ""}`;
@@ -131,20 +130,10 @@ function CommunityProfile() {
         <p className="pf-name">
           {community.name}
           {community.verified && <VerifiedBadge />}
-          {community.role === "OWNER" && <span className="pf-role-label">Eres la propietaria</span>}
+          {community.role === "OWNER" && <span className="pf-role-label">Eres capitana</span>}
         </p>
-        {community.verified && <p className="pf-verified-note">Comunidad verificada por Asaltamontes</p>}
         {community.description && <p className="pf-bio">{community.description}</p>}
-        {(community.visibility === "PRIVATE" || location) && (
-          <p className="pf-meta">
-            {community.visibility === "PRIVATE" && <span>Comunidad privada</span>}
-            {location && (
-              <span className="pf-city">
-                <FaMapMarkerAlt aria-hidden="true" /> {location}
-              </span>
-            )}
-          </p>
-        )}
+        {community.visibility === "PRIVATE" && <p className="pf-meta">Comunidad privada</p>}
       </div>
 
       <div className="pf-actions">
@@ -164,6 +153,8 @@ function CommunityProfile() {
           />
         )}
       </div>
+
+      <CommunityHighlights community={community} eventsSection={eventsSection} />
 
       <Tabs tabs={tabs} value={tab} onChange={setTab} label="Contenido de la comunidad" idPrefix="community" className="pf-tabs" />
       {tab === "posts" && <CommunityPostsTab community={community} />}

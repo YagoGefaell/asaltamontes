@@ -1724,7 +1724,7 @@
     "/api/communities/{ref}": {
       "get": {
         "summary": "Detail of a community by slug (links shared before T14 may carry the name)",
-        "description": "T66: the slug of a community merged into another answers 301 with Location /api/communities/{slug of the kept one}; fetch follows it and the app moves to the canonical URL. A merged community is gone for everything else (404 by public id, no lists, no searches).",
+        "description": "T66: the slug of a community merged into another answers 301 with Location /api/communities/{slug of the kept one}; fetch follows it and the app moves to the canonical URL. A merged community is gone for everything else (404 by public id, no lists, no searches). T65a, only in this answer (not in POST or PATCH): captains (owner first, then moderators by username, up to 10: username, fullName, profilePictureUrl, role; active accounts not blocked either way with the caller; empty in a private community for anyone who is not a member) and eventsLast30Days (its published events, not drafts nor cancelled, that started in the last 30 days, counted live; members-only ones count only for its members). An expelled user (D-078) gets captains empty and eventsLast30Days 0.",
         "tags": ["Communities"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [{ "name": "ref", "in": "path", "required": true, "schema": { "type": "string" } }],
