@@ -157,6 +157,7 @@ Inicio · Quedadas · **+** · Comunidades · Perfil, **solo iconos** (con `aria
 
 ### Perfil de comunidad
 - Mismo esqueleto que el perfil de usuaria: avatar a la izquierda, contadores (Miembros · Quedadas), descripción, ciudad, botones con el **mismo estilo** que Seguir/Mensaje (Unirse/Miembro; sin botón de chat desde T65c: el chat de comunidad está archivado y se lee desde Ajustes → «Chat archivado»).
+- Bajo los botones (T65a, C-1/V-4): **«Próxima quedada»** con la tarjeta de quedada (o una línea vacía con «¿Organizas la próxima?» para miembros) y luego, en filas de texto gris con icono: ciudad (zona cuando llegue T82), capitanas (avatar y nombre, enlazan al perfil), «Verificada por Asaltamontes» y «N quedadas en los últimos 30 días».
 - Debajo, pestañas **Publicaciones · Quedadas · Miembros** (Publicaciones cuando exista T22). Los comentarios de una publicación se abren en una **hoja inferior** desde el botón de comentarios, no en otra pantalla. Miembros en filas (`UserCard`) con buscador si son muchas, nunca la cuadrícula completa de avatares en la portada.
 
 ### Detalle de quedada
