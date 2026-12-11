@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { FiCheck, FiCopy } from 'react-icons/fi'
 import { createInviteRequest, revokeInviteRequest } from '../../features/admin/services/admin.service.js'
 import { useAdminInvites } from '../../features/admin/hooks/useAdminInvites.js'
@@ -41,18 +41,26 @@ function InviteRow({ invite, onRevoke }) {
   )
 }
 
+const COPIED_MS = 2500
+
 /** The code is shown here once, right after creating it: the server only keeps its hash. */
 function CreatedInvite({ created, onDone }) {
-  const [copied, setCopied] = useState('')
+  const [copied, setCopied] = useState(false)
   const [copyError, setCopyError] = useState('')
 
-  const copy = async (kind, text) => {
+  useEffect(() => {
+    if (!copied) return undefined
+    const timer = setTimeout(() => setCopied(false), COPIED_MS)
+    return () => clearTimeout(timer)
+  }, [copied])
+
+  const copyLink = async () => {
     setCopyError('')
     try {
-      await navigator.clipboard.writeText(text)
-      setCopied(kind)
+      await navigator.clipboard.writeText(inviteLink(created.code))
+      setCopied(true)
     } catch {
-      setCopied('')
+      setCopied(false)
       setCopyError('No se ha podido copiar. Selecciona el código y cópialo a mano.')
     }
   }
@@ -61,22 +69,25 @@ function CreatedInvite({ created, onDone }) {
     <>
       <p className="admin-invite__warning">Guárdalo ahora: no se volverá a mostrar.</p>
       <div className="admin-invite__code-box">
-        <p className="admin-invite__code" data-testid="invite-code">{created.code}</p>
+        <p
+          className={`admin-invite__code${copied ? ' admin-invite__code--copied' : ''}`}
+          data-testid="invite-code"
+          aria-live="polite"
+        >
+          {copied ? 'Enlace copiado' : created.code}
+        </p>
         <button
           type="button"
           className="admin-invite__copy"
-          aria-label={copied === 'code' ? 'Código copiado' : 'Copiar código'}
-          title={copied === 'code' ? 'Código copiado' : 'Copiar código'}
-          onClick={() => copy('code', created.code)}
+          aria-label="Copiar enlace"
+          title="Copiar enlace"
+          onClick={copyLink}
         >
-          {copied === 'code' ? <FiCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}
+          {copied ? <FiCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}
         </button>
       </div>
       <div className="admin-actions">
         <FormError message={copyError} />
-        <Button variant="primary" onClick={() => copy('link', inviteLink(created.code))}>
-          {copied === 'link' ? 'Enlace copiado' : 'Copiar enlace'}
-        </Button>
         <Button variant="ghost" onClick={onDone}>Hecho</Button>
       </div>
     </>

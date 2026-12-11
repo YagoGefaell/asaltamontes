@@ -18,7 +18,7 @@ En la fase cerrada, la administración da a cada coordinadora un código con var
 ### Frontend
 - `/register?invite=CÓDIGO` (y la ruta de acceso que corresponda) rellena el campo de código. Si entra con Google, el código se conserva hasta `RegisterFromGoogle`.
 - Si ya tiene sesión, el enlace no hace nada raro: va a Inicio.
-- En `AdminInvites`, al crear un código: botón «Copiar enlace» junto al código, mientras se muestra esa única vez.
+- En `AdminInvites`, al crear un código: icono de copiar junto al código, que copia el enlace, mientras se muestra esa única vez (revisión de Yago en #452).
 - El código no se guarda en `localStorage` más allá del flujo de registro.
 ### Backend
 - Nada: el canje y sus límites son los de T25a.
@@ -39,6 +39,6 @@ En la fase cerrada, la administración da a cada coordinadora un código con var
 - El código en la URL puede quedar en el historial del navegador o en vistas previas de WhatsApp. Es aceptable, porque cada código tiene un número máximo de usos y se puede revocar. La vista previa (Open Graph) del registro no debe incluir el código.
 
 ## Implementación
-- T25b ya dejaba hecho lo principal: `/register?invite=` rellena el campo y quita el código de la barra de direcciones, el botón de Google lo lleva a `RegisterFromGoogle` y `AdminInvites` tiene «Copiar enlace». Con sesión, `PublicOnlyGuard` manda a Inicio.
+- T25b ya dejaba hecho lo principal: `/register?invite=` rellena el campo y quita el código de la barra de direcciones, el botón de Google lo lleva a `RegisterFromGoogle` y `AdminInvites` ya copiaba el enlace. Con sesión, `PublicOnlyGuard` manda a Inicio.
 - Esta tarea cierra el hueco que quedaba: si caduca el token de Google o elige «Prefiero registrarme con otro email», el código vuelve con ella al registro (solo en el estado de la ruta). Y añade los tests del enlace.
 - Sin Open Graph en `/register` (el `index.html` no lleva `og:`) y `Referrer-Policy: strict-origin-when-cross-origin`: el código no sale en vistas previas ni en el `Referer` a terceros.

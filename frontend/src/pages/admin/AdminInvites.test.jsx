@@ -76,25 +76,9 @@ describe('Admin invitations screen (T25b, T29af)', () => {
     expect(service.createInviteRequest).toHaveBeenCalledWith({ maxUses: 5, expiresInDays: 30, note: 'Valencia' })
     fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/register?invite=K7MQ2XW9TH`))
-    expect(await screen.findByRole('button', { name: 'Enlace copiado' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('invite-code')).toHaveTextContent('Enlace copiado'))
+    await waitFor(() => expect(screen.getByTestId('invite-code')).toHaveTextContent('K7MQ2XW9TH'), { timeout: 4000 })
     expect(screen.getByRole('button', { name: 'Hecho' })).toBeInTheDocument()
-  })
-
-  it('copies the bare code with the icon next to it', async () => {
-    const writeText = vi.fn().mockResolvedValue()
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-    service.getAdminInvitesRequest.mockResolvedValue(page([]))
-    service.createInviteRequest.mockResolvedValue({ id: 'i9', code: 'K7MQ2XW9TH', maxUses: 1 })
-    open()
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Crear invitación' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Crear código' }))
-    await screen.findByTestId('invite-code')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Copiar código' }))
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith('K7MQ2XW9TH'))
-    expect(await screen.findByRole('button', { name: 'Código copiado' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Copiar enlace' })).toBeInTheDocument()
   })
 
   it('tells her to copy it by hand when the clipboard fails', async () => {
@@ -106,10 +90,10 @@ describe('Admin invitations screen (T25b, T29af)', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Crear invitación' }))
     fireEvent.click(screen.getByRole('button', { name: 'Crear código' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Copiar código' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Copiar enlace' }))
 
     expect(await screen.findByText(/cópialo a mano/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Copiar código' })).toBeInTheDocument()
+    expect(screen.getByTestId('invite-code')).toHaveTextContent('K7MQ2XW9TH')
   })
 
   it('rejects an out-of-range number of uses without calling the server', async () => {

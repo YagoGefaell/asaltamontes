@@ -180,10 +180,18 @@
   color: var(--text-color);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: var(--text-2xl);
+  /* fixed, so the box keeps its height while it says «Enlace copiado» */
+  line-height: 2rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-align: center;
   user-select: all;
+}
+
+.admin-invite__code--copied {
+  font-family: inherit;
+  font-size: var(--text-lg);
+  letter-spacing: normal;
 }
 
 .admin-invite__copy {
