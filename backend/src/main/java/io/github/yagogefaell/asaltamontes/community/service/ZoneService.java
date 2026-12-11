@@ -48,6 +48,7 @@ public class ZoneService {
     private static final int IN_ZONE_LIMIT = 5;
     private static final int DEFAULT_LIMIT = 20;
     private static final int MAX_LIMIT = 50;
+    private static final int NAME_MAX = 80;
     private static final String ZONE_NOT_FOUND = "Zona no encontrada";
 
     private final ZoneRepository zones;
@@ -85,7 +86,7 @@ public class ZoneService {
         limiter.zoneRequest(user.getId());
         verifiedGuard.require(user);
         ZoneRequest request = new ZoneRequest();
-        request.setName(SlugGenerator.normalizeName(input.name()));
+        request.setName(normalizedName(input.name(), "Escribe tu zona", "La zona no puede superar los 80 caracteres"));
         request.setRequestedById(user.getId());
         requests.save(request);
     }
@@ -173,10 +174,8 @@ public class ZoneService {
     // ---- Internals ----
 
     private void apply(Zone zone, ZoneInputDto input, Long selfId) {
-        String name = SlugGenerator.normalizeName(input.name());
-        if (name == null || name.isBlank()) {
-            throw new BadRequestException("El nombre de la zona es obligatorio");
-        }
+        String name = normalizedName(input.name(), "El nombre de la zona es obligatorio",
+                "El nombre no puede superar los 80 caracteres");
         if (zones.existsNameExcept(name, selfId)) {
             throw new ConflictException("Ya existe una zona con ese nombre");
         }
@@ -198,6 +197,21 @@ public class ZoneService {
         long count = knownCount >= 0 ? knownCount : zones.countLiveCommunities(zone.getId());
         return new AdminZoneDto(zone.getPublicId(), zone.getSlug(), zone.getName(), zone.getCenterLat(), zone.getCenterLng(),
                 zone.getRadiusKm(), zone.getCountry(), zone.isActive(), count);
+    }
+
+    /**
+     * The name as it is stored, checked again after normalizing: dropping invisible characters can leave it blank and
+     * NFKC can make it longer than the bean validation saw.
+     */
+    private static String normalizedName(String raw, String blankMessage, String tooLongMessage) {
+        String name = SlugGenerator.normalizeName(raw);
+        if (name == null || name.isBlank()) {
+            throw new BadRequestException(blankMessage);
+        }
+        if (name.length() > NAME_MAX) {
+            throw new BadRequestException(tooLongMessage);
+        }
+        return name;
     }
 
     private static void requireAdmin(UserAccount actor) {

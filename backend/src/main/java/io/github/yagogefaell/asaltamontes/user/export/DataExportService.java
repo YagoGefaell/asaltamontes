@@ -110,6 +110,11 @@ public class DataExportService {
                            f.user_agent AS "userAgent", f.created_at AS "createdAt"
                     FROM feedback f
                     WHERE f.user_id = ? AND f.id > ? ORDER BY f.id LIMIT ?"""),
+            // T82: the zones she asked for («Mi zona no está»); who resolved them stays out
+            new Section("zoneRequests", """
+                    SELECT z.id AS k, z.public_id AS id, z.name, z.status, z.created_at AS "createdAt"
+                    FROM zone_requests z
+                    WHERE z.requested_by_id = ? AND z.id > ? ORDER BY z.id LIMIT ?"""),
             // No content_snapshot, resolution or handler: they are copies of other people's text or internal moderation notes
             new Section("reportsFiled", """
                     SELECT r.id AS k, r.public_id AS id, r.target_type AS "targetType", r.target_public_id AS "targetId",

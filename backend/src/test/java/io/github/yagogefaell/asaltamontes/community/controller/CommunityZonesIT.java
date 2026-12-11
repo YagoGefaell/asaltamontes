@@ -34,6 +34,7 @@ class CommunityZonesIT extends AbstractIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private CommunityService communityService;
     @Autowired private CommunityModerationService moderation;
+    @Autowired private io.github.yagogefaell.asaltamontes.user.export.DataExportService dataExport;
 
     // ---------------------------------------------------------------- creating
 
@@ -160,6 +161,27 @@ class CommunityZonesIT extends AbstractIntegrationTest {
         mockMvc.perform(post("/api/admin/zone-requests/" + id + "/resolve").with(auth.bearer(admin))).andExpect(status().isNoContent());
         mockMvc.perform(post("/api/admin/zone-requests/" + id + "/resolve").with(auth.bearer(admin))).andExpect(status().isConflict());
         assertThat(findRequest(admin, place)).isNull();
+    }
+
+    @Test
+    void aNameLeftBlankOrTooLongByNormalizing_is400_andHerRequestsAreInHerDataExport() throws Exception {
+        UserAccount ana = testData.createUser();
+        mockMvc.perform(post("/api/zones/requests").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
+                .content(json(Map.of("name", "\u200B")))).andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/zones/requests").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
+                .content(json(Map.of("name", "\uFDFA".repeat(10))))).andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/admin/zones").with(auth.bearer(admin())).contentType(MediaType.APPLICATION_JSON)
+                .content(json(zoneBody("\uFDFA".repeat(10), true)))).andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/zones/requests").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
+                .content(json(Map.of("name", "Lugo")))).andExpect(status().isCreated());
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        dataExport.write(ana.getId(), out);
+        JsonNode requests = objectMapper.readTree(out.toByteArray()).get("zoneRequests");
+        assertThat(requests).hasSize(1);
+        assertThat(requests.get(0).get("name").asText()).isEqualTo("Lugo");
+        assertThat(requests.get(0).get("status").asText()).isEqualTo("PENDING");
+        assertThat(requests.get(0).get("id").isTextual()).isTrue();
     }
 
     @Test
