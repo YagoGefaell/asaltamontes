@@ -13,6 +13,7 @@ import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import { getCommunityEventsRequest } from "../../features/events/services/events.service";
 import CommunityHighlights from "./CommunityHighlights";
 import CommunityFeed from "./CommunityFeed";
+import CommunityCaptains from "./CommunityCaptains";
 import { useCommunityDetail } from "../../features/communities/hooks/useCommunityDetail";
 import { communityPath } from "../../features/communities/utils/communityPath";
 import { isStaff } from "../../features/communities/utils/communityErrors";
@@ -129,6 +130,8 @@ function CommunityProfile() {
         {community.description && <p className="pf-bio">{community.description}</p>}
         {community.visibility === "PRIVATE" && <p className="pf-meta">Comunidad privada</p>}
       </div>
+
+      <CommunityCaptains community={community} />
 
       <div className="pf-actions">
         {community.visibility === "PRIVATE" && !community.role ? (

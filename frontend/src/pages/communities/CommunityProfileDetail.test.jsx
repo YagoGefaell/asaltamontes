@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import CommunityProfileDetail from './CommunityProfileDetail.jsx'
@@ -15,6 +15,7 @@ vi.mock('../../features/communities/services/communities.service', () => ({
 }))
 vi.mock('../../features/reports/components/ReportMenu', () => ({ default: () => null }))
 vi.mock('./CommunityFeed', () => ({ default: () => <p>Lista de la comunidad</p> }))
+vi.mock('./CommunityPastEvents', () => ({ default: () => <p>Quedadas hechas</p> }))
 
 const open = (role, extra = {}, events = []) => {
   useSearchSection.mockReturnValue({ items: events, loading: false, error: null, hasMore: false })
@@ -76,43 +77,65 @@ describe('CommunityProfileDetail actions', () => {
 })
 
 describe('CommunityProfileDetail highlights (T65a)', () => {
-  it('shows the next event first, then the city, the captains, the seal and the last 30 days', () => {
-    open('MEMBER', {
-      city: 'Vigo', province: 'Pontevedra', verified: true, eventsLast30Days: 4,
-      captains: [
-        { username: 'irene', fullName: 'Irene Pazos', role: 'OWNER' },
-        { username: 'bea', fullName: null, role: 'MODERATOR' },
-      ],
-    }, [{ id: 'e1', title: 'Monte Alba' }, { id: 'e2', title: 'Galiñeiro' }])
+  it('shows the next event first, then the city, the seal and the events it already held', () => {
+    open('MEMBER', { city: 'Vigo', province: 'Pontevedra', verified: true },
+      [{ id: 'e1', title: 'Monte Alba' }, { id: 'e2', title: 'Galiñeiro' }])
 
     const next = screen.getByRole('region', { name: 'Próxima quedada' })
     expect(next).toHaveTextContent('Tarjeta Monte Alba')
     expect(next).not.toHaveTextContent('Galiñeiro')
     const facts = screen.getByRole('list', { name: 'Sobre la comunidad' })
     const items = Array.from(facts.querySelectorAll('li')).map((li) => li.textContent)
-    expect(items).toEqual([
-      'Vigo, Pontevedra', expect.stringMatching(/^Capitanas.*Irene.*bea$/), 'Verificada por Asaltamontes',
-      '4 quedadas en los últimos 30 días',
-    ])
-    expect(screen.getByRole('link', { name: /Irene/ })).toHaveAttribute('href', '/users/irene')
+    expect(items).toEqual(['Vigo, Pontevedra', 'Verificada por Asaltamontes'])
+    expect(screen.getByText('Quedadas hechas')).toBeInTheDocument()
   })
 
-  it('without an upcoming event a member is asked to organize the next one', () => {
+  it('without an upcoming event there is no block nor line about it, for members or not (Yago, PR 456)', () => {
     open('MEMBER')
-    expect(screen.getByText('No hay ninguna a la vista.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '¿Organizas la próxima?' })).toHaveAttribute('href', '/events/new?community=c1')
+    expect(screen.queryByRole('region', { name: 'Próxima quedada' })).toBeNull()
+    expect(screen.queryByText(/a la vista/)).toBeNull()
+    expect(screen.queryByRole('link', { name: '¿Organizas la próxima?' })).toBeNull()
   })
 
-  it('without an upcoming event someone outside gets no action, and nothing is said about an empty month', () => {
-    open(null, { eventsLast30Days: 0, captains: [] })
-    expect(screen.getByText('No hay ninguna a la vista.')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: '¿Organizas la próxima?' })).toBeNull()
+  it('without city nor seal there is no facts list', () => {
+    open(null, { captains: [] })
     expect(screen.queryByRole('list', { name: 'Sobre la comunidad' })).toBeNull()
   })
+})
 
-  it('one event in the last 30 days is said in singular', () => {
-    open('MEMBER', { eventsLast30Days: 1 })
-    expect(screen.getByText('1 quedada en los últimos 30 días')).toBeInTheDocument()
+describe('CommunityProfileDetail captains (Yago, PR 456)', () => {
+  const header = () => screen.getByRole('link', { name: /^Capitana/ })
+  const actionsAfter = (node) => Boolean(node.compareDocumentPosition(screen.getByRole('button', { name: 'Salir de la comunidad' }))
+    & Node.DOCUMENT_POSITION_FOLLOWING)
+
+  it('one captain: her name above the member button, opening her profile', () => {
+    open('MEMBER', { captains: [{ username: 'irene', fullName: 'Irene Pazos', role: 'OWNER' }] })
+    expect(header()).toHaveTextContent('Capitana: Irene')
+    expect(header()).toHaveAttribute('href', '/users/irene')
+    expect(actionsAfter(header())).toBe(true)
+  })
+
+  it('two captains: both names; several: two names and how many more, opening the members screen', () => {
+    const captains = [
+      { username: 'irene', fullName: 'Irene Pazos', role: 'OWNER' },
+      { username: 'bea', fullName: null, role: 'MODERATOR' },
+      { username: 'sara', fullName: 'Sara', role: 'MODERATOR' },
+      { username: 'luz', fullName: 'Luz', role: 'MODERATOR' },
+    ]
+    open('MEMBER', { captains: captains.slice(0, 2) })
+    expect(header()).toHaveTextContent('Capitanas: Irene y bea')
+    cleanup()
+
+    open('MEMBER', { captains })
+    expect(header()).toHaveTextContent('Capitanas: Irene, bea y 2 más')
+    expect(header().querySelectorAll('.cp-captains__avatar')).toHaveLength(2)
+    fireEvent.click(header())
+    expect(screen.getByText('Pantalla de miembros')).toBeInTheDocument()
+  })
+
+  it('without captains (an outsider of a private community) there is no line', () => {
+    open(null, { captains: [] })
+    expect(screen.queryByRole('link', { name: /^Capitana/ })).toBeNull()
   })
 })
 

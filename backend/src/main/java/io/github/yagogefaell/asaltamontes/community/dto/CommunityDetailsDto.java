@@ -36,9 +36,7 @@ public record CommunityDetailsDto(
     // D-081: its town (city and province above) with country and centre; null for an old community that has not picked it
     PlaceDto place,
     // T65a: only in GET /api/communities/{slug} (absent in the create and edit answers). Owner first, then moderators
-    @JsonInclude(JsonInclude.Include.NON_NULL) List<CommunityCaptainDto> captains,
-    // T65a: its published events (not drafts nor cancelled) that started in the last 30 days; only in the GET
-    @JsonInclude(JsonInclude.Include.NON_NULL) Long eventsLast30Days
+    @JsonInclude(JsonInclude.Include.NON_NULL) List<CommunityCaptainDto> captains
 ) {
 
     /**
@@ -65,12 +63,12 @@ public record CommunityDetailsDto(
                                io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility,
                                boolean membersOpenEvents, boolean archivedChat, ZoneDto zone, PlaceDto place) {
         this(id, name, slug, description, imageUrl, role, memberCount, visibility, city, province, joinRequested, verified,
-                eventVisibility, membersOpenEvents, archivedChat, zone, place, null, null);
+                eventVisibility, membersOpenEvents, archivedChat, zone, place, null);
     }
 
-    public CommunityDetailsDto withPage(List<CommunityCaptainDto> captains, long eventsLast30Days) {
+    public CommunityDetailsDto withPage(List<CommunityCaptainDto> captains) {
         return new CommunityDetailsDto(id, name, slug, description, imageUrl, role, memberCount, visibility, city, province,
-                joinRequested, verified, eventVisibility, membersOpenEvents, archivedChat, zone, place, captains, eventsLast30Days);
+                joinRequested, verified, eventVisibility, membersOpenEvents, archivedChat, zone, place, captains);
     }
 
     public static PlaceDto place(String city, String province, String country, Double latitude, Double longitude) {

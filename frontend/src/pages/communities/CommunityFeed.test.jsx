@@ -3,10 +3,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CommunityFeed from './CommunityFeed.jsx'
 import { getCommunityPostsRequest } from '../../features/posts/services/posts.service'
-import { getCommunityPastEventsRequest } from '../../features/events/services/events.service'
 
 vi.mock('../../features/posts/services/posts.service', () => ({ getCommunityPostsRequest: vi.fn() }))
-vi.mock('../../features/events/services/events.service', () => ({ getCommunityPastEventsRequest: vi.fn() }))
 vi.mock('../../features/events/components/EventCard', () => ({
   default: ({ event }) => <div data-testid="item">Quedada {event.title}</div>,
 }))
@@ -24,24 +22,27 @@ const texts = () => screen.getAllByTestId('item').map((el) => el.textContent)
 beforeEach(() => {
   vi.clearAllMocks()
   getCommunityPostsRequest.mockResolvedValue({ items: [], nextBefore: null })
-  getCommunityPastEventsRequest.mockResolvedValue({ items: [], hasMore: false })
 })
 
 describe('CommunityFeed (T65b)', () => {
-  it('one list: the upcoming events by date (but the next one, already above), then the wall newest first', async () => {
+  it('one list: the upcoming events by date (but the next one, already above), then the posts newest first', async () => {
     getCommunityPostsRequest.mockResolvedValue({
-      items: [{ id: 'p1', body: 'Aviso', createdAt: '2026-11-20T10:00:00Z' }], nextBefore: null,
-    })
-    getCommunityPastEventsRequest.mockResolvedValue({
-      items: [{ id: 'e0', title: 'Pasada', startsAt: '2026-11-25T08:00:00Z' }], hasMore: false,
+      items: [{ id: 'p2', body: 'Nuevo', createdAt: '2026-11-21T10:00:00Z' }, { id: 'p1', body: 'Aviso', createdAt: '2026-11-20T10:00:00Z' }],
+      nextBefore: null,
     })
     renderFeed({ eventsSection: section({ items: [{ id: 'e1', title: 'Próxima' }, { id: 'e2', title: 'Después' }] }) })
 
     expect(await screen.findByText('Publicación Aviso')).toBeInTheDocument()
-    expect(texts()).toEqual(['Quedada Después', 'Quedada Pasada', 'Publicación Aviso'])
+    expect(texts()).toEqual(['Quedada Después', 'Publicación Nuevo', 'Publicación Aviso'])
     expect(screen.queryByRole('tab')).toBeNull()
     expect(getCommunityPostsRequest).toHaveBeenCalledWith('cabras', null)
-    expect(getCommunityPastEventsRequest).toHaveBeenCalledWith('cabras', { page: 0 })
+  })
+
+  it('a 404 on the posts (she cannot see them) is an empty wall, not an error', async () => {
+    getCommunityPostsRequest.mockRejectedValue(Object.assign(new Error('No encontrada'), { status: 404 }))
+    renderFeed()
+    await vi.waitFor(() => expect(getCommunityPostsRequest).toHaveBeenCalled())
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('while there are more upcoming events the end of the list brings them, and the wall waits', () => {

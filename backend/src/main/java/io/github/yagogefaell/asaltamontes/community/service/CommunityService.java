@@ -167,22 +167,18 @@ public class CommunityService {
             .orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
         Long communityId = communityRepository.findIdByPublicId(details.id())
             .orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
-        // T65a: an expelled user is kept out of everything of the community (D-078): no captains, no activity
+        // T65a: an expelled user is kept out of everything of the community (D-078): no captains
         boolean banned = details.role() == null && communityMemberRepository.findStatus(communityId, currentUser.getId())
             .filter(status -> status == MemberStatus.BANNED).isPresent();
         if (banned) {
-            return details.withPage(List.of(), 0);
+            return details.withPage(List.of());
         }
         // Who runs it; in a private community, only its members see who is in it (BUG-066), captains included
         boolean member = details.role() != null;
         var captains = details.visibility() != CommunityVisibility.PRIVATE || member
             ? communityRepository.findCaptains(communityId, currentUser.getId(), PageRequest.of(0, MAX_CAPTAINS))
             : List.<CommunityCaptainDto>of();
-        // Members-only events count only for its members, so the number does not reveal hidden activity
-        Instant now = Instant.now();
-        long recentEvents = communityRepository.countEventsStartedBetween(communityId, member,
-            now.minus(Duration.ofDays(30)), now);
-        return details.withPage(captains, recentEvents);
+        return details.withPage(captains);
     }
 
     /** T66: where a merged community went, by its old slug; empty for any other slug. */

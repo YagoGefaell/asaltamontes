@@ -5,21 +5,23 @@ import Skeleton from "../../shared/ui/Skeleton";
 import LoadMore from "../../shared/ui/LoadMore";
 import EventCard from "../../features/events/components/EventCard";
 import { EVENT_ORIGINS } from "../../features/events/utils/eventOrigins.js";
-import { getCommunityPastEventsRequest } from "../../features/events/services/events.service";
 import PostCard from "../../features/posts/components/PostCard";
 import { getCommunityPostsRequest } from "../../features/posts/services/posts.service";
 import { useCursorList } from "../../features/communities/hooks/useCursorList";
-import { createWallFetcher } from "../../features/communities/utils/communityWall";
 import { isStaff } from "../../features/communities/utils/communityErrors";
 
-/** The wall: posts of the captains (signed by the community, D-032) and past events, newest first (D-053.5). */
+/**
+ * The wall: posts of the captains (signed by the community, D-032), newest first. The past events have their own strip
+ * above, «Quedadas hechas» (Yago, PR 456).
+ */
 function CommunityWall({ community }) {
   const slug = community.slug || community.name;
   const fetchPage = useMemo(
-    () => createWallFetcher(
-      (before) => getCommunityPostsRequest(slug, before),
-      (page) => getCommunityPastEventsRequest(slug, { page }),
-    ),
+    () => (before) => getCommunityPostsRequest(slug, before).catch((error) => {
+      // 404: posts of a community she cannot see (private, or she was expelled, D-078): the wall has none
+      if (error?.status === 404) return { items: [], nextBefore: null };
+      throw error;
+    }),
     [slug],
   );
   const { items, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(fetchPage);
@@ -45,13 +47,9 @@ function CommunityWall({ community }) {
       {items.length === 0 && isStaff(community.role) && (
         <EmptyNote text="Aún no hay publicaciones." actionLabel="Publica la primera" to="/posts/new" />
       )}
-      {items.map((item) => (item.kind === "post" ? (
-        <PostCard key={item.id} post={item.post} onDeleted={(deleted) => removeItem((it) => it.post?.id === deleted.id)} />
-      ) : (
-        <div className="pf-item" key={item.id}>
-          <EventCard event={item.event} origin={EVENT_ORIGINS.COMMUNITY} />
-        </div>
-      )))}
+      {items.map((post) => (
+        <PostCard key={post.id} post={post} onDeleted={(deleted) => removeItem((it) => it.id === deleted.id)} />
+      ))}
       <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />
     </>
   );
@@ -59,7 +57,7 @@ function CommunityWall({ community }) {
 
 /**
  * T65b (D-053.5): one list under the header, no tabs nor filters. First the upcoming events by date (the next one is
- * already in «Próxima quedada», CommunityHighlights), then the wall. Someone outside a private community sees no wall.
+ * already in «Próxima quedada», CommunityHighlights), then the wall of posts. Someone outside a private community sees no wall.
  */
 export default function CommunityFeed({ community, eventsSection }) {
   const { items, loading, loadingMore, hasMore, loadMore } = eventsSection;

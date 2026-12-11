@@ -48,40 +48,69 @@
   height: 1rem;
 }
 
-.cp-fact--captains {
-  align-items: flex-start;
+/* Yago, PR 456: the events it already held, a strip that scrolls sideways (the cards and their strip from Home) */
+.cp-past {
+  background: var(--background);
 }
 
-.cp-fact__label {
-  flex: none;
-  line-height: var(--touch-min);
+.cp-past__title {
+  padding: 0 var(--space-4) var(--space-1);
 }
 
+.cp-past__more {
+  align-items: center;
+}
+
+.cp-past__more .load-more {
+  margin: 0;
+}
+
+/* Yago, PR 456: the captains in the header, above «Unirse/Miembro», grouped as in the notifications */
 .cp-captains {
   display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-3);
-  min-width: 0;
-}
-
-.cp-captain {
-  display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-height: var(--touch-min);
-  color: var(--text-color);
-  font-weight: 600;
+  margin: 0 var(--space-4) var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
   text-decoration: none;
 }
 
-.cp-captain:focus-visible {
+.cp-captains__stack {
+  display: flex;
+  flex: none;
+}
+
+.cp-captains__avatar {
+  border: 2px solid var(--background);
+  box-sizing: content-box;
+}
+
+.cp-captains__avatar + .cp-captains__avatar {
+  margin-left: -10px;
+}
+
+.cp-captains__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp-captains__text strong {
+  color: var(--text-color);
+  font-weight: 600;
+}
+
+.cp-captains:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 
 @media (hover: hover) {
-  .cp-captain:hover span {
+  .cp-captains:hover strong {
     text-decoration: underline;
   }
 }
