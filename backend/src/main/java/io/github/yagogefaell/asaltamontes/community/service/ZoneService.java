@@ -1,94 +1,113 @@
 package io.github.yagogefaell.asaltamontes.community.service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import io.github.yagogefaell.asaltamontes.auth.service.VerifiedGuard;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
-import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
+import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.Zone;
-import io.github.yagogefaell.asaltamontes.community.domain.ZoneRequest;
 import io.github.yagogefaell.asaltamontes.community.dto.AdminZoneDto;
-import io.github.yagogefaell.asaltamontes.community.dto.AdminZoneRequestDto;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunitySearchDto;
-import io.github.yagogefaell.asaltamontes.community.dto.CursorPageDto;
-import io.github.yagogefaell.asaltamontes.community.dto.ZoneDto;
+import io.github.yagogefaell.asaltamontes.community.dto.PlaceInputDto;
 import io.github.yagogefaell.asaltamontes.community.dto.ZoneInputDto;
-import io.github.yagogefaell.asaltamontes.community.dto.ZoneRequestInputDto;
 import io.github.yagogefaell.asaltamontes.community.repository.CommunityRepository;
 import io.github.yagogefaell.asaltamontes.community.repository.ZoneRepository;
-import io.github.yagogefaell.asaltamontes.community.repository.ZoneRequestRepository;
-import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccountRole;
-import lombok.RequiredArgsConstructor;
 
 /**
- * The zones of the communities (T82, D-064.2): the administration keeps the list, every community picks an active one,
- * and whoever does not find hers asks for it («Mi zona no está»). Before creating a community, the ones already in the
- * zone are offered (D-064.3).
+ * The place and the zone of the communities (T82, D-081). Every community has a town (its place); the zone is never
+ * picked: it is the nearest active zone whose radius holds the town, set here and set again for every community with
+ * a place whenever a zone is created or edited. The administration keeps the list of zones. While creating one, the
+ * communities near the town are offered (D-064.3).
  */
 @Service
-@RequiredArgsConstructor
 public class ZoneService {
 
     /** The list is short and curated; this only bounds it. */
     private static final int MAX_ZONES = 200;
-    /** Communities offered before creating one in the zone. */
-    private static final int IN_ZONE_LIMIT = 5;
-    private static final int DEFAULT_LIMIT = 20;
-    private static final int MAX_LIMIT = 50;
+    /** Communities offered while creating one. */
+    private static final int NEAR_LIMIT = 5;
     private static final int NAME_MAX = 80;
+    private static final double KM_PER_DEGREE = 111.32;
     private static final String ZONE_NOT_FOUND = "Zona no encontrada";
 
     private final ZoneRepository zones;
-    private final ZoneRequestRepository requests;
     private final CommunityRepository communities;
-    private final UserActionLimiter limiter;
-    private final VerifiedGuard verifiedGuard;
+    private final double nearbyKm;
+
+    public ZoneService(ZoneRepository zones, CommunityRepository communities,
+                       @Value("${asaltamontes.community.nearby-km:20}") double nearbyKm) {
+        this.zones = zones;
+        this.communities = communities;
+        this.nearbyKm = nearbyKm;
+    }
 
     // ---- Everyone ----
 
+    /**
+     * D-081: the communities near a town, before creating one there: those in its zone or within the configured
+     * distance, the verified ones first.
+     */
     @Transactional(readOnly = true)
-    public List<ZoneDto> active() {
-        return zones.findActive(Limit.of(MAX_ZONES));
-    }
-
-    /** The active zone named by {@code slug}, for a community that picks it; 400 when missing or not in the list. */
-    @Transactional(readOnly = true)
-    public Zone requireActive(String slug) {
-        if (slug == null || slug.isBlank()) {
-            throw new BadRequestException("Elige la zona de la comunidad");
+    public List<CommunitySearchDto> near(Double latitude, Double longitude, UserAccount user) {
+        if (latitude == null || longitude == null || !Double.isFinite(latitude) || !Double.isFinite(longitude)
+                || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+            throw new BadRequestException("Lugar no válido");
         }
-        return zones.findActiveBySlug(slug.strip()).orElseThrow(() -> new BadRequestException("Esa zona no está en la lista"));
+        double lat = round(latitude);
+        double lng = round(longitude);
+        Long zoneId = zones.zoneAt(lat, lng).orElse(-1L);
+        double dLat = nearbyKm / KM_PER_DEGREE;
+        // Near the poles the box in longitude covers everything; the haversine still decides
+        double cos = Math.max(Math.cos(Math.toRadians(lat)), 0.01);
+        double dLng = Math.min(nearbyKm / (KM_PER_DEGREE * cos), 180);
+        return communities.findNear(zoneId, lat, lng, nearbyKm, lat - dLat, lat + dLat, lng - dLng, lng + dLng,
+                user.getId(), Limit.of(NEAR_LIMIT));
     }
 
-    /** D-064.3: the communities already in the zone, the verified ones first. */
-    @Transactional(readOnly = true)
-    public List<CommunitySearchDto> communitiesIn(String slug, UserAccount user) {
-        Zone zone = zones.findActiveBySlug(slug).orElseThrow(() -> new NotFoundException(ZONE_NOT_FOUND));
-        return communities.findInZone(zone.getId(), user.getId(), Limit.of(IN_ZONE_LIMIT));
-    }
-
-    /** «Mi zona no está»: it lands in the queue of the panel. */
-    @Transactional
-    public void request(ZoneRequestInputDto input, UserAccount user) {
-        limiter.zoneRequest(user.getId());
-        verifiedGuard.require(user);
-        ZoneRequest request = new ZoneRequest();
-        request.setName(normalizedName(input.name(), "Escribe tu zona", "La zona no puede superar los 80 caracteres"));
-        request.setRequestedById(user.getId());
-        requests.save(request);
+    /**
+     * D-081: sets the place of {@code community} (town, province, country and the centre of the town) and the zone it
+     * falls in. The centre keeps 2 decimals (about 1 km, as her own zone, V48): enough for a town, and whatever a client
+     * sends is never a precise position here.
+     */
+    public void applyPlace(Community community, PlaceInputDto place) {
+        if (place == null || place.latitude() == null || place.longitude() == null || place.country() == null) {
+            throw new BadRequestException("Elige el lugar de la comunidad");
+        }
+        double lat = place.latitude();
+        double lng = place.longitude();
+        if (!Double.isFinite(lat) || !Double.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+            throw new BadRequestException("Lugar no válido");
+        }
+        String country = place.country().strip().toUpperCase(Locale.ROOT);
+        if (!country.matches("[A-Z]{2}")) {
+            throw new BadRequestException("País no válido");
+        }
+        String town = normalizedName(place.name(), "Elige el lugar de la comunidad", "El lugar no puede superar los 80 caracteres");
+        String province = clean(place.province());
+        if (province != null && province.isBlank()) {
+            province = null;
+        }
+        if (province != null && province.length() > NAME_MAX) {
+            throw new BadRequestException("La provincia no puede superar los 80 caracteres");
+        }
+        community.setCity(town);
+        community.setProvince(province);
+        community.setCountry(country);
+        community.setLatitude(round(lat));
+        community.setLongitude(round(lng));
+        community.setZoneId(zones.zoneAt(community.getLatitude(), community.getLongitude()).orElse(null));
     }
 
     // ---- Admin ----
@@ -110,16 +129,16 @@ public class ZoneService {
             slug = base + "-" + suffix;
         }
         zone.setSlug(slug);
-        return save(zone, 0);
+        return save(zone);
     }
 
-    /** Every field but the slug, which stays: it is in the links and in what the clients keep. */
+    /** Every field but the slug, which stays; the communities with a place are placed again. */
     @Transactional
     public AdminZoneDto update(UserAccount actor, UUID id, ZoneInputDto input) {
         requireAdmin(actor);
         Zone zone = zones.findByPublicId(id).orElseThrow(() -> new NotFoundException(ZONE_NOT_FOUND));
         apply(zone, input, zone.getId());
-        return save(zone, -1);
+        return save(zone);
     }
 
     /** Only a zone no community points at; one in use is deactivated instead. */
@@ -134,41 +153,9 @@ public class ZoneService {
             zones.delete(zone);
             zones.flush();
         } catch (DataIntegrityViolationException e) {
-            // A community picked it meanwhile (the FK is the last word)
+            // A community fell in it meanwhile (the FK is the last word)
             throw new ConflictException("Hay comunidades en esta zona: desactívala en lugar de borrarla");
         }
-    }
-
-    @Transactional(readOnly = true)
-    public CursorPageDto<AdminZoneRequestDto> queue(UserAccount actor, String before, Integer limit) {
-        requireAdmin(actor);
-        int size = limit == null ? DEFAULT_LIMIT : Math.min(Math.max(limit, 1), MAX_LIMIT);
-        OpaqueCursor cursor = OpaqueCursor.decode(before, OpaqueCursor.ZONE_REQUEST);
-        LocalDateTime at = cursor == null || cursor.order() == null ? LocalDateTime.of(2000, 1, 1, 0, 0) : cursor.order();
-        UUID after = cursor == null ? new UUID(0, 0) : cursor.publicId();
-        List<AdminZoneRequestDto> rows = requests.pendingQueue(at, after, Limit.of(size + 1));
-        boolean more = rows.size() > size;
-        List<AdminZoneRequestDto> page = more ? rows.subList(0, size) : rows;
-        String next = null;
-        if (more) {
-            AdminZoneRequestDto last = page.get(page.size() - 1);
-            next = OpaqueCursor.encode(OpaqueCursor.ZONE_REQUEST, last.createdAt(), last.id());
-        }
-        return new CursorPageDto<>(page, next);
-    }
-
-    /** Done with it: the zone was added, or it will not be. */
-    @Transactional
-    public void resolve(UserAccount actor, UUID id) {
-        requireAdmin(actor);
-        ZoneRequest request = requests.lockByPublicId(id).orElseThrow(() -> new NotFoundException("Petición no encontrada"));
-        if (request.getStatus() != ZoneRequest.Status.PENDING) {
-            throw new ConflictException("Esta petición ya está resuelta");
-        }
-        request.setStatus(ZoneRequest.Status.RESOLVED);
-        request.setResolvedById(actor.getId());
-        request.setResolvedAt(LocalDateTime.now());
-        requests.save(request);
     }
 
     // ---- Internals ----
@@ -187,16 +174,23 @@ public class ZoneService {
         zone.setActive(input.active() == null || input.active());
     }
 
-    private AdminZoneDto save(Zone zone, long knownCount) {
+    private AdminZoneDto save(Zone zone) {
         try {
             zones.saveAndFlush(zone);
         } catch (DataIntegrityViolationException e) {
             // Two admins with the same name at once: the unique index decides
             throw new ConflictException("Ya existe una zona con ese nombre");
         }
-        long count = knownCount >= 0 ? knownCount : zones.countLiveCommunities(zone.getId());
+        // D-081: centre, radius or activity may have changed which communities fall in it (and in the others)
+        zones.reassignCommunities();
+        long count = zones.countLiveCommunities(zone.getId());
         return new AdminZoneDto(zone.getPublicId(), zone.getSlug(), zone.getName(), zone.getCenterLat(), zone.getCenterLng(),
                 zone.getRadiusKm(), zone.getCountry(), zone.isActive(), count);
+    }
+
+    /** 2 decimals, about 1 km. */
+    private static double round(double degrees) {
+        return Math.round(degrees * 100) / 100.0;
     }
 
     /**
@@ -204,7 +198,7 @@ public class ZoneService {
      * NFKC can make it longer than the bean validation saw.
      */
     private static String normalizedName(String raw, String blankMessage, String tooLongMessage) {
-        String name = SlugGenerator.normalizeName(raw);
+        String name = clean(raw);
         if (name == null || name.isBlank()) {
             throw new BadRequestException(blankMessage);
         }
@@ -212,6 +206,12 @@ public class ZoneService {
             throw new BadRequestException(tooLongMessage);
         }
         return name;
+    }
+
+    /** Normalized as the names of communities, and without control characters (PostgreSQL refuses a NUL). */
+    private static String clean(String raw) {
+        String name = SlugGenerator.normalizeName(raw);
+        return name == null ? null : name.replaceAll("\\p{Cc}", "").strip();
     }
 
     private static void requireAdmin(UserAccount actor) {

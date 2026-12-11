@@ -135,8 +135,10 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
                                                @Param("city") String city, @Param("province") String province, Pageable pageable);
 
     /**
-     * T82 (D-064.3): the communities of a zone, the verified (official) ones first, for the notice before creating one.
-     * Same visibility as the search (private ones are listed; their content is not), minus the ones she is banned from.
+     * D-081: the communities near a town, offered while creating one: those in its zone ({@code zoneId}, -1 without
+     * zone) and those whose place is within {@code km} (a box first, then the haversine of the events near her). The
+     * verified ones first, then the nearest (same zone without place, last). Same visibility as the search (private
+     * ones are listed; their content is not), minus the ones she is banned from.
      */
     @Query("""
         SELECT new io.github.yagogefaell.asaltamontes.community.dto.CommunitySearchDto(
@@ -155,14 +157,22 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :user AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
-        WHERE c.zoneId = :zoneId
+        WHERE (c.zoneId = :zoneId
+               OR (c.latitude BETWEEN :minLat AND :maxLat AND c.longitude BETWEEN :minLng AND :maxLng
+                   AND 2 * 6371.0 * asin(least(1.0, sqrt(power(sin(radians(c.latitude - :lat) / 2), 2)
+                       + cos(radians(:lat)) * cos(radians(c.latitude)) * power(sin(radians(c.longitude - :lng) / 2), 2)))) <= :km))
           AND c.mergedIntoId IS NULL AND c.deletedAt IS NULL
           AND NOT EXISTS (SELECT 1 FROM CommunityMember b WHERE b.community = c AND b.userAccount.id = :user
                           AND b.status = io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED)
-        ORDER BY (CASE WHEN c.verifiedAt IS NOT NULL THEN 0 ELSE 1 END), c.memberCount DESC, c.publicId ASC
+        ORDER BY (CASE WHEN c.verifiedAt IS NOT NULL THEN 0 ELSE 1 END),
+                 (CASE WHEN c.latitude IS NULL THEN 1 ELSE 0 END),
+                 (power(c.latitude - :lat, 2) + power((c.longitude - :lng) * cos(radians(:lat)), 2)),
+                 c.memberCount DESC, c.publicId ASC
     """)
-    List<CommunitySearchDto> findInZone(@Param("zoneId") Long zoneId, @Param("user") Long user,
-                                        org.springframework.data.domain.Limit limit);
+    List<CommunitySearchDto> findNear(@Param("zoneId") Long zoneId, @Param("lat") double lat, @Param("lng") double lng,
+                                      @Param("km") double km, @Param("minLat") double minLat, @Param("maxLat") double maxLat,
+                                      @Param("minLng") double minLng, @Param("maxLng") double maxLng,
+                                      @Param("user") Long user, org.springframework.data.domain.Limit limit);
 
     boolean existsByNameIgnoreCase(String name);
 
@@ -190,7 +200,7 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
                         AND p.conversation.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.COMMUNITY
                         AND p.conversation.managedRefId = c.id)
                   THEN true ELSE false END),
-            z.slug, z.name, z.country
+            z.slug, z.name, z.country, c.country, c.latitude, c.longitude
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
@@ -222,7 +232,7 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
                         AND p.conversation.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.COMMUNITY
                         AND p.conversation.managedRefId = c.id)
                   THEN true ELSE false END),
-            z.slug, z.name, z.country
+            z.slug, z.name, z.country, c.country, c.latitude, c.longitude
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED

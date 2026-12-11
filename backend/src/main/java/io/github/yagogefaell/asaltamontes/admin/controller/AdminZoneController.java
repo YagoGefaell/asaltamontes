@@ -14,19 +14,19 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.github.yagogefaell.asaltamontes.community.dto.AdminZoneDto;
-import io.github.yagogefaell.asaltamontes.community.dto.AdminZoneRequestDto;
-import io.github.yagogefaell.asaltamontes.community.dto.CursorPageDto;
 import io.github.yagogefaell.asaltamontes.community.dto.ZoneInputDto;
 import io.github.yagogefaell.asaltamontes.community.service.ZoneService;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
-/** The list of zones and the requests for a missing one (T82, D-064.2). Only ADMIN, like the seal. */
+/**
+ * The list of zones (T82, D-081). Only ADMIN, like the seal. Creating or editing one places again every community
+ * with a place.
+ */
 @RestController
 @RequestMapping("/api/admin")
 @PreAuthorize("hasRole('ADMIN')")
@@ -54,19 +54,6 @@ public class AdminZoneController {
     @DeleteMapping("/zones/{id}")
     public ResponseEntity<Void> delete(@AuthenticationPrincipal UserAccount actor, @PathVariable UUID id) {
         service.delete(actor, id);
-        return ResponseEntity.noContent().build();
-    }
-
-    @GetMapping("/zone-requests")
-    public CursorPageDto<AdminZoneRequestDto> requests(@AuthenticationPrincipal UserAccount actor,
-                                                       @RequestParam(required = false) String before,
-                                                       @RequestParam(required = false) Integer limit) {
-        return service.queue(actor, before, limit);
-    }
-
-    @PostMapping("/zone-requests/{id}/resolve")
-    public ResponseEntity<Void> resolve(@AuthenticationPrincipal UserAccount actor, @PathVariable UUID id) {
-        service.resolve(actor, id);
         return ResponseEntity.noContent().build();
     }
 }

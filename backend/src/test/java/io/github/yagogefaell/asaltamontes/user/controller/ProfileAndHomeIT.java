@@ -113,7 +113,7 @@ class ProfileAndHomeIT extends AbstractIntegrationTest {
         UserAccount viewer = testData.createUser();
         Community open = testData.createCommunity(bea);
         Community secret = communityService.create(new CreateCommunityDto(testData.uniqueName("privada"), "x", null, null,
-                CommunityVisibility.PRIVATE, null, null, "vigo"), bea);
+                CommunityVisibility.PRIVATE, testData.place()), bea);
         Community banishedFrom = testData.createCommunity(testData.createUser());
         communityService.joinCommunity(banishedFrom.getPublicId(), bea);
         jdbc.update("UPDATE community_members SET status = 'BANNED' WHERE user_account_id = ? AND community_id = ?",

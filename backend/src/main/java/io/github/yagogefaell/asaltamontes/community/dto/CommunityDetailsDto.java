@@ -28,18 +28,26 @@ public record CommunityDetailsDto(
     boolean membersOpenEvents,
     // T65c (D-052.6): she is still in the archived chat of the community and it has messages; the settings link to it
     boolean archivedChat,
-    // T82 (D-064.2): its zone; null for an old community not placed yet
-    ZoneDto zone
+    // T82 (D-081): the zone its place falls in, given by the backend; null outside every zone
+    ZoneDto zone,
+    // D-081: its town (city and province above) with country and centre; null for an old community that has not picked it
+    PlaceDto place
 ) {
-    /** For the JPQL projections, which cannot build the nested zone: a null slug means no zone. */
+    /** For the JPQL projections, which cannot build the nested records: a null slug means no zone, a null latitude no place. */
     public CommunityDetailsDto(UUID id, String name, String slug, String description, String imageUrl, CommunityRole role,
                                Long memberCount, CommunityVisibility visibility, String city, String province,
                                boolean joinRequested, boolean verified,
                                io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility,
                                boolean membersOpenEvents, boolean archivedChat,
-                               String zoneSlug, String zoneName, String zoneCountry) {
+                               String zoneSlug, String zoneName, String zoneCountry,
+                               String country, Double latitude, Double longitude) {
         this(id, name, slug, description, imageUrl, role, memberCount, visibility, city, province, joinRequested, verified,
                 eventVisibility, membersOpenEvents, archivedChat,
-                zoneSlug == null ? null : new ZoneDto(zoneSlug, zoneName, zoneCountry));
+                zoneSlug == null ? null : new ZoneDto(zoneSlug, zoneName, zoneCountry),
+                place(city, province, country, latitude, longitude));
+    }
+
+    public static PlaceDto place(String city, String province, String country, Double latitude, Double longitude) {
+        return latitude == null || longitude == null ? null : new PlaceDto(city, province, country, latitude, longitude);
     }
 }

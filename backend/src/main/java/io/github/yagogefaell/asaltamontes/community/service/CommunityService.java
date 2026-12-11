@@ -92,8 +92,6 @@ public class CommunityService {
     @Transactional
     public Community create(CreateCommunityDto request, UserAccount currentUser) {
         verifiedGuard.require(currentUser);
-        // T82 (D-064.2): no community without zone, also for callers that skip the bean validation
-        Long zoneId = zones.requireActive(request.zone()).getId();
         String name = SlugGenerator.normalizeName(request.name());
         if (communityRepository.existsByNameIgnoreCase(name)) {
             throw new ConflictException("Ya existe una comunidad con ese nombre");
@@ -114,9 +112,8 @@ public class CommunityService {
         if (request.visibility() != null) {
             community.setVisibility(request.visibility());
         }
-        community.setCity(blankToNull(request.city()));
-        community.setProvince(blankToNull(request.province()));
-        community.setZoneId(zoneId);
+        // D-081: no community without place, also for callers that skip the bean validation; its zone comes from it
+        zones.applyPlace(community, request.place());
 
         community = communityRepository.save(community);
 
@@ -124,10 +121,6 @@ public class CommunityService {
         communityMemberRepository.saveAndFlush(communityMember);
 
         return community;
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.strip();
     }
 
     /** "trail-vigo", or "trail-vigo-2", "-3"… if taken (the unique constraint is the last word on races). */

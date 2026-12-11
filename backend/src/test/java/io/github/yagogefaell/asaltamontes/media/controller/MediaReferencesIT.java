@@ -128,7 +128,7 @@ class MediaReferencesIT extends AbstractIntegrationTest {
 
         patchProfile(ana, Map.of("profilePictureUrl", longUrl)).andExpect(status().isBadRequest());
         mockMvc.perform(post("/api/communities").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("name", "Larga " + System.nanoTime(), "imageUrl", longUrl, "zone", "vigo"))))
+                        .content(json(Map.of("name", "Larga " + System.nanoTime(), "imageUrl", longUrl, "place", testData.placeJson()))))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(post("/api/conversations/group").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("groupName", "Grupo", "groupImage", longUrl, "users", List.of("x")))))
@@ -146,10 +146,10 @@ class MediaReferencesIT extends AbstractIntegrationTest {
         UUID groupImage = upload(ana, "GROUP_IMAGE");
 
         mockMvc.perform(post("/api/communities").with(auth.bearer(bea)).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("name", "Robada " + System.nanoTime(), "coverMediaId", cover.toString(), "zone", "vigo"))))
+                        .content(json(Map.of("name", "Robada " + System.nanoTime(), "coverMediaId", cover.toString(), "place", testData.placeJson()))))
                 .andExpect(status().isNotFound());
         mockMvc.perform(post("/api/communities").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("name", "Propia " + System.nanoTime(), "coverMediaId", cover.toString(), "zone", "vigo"))))
+                        .content(json(Map.of("name", "Propia " + System.nanoTime(), "coverMediaId", cover.toString(), "place", testData.placeJson()))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.imageUrl").value("/media/community-cover/" + cover + "/medium.jpg"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM communities WHERE cover_media_id = ?", Long.class, cover)).isEqualTo(1);

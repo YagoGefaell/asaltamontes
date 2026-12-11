@@ -64,13 +64,16 @@ class CommunityRecommendationsIT extends AbstractIntegrationTest {
         jdbc.update("UPDATE users SET suspended_until = now() - interval '1 day' WHERE id = ?", ownerOf(expiredSuspension).getId());
         Community deleting = testData.createCommunity(testData.createUser());
         jdbc.update("UPDATE users SET deletion_requested_at = now() WHERE id = ?", ownerOf(deleting).getId());
-        // T82 (D-064.2): an old community not placed in a zone yet
+        // T82 (D-081): an old community with neither place nor zone; one with a place outside every zone does count
         Community withoutZone = testData.createCommunity(testData.createUser());
-        jdbc.update("UPDATE communities SET zone_id = NULL WHERE id = ?", withoutZone.getId());
+        jdbc.update("UPDATE communities SET zone_id = NULL, latitude = NULL, longitude = NULL, country = NULL WHERE id = ?",
+                withoutZone.getId());
+        Community placedWithoutZone = testData.createCommunity(testData.createUser());
+        jdbc.update("UPDATE communities SET zone_id = NULL WHERE id = ?", placedWithoutZone.getId());
 
         List<String> slugs = slugs(all(me));
 
-        assertThat(slugs).contains(visible.getSlug(), expiredSuspension.getSlug());
+        assertThat(slugs).contains(visible.getSlug(), expiredSuspension.getSlug(), placedWithoutZone.getSlug());
         assertThat(slugs).doesNotContain(priv.getSlug(), mine.getSlug(), banned.getSlug(), pending.getSlug(),
                 blockedByMe.getSlug(), blockedMe.getSlug(), suspended.getSlug(), temporarilySuspended.getSlug(), deleting.getSlug(),
                 withoutZone.getSlug());
@@ -107,6 +110,22 @@ class CommunityRecommendationsIT extends AbstractIntegrationTest {
         assertThat(slugs.indexOf(sameCity.getSlug())).isGreaterThanOrEqualTo(0)
                 .isLessThan(slugs.indexOf(sameProvince.getSlug()));
         assertThat(slugs.indexOf(sameProvince.getSlug())).isLessThan(slugs.indexOf(far.getSlug()));
+    }
+
+    @Test
+    void aPlaceNearTheCentreOfHerZone_countsAsHerCity() throws Exception {
+        // D-081: her zone (V48) at (30.5, -45.5); a community 8 km away with another town name, and one 60 km away
+        UserAccount me = testData.createUser();
+        jdbc.update("UPDATE user_profiles SET city = ?, home_lat = 30.5, home_lng = -45.5 WHERE user_id = ?",
+                testData.uniqueName("Mi pueblo"), me.getId());
+        Community near = testData.createCommunity(testData.createUser());
+        jdbc.update("UPDATE communities SET city = 'Al lado', latitude = 30.5, longitude = -45.42 WHERE id = ?", near.getId());
+        Community far = testData.createCommunity(testData.createUser());
+        jdbc.update("UPDATE communities SET city = 'Lejos', latitude = 31.0, longitude = -45.8 WHERE id = ?", far.getId());
+
+        List<String> slugs = slugs(all(me));
+
+        assertThat(slugs.indexOf(near.getSlug())).isGreaterThanOrEqualTo(0).isLessThan(slugs.indexOf(far.getSlug()));
     }
 
     @Test

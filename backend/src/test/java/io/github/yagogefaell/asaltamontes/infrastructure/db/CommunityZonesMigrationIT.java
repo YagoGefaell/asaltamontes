@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 
-/** V60 (T82, D-064.2) over a database with communities: which ones go to Vigo, which to Madeira and which stay out. */
+/** V60 (T82, D-064.2, D-081) over a database with communities: which ones go to Vigo, which to Madeira and which stay out. */
 class CommunityZonesMigrationIT extends AbstractIntegrationTest {
 
     @Test
@@ -91,6 +91,13 @@ class CommunityZonesMigrationIT extends AbstractIntegrationTest {
             try (ResultSet rs = statement.executeQuery("SELECT count(*) FROM zones WHERE public_id IS NULL")) {
                 assertThat(rs.next()).isTrue();
                 assertThat(rs.getInt(1)).isZero();
+            }
+            // D-081: no community has a place yet (their captains pick it), and there is no table of zone requests
+            try (ResultSet rs = statement.executeQuery(
+                    "SELECT count(*) FILTER (WHERE latitude IS NOT NULL OR country IS NOT NULL), to_regclass('zone_requests') IS NULL FROM communities")) {
+                assertThat(rs.next()).isTrue();
+                assertThat(rs.getInt(1)).isZero();
+                assertThat(rs.getBoolean(2)).isTrue();
             }
         }
     }

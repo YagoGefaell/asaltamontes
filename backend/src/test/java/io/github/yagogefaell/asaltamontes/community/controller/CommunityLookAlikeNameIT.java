@@ -33,6 +33,6 @@ class CommunityLookAlikeNameIT extends AbstractIntegrationTest {
 
     private ResultActions create(UserAccount user, String name) throws Exception {
         return mockMvc.perform(post("/api/communities").with(auth.bearer(user)).contentType(MediaType.APPLICATION_JSON)
-                .content(json(Map.of("name", name, "description", "Prueba", "zone", "vigo"))));
+                .content(json(Map.of("name", name, "description", "Prueba", "place", testData.placeJson()))));
     }
 }

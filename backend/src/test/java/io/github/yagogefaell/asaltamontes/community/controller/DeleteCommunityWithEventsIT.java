@@ -84,7 +84,7 @@ class DeleteCommunityWithEventsIT extends AbstractIntegrationTest {
         // Its name is free for a new community
         assertThat(jdbc.queryForObject("SELECT deleted_at IS NOT NULL FROM communities WHERE id = ?", Boolean.class, community.getId())).isTrue();
         mockMvc.perform(post("/api/communities").with(auth.bearer(member)).contentType(MediaType.APPLICATION_JSON)
-                .content(json(Map.of("name", community.getName(), "description", "Otra", "zone", "vigo")))).andExpect(status().isCreated());
+                .content(json(Map.of("name", community.getName(), "description", "Otra", "place", testData.placeJson())))).andExpect(status().isCreated());
     }
 
     @Test
@@ -100,7 +100,7 @@ class DeleteCommunityWithEventsIT extends AbstractIntegrationTest {
         // Removed by the moderation, its name and its links are not freed: nobody takes them at once
         mockMvc.perform(get("/api/communities/" + community.getPublicId()).with(auth.bearer(owner))).andExpect(status().isNotFound());
         mockMvc.perform(post("/api/communities").with(auth.bearer(owner)).contentType(MediaType.APPLICATION_JSON)
-                .content(json(Map.of("name", community.getName(), "description", "Otra", "zone", "vigo")))).andExpect(status().isConflict());
+                .content(json(Map.of("name", community.getName(), "description", "Otra", "place", testData.placeJson())))).andExpect(status().isConflict());
     }
 
     private void join(UserAccount user, Community community) throws Exception {

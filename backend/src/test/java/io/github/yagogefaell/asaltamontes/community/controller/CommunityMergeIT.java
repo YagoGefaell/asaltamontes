@@ -201,7 +201,7 @@ class CommunityMergeIT extends AbstractIntegrationTest {
         UserAccount owner = testData.createUser();
         Community open = testData.createCommunity(owner);
         Community closed = communityService.create(new CreateCommunityDto(testData.uniqueName("privada"), "x", null, null,
-                CommunityVisibility.PRIVATE, null, null, "vigo"), owner);
+                CommunityVisibility.PRIVATE, testData.place()), owner);
 
         mockMvc.perform(get("/api/admin/communities/" + open.getSlug() + "/merge-preview").param("fromSlug", closed.getSlug())
                 .with(auth.bearer(admin))).andExpect(status().isConflict());

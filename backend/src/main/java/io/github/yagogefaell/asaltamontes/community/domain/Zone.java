@@ -15,8 +15,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * A zone of the communities (T82, D-064.2): a list the administration keeps. Every community created picks an active
- * one; the slug, fixed when the zone is created, is how the API names it.
+ * A zone of the communities (T82, D-081): a list the administration keeps. Nobody picks it: a community with a place
+ * falls in the nearest active zone whose radius holds it. The slug, fixed when the zone is created, names it in the API.
  */
 @Entity
 @Getter
@@ -48,7 +48,7 @@ public class Zone extends PublicIdEntity {
     @Column(nullable = false, length = 2)
     private String country;
 
-    /** Inactive: no longer offered to new communities; the ones in it keep it. */
+    /** Inactive: no community with a place falls in it any more; old ones without place keep it. */
     @Column(nullable = false)
     private boolean active = true;
 

@@ -173,7 +173,7 @@ class MediaLinkingIT extends AbstractIntegrationTest {
         return mockMvc.perform(post("/api/communities")
                 .with(auth.bearer(user))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(json(Map.of("name", name, "imageUrl", imageUrl, "zone", "vigo"))));
+                .content(json(Map.of("name", name, "imageUrl", imageUrl, "place", testData.placeJson()))));
     }
 
     private ResultActions createGroup(UserAccount creator, String imageUrl, UserAccount member) throws Exception {

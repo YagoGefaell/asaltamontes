@@ -156,24 +156,25 @@ public class CommunityModerationService {
             community.setDescription(optionalText(body, "description", DESCRIPTION_MAX));
             changed.add("description");
         }
-        if (body.has("city")) {
-            community.setCity(optionalText(body, "city", PLACE_MAX));
-            changed.add("city");
-        }
-        if (body.has("province")) {
-            community.setProvince(optionalText(body, "province", PLACE_MAX));
-            changed.add("province");
-        }
-        if (body.has("zone")) {
-            // T82 (D-064.2): any captain moves it to another active zone; it cannot go back to none
-            JsonNode zone = body.get("zone");
-            if (!zone.isTextual()) {
-                throw new BadRequestException("Elige la zona de la comunidad");
+        if (body.has("place")) {
+            // D-081: any captain changes its town; the zone follows. It cannot go back to none
+            zones.applyPlace(community, place(body.get("place")));
+            changed.add("place");
+        } else {
+            if (body.has("city")) {
+                String city = optionalText(body, "city", PLACE_MAX);
+                if (!java.util.Objects.equals(city, community.getCity())) {
+                    // The text alone no longer names the town of the centre: the place goes, the zone stays (D-081)
+                    community.setLatitude(null);
+                    community.setLongitude(null);
+                    community.setCountry(null);
+                }
+                community.setCity(city);
+                changed.add("city");
             }
-            Long zoneId = zones.requireActive(zone.asText()).getId();
-            if (!zoneId.equals(community.getZoneId())) {
-                community.setZoneId(zoneId);
-                changed.add("zone");
+            if (body.has("province")) {
+                community.setProvince(optionalText(body, "province", PLACE_MAX));
+                changed.add("province");
             }
         }
         if (body.has("visibility")) {
@@ -256,7 +257,8 @@ public class CommunityModerationService {
                 communityChat.hasArchivedChat(c.getId(), actor.getUserAccount().getId()),
                 c.getZoneId() == null ? null : zoneRepository.findById(c.getZoneId())
                         .map(z -> new io.github.yagogefaell.asaltamontes.community.dto.ZoneDto(z.getSlug(), z.getName(), z.getCountry()))
-                        .orElse(null));
+                        .orElse(null),
+                CommunityDetailsDto.place(c.getCity(), c.getProvince(), c.getCountry(), c.getLatitude(), c.getLongitude()));
     }
 
     // ---- Roles, mute, ban, ownership ----
@@ -600,6 +602,23 @@ public class CommunityModerationService {
         }
         String text = requiredText(body, field, max);
         return text.isBlank() ? null : text.strip();
+    }
+
+    /** D-081: {@code {name, province?, country, latitude, longitude}}; {@link ZoneService#applyPlace} checks the values. */
+    private static io.github.yagogefaell.asaltamontes.community.dto.PlaceInputDto place(JsonNode node) {
+        if (node == null || !node.isObject() || !node.path("latitude").isNumber() || !node.path("longitude").isNumber()
+                || !node.path("name").isTextual() || !node.path("country").isTextual()
+                || !(node.path("province").isMissingNode() || node.path("province").isNull() || node.path("province").isTextual())) {
+            throw new BadRequestException("Elige el lugar de la comunidad");
+        }
+        // Bounded before normalizing, like optionalText: the bean validation of POST does not run here
+        if (node.get("name").asText().length() > PLACE_MAX * 2
+                || (node.path("province").isTextual() && node.get("province").asText().length() > PLACE_MAX * 2)) {
+            throw new BadRequestException("El lugar no puede superar los 80 caracteres");
+        }
+        return new io.github.yagogefaell.asaltamontes.community.dto.PlaceInputDto(node.get("name").asText(),
+                node.path("province").isTextual() ? node.get("province").asText() : null, node.get("country").asText(),
+                node.get("latitude").asDouble(), node.get("longitude").asDouble());
     }
 
     private static io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility(JsonNode node) {
