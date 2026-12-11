@@ -225,6 +225,37 @@ describe('Google sign-up from Access and Login (BUG-112)', () => {
     expect(screen.getByLabelText('Código de invitación')).toHaveValue('K7MQ2XW9TH')
   })
 
+  it('opening the invitation link and choosing Google keeps the code until the account is created (T98)', async () => {
+    completeGoogleSignup.mockResolvedValue()
+    await arriveFromGoogle('/register?invite=K7MQ2XW9TH')
+
+    expect(screen.getByLabelText('Código de invitación')).toHaveValue('K7MQ2XW9TH')
+    tick()
+    submit()
+    await waitFor(() => expect(completeGoogleSignup).toHaveBeenCalledWith(
+      expect.objectContaining({ inviteCode: 'K7MQ2XW9TH' })))
+    expect(localStorage.length).toBe(0)
+  })
+
+  it('keeps the code from the link when the Google token expires (T98)', async () => {
+    completeGoogleSignup.mockRejectedValue(apiError('GOOGLE_SIGNUP_INVALID'))
+    await arriveFromGoogle('/register?invite=K7MQ2XW9TH')
+    tick()
+    submit()
+
+    expect(await screen.findByRole('heading', { name: 'Crear Cuenta' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Código de invitación')).toHaveValue('K7MQ2XW9TH')
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/register$/)
+  })
+
+  it('keeps the code from the link when she registers with another email (T98)', async () => {
+    await arriveFromGoogle('/register?invite=K7MQ2XW9TH')
+    fireEvent.click(screen.getByRole('button', { name: 'Prefiero registrarme con otro email' }))
+
+    expect(await screen.findByRole('heading', { name: 'Crear Cuenta' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Código de invitación')).toHaveValue('K7MQ2XW9TH')
+  })
+
   it('a direct visit to /register (no state, as after opening the link) is the normal registration', async () => {
     getRegistrationModeRequest.mockResolvedValue('OPEN')
     open('/register')

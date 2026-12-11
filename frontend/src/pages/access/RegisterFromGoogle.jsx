@@ -43,7 +43,11 @@ export default function RegisterFromGoogle({ pending, initialInviteCode = "", ro
   const showInvite = mode === "INVITE_ONLY" || inviteCode !== "";
   const cleanCode = () => inviteCode.replace(/\s+/g, "");
 
-  const backToRegister = (state) => navigate("/register", { replace: true, state: { ...state, ...keepReturnTo(routerState) } });
+  // The invitation (typed or from the link, T98) goes back with her: router state only, never the URL
+  const backToRegister = (state) => navigate("/register", {
+    replace: true,
+    state: { ...state, ...(cleanCode() && { inviteCode: cleanCode() }), ...keepReturnTo(routerState) },
+  });
 
   const handleSubmit = async (event) => {
     event.preventDefault();

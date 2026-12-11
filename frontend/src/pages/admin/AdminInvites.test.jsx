@@ -76,7 +76,24 @@ describe('Admin invitations screen (T25b, T29af)', () => {
     expect(service.createInviteRequest).toHaveBeenCalledWith({ maxUses: 5, expiresInDays: 30, note: 'Valencia' })
     fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/register?invite=K7MQ2XW9TH`))
-    expect(await screen.findByRole('button', { name: 'Enlace copiado' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByTestId('invite-code')).toHaveTextContent('Enlace copiado'))
+    await waitFor(() => expect(screen.getByTestId('invite-code')).toHaveTextContent('K7MQ2XW9TH'), { timeout: 4000 })
+    expect(screen.getByRole('button', { name: 'Hecho' })).toBeInTheDocument()
+  })
+
+  it('tells her to copy it by hand when the clipboard fails', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'))
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    service.getAdminInvitesRequest.mockResolvedValue(page([]))
+    service.createInviteRequest.mockResolvedValue({ id: 'i9', code: 'K7MQ2XW9TH', maxUses: 1 })
+    open()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Crear invitación' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Crear código' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Copiar enlace' }))
+
+    expect(await screen.findByText(/cópialo a mano/)).toBeInTheDocument()
+    expect(screen.getByTestId('invite-code')).toHaveTextContent('K7MQ2XW9TH')
   })
 
   it('rejects an out-of-range number of uses without calling the server', async () => {

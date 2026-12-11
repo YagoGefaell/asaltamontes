@@ -35,4 +35,16 @@ describe('PublicOnlyGuard (T60b)', () => {
     renderWith(null)
     expect(screen.getByText('inicio')).toBeInTheDocument()
   })
+
+  it('an invitation link opened with a session goes home (T98)', () => {
+    render(
+      <MemoryRouter initialEntries={['/register?invite=K7MQ2XW9TH']}>
+        <Routes>
+          <Route element={<PublicOnlyGuard />}><Route path="/register" element={<p>registro</p>} /></Route>
+          <Route path="/home" element={<p>inicio</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('inicio')).toBeInTheDocument()
+  })
 })
