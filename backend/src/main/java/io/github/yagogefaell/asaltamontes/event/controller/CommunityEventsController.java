@@ -46,4 +46,13 @@ public class CommunityEventsController {
                 null, null, null, null, null, attending, null, null);
         return ResponseEntity.ok(eventService.searchByCommunity(slug, currentUser, filter, pageable));
     }
+
+    /** T65b: events of the community that are already over, the most recent first (the wall of its page). */
+    @GetMapping("/past")
+    public ResponseEntity<Page<EventSummaryDto>> getPastCommunityEvents(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable String slug,
+            @PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(eventService.pastOfCommunity(slug, currentUser, pageable));
+    }
 }

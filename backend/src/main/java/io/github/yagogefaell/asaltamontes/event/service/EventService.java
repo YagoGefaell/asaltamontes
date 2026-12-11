@@ -392,6 +392,18 @@ public class EventService {
         return search(user, inCommunity, pageable);
     }
 
+    /**
+     * T65b (D-053.5): the events of the community that are already over, the most recent first, for its wall. Same
+     * visibility rules as the upcoming ones: an expelled user gets none (D-078).
+     */
+    @Transactional(readOnly = true)
+    public Page<EventSummaryDto> pastOfCommunity(String slug, UserAccount user, Pageable pageable) {
+        UUID communityId = communityRepository.findCommunityBySlug(slug, user.getId())
+                .orElseThrow(() -> new NotFoundException("Comunidad no encontrada")).id();
+        Pageable page = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE));
+        return eventRepository.pastOfCommunity(user.getId(), communityId, Instant.now(), page);
+    }
+
     private void validate(EventFilter f) {
         if (f.q() != null && (f.q().length() < Q_MIN || f.q().length() > Q_MAX)) {
             throw new BadRequestException("El texto de búsqueda debe tener entre " + Q_MIN + " y " + Q_MAX + " caracteres");

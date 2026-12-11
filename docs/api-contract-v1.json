@@ -2383,6 +2383,23 @@
         }
       }
     },
+    "/api/communities/{slug}/events/past": {
+      "get": {
+        "summary": "Events of a community that are already over, most recent first (T65b, D-053.5)",
+        "description": "Published (not draft nor cancelled) events of the community whose end has passed, with the same visibility rules as GET /api/communities/{slug}/events: an expelled user (D-078) or someone blocked by the organizer gets none. The community page shows them in its wall, mixed by date with the posts of GET /api/communities/{slug}/posts.",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 0 } },
+          { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+        ],
+        "responses": {
+          "200": { "description": "Spring Page of EventSummary" },
+          "404": { "description": "Community not found" }
+        }
+      }
+    },
     "/api/events/{eventId}.ics": {
       "get": {
         "summary": "Calendar file (iCalendar) of the event, for 'Add to calendar' (T21)",
