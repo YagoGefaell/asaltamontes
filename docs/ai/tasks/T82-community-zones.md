@@ -1,6 +1,6 @@
 # T82 — Zonas de comunidad y aviso de duplicado al crear
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** B · **Área:** comunidades · **Prioridad:** alta · **Tipo:** reajuste
 - **Propuesta:** P12 (brief C-4) · **Decisión:** D-064.2–3
 - **Depende de:** — (la asignación de las comunidades actuales la revisa Yago en la PR)
@@ -17,16 +17,16 @@ Que cada comunidad tenga una zona fiable para avisar de duplicados, recomendar y
 - `zone_requests` (zona pedida, quién, cuándo, estado) para «mi zona no está».
 ### Backend
 - Crear comunidad exige zona. `GET /api/zones`. Panel: CRUD de zonas y bandeja de peticiones.
-- `GET /api/communities/in-zone?zone=`: comunidades de la zona (las oficiales primero) para el aviso.
+- `GET /api/zones/{slug}/communities`: comunidades de la zona (las oficiales primero) para el aviso. (Planificado como `/api/communities/in-zone?zone=`; bajo `/api/zones` no choca con el slug de una comunidad llamada «In zone».)
 - Las comunidades sin zona no salen en recomendaciones ni descubrimiento.
 ### Frontend
 - Crear comunidad: primero la zona; si ya hay comunidades en ella, «Ya existe Asaltamontes Vigo (oficial). ¿Quieres unirte?» con Unirme y «Crear otra igualmente».
 - Ajustes de la comunidad: cambiar de zona (capitanas).
 
 ## Criterios de aceptación
-- [ ] No se crea una comunidad sin zona.
-- [ ] Al elegir Vigo se ofrecen las comunidades de Vigo antes de crear.
-- [ ] La petición de zona llega al panel.
+- [x] No se crea una comunidad sin zona.
+- [x] Al elegir Vigo se ofrecen las comunidades de Vigo antes de crear.
+- [x] La petición de zona llega al panel.
 
 ## Tests requeridos
 - IT de la migración (casos de la regla), de crear con y sin zona, del aviso. Componentes. `/ui-review`.

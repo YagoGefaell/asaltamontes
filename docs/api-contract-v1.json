@@ -1615,6 +1615,35 @@
         }
       }
     },
+    "/api/zones": {
+      "get": {
+        "summary": "Zones a community may pick (T82, D-064.2)",
+        "description": "Active zones by name: [{ slug, name, country }]. The administration keeps the list (Vigo and Madeira at first). No coordinates and no internal ids.",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "List of zones", "content": { "application/json": { "schema": { "type": "array", "items": { "type": "object", "properties": { "slug": { "type": "string" }, "name": { "type": "string" }, "country": { "type": "string" } } } } } } } }
+      }
+    },
+    "/api/zones/{slug}/communities": {
+      "get": {
+        "summary": "Communities already in a zone, for the notice before creating one (T82, D-064.3)",
+        "description": "At most 5 items with the shape of GET /api/communities (CommunitySearch), verified (official) first, then by members. Deleted and merged communities and the ones she is banned from are left out; private ones are listed like in the search. 404 for an unknown or inactive zone.",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "List of CommunitySearch" }, "404": { "description": "No such active zone" } }
+      }
+    },
+    "/api/zones/requests": {
+      "post": {
+        "summary": "«Mi zona no está»: ask for a zone (T82)",
+        "description": "Body: name (required, max 80), plain text. It lands in the queue of the panel. Limit per user: asaltamontes.rate-limit.zone-requests-per-day (5), every attempt counts (429 with Retry-After). Requires a verified email when verification is enforced. The requests go with the account when it is deleted.",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string", "maxLength": 80 } } } } } },
+        "responses": { "201": { "description": "Sent" }, "400": { "description": "Missing name" }, "429": { "description": "Too many requests" } }
+      }
+    },
     "/api/communities": {
       "get": {
         "summary": "Search communities (T19)",
@@ -1671,6 +1700,13 @@
             "description": "Spring Page of CommunitySearch"
           }
         }
+      },
+      "post": {
+        "summary": "Create a community (T19, T82)",
+        "description": "Body: name (required, max 100), description (max 500), coverMediaId or imageUrl (an upload of hers), visibility (PUBLIC by default), city, province and zone (T82, D-064.2: required, the slug of an active zone of GET /api/zones; 400 when missing or not in the list). The creator becomes OWNER. Before creating, the app shows the communities already in the zone (GET /api/zones/{slug}/communities, D-064.3). Requires a verified email when verification is enforced. Returns 201 with the community detail.",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "201": { "description": "CommunityDetails" }, "400": { "description": "Invalid data or zone" }, "409": { "description": "Name taken" } }
       }
     },
     "/api/communities/me": {
@@ -1712,7 +1748,7 @@
       },
       "patch": {
         "summary": "Edit a community (T19, D-020)",
-        "description": "ref is the slug or the public id. Absent field = unchanged; explicit null clears an optional one (description, city, province, image). name cannot be null or blank. Owner and moderators edit everything except visibility, which only the owner changes. The slug does not change on rename. Fields: name, description, city, province, visibility (PUBLIC|PRIVATE), eventVisibility (T94, D-075: PUBLIC or COMMUNITY, who sees its events; only the owner, a moderator gets 403; its future events, published or drafts, follow; whoever is in one keeps seeing it), membersOpenEvents (T95: boolean, with COMMUNITY events whether any member may open one to everyone or only its captains, default false; only the owner, a moderator gets 403), coverMediaId / imageUrl (as in POST). chatEnabled is no longer a setting (T65c): it is ignored if sent. Returns the community detail (id, name, slug, description, imageUrl, role, memberCount, visibility, city, province, joinRequested, verified, eventVisibility, membersOpenEvents, archivedChat). The detail by slug (GET) and the items of GET /api/communities/me also carry eventVisibility (T94) and membersOpenEvents (T95). archivedChat (T65c, only in the detail): the caller is a member still in the archived chat of the community and it has messages; the settings link to it («Chat archivado»).",
+        "description": "ref is the slug or the public id. Absent field = unchanged; explicit null clears an optional one (description, city, province, image). name cannot be null or blank. Owner and moderators edit everything except visibility, which only the owner changes. The slug does not change on rename. Fields: name, description, city, province, visibility (PUBLIC|PRIVATE), eventVisibility (T94, D-075: PUBLIC or COMMUNITY, who sees its events; only the owner, a moderator gets 403; its future events, published or drafts, follow; whoever is in one keeps seeing it), membersOpenEvents (T95: boolean, with COMMUNITY events whether any member may open one to everyone or only its captains, default false; only the owner, a moderator gets 403), coverMediaId / imageUrl (as in POST), zone (T82: slug of an active zone; any captain changes it; null or an unknown slug is a 400, a community never goes back to none). chatEnabled is no longer a setting (T65c): it is ignored if sent. Returns the community detail (id, name, slug, description, imageUrl, role, memberCount, visibility, city, province, joinRequested, verified, eventVisibility, membersOpenEvents, archivedChat, zone). zone (T82) is { slug, name, country } or null for an old community not placed yet (those are left out of the recommendations). The detail by slug (GET) and the items of GET /api/communities/me also carry eventVisibility (T94) and membersOpenEvents (T95). archivedChat (T65c, only in the detail): the caller is a member still in the archived chat of the community and it has messages; the settings link to it («Chat archivado»).",
         "tags": [
           "Communities"
         ],
@@ -3264,6 +3300,70 @@
         "tags": ["Admin"],
         "security": [{ "bearerAuth": [] }],
         "responses": { "204": { "description": "Marked" }, "403": { "description": "Not staff" }, "404": { "description": "Unknown feedback" } }
+      }
+    },
+    "/api/admin/zones": {
+      "get": {
+        "summary": "Every zone, active or not, with its live communities (T82). ADMIN only",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "List of zones", "content": { "application/json": { "schema": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "slug": { "type": "string" }, "name": { "type": "string" }, "centerLat": { "type": "number" }, "centerLng": { "type": "number" }, "radiusKm": { "type": "number" }, "country": { "type": "string" }, "active": { "type": "boolean" }, "communityCount": { "type": "integer" } } } } } } }, "403": { "description": "Not an admin" } }
+      },
+      "post": {
+        "summary": "Add a zone (T82). ADMIN only",
+        "description": "The slug comes from the name and never changes. Inactive = not offered to new communities; the ones in it keep it.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "centerLat", "centerLng", "radiusKm", "country"], "properties": { "name": { "type": "string", "maxLength": 80 }, "centerLat": { "type": "number", "minimum": -90, "maximum": 90 }, "centerLng": { "type": "number", "minimum": -180, "maximum": 180 }, "radiusKm": { "type": "number", "minimum": 0.1, "maximum": 500 }, "country": { "type": "string", "description": "ISO 3166-1 alpha-2, stored in capitals" }, "active": { "type": "boolean", "default": true } } } } } },
+        "responses": { "201": { "description": "The zone (as in GET)" }, "400": { "description": "Invalid data" }, "403": { "description": "Not an admin" }, "409": { "description": "Name taken (case-insensitive)" } }
+      }
+    },
+    "/api/admin/zones/{id}": {
+      "put": {
+        "summary": "Edit a zone; every field is sent, the slug stays (T82). ADMIN only",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "centerLat", "centerLng", "radiusKm", "country"], "properties": { "name": { "type": "string", "maxLength": 80 }, "centerLat": { "type": "number", "minimum": -90, "maximum": 90 }, "centerLng": { "type": "number", "minimum": -180, "maximum": 180 }, "radiusKm": { "type": "number", "minimum": 0.1, "maximum": 500 }, "country": { "type": "string", "description": "ISO 3166-1 alpha-2, stored in capitals" }, "active": { "type": "boolean", "default": true } } } } } },
+        "responses": { "200": { "description": "The zone (as in GET)" }, "400": { "description": "Invalid data" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown zone" }, "409": { "description": "Name taken" } }
+      },
+      "delete": {
+        "summary": "Delete a zone no community points at (T82). ADMIN only",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "204": { "description": "Deleted" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown zone" }, "409": { "description": "Some community is in it: deactivate it instead" } }
+      }
+    },
+    "/api/admin/zone-requests": {
+      "get": {
+        "summary": "Queue of requests for a missing zone (T82). ADMIN only",
+        "description": "Pending requests, oldest first, cursor paginated (limit default 20, max 50). name is free text written by a user: show it as plain text.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "before", "in": "query", "schema": { "type": "string" }, "description": "Opaque cursor (nextBefore of the previous page)" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": { "description": "Page of requests", "content": { "application/json": { "schema": { "type": "object", "properties": {
+            "items": { "type": "array", "items": { "type": "object", "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "name": { "type": "string" },
+              "requesterUsername": { "type": "string", "nullable": true },
+              "createdAt": { "type": "string", "format": "date-time" } } } },
+            "nextBefore": { "type": "string", "nullable": true } } } } } },
+          "400": { "description": "Invalid cursor" },
+          "403": { "description": "Not an admin" }
+        }
+      }
+    },
+    "/api/admin/zone-requests/{id}/resolve": {
+      "post": {
+        "summary": "Close a request: the zone was added, or it will not be (T82). ADMIN only",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "204": { "description": "Resolved" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown request" }, "409": { "description": "Already resolved" } }
       }
     },
     "/api/admin/verification-requests": {
