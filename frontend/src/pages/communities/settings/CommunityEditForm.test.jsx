@@ -4,6 +4,11 @@ import CommunityEditForm from './CommunityEditForm.jsx'
 import { updateCommunityRequest } from '../../../features/communities/services/communities.service'
 
 vi.mock('../../../features/communities/services/communities.service', () => ({ updateCommunityRequest: vi.fn() }))
+vi.mock('../../../features/communities/services/zones.service.js', () => ({
+  getZonesRequest: vi.fn().mockResolvedValue([{ slug: 'madeira', name: 'Madeira', country: 'PT' }, { slug: 'vigo', name: 'Vigo', country: 'ES' }]),
+  getZoneCommunitiesRequest: vi.fn(),
+  requestZoneRequest: vi.fn(),
+}))
 
 const community = { id: 'c1', name: 'Trail Vigo', role: 'OWNER', visibility: 'PUBLIC', imageUrl: '/media/community-cover/x/medium.jpg' }
 
@@ -49,5 +54,23 @@ describe('CommunityEditForm', () => {
     fireEvent.change(screen.getByLabelText('Quién puede abrir una quedada a todas'), { target: { value: 'MEMBERS' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() => expect(updateCommunityRequest).toHaveBeenLastCalledWith('c1', { membersOpenEvents: true }))
+  })
+
+  it('a captain moves it to another zone; only that is sent (T82)', async () => {
+    updateCommunityRequest.mockResolvedValue({ ...community, role: 'MODERATOR', zone: { slug: 'madeira', name: 'Madeira' } })
+    render(<CommunityEditForm community={{ ...community, role: 'MODERATOR', zone: { slug: 'vigo', name: 'Vigo', country: 'ES' } }} />)
+    await screen.findByRole('option', { name: 'Madeira' })
+    expect(screen.getByLabelText('Zona')).toHaveValue('vigo')
+    expect(screen.queryByText('Sin zona no sale en las recomendaciones.')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Zona'), { target: { value: 'madeira' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(updateCommunityRequest).toHaveBeenCalledWith('c1', { zone: 'madeira' }))
+  })
+
+  it('an old community without zone is told why to pick one', async () => {
+    render(<CommunityEditForm community={{ ...community, zone: null }} />)
+    expect(screen.getByText('Sin zona no sale en las recomendaciones.')).toBeInTheDocument()
+    await screen.findByRole('option', { name: 'Vigo' })
+    expect(screen.getByLabelText('Zona')).toHaveValue('')
   })
 })

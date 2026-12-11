@@ -1,0 +1,63 @@
+/* T82: zona de la comunidad y «Mi zona no está» */
+.zone-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.zone-picker__link {
+  align-self: flex-start;
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zone-picker__link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.zone-picker__request {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.zone-picker__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.zone-picker__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--error-text);
+}
+
+/* Comunidades que ya hay en la zona (D-064.3) */
+.zone-communities {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.zone-communities__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.zone-communities .communities-list {
+  padding: 0;
+}

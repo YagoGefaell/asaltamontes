@@ -8,6 +8,7 @@ import ImageUploader from "../../../shared/ui/ImageUploader";
 import { MEDIA_PURPOSE } from "../../../features/media/services/media.service";
 import { updateCommunityRequest } from "../../../features/communities/services/communities.service";
 import { communityErrorMessage } from "../../../features/communities/utils/communityErrors";
+import ZonePicker from "../components/ZonePicker";
 import "./CommunityModeration.css";
 
 const orNull = (text) => text.trim() || null;
@@ -22,6 +23,8 @@ export default function CommunityEditForm({ community, onSaved }) {
   const [description, setDescription] = useState(community.description || "");
   const [city, setCity] = useState(community.city || "");
   const [province, setProvince] = useState(community.province || "");
+  // T82: any captain moves it to another zone; it cannot go back to none
+  const [zone, setZone] = useState(community.zone?.slug || "");
   const [visibility, setVisibility] = useState(community.visibility || "PUBLIC");
   const [eventVisibility, setEventVisibility] = useState(community.eventVisibility || "PUBLIC");
   const [membersOpenEvents, setMembersOpenEvents] = useState(Boolean(community.membersOpenEvents));
@@ -43,6 +46,7 @@ export default function CommunityEditForm({ community, onSaved }) {
     if (orNull(description) !== (community.description || null)) changes.description = orNull(description);
     if (orNull(city) !== (community.city || null)) changes.city = orNull(city);
     if (orNull(province) !== (community.province || null)) changes.province = orNull(province);
+    if (zone && zone !== (community.zone?.slug || "")) changes.zone = zone;
     if (isOwner && visibility !== community.visibility) changes.visibility = visibility;
     if (isOwner && eventVisibility !== (community.eventVisibility || "PUBLIC")) changes.eventVisibility = eventVisibility;
     if (isOwner && membersOpenEvents !== Boolean(community.membersOpenEvents)) changes.membersOpenEvents = membersOpenEvents;
@@ -104,6 +108,8 @@ export default function CommunityEditForm({ community, onSaved }) {
           onChange={(e) => setDescription(e.target.value)}
           disabled={saving}
         />
+        <ZonePicker id="community-edit-zone" value={zone} onChange={setZone} disabled={saving} current={community.zone} />
+        {!community.zone && <p className="moderation-hint">Sin zona no sale en las recomendaciones.</p>}
         <div className="moderation-row-fields">
           <Input id="community-edit-city" label="Ciudad" value={city} maxLength={80}
             onChange={(e) => setCity(e.target.value)} disabled={saving} />

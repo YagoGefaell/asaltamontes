@@ -11,6 +11,14 @@
   background: var(--background);
 }
 
+/* T82: primero la zona; el formulario sale debajo cuando ya está elegida */
+.community-creator-zone {
+  padding: var(--space-3) var(--space-3) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .community-creator-form {
   padding: var(--space-3);
   display: flex;

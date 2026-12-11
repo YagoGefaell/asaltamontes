@@ -61,7 +61,8 @@ export default function SettingsMenu() {
           { label: "Denuncias", path: "/admin/reports" },
           { label: "Feedback", path: "/admin/feedback" },
           ...(isAdmin === "admin"
-            ? [{ label: "Verificaciones", path: "/admin/verifications" }, { label: "Invitaciones", path: "/admin/invites" }]
+            ? [{ label: "Verificaciones", path: "/admin/verifications" }, { label: "Invitaciones", path: "/admin/invites" },
+               { label: "Zonas", path: "/admin/zones" }]
             : []),
         ] }]
       : []),
