@@ -1,6 +1,6 @@
 # T65 — Ficha de comunidad, Muro y chat de comunidad archivado
 
-- **Estado:** pendiente (T65a y T65c hechos)
+- **Estado:** hecho
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T58a (maqueta validada), T58b
 - **Rama sugerida:** `feat/T65a-community-page`, `feat/T65b-community-wall`, `feat/T65c-archive-community-chat`
@@ -25,6 +25,7 @@ Que la ficha de una comunidad diga de un vistazo cuándo quedan y lleve a la pr�
 - **Muro**: avisos firmados por la comunidad, que **solo publican las capitanas** (D-052.7; el backend lo exige), más las tarjetas de sus quedadas publicadas, en orden cronológico. Los álbumes llegan en la Fase 2 (D-3).
 - Las publicaciones de comunidad que ya existen se quedan en el Muro (no se migra nada). Las escritas por miembros que no son capitanas siguen visibles; solo se cierra la creación de nuevas.
 - **Sin pestañas ni filtros**: debajo de la cabecera, las próximas quedadas por fecha y después el muro por recencia, en la misma lista. Las miembros se abren tocando «N miembros» en la cabecera. Fuera las pestañas actuales (Publicaciones · Quedadas · Miembros).
+- **Hecho (T65b):** bajo «Próxima quedada» y los datos de T65a, una sola lista (`CommunityFeed`): el resto de próximas quedadas por fecha (la primera ya está arriba y no se repite) y, cuando no quedan más, el muro: publicaciones y quedadas pasadas mezcladas por recencia (publicación por `createdAt`, quedada por `startsAt`). Las quedadas pasadas salen de `GET /api/communities/{slug}/events/past` (nuevo: publicadas ya terminadas, la más reciente primero, mismas reglas de visibilidad que las próximas; una expulsada no ve ninguna, D-078) y se mezclan en el cliente con `GET /api/communities/{slug}/posts` (`createWallFetcher`, cursor opaco de ambas fuentes). Quien no es miembro de una privada no ve muro. Muro vacío: nada para miembros y visitantes; «Aún no hay publicaciones. Publica la primera» para capitanas. «Miembros» de la cabecera abre `/communities/{slug}/members` (pantalla propia, como Seguidoras); el contador de Quedadas deja de ser botón. Que solo publiquen las capitanas ya lo exigía el backend desde D-025 (`PostService.create`, `403`); T65b añade el test de que una publicación antigua de una miembro sin cargo sigue en el muro y ella no puede escribir otra.
 ### T65c — Chat de comunidad archivado en solo lectura (D-052.6)
 - Migración: todos los chats `COMMUNITY` pasan a archivados (`conversations.archived_at`). Se pueden leer, nadie escribe y no salen en la bandeja ni cuentan en no leídos ni push.
 - Fuera el botón de chat de la ficha y el ajuste `chat_enabled`; el mensaje histórico sigue accesible desde Ajustes de la comunidad → «Chat archivado».
@@ -37,7 +38,7 @@ Zona en mapa, días habituales, niveles y formulario de creación (C-4, C-5, Fas
 
 ## Criterios de aceptación
 - [x] La ficha muestra la próxima quedada como primer elemento (V-4) y el orden de C-1.
-- [ ] Sin pestañas: próximas quedadas y muro en una lista; miembros desde la cabecera; solo las capitanas publican avisos (comprobado en el backend).
+- [x] Sin pestañas: próximas quedadas y muro en una lista; miembros desde la cabecera; solo las capitanas publican avisos (comprobado en el backend).
 - [x] Ningún chat de comunidad admite mensajes nuevos ni aparece en la bandeja; su historial se puede leer.
 - [x] La migración se prueba sobre una BD con chats de comunidad con mensajes.
 

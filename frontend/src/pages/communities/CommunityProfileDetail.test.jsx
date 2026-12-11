@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import CommunityProfileDetail from './CommunityProfileDetail.jsx'
@@ -14,9 +14,7 @@ vi.mock('../../features/communities/services/communities.service', () => ({
   joinCommunityRequest: vi.fn(), leaveCommunityRequest: vi.fn(),
 }))
 vi.mock('../../features/reports/components/ReportMenu', () => ({ default: () => null }))
-vi.mock('./CommunityProfileTabs', () => ({
-  CommunityPostsTab: () => null, CommunityEventsTab: () => null, CommunityMembersTab: () => null,
-}))
+vi.mock('./CommunityFeed', () => ({ default: () => <p>Lista de la comunidad</p> }))
 
 const open = (role, extra = {}, events = []) => {
   useSearchSection.mockReturnValue({ items: events, loading: false, error: null, hasMore: false })
@@ -26,7 +24,10 @@ const open = (role, extra = {}, events = []) => {
   })
   render(
     <MemoryRouter initialEntries={['/communities/cabras']}>
-      <Routes><Route path="/communities/:slug" element={<CommunityProfileDetail />} /></Routes>
+      <Routes>
+        <Route path="/communities/:slug" element={<CommunityProfileDetail />} />
+        <Route path="/communities/:slug/members" element={<p>Pantalla de miembros</p>} />
+      </Routes>
     </MemoryRouter>,
   )
 }
@@ -112,5 +113,15 @@ describe('CommunityProfileDetail highlights (T65a)', () => {
   it('one event in the last 30 days is said in singular', () => {
     open('MEMBER', { eventsLast30Days: 1 })
     expect(screen.getByText('1 quedada en los últimos 30 días')).toBeInTheDocument()
+  })
+})
+
+describe('CommunityProfileDetail list (T65b)', () => {
+  it('has no tabs: the list follows the header, and «Miembros» opens their screen', () => {
+    open('MEMBER')
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.getByText('Lista de la comunidad')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver miembros' }))
+    expect(screen.getByText('Pantalla de miembros')).toBeInTheDocument()
   })
 })

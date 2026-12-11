@@ -1,6 +1,6 @@
 import "../profile/Profile.css";
 import "./CommunityProfileDetail.css";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { FiMenu } from "react-icons/fi";
 import CommunityJoinButton from "../../shared/components/CommunityJoinButton";
@@ -9,11 +9,10 @@ import FormError from "../../shared/forms/FormError";
 import PageHeader from "../../shared/ui/PageHeader";
 import Avatar from "../../shared/ui/Avatar";
 import { VerifiedBadge } from "../../shared/ui/VerifiedBadge";
-import Tabs from "../../shared/ui/Tabs";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import { getCommunityEventsRequest } from "../../features/events/services/events.service";
 import CommunityHighlights from "./CommunityHighlights";
-import { CommunityPostsTab, CommunityEventsTab, CommunityMembersTab } from "./CommunityProfileTabs";
+import CommunityFeed from "./CommunityFeed";
 import { useCommunityDetail } from "../../features/communities/hooks/useCommunityDetail";
 import { communityPath } from "../../features/communities/utils/communityPath";
 import { isStaff } from "../../features/communities/utils/communityErrors";
@@ -28,8 +27,7 @@ function CommunityProfile() {
   const goBack = useBack("/communities");
   const { currentUser } = useAuth();
   const { community, setCommunity, loading, error } = useCommunityDetail(slug);
-  const [tab, setTab] = useState("posts");
-  // Shared by the "Quedadas" counter and the tab, so it is requested once
+  // Shared by the "Quedadas" counter, «Próxima quedada» and the list, so it is requested once
   const eventsSection = useSearchSection(
     (page) => getCommunityEventsRequest(community.slug || community.name, { page, size: 10 }),
     `community-events:${community?.id}`,
@@ -79,11 +77,6 @@ function CommunityProfile() {
     );
   }
 
-  const tabs = [
-    { id: "posts", label: "Publicaciones" },
-    { id: "events", label: "Quedadas" },
-    { id: "members", label: "Miembros" },
-  ];
   const eventsCount = eventsSection.loading || eventsSection.error
     ? "–"
     : `${eventsSection.items.length}${eventsSection.hasMore ? "+" : ""}`;
@@ -115,14 +108,15 @@ function CommunityProfile() {
       <section className="pf-top" aria-label="Datos de la comunidad">
         <Avatar src={community.imageUrl} name={community.name} size="xl" />
         <div className="pf-stats">
-          <button type="button" className="pf-stat" onClick={() => setTab("members")}>
+          {/* T65b (D-053.5): the members open from here, on their own screen */}
+          <button type="button" className="pf-stat" onClick={() => navigate(communityPath(community, "/members"))} aria-label="Ver miembros">
             <span className="pf-stat__count">{community.memberCount || 0}</span>
             <span className="pf-stat__label">Miembros</span>
           </button>
-          <button type="button" className="pf-stat" onClick={() => setTab("events")}>
+          <div className="pf-stat">
             <span className="pf-stat__count">{eventsCount}</span>
             <span className="pf-stat__label">Quedadas</span>
-          </button>
+          </div>
         </div>
       </section>
 
@@ -156,10 +150,7 @@ function CommunityProfile() {
 
       <CommunityHighlights community={community} eventsSection={eventsSection} />
 
-      <Tabs tabs={tabs} value={tab} onChange={setTab} label="Contenido de la comunidad" idPrefix="community" className="pf-tabs" />
-      {tab === "posts" && <CommunityPostsTab community={community} />}
-      {tab === "events" && <CommunityEventsTab community={community} section={eventsSection} />}
-      {tab === "members" && <CommunityMembersTab community={community} />}
+      <CommunityFeed community={community} eventsSection={eventsSection} />
     </div>
   );
 }
