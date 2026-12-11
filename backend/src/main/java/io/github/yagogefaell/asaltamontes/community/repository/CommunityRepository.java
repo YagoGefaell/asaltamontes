@@ -129,12 +129,14 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
     """)
     List<CommunityCaptainDto> findCaptains(@Param("communityId") Long communityId, @Param("viewerId") Long viewerId, Pageable pageable);
 
-    /** T65a: published events (drafts and cancelled ones do not count) that started in [from, to]; idx_events_community_starts_at. */
+    /** T65a: published events (drafts and cancelled ones do not count) that started in [from, to], members-only ones only for a member; idx_events_community_starts_at. */
     @Query(value = """
         SELECT count(*) FROM events
         WHERE community_id = :communityId AND status = 'SCHEDULED' AND starts_at >= :from AND starts_at <= :to
+          AND (:member OR visibility = 'PUBLIC')
     """, nativeQuery = true)
-    long countEventsStartedBetween(@Param("communityId") Long communityId, @Param("from") java.time.Instant from,
+    long countEventsStartedBetween(@Param("communityId") Long communityId, @Param("member") boolean member,
+                                   @Param("from") java.time.Instant from,
                                    @Param("to") java.time.Instant to);
 
     // pattern: lowercase, with LIKE wildcards escaped and wrapped in % (CommunityService); city and province:

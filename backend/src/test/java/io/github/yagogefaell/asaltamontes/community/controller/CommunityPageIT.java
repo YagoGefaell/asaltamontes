@@ -92,7 +92,25 @@ class CommunityPageIT extends AbstractIntegrationTest {
         insertEvent(community, owner, "CANCELLED", now.minus(5, ChronoUnit.DAYS), "PUBLIC");
 
         page(owner, community).andExpect(jsonPath("$.eventsLast30Days").value(2));
+        // The members-only one is not counted for someone outside
+        page(testData.createUser(), community).andExpect(jsonPath("$.eventsLast30Days").value(1));
         page(testData.createUser(), testData.createCommunity(testData.createUser()))
+                .andExpect(jsonPath("$.eventsLast30Days").value(0));
+    }
+
+    @Test
+    void anExpelledUser_seesNoCaptainsNorActivity() throws Exception {
+        UserAccount owner = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        UserAccount expelled = testData.createUser();
+        join(expelled, community);
+        insertEvent(community, owner, "SCHEDULED", Instant.now().minus(3, ChronoUnit.DAYS), "PUBLIC");
+        jdbc.update("UPDATE community_members SET status = 'BANNED' WHERE community_id = ? AND user_account_id = ?",
+                community.getId(), expelled.getId());
+
+        page(expelled, community)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.captains.length()").value(0))
                 .andExpect(jsonPath("$.eventsLast30Days").value(0));
     }
 
