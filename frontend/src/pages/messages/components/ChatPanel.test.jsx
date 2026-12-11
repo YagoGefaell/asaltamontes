@@ -380,6 +380,22 @@ describe('ChatPanel', () => {
       expect(screen.getByRole('menu')).toBeInTheDocument()
     })
 
+    it('offers Denunciar on a message of another, but not on mine or on a system one (T68)', () => {
+      const onReportMessage = vi.fn()
+      const system = { id: 'm4', type: 'SYSTEM', senderUsername: null, content: 'x', sentAt: '2026-10-22T10:03:00Z', systemPayload: { action: 'MEMBER_ADDED', actor: 'bea', targets: ['cris'] } }
+      renderPanel({ selectedChat: group, currentMessages: [...messages, system], onReportMessage })
+
+      fireEvent.contextMenu(screen.getByText('mío'))
+      expect(items()).not.toContain('Denunciar')
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Copiar texto' }))
+
+      fireEvent.contextMenu(screen.getByText('hola'))
+      expect(items()).toEqual(['Copiar texto', 'Denunciar'])
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Denunciar' }))
+      expect(onReportMessage).toHaveBeenCalledWith(messages[0])
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    })
+
     it('offers no Ver perfil in a private chat: the header opens it', () => {
       renderPanel({ currentMessages: [messages[0]], onOpenAuthorProfile: vi.fn() })
 

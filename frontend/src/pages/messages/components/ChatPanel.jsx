@@ -80,6 +80,7 @@ const ChatPane = ({
   groupParticipants = null,
   moderationRole = null,
   onDeleteMessage,
+  onReportMessage,
   canWrite = true,
   lockedText = "Solo la moderación puede escribir en este chat",
   onSelectedAvatarError,
@@ -135,6 +136,8 @@ const ChatPane = ({
     : null;
   const menuIsMine = Boolean(menuMessage?.senderUsername) && menuMessage.senderUsername === currentUsername;
   const menuCanDelete = Boolean(menuMessage && onDeleteMessage && canDeleteMessage(menuMessage, { moderationRole, currentUsername }));
+  // Someone else's message (not a system one) can be reported (T68, brief S-1)
+  const menuCanReport = Boolean(menuMessage && onReportMessage && menuMessage.type !== "SYSTEM" && menuMessage.senderUsername && !menuIsMine);
   // In a private chat the header already opens her profile (DESIGN §4 Chat)
   const menuCanOpenProfile = Boolean(isGroup && menuMessage?.senderUsername && !menuIsMine && onOpenAuthorProfile);
 
@@ -417,6 +420,9 @@ const ChatPane = ({
         )}
         {menuCanOpenProfile && (
           <PopoverMenuItem onClick={() => onOpenAuthorProfile(menuMessage.senderUsername)}>Ver perfil</PopoverMenuItem>
+        )}
+        {menuCanReport && (
+          <PopoverMenuItem onClick={() => onReportMessage(menuMessage)}>Denunciar</PopoverMenuItem>
         )}
         {menuCanDelete && (
           <PopoverMenuItem danger onClick={() => onDeleteMessage(menuMessage)}>Eliminar</PopoverMenuItem>

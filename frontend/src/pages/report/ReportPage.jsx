@@ -7,6 +7,7 @@ import useBack from "../../shared/hooks/useBack";
 
 const TITLES = {
   USER: (target) => `Denunciar a @${target}`,
+  MESSAGE: () => "Denunciar mensaje",
   POST: () => "Denunciar publicación",
   COMMENT: () => "Denunciar comentario",
   EVENT: () => "Denunciar quedada",
