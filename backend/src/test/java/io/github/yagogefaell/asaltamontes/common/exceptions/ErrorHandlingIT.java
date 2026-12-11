@@ -209,7 +209,7 @@ class ErrorHandlingIT extends AbstractIntegrationTest {
             mockMvc.perform(post("/api/communities")
                             .with(auth.bearer(owner))
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"name\":\"" + community.getName() + "\",\"zone\":\"vigo\"}"))
+                            .content(json(java.util.Map.of("name", community.getName(), "place", testData.placeJson()))))
                     .andExpect(status().isConflict());
         }
     }
