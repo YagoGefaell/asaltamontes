@@ -36,7 +36,7 @@ const renderPanel = ({ onSubmitCommunity = vi.fn(), onClose = vi.fn() } = {}) =>
 
 const fillFirstScreen = (name = 'Trail Vigo') => {
   fireEvent.change(screen.getByLabelText('Nombre de la comunidad'), { target: { value: name } })
-  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
 }
 
 const pickVigo = async () => {
@@ -54,17 +54,48 @@ describe('CommunityCreatorPanel (D-081)', () => {
   it('first screen: the picture on top, then name and description; the place comes after', () => {
     renderPanel()
     const form = screen.getByLabelText('Nombre de la comunidad').closest('form')
-    expect(form.firstElementChild).toBe(screen.getByText('subir portada'))
+    // The bars of «Crear quedada» on top, then the picture
+    expect(form.children[0]).toBe(screen.getByRole('navigation', { name: 'Pasos' }))
+    expect(form.children[1]).toBe(screen.getByText('subir portada'))
     expect(screen.getByText('subir portada')).toHaveAttribute('data-tap', 'true')
     expect(screen.queryByLabelText('Lugar')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Crear comunidad' })).toBeNull()
   })
 
-  it('does not continue without a name', () => {
+  it('does not continue without a name, neither with «Siguiente» nor with the second bar', () => {
     renderPanel()
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(screen.getByText('El nombre de la comunidad es requerido.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Nombre de la comunidad')).toHaveFocus()
+    fireEvent.click(screen.getByRole('button', { name: /^Paso 2:/ }))
     expect(screen.queryByLabelText('Lugar')).toBeNull()
+  })
+
+  it('has the guided structure of «Crear quedada»: two bars, lit up to the current step, and the button fixed below', () => {
+    renderPanel()
+    const bars = screen.getAllByRole('button', { name: /^Paso \d:/ })
+    expect(bars).toHaveLength(2)
+    expect(bars[0]).toHaveAttribute('aria-current', 'step')
+    expect(bars[1]).not.toHaveClass('step-bars__bar--on')
+    expect(screen.getByRole('button', { name: 'Siguiente' }).closest('.step-actions')).not.toBeNull()
+
+    fillFirstScreen('Trail Vigo')
+    expect(screen.getByRole('button', { name: /^Paso 2:/ })).toHaveAttribute('aria-current', 'step')
+    expect(screen.getByRole('button', { name: /^Paso 1:/ })).toHaveClass('step-bars__bar--on')
+    expect(screen.getByRole('button', { name: 'Crear comunidad' }).closest('.step-actions')).not.toBeNull()
+
+    // The first bar takes her back with what she wrote
+    fireEvent.click(screen.getByRole('button', { name: /^Paso 1:/ }))
+    expect(screen.getByLabelText('Nombre de la comunidad')).toHaveValue('Trail Vigo')
+  })
+
+  it('Enter in the first step moves on, as «Siguiente» does, without creating', () => {
+    const onSubmitCommunity = vi.fn()
+    renderPanel({ onSubmitCommunity })
+    fireEvent.change(screen.getByLabelText('Nombre de la comunidad'), { target: { value: 'Trail Vigo' } })
+    fireEvent.submit(screen.getByLabelText('Nombre de la comunidad').closest('form'))
+    expect(screen.getByLabelText('Lugar')).toBeInTheDocument()
+    expect(onSubmitCommunity).not.toHaveBeenCalled()
   })
 
   it('searches towns near her zone, and sends the place with the uploaded media id, never a free URL', async () => {
@@ -134,7 +165,7 @@ describe('CommunityCreatorPanel (D-081)', () => {
     expect(screen.getByLabelText('Descripción (opcional)')).toHaveValue('Salimos los domingos')
     expect(screen.getByText('subir portada')).toHaveAttribute('data-value', '/media/community-cover/abc/medium.jpg')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(screen.getByLabelText('Lugar')).toHaveValue('Vigo')
 
     fireEvent.click(screen.getByRole('button', { name: 'Volver' }))

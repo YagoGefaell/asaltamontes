@@ -22,7 +22,7 @@ const renderPage = () => render(<MemoryRouter initialEntries={["/communities", "
 
 const nameItAndPickVigo = async (name) => {
   fireEvent.change(screen.getByLabelText(/Nombre/), { target: { value: name } })
-  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
   fireEvent.change(screen.getByLabelText('Lugar'), { target: { value: 'Vigo' } })
   fireEvent.click(await screen.findByRole('option', { name: /Vigo/ }))
 }

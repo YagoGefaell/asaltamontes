@@ -91,6 +91,7 @@ Múltiplos de 4; margen lateral 16 px. Radios: 8 (campos), 14 (tarjetas y bloque
 ### Formularios (sustituye en Q1 a lo que diga §4)
 - Elegir con **chips grandes** (44 px, icono + texto), **pasos +/−** (distancia, plazas) y **deslizador doble** (ritmo), nunca con desplegables ni texto libre (UX-7).
 - Crear quedada en **3 pasos con barra de progreso** y la **vista previa de la tarjeta** arriba en cada paso (UX-6). **Sin botón «Guardar borrador»**: al salir con algo escrito se guarda sola como borrador, y una línea discreta lo dice («Si sales, se guarda como borrador»; D-053.4).
+- **Todo formulario de crear en varios pasos** (crear quedada, crear comunidad) usa la misma estructura: `StepBars` arriba (una barra por paso, sin nombres en pantalla, se pueden pulsar) y `StepActions` fijo abajo con «Siguiente» hasta el último paso; cada paso se valida al pasar al siguiente (`shared/forms/`, Yago PR 454).
 - Lo opcional en una sección **visible** «Más detalles · opcional», nunca plegada (Q-2).
 - **Lo que falta para publicar** se dice encima del botón, en naranja («Falta elegir el terreno»), y el botón lleva a ello (Q-4).
 

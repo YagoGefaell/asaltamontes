@@ -22,7 +22,7 @@ Que cada comunidad tenga un lugar fiable (su municipio) del que salga su zona, p
 - `GET /api/places/communities?lat=&lng=`: comunidades de la misma zona o a menos de `asaltamontes.community.nearby-km` (20), las verificadas primero, como mucho 5.
 - Recomendaciones: entran las comunidades con zona o con lugar; un lugar cerca del centro de la zona de la usuaria cuenta como su ciudad.
 ### Frontend
-- Crear en dos pantallas: foto, nombre y descripción → «Continuar»; lugar (buscador de municipios con Photon, cercanos primero, o «Usar mi ubicación») con las comunidades cercanas y «Unirme» → «Crear comunidad». Volver no pierde lo escrito.
+- Crear en dos pasos, con el mismo formulario guiado que crear quedada (barras de progreso arriba, «Siguiente» fijo abajo, validación por paso; Yago, PR 454): foto, nombre y descripción → «Siguiente»; lugar (buscador de municipios con Photon, cercanos primero, o «Usar mi ubicación») con las comunidades cercanas y «Unirme» → «Crear comunidad». Volver (barras o cabecera) no pierde lo escrito.
 - Ajustes de la comunidad: cambiar el lugar con el mismo selector.
 - Panel: Zonas (sin bandeja de peticiones).
 
