@@ -21,15 +21,18 @@ public class OpenEventsLimit {
     private final EventRepository eventRepository;
     private final CommunityMemberRepository communityMemberRepository;
     private final UserAccountRepository userAccountRepository;
+    private final io.github.yagogefaell.asaltamontes.event.repository.EventSeriesRepository seriesRepository;
     // Not final: OpenEventsLimitIT sets it on the shared test context, where it is off for the other ITs
     private int max;
 
     public OpenEventsLimit(EventRepository eventRepository, CommunityMemberRepository communityMemberRepository,
             UserAccountRepository userAccountRepository,
+            io.github.yagogefaell.asaltamontes.event.repository.EventSeriesRepository seriesRepository,
             @Value("${asaltamontes.events.max-open-per-user:3}") int max) {
         this.eventRepository = eventRepository;
         this.communityMemberRepository = communityMemberRepository;
         this.userAccountRepository = userAccountRepository;
+        this.seriesRepository = seriesRepository;
         this.max = max;
     }
 
@@ -51,7 +54,10 @@ public class OpenEventsLimit {
             return;
         }
         userAccountRepository.lockToPublishEvents(organizerId);
-        if (eventRepository.countOpenTowardsLimit(organizerId, Instant.now()) >= max) {
+        Instant now = Instant.now();
+        long open = eventRepository.countOpenTowardsLimit(organizerId, now)
+                + seriesRepository.countActiveTowardsLimit(organizerId, now.atZone(java.time.ZoneOffset.UTC).toLocalDate());
+        if (open >= max) {
             throw new OpenEventsLimitException(max, organizerId.equals(actorId));
         }
     }

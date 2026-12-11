@@ -666,6 +666,11 @@ public class EventService {
      */
     @Transactional
     public boolean cancelForModeration(Long eventId) {
+        // T80a: an occurrence taken down takes its series with it, or the job would publish the same text again next week
+        Event event = eventRepository.findById(eventId).orElse(null);
+        if (event != null && event.getSeries() != null) {
+            endSeries(event.getSeries().getId(), "Retirada por la moderación", event.getOrganizer().getId(), Instant.now());
+        }
         return cancelBySystem(eventId, "Retirada por la moderación");
     }
 
@@ -678,11 +683,13 @@ public class EventService {
     public void closeEventsOfDeletedAccount(Long userId) {
         Instant now = Instant.now();
         Instant defaultEndCutoff = now.minus(DEFAULT_DURATION);
-        // T80a: her series first, so the people in them are told once per series and not once per occurrence
-        for (Long seriesId : seriesRepository.findActiveIdsOrganizedBy(userId)) {
+        // T80a: her series first, so the people in them are told once per series and not once per occurrence. Every lock
+        // up front and in id order (see lockSeries)
+        List<Long> own = seriesRepository.findActiveIdsOrganizedBy(userId);
+        lockSeries(concat(own, seriesRepository.findIdsWithMember(userId)));
+        for (Long seriesId : own) {
             endSeries(seriesId, "La organizadora ha eliminado su cuenta", userId, now);
         }
-        lockSeries(seriesRepository.findIdsWithMember(userId));
         seriesRepository.removeMemberEverywhere(userId);
         for (Long eventId : eventRepository.findOpenIdsOrganizedBy(userId, now, defaultEndCutoff)) {
             cancelBySystem(eventId, "La organizadora ha eliminado su cuenta");
@@ -938,15 +945,16 @@ public class EventService {
     public void withdrawFromCommunityEvents(Long communityId, Long userId, boolean expelled) {
         String reason = expelled ? "REMOVED" : "LEFT";
         Instant now = Instant.now();
-        // T80a: her own series there end with her events (one notice per series); expelled, she leaves the others. Their
-        // locks first, so an occurrence the daily job is making right now is committed (and found below)
-        for (Long seriesId : seriesRepository.findActiveOwnIdsInCommunity(communityId, userId)) {
+        // T80a: her own series there end with her events (one notice per series), and she leaves the others (expelled or
+        // by her own will: nothing re-enrols her). Every lock first, in id order, also of the ones signed by the community
+        // that she organizes: an occurrence the daily job is making right now is committed (and found below)
+        List<Long> own = seriesRepository.findActiveOwnIdsInCommunity(communityId, userId);
+        lockSeries(concat(seriesRepository.findIdsOrganizedInCommunity(communityId, userId),
+                seriesRepository.findIdsWithMemberInCommunity(userId, communityId)));
+        for (Long seriesId : own) {
             endSeries(seriesId, "La organizadora ya no está en la comunidad", userId, now);
         }
-        lockSeries(seriesRepository.findIdsWithMemberInCommunity(userId, communityId));
-        if (expelled) {
-            seriesRepository.removeMemberFromCommunity(communityId, userId);
-        }
+        seriesRepository.removeMemberFromCommunity(communityId, userId);
         for (Long eventId : eventRepository.findOpenOwnIdsInCommunity(communityId, userId, now, now.minus(DEFAULT_DURATION))) {
             cancelBySystem(eventId, "La organizadora ya no está en la comunidad");
         }
@@ -993,9 +1001,15 @@ public class EventService {
 
     // ---- T80a (D-065): series ----
 
+    private static List<Long> concat(List<Long> a, List<Long> b) {
+        List<Long> all = new ArrayList<>(a);
+        all.addAll(b);
+        return all;
+    }
+
     /** Series row locks, in id order: every path takes them before any event lock and with no block or member lock after. */
     void lockSeries(List<Long> seriesIds) {
-        seriesIds.stream().sorted().forEach(seriesRepository::lockById);
+        seriesIds.stream().distinct().sorted().forEach(seriesRepository::lockById);
     }
 
     /**
@@ -1073,6 +1087,10 @@ public class EventService {
         UserAccount organizer = series.getOrganizer();
         EventVisibility setting = settingOf(series.getCommunity(), organizer);
         EventVisibility chosen = template.visibilityCustom() && template.visibility() != null ? template.visibility() : setting;
+        if (chosen == EventVisibility.PUBLIC && series.getCommunity() != null && !mayOpen(series.getCommunity(), organizer)) {
+            // Opened to everyone when she could; not any more (demoted, or the community closed it): its setting (T95)
+            chosen = setting;
+        }
         event.setVisibility(chosen);
         event.setVisibilityCustom(chosen != setting);
         event.setStatus(EventStatus.SCHEDULED);

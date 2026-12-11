@@ -19,6 +19,24 @@ public interface EventSeriesRepository extends JpaRepository<EventSeries, Long> 
     @Query(value = "SELECT id FROM event_series WHERE id = :id FOR UPDATE", nativeQuery = true)
     Optional<Long> lockById(@Param("id") Long id);
 
+    /**
+     * The row of its community FOR SHARE, before the series lock: a merge or a deletion of the community (which lock it to
+     * write) waits for an occurrence being made, or the occurrence waits for them, as when an event is created by hand.
+     */
+    @Query(value = """
+        SELECT c.id FROM communities c JOIN event_series s ON s.community_id = c.id WHERE s.id = :id FOR SHARE OF c
+        """, nativeQuery = true)
+    Optional<Long> lockCommunityForShare(@Param("id") Long id);
+
+    /** T78 (D-062): her active series that count towards the limit of open events (one each), like her events. */
+    @Query("""
+        SELECT COUNT(s) FROM EventSeries s LEFT JOIN s.community c
+        WHERE s.organizer.id = :userId AND s.cancelledAt IS NULL AND (s.endsOn IS NULL OR s.endsOn >= :today)
+          AND (s.hostedByCommunity = false OR c.id IS NULL OR c.verifiedAt IS NULL OR c.deletedAt IS NOT NULL
+               OR c.mergedIntoId IS NOT NULL)
+        """)
+    long countActiveTowardsLimit(@Param("userId") Long userId, @Param("today") java.time.LocalDate today);
+
     /** The active ones after this id, in id order: the daily job walks them in pages. */
     @Query("SELECT s.id FROM EventSeries s WHERE s.cancelledAt IS NULL AND s.id > :after ORDER BY s.id")
     List<Long> findActiveIdsAfter(@Param("after") Long after, Limit limit);
@@ -28,6 +46,10 @@ public interface EventSeriesRepository extends JpaRepository<EventSeries, Long> 
 
     @Query("SELECT s.id FROM EventSeries s WHERE s.cancelledAt IS NULL AND s.community.id = :communityId ORDER BY s.id")
     List<Long> findActiveIdsInCommunity(@Param("communityId") Long communityId);
+
+    /** Every active one she organizes in a community, signed by it or not. */
+    @Query("SELECT s.id FROM EventSeries s WHERE s.cancelledAt IS NULL AND s.community.id = :communityId AND s.organizer.id = :userId")
+    List<Long> findIdsOrganizedInCommunity(@Param("communityId") Long communityId, @Param("userId") Long userId);
 
     /** Hers in a community, not signed by it: they go with her when she leaves or is expelled, like her events. */
     @Query("""
@@ -94,7 +116,7 @@ public interface EventSeriesRepository extends JpaRepository<EventSeries, Long> 
         """, nativeQuery = true)
     List<Long> findIdsBetween(@Param("a") Long a, @Param("b") Long b);
 
-    /** Expelled from a community: out of every series in it (BUG-160, D-078). */
+    /** Out of a community (expelled, BUG-160, D-078, or by her own will): out of every series in it. */
     @Modifying(flushAutomatically = true)
     @Query(value = """
         DELETE FROM event_series_members m USING event_series s

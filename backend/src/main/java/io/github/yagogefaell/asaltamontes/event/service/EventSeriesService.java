@@ -24,6 +24,7 @@ import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.event.domain.Event;
 import io.github.yagogefaell.asaltamontes.event.domain.EventAttendee;
 import io.github.yagogefaell.asaltamontes.event.domain.EventSeries;
+import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
 import io.github.yagogefaell.asaltamontes.event.domain.SeriesTemplate;
 import io.github.yagogefaell.asaltamontes.event.dto.CreateEventDto;
@@ -105,29 +106,39 @@ public class EventSeriesService {
      * The daily job, for one series: keeps {@value #AHEAD} occurrences still to start, under the series lock (idempotent:
      * each index exists once). Only while its organizer could still create them by hand: her account gone or her
      * community deleted ends it (and cancels what is left); out of the community, her own series end the same way and one
-     * signed by the community just stops (its occurrences stay, as its events do); suspended, it waits. Returns how many
-     * occurrences it made.
+     * signed by the community just stops (its occurrences stay, as its events do); suspended or in the grace period of a
+     * deletion she can still undo, it waits. Returns how many occurrences it made.
      */
     @Transactional
     public int maintain(Long seriesId, Instant now) {
+        seriesRepository.lockCommunityForShare(seriesId);
         seriesRepository.lockById(seriesId);
         EventSeries series = seriesRepository.findById(seriesId).orElse(null);
         if (series == null) {
             return 0;
         }
         entityManager.refresh(series);
+        return mayGenerate(series, now) ? generate(series, now) : 0;
+    }
+
+    /**
+     * Whether its organizer could still create its occurrences by hand (see {@link #maintain}), ending or stopping it when
+     * she never will again. Every path that makes occurrences asks first. The caller holds the series lock.
+     */
+    private boolean mayGenerate(EventSeries series, Instant now) {
         if (!series.isActive()) {
-            return 0;
+            return false;
         }
+        Long seriesId = series.getId();
         UserAccount organizer = series.getOrganizer();
         Community community = series.getCommunity();
-        if (organizer.isDeactivated()) {
+        if (organizer.getDeletedAt() != null) {
             eventService.endSeries(seriesId, "La organizadora ha eliminado su cuenta", organizer.getId(), now);
-            return 0;
+            return false;
         }
         if (community != null && (community.getDeletedAt() != null || community.getMergedIntoId() != null)) {
             eventService.endSeries(seriesId, "La comunidad se ha borrado", organizer.getId(), now);
-            return 0;
+            return false;
         }
         if (!eventService.mayCreateIn(community, organizer.getId(), series.isHostedByCommunity())) {
             if (series.isHostedByCommunity()) {
@@ -136,12 +147,10 @@ public class EventSeriesService {
             } else {
                 eventService.endSeries(seriesId, "La organizadora ya no está en la comunidad", organizer.getId(), now);
             }
-            return 0;
+            return false;
         }
-        if (organizer.isSuspended()) {
-            return 0;
-        }
-        return generate(series, now);
+        // Both can end by themselves (or be undone): the series waits and goes on then
+        return !organizer.isDeactivated() && !organizer.isSuspended();
     }
 
     /** Creates the occurrences missing to have {@value #AHEAD} after {@code now}, and puts the members in them. */
@@ -198,7 +207,9 @@ public class EventSeriesService {
         for (Long occurrenceId : seriesRepository.findUpcomingOccurrenceIds(series.getId(), Instant.now())) {
             Event occurrence = eventService.lockOccurrence(occurrenceId);
             // One edited by hand may be seen by fewer people
-            if (occurrence == null || !eventRepository.canView(occurrenceId, user.getId())) {
+            if (occurrence == null || occurrence.getStatus() != EventStatus.SCHEDULED
+                    || !occurrence.getStartsAt().isAfter(Instant.now())
+                    || !eventRepository.canView(occurrenceId, user.getId())) {
                 continue;
             }
             EventAttendee attendee = eventService.enrol(occurrence, user.getId());
@@ -259,6 +270,7 @@ public class EventSeriesService {
         if (!eventService.canEdit(event, user)) {
             throw new ForbiddenException("Solo la organizadora o la moderación de la comunidad pueden editar la serie");
         }
+        seriesRepository.lockCommunityForShare(series.getId());
         lockSeries(series);
         if (!series.isActive()) {
             throw new ConflictException("No se puede editar una serie cancelada");
@@ -330,8 +342,10 @@ public class EventSeriesService {
                 eventPublisher.publishEvent(new EventSeriesCancelled(cancelled, "La serie termina antes", user.getId()));
             }
         }
-        // A later end, or none any more: the ones missing are made now
-        generate(series, now);
+        // A later end, or none any more: the ones missing are made now, if they could be by hand
+        if (mayGenerate(series, now)) {
+            generate(series, now);
+        }
         return eventService.details(event, user);
     }
 

@@ -116,17 +116,18 @@ public class CommunityMergeService {
                 """, ids);
         jdbc.update("UPDATE community_join_requests SET community_id = :keep WHERE community_id = :from", ids);
         jdbc.update("UPDATE community_moderation_log SET community_id = :keep WHERE community_id = :from", ids);
-        jdbc.update("""
-                UPDATE events SET community_id = :keep,
-                                  visibility_custom = visibility_custom OR visibility <> :visibility
-                WHERE community_id = :from
-                """, new MapSqlParameterSource(ids.getValues()).addValue("visibility", keep.getEventVisibility().name()));
-        // T80a: its series go with them; one following the setting of the absorbed community keeps its visibility, as above
+        // T80a: its series go with its events (first: the order the daily job locks them in); one following the setting of
+        // the absorbed community keeps its visibility, as its events do below
         jdbc.update("""
                 UPDATE event_series SET community_id = :keep,
                                         template = jsonb_set(template, '{visibilityCustom}', to_jsonb(COALESCE(
                                             (template ->> 'visibilityCustom')::boolean
                                             OR template ->> 'visibility' <> :visibility, false)))
+                WHERE community_id = :from
+                """, new MapSqlParameterSource(ids.getValues()).addValue("visibility", keep.getEventVisibility().name()));
+        jdbc.update("""
+                UPDATE events SET community_id = :keep,
+                                  visibility_custom = visibility_custom OR visibility <> :visibility
                 WHERE community_id = :from
                 """, new MapSqlParameterSource(ids.getValues()).addValue("visibility", keep.getEventVisibility().name()));
         jdbc.update("UPDATE posts SET community_id = :keep WHERE community_id = :from", ids);

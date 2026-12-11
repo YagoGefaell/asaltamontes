@@ -124,11 +124,19 @@ class EventSeriesIT extends AbstractIntegrationTest {
         draft.put("publish", false);
         create(ana, draft).andExpect(status().isBadRequest());
 
-        create(ana, series(Instant.now().plus(Duration.ofDays(2)), "WEEKLY")).andExpect(status().isCreated());
+        UUID first = id(create(ana, series(Instant.now().plus(Duration.ofDays(2)), "WEEKLY")).andExpect(status().isCreated()));
         create(ana, single()).andExpect(status().isCreated());
         create(ana, single()).andExpect(status().isCreated());
         create(ana, single()).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("OPEN_EVENTS_LIMIT"));
         create(ana, series(Instant.now().plus(Duration.ofDays(3)), "WEEKLY")).andExpect(status().isConflict());
+
+        // Its occurrences cancelled one by one, the series goes on: it still counts
+        for (UUID occurrence : occurrences(seriesIdOf(first))) {
+            mockMvc.perform(post("/api/events/" + occurrence + "/cancel").with(auth.bearer(ana))).andExpect(status().isOk());
+        }
+        create(ana, single()).andExpect(status().isConflict());
+        mockMvc.perform(post("/api/events/" + first + "/series/cancel").with(auth.bearer(ana))).andExpect(status().isOk());
+        create(ana, single()).andExpect(status().isCreated());
     }
 
     @Test

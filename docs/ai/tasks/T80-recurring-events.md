@@ -36,10 +36,13 @@ Crear costumbre: «Martes 19:00, Samil, 6:30 min/km» avisa cada semana sin que 
 ## Cómo quedó T80a (interpretaciones, se confirman en la PR)
 - API: `POST /api/events` con `repeat {frequency, endsOn?}` crea la serie (la respuesta es la 1.ª ocurrencia); la serie se maneja desde cualquiera de sus ocurrencias: `POST /api/events/{id}/series/join|leave|cancel` y `PATCH /api/events/{id}/series` (campos de la quedada salvo la fecha, más `time` y `endsOn`). `EventDetails.series` dice si se repite.
 - Una serie se publica al crearla (con `publish: false`, 400): no hay series en borrador.
+- Límite (D-062): cuentan las quedadas sueltas abiertas más cada serie activa (aunque tenga sus ocurrencias canceladas a mano); las ocurrencias no cuentan por separado.
+- Retirar por moderación una ocurrencia termina también su serie (si no, la tarea diaria volvería a publicar el mismo texto).
+- Salir de una comunidad (por su cuenta o expulsada) la saca de sus series en ella; conserva sus plazas en las públicas ya creadas, como hasta ahora.
 - «4 por delante» cuenta todas las ocurrencias futuras, también las canceladas sueltas (cancelar una no añade una quinta semana).
 - Recordatorios: el interruptor ya existe (tipo `EVENT_REMINDER` de las preferencias de notificaciones, que quita la notificación y su push); no se añade `push_preferences.event_reminders`. T80b solo tiene que mostrarlo como «Recordatorios de quedadas».
 - Una avisada vez por cosa: unirse a la serie avisa a la organizadora una vez; editar o cancelar la serie avisa a cada persona una vez (en la primera ocurrencia en la que está). Cada chat sí recibe su mensaje de sistema (no generan push).
-- La tarea diaria solo genera si la organizadora podría crearla a mano: cuenta borrada o comunidad borrada → la serie termina y se cancelan las que quedan; fuera de la comunidad, su serie termina igual, y la firmada por la comunidad solo deja de generar (las ocurrencias quedan, como sus quedadas); suspendida, espera. Los miembros de la serie entran en cada nueva solo si podrían apuntarse a mano (cuenta activa, sin bloqueo, no expulsada, la ve).
+- La tarea diaria solo genera si la organizadora podría crearla a mano: cuenta borrada o comunidad borrada → la serie termina y se cancelan las que quedan; fuera de la comunidad, su serie termina igual, y la firmada por la comunidad solo deja de generar (las ocurrencias quedan, como sus quedadas); suspendida o en el periodo de gracia de su baja, espera. Los miembros de la serie entran en cada nueva solo si podrían apuntarse a mano (cuenta activa, sin bloqueo, no expulsada, la ve).
 
 ## Tests requeridos
 - IT de generación (idempotente, cambio de hora de verano), apuntarse/salir, edición, cancelación y la regla de fantasmas. Componentes. `/ui-review`.
