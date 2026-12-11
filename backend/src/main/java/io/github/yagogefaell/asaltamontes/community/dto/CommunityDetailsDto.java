@@ -1,6 +1,9 @@
 package io.github.yagogefaell.asaltamontes.community.dto;
 
+import java.util.List;
 import java.util.UUID;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityRole;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility;
@@ -27,5 +30,24 @@ public record CommunityDetailsDto(
     // T95: any member may open one of its events to everyone (otherwise only its captains)
     boolean membersOpenEvents,
     // T65c (D-052.6): she is still in the archived chat of the community and it has messages; the settings link to it
-    boolean archivedChat
-) {}
+    boolean archivedChat,
+    // T65a: only in GET /api/communities/{slug} (absent in the create and edit answers). Owner first, then moderators
+    @JsonInclude(JsonInclude.Include.NON_NULL) List<CommunityCaptainDto> captains,
+    // T65a: its published events (not drafts nor cancelled) that started in the last 30 days; only in the GET
+    @JsonInclude(JsonInclude.Include.NON_NULL) Long eventsLast30Days
+) {
+
+    /** The fields the queries project; the page fields are added by {@link #withPage}. */
+    public CommunityDetailsDto(UUID id, String name, String slug, String description, String imageUrl, CommunityRole role,
+            Long memberCount, CommunityVisibility visibility, String city, String province, boolean joinRequested,
+            boolean verified, io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility,
+            boolean membersOpenEvents, boolean archivedChat) {
+        this(id, name, slug, description, imageUrl, role, memberCount, visibility, city, province, joinRequested, verified,
+                eventVisibility, membersOpenEvents, archivedChat, null, null);
+    }
+
+    public CommunityDetailsDto withPage(List<CommunityCaptainDto> captains, long eventsLast30Days) {
+        return new CommunityDetailsDto(id, name, slug, description, imageUrl, role, memberCount, visibility, city, province,
+                joinRequested, verified, eventVisibility, membersOpenEvents, archivedChat, captains, eventsLast30Days);
+    }
+}

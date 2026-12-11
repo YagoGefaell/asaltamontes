@@ -5,6 +5,7 @@ import io.github.yagogefaell.asaltamontes.media.domain.MediaPurpose;
 import io.github.yagogefaell.asaltamontes.media.service.MediaReferenceService;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -12,6 +13,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +32,7 @@ import io.github.yagogefaell.asaltamontes.community.domain.CommunityMember;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityRole;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility;
 import io.github.yagogefaell.asaltamontes.community.domain.MemberStatus;
+import io.github.yagogefaell.asaltamontes.community.dto.CommunityCaptainDto;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunityDetailsDto;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunityMemberDto;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunitySearchDto;
@@ -49,6 +52,8 @@ public class CommunityService {
             Map.of("name", "c.name", "memberCount", "c.memberCount", "createdAt", "c.createdAt"), "name");
     private static final SortWhitelist MEMBER_SORT = new SortWhitelist(
             Map.of("username", "u.username", "joinedAt", "cm.joinedAt"), "username");
+    // T65a: the page lists a few; the rest are in the members list
+    private static final int MAX_CAPTAINS = 10;
 
     private final CommunityRepository communityRepository;
     private final CommunityMemberRepository communityMemberRepository;
@@ -159,9 +164,19 @@ public class CommunityService {
 
     /** By slug; links shared before T14 used the name, which still works. */
     public CommunityDetailsDto getCommunity(String slugOrName, UserAccount currentUser) {
-        return communityRepository.findCommunityBySlug(slugOrName, currentUser.getId())
+        CommunityDetailsDto details = communityRepository.findCommunityBySlug(slugOrName, currentUser.getId())
             .or(() -> communityRepository.findCommunityByName(SlugGenerator.normalizeName(slugOrName), currentUser.getId()))
             .orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
+        Long communityId = communityRepository.findIdByPublicId(details.id())
+            .orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
+        // T65a: who runs it; in a private community, only its members see who is in it (BUG-066), captains included
+        boolean seesPeople = details.visibility() != CommunityVisibility.PRIVATE || details.role() != null;
+        var captains = seesPeople
+            ? communityRepository.findCaptains(communityId, currentUser.getId(), PageRequest.of(0, MAX_CAPTAINS))
+            : List.<CommunityCaptainDto>of();
+        Instant now = Instant.now();
+        long recentEvents = communityRepository.countEventsStartedBetween(communityId, now.minus(Duration.ofDays(30)), now);
+        return details.withPage(captains, recentEvents);
     }
 
     /** T66: where a merged community went, by its old slug; empty for any other slug. */

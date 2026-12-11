@@ -13,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 import jakarta.persistence.LockModeType;
 
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
+import io.github.yagogefaell.asaltamontes.community.dto.CommunityCaptainDto;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunityDetailsDto;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunityMemberDto;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunitySearchDto;
@@ -106,6 +107,35 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
           )
     """)
     Page<CommunityMemberDto> findMembersExcept(@Param("communityId") Long communityId, @Param("currentUserId") Long currentUserId, Pageable pageable);
+
+    /** T65a: owner first, then the moderators by username; active accounts not blocked either way with the viewer (D-022). */
+    @Query("""
+        SELECT new io.github.yagogefaell.asaltamontes.community.dto.CommunityCaptainDto(
+            u.username, u.profile.fullName, u.profile.profilePictureUrl, cm.role)
+        FROM CommunityMember cm
+        JOIN cm.userAccount u
+        WHERE cm.community.id = :communityId
+          AND cm.role IN (io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.OWNER,
+                          io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.MODERATOR)
+          AND cm.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
+          AND """ + ActiveAccount.U + """
+          AND NOT EXISTS (
+              SELECT 1 FROM UserBlock bl
+              WHERE (bl.blocker.id = :viewerId AND bl.blocked.id = u.id)
+                 OR (bl.blocked.id = :viewerId AND bl.blocker.id = u.id)
+          )
+        ORDER BY CASE WHEN cm.role = io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.OWNER THEN 0 ELSE 1 END,
+                 u.username
+    """)
+    List<CommunityCaptainDto> findCaptains(@Param("communityId") Long communityId, @Param("viewerId") Long viewerId, Pageable pageable);
+
+    /** T65a: published events (drafts and cancelled ones do not count) that started in [from, to]; idx_events_community_starts_at. */
+    @Query(value = """
+        SELECT count(*) FROM events
+        WHERE community_id = :communityId AND status = 'SCHEDULED' AND starts_at >= :from AND starts_at <= :to
+    """, nativeQuery = true)
+    long countEventsStartedBetween(@Param("communityId") Long communityId, @Param("from") java.time.Instant from,
+                                   @Param("to") java.time.Instant to);
 
     // pattern: lowercase, with LIKE wildcards escaped and wrapped in % (CommunityService); city and province:
     // lowercase, or "" for "any" (never null: a null parameter has no type for PostgreSQL)
