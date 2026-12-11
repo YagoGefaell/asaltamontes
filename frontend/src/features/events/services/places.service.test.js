@@ -8,10 +8,10 @@ afterEach(() => vi.unstubAllGlobals())
 describe('toPlace', () => {
   it('takes the name, the city and the [lon, lat] point of a place', () => {
     const place = toPlace(feature({
-      osm_type: 'W', osm_id: 1, name: 'Centro Comercial Vialia', street: 'Rúa de Urzaiz', city: 'Vigo', state: 'Galicia', country: 'España',
+      osm_type: 'W', osm_id: 1, name: 'Centro Comercial Vialia', street: 'Rúa de Urzaiz', city: 'Vigo', state: 'Galicia', country: 'España', countrycode: 'es',
     }))
     expect(place).toEqual({
-      id: 'W1', name: 'Centro Comercial Vialia', detail: 'Rúa de Urzaiz, Vigo, Galicia, España', city: 'Vigo', latitude: 42.2338, longitude: -8.7114,
+      id: 'W1', name: 'Centro Comercial Vialia', detail: 'Rúa de Urzaiz, Vigo, Galicia, España', city: 'Vigo', country: 'ES', latitude: 42.2338, longitude: -8.7114,
     })
   })
 

@@ -7,6 +7,7 @@ import {
   updateZoneRequest,
 } from '../../features/admin/services/zones.service.js'
 import { formatDate } from '../../features/admin/utils/inviteLabels.js'
+import PlaceAutocomplete from '../../features/events/components/PlaceAutocomplete.jsx'
 import Button from '../../shared/forms/Button.jsx'
 import FormError from '../../shared/forms/FormError.jsx'
 import Input from '../../shared/forms/Input.jsx'
@@ -30,6 +31,8 @@ const toForm = (zone) => ({
 
 // Decimal commas are accepted (Spanish keyboards)
 const number = (text) => Number(String(text).trim().replace(',', '.'))
+// Four decimals (about 10 m) are plenty for the centre of a zone
+const coordinate = (value) => String(Number(value.toFixed(4)))
 
 const toBody = (form) => ({
   name: form.name.trim(),
@@ -49,9 +52,26 @@ function saveError(err) {
 /** Name, centre, radius and country of a zone; also whether it is offered to new communities. */
 function ZoneForm({ initial, submitLabel, onSubmit, onCancel, children }) {
   const [form, setForm] = useState(initial)
+  const [place, setPlace] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const set = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }))
+  const prefix = onCancel ? 'edit' : 'new'
+  // The found place fills the centre and the country, and the name only if it is still empty
+  const pickPlace = (found) => {
+    setPlace(found.name)
+    setForm((current) => ({
+      ...current,
+      name: current.name.trim() ? current.name : found.name.slice(0, 80),
+      centerLat: coordinate(found.latitude),
+      centerLng: coordinate(found.longitude),
+      country: found.country || current.country,
+    }))
+  }
+  const lat = number(form.centerLat)
+  const lng = number(form.centerLng)
+  const near = form.centerLat !== '' && form.centerLng !== '' && Number.isFinite(lat) && Number.isFinite(lng)
+    ? { latitude: lat, longitude: lng } : null
   const complete = form.name.trim() && form.centerLat !== '' && form.centerLng !== '' && form.radiusKm !== '' && form.country.trim()
 
   const submit = async (event) => {
@@ -61,7 +81,10 @@ function ZoneForm({ initial, submitLabel, onSubmit, onCancel, children }) {
     setError('')
     try {
       await onSubmit(toBody(form))
-      if (!onCancel) setForm(EMPTY)
+      if (!onCancel) {
+        setForm(EMPTY)
+        setPlace('')
+      }
     } catch (err) {
       setError(saveError(err))
     } finally {
@@ -71,17 +94,20 @@ function ZoneForm({ initial, submitLabel, onSubmit, onCancel, children }) {
 
   return (
     <form className="admin-zone__form" onSubmit={submit}>
-      <Input id={`${onCancel ? "edit" : "new"}-zone-name`} label="Nombre" value={form.name} maxLength={80} onChange={set('name')} />
+      <PlaceAutocomplete id={`${prefix}-zone-place`} value={place} onChange={setPlace} onPick={pickPlace} near={near}
+        label="Buscar lugar" ariaLabel="Buscar lugar" placeholder="Ciudad o comarca"
+        errorText="No se ha podido buscar. Escribe las coordenadas." emptyText="Sin resultados. Escribe las coordenadas." />
+      <Input id={`${prefix}-zone-name`} label="Nombre" value={form.name} maxLength={80} onChange={set('name')} />
       <div className="admin-zone__pair">
-        <Input id={`${onCancel ? "edit" : "new"}-zone-lat`} label="Latitud" inputMode="decimal" value={form.centerLat} onChange={set('centerLat')} />
-        <Input id={`${onCancel ? "edit" : "new"}-zone-lng`} label="Longitud" inputMode="decimal" value={form.centerLng} onChange={set('centerLng')} />
+        <Input id={`${prefix}-zone-lat`} label="Latitud" inputMode="decimal" value={form.centerLat} onChange={set('centerLat')} />
+        <Input id={`${prefix}-zone-lng`} label="Longitud" inputMode="decimal" value={form.centerLng} onChange={set('centerLng')} />
       </div>
       <div className="admin-zone__pair">
-        <Input id={`${onCancel ? "edit" : "new"}-zone-radius`} label="Radio (km)" inputMode="decimal" value={form.radiusKm} onChange={set('radiusKm')} />
-        <Input id={`${onCancel ? "edit" : "new"}-zone-country`} label="País" value={form.country} maxLength={2} autoCapitalize="characters"
+        <Input id={`${prefix}-zone-radius`} label="Radio (km)" inputMode="decimal" value={form.radiusKm} onChange={set('radiusKm')} />
+        <Input id={`${prefix}-zone-country`} label="País" value={form.country} maxLength={2} autoCapitalize="characters"
           onChange={set('country')} />
       </div>
-      <Input as="select" id={`${onCancel ? "edit" : "new"}-zone-active`} label="Estado" value={form.active ? 'ACTIVE' : 'INACTIVE'}
+      <Input as="select" id={`${prefix}-zone-active`} label="Estado" value={form.active ? 'ACTIVE' : 'INACTIVE'}
         onChange={(event) => setForm((current) => ({ ...current, active: event.target.value === 'ACTIVE' }))}>
         <option value="ACTIVE">Activa: se puede elegir</option>
         <option value="INACTIVE">Inactiva: no se ofrece</option>

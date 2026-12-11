@@ -6,7 +6,7 @@ export const PLACES_LIMIT = 6
 
 const join = (...parts) => parts.filter(Boolean).join(' ')
 
-/** One Photon GeoJSON feature -> { id, name, detail, city, latitude, longitude }. */
+/** One Photon GeoJSON feature -> { id, name, detail, city, country, latitude, longitude }; country is its ISO code ('' if unknown). */
 export function toPlace(feature) {
   const p = feature.properties || {}
   const [longitude, latitude] = feature.geometry?.coordinates || []
@@ -15,7 +15,8 @@ export function toPlace(feature) {
   // A city found by itself is its own city; anything else belongs to the city (or the county, in the countryside)
   const city = p.type === 'city' ? p.name : p.city || p.district || p.county || ''
   const detail = [...new Set([street !== name && street, city !== name && city, p.state, p.country].filter(Boolean))].join(', ')
-  return { id: `${p.osm_type}${p.osm_id}`, name, detail, city: city || '', latitude, longitude }
+  const country = /^[a-z]{2}$/i.test(p.countrycode || '') ? p.countrycode.toUpperCase() : ''
+  return { id: `${p.osm_type}${p.osm_id}`, name, detail, city: city || '', country, latitude, longitude }
 }
 
 /**
