@@ -1,6 +1,6 @@
 # T80 — Quedadas recurrentes (series)
 
-- **Estado:** pendiente
+- **Estado:** en curso (T80a hecho; T80b y T80c pendientes)
 - **Fase:** A · **Área:** quedadas, notificaciones · **Prioridad:** alta · **Tipo:** feature
 - **Propuesta:** P1 (brief Q-6) · **Decisión:** D-065
 - **Depende de:** T79 (para la regla de 3 sin confirmar), T64a (formulario guiado)
@@ -32,6 +32,14 @@ Crear costumbre: «Martes 19:00, Samil, 6:30 min/km» avisa cada semana sin que 
 - [ ] Cambiar o cancelar una ocurrencia no toca las demás.
 - [ ] «Esta semana no puedo» libera su plaza solo esa semana.
 - [ ] Tras 3 sin confirmar y sin respuesta, sale de las futuras.
+
+## Cómo quedó T80a (interpretaciones, se confirman en la PR)
+- API: `POST /api/events` con `repeat {frequency, endsOn?}` crea la serie (la respuesta es la 1.ª ocurrencia); la serie se maneja desde cualquiera de sus ocurrencias: `POST /api/events/{id}/series/join|leave|cancel` y `PATCH /api/events/{id}/series` (campos de la quedada salvo la fecha, más `time` y `endsOn`). `EventDetails.series` dice si se repite.
+- Una serie se publica al crearla (con `publish: false`, 400): no hay series en borrador.
+- «4 por delante» cuenta todas las ocurrencias futuras, también las canceladas sueltas (cancelar una no añade una quinta semana).
+- Recordatorios: el interruptor ya existe (tipo `EVENT_REMINDER` de las preferencias de notificaciones, que quita la notificación y su push); no se añade `push_preferences.event_reminders`. T80b solo tiene que mostrarlo como «Recordatorios de quedadas».
+- Una avisada vez por cosa: unirse a la serie avisa a la organizadora una vez; editar o cancelar la serie avisa a cada persona una vez (en la primera ocurrencia en la que está). Cada chat sí recibe su mensaje de sistema (no generan push).
+- La tarea diaria solo genera si la organizadora podría crearla a mano: cuenta borrada o comunidad borrada → la serie termina y se cancelan las que quedan; fuera de la comunidad, su serie termina igual, y la firmada por la comunidad solo deja de generar (las ocurrencias quedan, como sus quedadas); suspendida, espera. Los miembros de la serie entran en cada nueva solo si podrían apuntarse a mano (cuenta activa, sin bloqueo, no expulsada, la ve).
 
 ## Tests requeridos
 - IT de generación (idempotente, cambio de hora de verano), apuntarse/salir, edición, cancelación y la regla de fantasmas. Componentes. `/ui-review`.
