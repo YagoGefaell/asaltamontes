@@ -27,9 +27,14 @@ public record CreateCommunityDto(
     String city,
 
     @Size(max = 80, message = "La provincia no puede superar los 80 caracteres")
-    String province
+    String province,
+
+    // T82 (D-064.2): slug of an active zone, required
+    @NotBlank(message = "Elige la zona de la comunidad")
+    @Size(max = 80, message = "Esa zona no está en la lista")
+    String zone
 ) {
-    public CreateCommunityDto(String name, String description, String imageUrl, UUID coverMediaId) {
-        this(name, description, imageUrl, coverMediaId, null, null, null);
+    public CreateCommunityDto(String name, String description, String imageUrl, UUID coverMediaId, String zone) {
+        this(name, description, imageUrl, coverMediaId, null, null, null, zone);
     }
 }

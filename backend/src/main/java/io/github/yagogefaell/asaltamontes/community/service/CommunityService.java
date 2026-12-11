@@ -61,6 +61,7 @@ public class CommunityService {
     private final EventService eventService;
     private final VerifiedGuard verifiedGuard;
     private final CommunityVerificationService verification;
+    private final ZoneService zones;
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
@@ -72,7 +73,7 @@ public class CommunityService {
                             ApplicationEventPublisher eventPublisher,
                             CommunityModerationLogRepository moderationLogRepository,
                             CommunityChatService communityChat, EventService eventService,
-                            VerifiedGuard verifiedGuard, CommunityVerificationService verification,
+                            VerifiedGuard verifiedGuard, CommunityVerificationService verification, ZoneService zones,
                             @Value("${asaltamontes.community.join-request-cooldown:7d}") Duration joinRequestCooldown) {
         this.communityRepository = communityRepository;
         this.communityMemberRepository = communityMemberRepository;
@@ -84,12 +85,15 @@ public class CommunityService {
         this.eventService = eventService;
         this.verifiedGuard = verifiedGuard;
         this.verification = verification;
+        this.zones = zones;
         this.joinRequestCooldown = joinRequestCooldown;
     }
     
     @Transactional
     public Community create(CreateCommunityDto request, UserAccount currentUser) {
         verifiedGuard.require(currentUser);
+        // T82 (D-064.2): no community without zone, also for callers that skip the bean validation
+        Long zoneId = zones.requireActive(request.zone()).getId();
         String name = SlugGenerator.normalizeName(request.name());
         if (communityRepository.existsByNameIgnoreCase(name)) {
             throw new ConflictException("Ya existe una comunidad con ese nombre");
@@ -112,6 +116,7 @@ public class CommunityService {
         }
         community.setCity(blankToNull(request.city()));
         community.setProvince(blankToNull(request.province()));
+        community.setZoneId(zoneId);
 
         community = communityRepository.save(community);
 

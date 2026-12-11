@@ -88,6 +88,8 @@ public class CommunityRecommendationRepository {
             LEFT JOIN liked li ON li.community_id = c.id
             WHERE c.visibility = 'PUBLIC'
               AND c.merged_into_id IS NULL AND c.deleted_at IS NULL
+              -- T82 (D-064.2): without zone, out of the recommendations until a captain picks one
+              AND c.zone_id IS NOT NULL
               AND NOT EXISTS (SELECT 1 FROM community_members m WHERE m.community_id = c.id AND m.user_account_id = :user)
               AND NOT EXISTS (SELECT 1 FROM community_join_requests r WHERE r.community_id = c.id AND r.user_id = :user)
               AND NOT EXISTS (

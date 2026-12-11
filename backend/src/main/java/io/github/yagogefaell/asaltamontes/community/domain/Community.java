@@ -69,6 +69,10 @@ public class Community extends PublicIdEntity {
     @Column(length = 80)
     private String province;
 
+    /** T82 (D-064.2): its zone; null only for old communities not placed yet, which stay out of the recommendations. */
+    @Column(name = "zone_id")
+    private Long zoneId;
+
     @Column(name = "member_count", nullable = false)
     private Long memberCount = 1L;
 

@@ -120,7 +120,7 @@ public class DevDataSeeder implements CommandLineRunner {
         for (int c = 0; c < COMMUNITIES.length; c++) {
             UserAccount owner = c == 0 ? users.get(0) : users.get(1 + random.nextInt(users.size() - 1));
             Community community = communityService.create(
-                    new CreateCommunityDto(COMMUNITIES[c][0], COMMUNITIES[c][1], null, null), owner);
+                    new CreateCommunityDto(COMMUNITIES[c][0], COMMUNITIES[c][1], null, null, "vigo"), owner);
             // demo is also a member of two more, so the demo account has something to browse
             if (c == 1 || c == 3) {
                 communityService.joinCommunity(community.getPublicId(), users.get(0));

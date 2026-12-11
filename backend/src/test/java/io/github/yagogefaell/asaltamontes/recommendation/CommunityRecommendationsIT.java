@@ -64,12 +64,16 @@ class CommunityRecommendationsIT extends AbstractIntegrationTest {
         jdbc.update("UPDATE users SET suspended_until = now() - interval '1 day' WHERE id = ?", ownerOf(expiredSuspension).getId());
         Community deleting = testData.createCommunity(testData.createUser());
         jdbc.update("UPDATE users SET deletion_requested_at = now() WHERE id = ?", ownerOf(deleting).getId());
+        // T82 (D-064.2): an old community not placed in a zone yet
+        Community withoutZone = testData.createCommunity(testData.createUser());
+        jdbc.update("UPDATE communities SET zone_id = NULL WHERE id = ?", withoutZone.getId());
 
         List<String> slugs = slugs(all(me));
 
         assertThat(slugs).contains(visible.getSlug(), expiredSuspension.getSlug());
         assertThat(slugs).doesNotContain(priv.getSlug(), mine.getSlug(), banned.getSlug(), pending.getSlug(),
-                blockedByMe.getSlug(), blockedMe.getSlug(), suspended.getSlug(), temporarilySuspended.getSlug(), deleting.getSlug());
+                blockedByMe.getSlug(), blockedMe.getSlug(), suspended.getSlug(), temporarilySuspended.getSlug(), deleting.getSlug(),
+                withoutZone.getSlug());
     }
 
     @Test

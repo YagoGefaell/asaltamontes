@@ -71,7 +71,7 @@ public class TestDataFactory {
     }
 
     public Community createCommunity(UserAccount owner) {
-        return communityService.create(new CreateCommunityDto(uniqueName("community"), "Test community", null, null), owner);
+        return communityService.create(new CreateCommunityDto(uniqueName("community"), "Test community", null, null, "vigo"), owner);
     }
 
     /** A manual group: {@code creator} (its admin) and the given members. */

@@ -134,6 +134,36 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
     Page<CommunitySearchDto> searchCommunities(@Param("user") Long user, @Param("pattern") String pattern,
                                                @Param("city") String city, @Param("province") String province, Pageable pageable);
 
+    /**
+     * T82 (D-064.3): the communities of a zone, the verified (official) ones first, for the notice before creating one.
+     * Same visibility as the search (private ones are listed; their content is not), minus the ones she is banned from.
+     */
+    @Query("""
+        SELECT new io.github.yagogefaell.asaltamontes.community.dto.CommunitySearchDto(
+            c.publicId,
+            c.name,
+            c.slug,
+            c.imageUrl,
+            m.role,
+            c.memberCount,
+            c.visibility,
+            c.city,
+            c.province,
+            (CASE WHEN c.verifiedAt IS NOT NULL THEN true ELSE false END),
+            (CASE WHEN EXISTS (SELECT 1 FROM CommunityJoinRequest r WHERE r.communityId = c.id AND r.userId = :user)
+                  THEN true ELSE false END)
+        )
+        FROM Community c
+        LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :user AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
+        WHERE c.zoneId = :zoneId
+          AND c.mergedIntoId IS NULL AND c.deletedAt IS NULL
+          AND NOT EXISTS (SELECT 1 FROM CommunityMember b WHERE b.community = c AND b.userAccount.id = :user
+                          AND b.status = io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED)
+        ORDER BY (CASE WHEN c.verifiedAt IS NOT NULL THEN 0 ELSE 1 END), c.memberCount DESC, c.publicId ASC
+    """)
+    List<CommunitySearchDto> findInZone(@Param("zoneId") Long zoneId, @Param("user") Long user,
+                                        org.springframework.data.domain.Limit limit);
+
     boolean existsByNameIgnoreCase(String name);
 
     boolean existsBySlug(String slug);
@@ -159,10 +189,12 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
                       WHERE p.user.id = :userId AND p.conversation.lastMessageAt IS NOT NULL
                         AND p.conversation.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.COMMUNITY
                         AND p.conversation.managedRefId = c.id)
-                  THEN true ELSE false END)
+                  THEN true ELSE false END),
+            z.slug, z.name, z.country
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
+        LEFT JOIN Zone z ON z.id = c.zoneId
         WHERE c.slug = :slug AND c.mergedIntoId IS NULL AND c.deletedAt IS NULL
     """)
     Optional<CommunityDetailsDto> findCommunityBySlug(@Param("slug") String slug, @Param("userId") Long userId);
@@ -189,10 +221,12 @@ public interface CommunityRepository extends JpaRepository<Community, Long> {
                       WHERE p.user.id = :userId AND p.conversation.lastMessageAt IS NOT NULL
                         AND p.conversation.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.COMMUNITY
                         AND p.conversation.managedRefId = c.id)
-                  THEN true ELSE false END)
+                  THEN true ELSE false END),
+            z.slug, z.name, z.country
         )
         FROM Community c
         LEFT JOIN CommunityMember m ON m.community = c AND m.userAccount.id = :userId AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
+        LEFT JOIN Zone z ON z.id = c.zoneId
         WHERE LOWER(c.name) = LOWER(:name) AND c.mergedIntoId IS NULL AND c.deletedAt IS NULL
     """)
     Optional<CommunityDetailsDto> findCommunityByName(@Param("name") String name, @Param("userId") Long userId);

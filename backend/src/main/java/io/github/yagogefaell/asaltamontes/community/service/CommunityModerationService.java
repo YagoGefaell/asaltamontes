@@ -81,6 +81,8 @@ public class CommunityModerationService {
     private final CommunityChatService communityChat;
     private final EventService eventService;
     private final CommunityVerificationService verification;
+    private final ZoneService zones;
+    private final io.github.yagogefaell.asaltamontes.community.repository.ZoneRepository zoneRepository;
     private final io.github.yagogefaell.asaltamontes.admin.repository.AdminAuditLogRepository adminAuditLog;
 
     // ---- Edit the community ----
@@ -162,6 +164,18 @@ public class CommunityModerationService {
             community.setProvince(optionalText(body, "province", PLACE_MAX));
             changed.add("province");
         }
+        if (body.has("zone")) {
+            // T82 (D-064.2): any captain moves it to another active zone; it cannot go back to none
+            JsonNode zone = body.get("zone");
+            if (!zone.isTextual()) {
+                throw new BadRequestException("Elige la zona de la comunidad");
+            }
+            Long zoneId = zones.requireActive(zone.asText()).getId();
+            if (!zoneId.equals(community.getZoneId())) {
+                community.setZoneId(zoneId);
+                changed.add("zone");
+            }
+        }
         if (body.has("visibility")) {
             CommunityVisibility visibility = visibility(body.get("visibility"));
             if (visibility != community.getVisibility()) {
@@ -239,7 +253,10 @@ public class CommunityModerationService {
         return new CommunityDetailsDto(c.getPublicId(), c.getName(), c.getSlug(), c.getDescription(), c.getImageUrl(),
                 actor.getRole(), c.getMemberCount(), c.getVisibility(), c.getCity(), c.getProvince(), false, c.getVerifiedAt() != null,
                 c.getEventVisibility(), c.isMembersOpenEvents(),
-                communityChat.hasArchivedChat(c.getId(), actor.getUserAccount().getId()));
+                communityChat.hasArchivedChat(c.getId(), actor.getUserAccount().getId()),
+                c.getZoneId() == null ? null : zoneRepository.findById(c.getZoneId())
+                        .map(z -> new io.github.yagogefaell.asaltamontes.community.dto.ZoneDto(z.getSlug(), z.getName(), z.getCountry()))
+                        .orElse(null));
     }
 
     // ---- Roles, mute, ban, ownership ----

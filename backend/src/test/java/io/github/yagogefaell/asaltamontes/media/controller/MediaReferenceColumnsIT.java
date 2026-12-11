@@ -54,7 +54,7 @@ class MediaReferenceColumnsIT extends AbstractIntegrationTest {
         UUID cover = upload(ana, "COMMUNITY_COVER");
         UUID groupImage = upload(ana, "GROUP_IMAGE");
         mockMvc.perform(post("/api/communities").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("name", "Guard " + System.nanoTime(), "coverMediaId", cover.toString()))))
+                        .content(json(Map.of("name", "Guard " + System.nanoTime(), "coverMediaId", cover.toString(), "zone", "vigo"))))
                 .andExpect(status().isCreated());
         mockMvc.perform(post("/api/conversations/group").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("groupName", "G", "groupMediaId", groupImage.toString(),

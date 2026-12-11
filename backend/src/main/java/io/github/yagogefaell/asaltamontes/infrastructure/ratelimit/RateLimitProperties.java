@@ -80,6 +80,9 @@ public class RateLimitProperties {
     /** Per user: requests for the community seal (T33); every attempt counts. */
     private int verificationRequestsPerDay = 3;
 
+    /** Per user: requests for a missing zone (T82); every attempt counts. */
+    private int zoneRequestsPerDay = 5;
+
     /** Per user: feedback sent from the app (T25d); every attempt counts. */
     private int feedbackPerDay = 10;
 

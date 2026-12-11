@@ -31,6 +31,7 @@ public record OpaqueCursor(String kind, LocalDateTime order, UUID publicId) {
     public static final String VERIFICATION = "v";
     public static final String INVITE = "i";
     public static final String FEEDBACK = "f";
+    public static final String ZONE_REQUEST = "z";
 
     private static final String INVALID = "Cursor no válido";
 

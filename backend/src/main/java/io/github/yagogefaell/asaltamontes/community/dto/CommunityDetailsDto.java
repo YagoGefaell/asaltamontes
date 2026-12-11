@@ -27,5 +27,19 @@ public record CommunityDetailsDto(
     // T95: any member may open one of its events to everyone (otherwise only its captains)
     boolean membersOpenEvents,
     // T65c (D-052.6): she is still in the archived chat of the community and it has messages; the settings link to it
-    boolean archivedChat
-) {}
+    boolean archivedChat,
+    // T82 (D-064.2): its zone; null for an old community not placed yet
+    ZoneDto zone
+) {
+    /** For the JPQL projections, which cannot build the nested zone: a null slug means no zone. */
+    public CommunityDetailsDto(UUID id, String name, String slug, String description, String imageUrl, CommunityRole role,
+                               Long memberCount, CommunityVisibility visibility, String city, String province,
+                               boolean joinRequested, boolean verified,
+                               io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility,
+                               boolean membersOpenEvents, boolean archivedChat,
+                               String zoneSlug, String zoneName, String zoneCountry) {
+        this(id, name, slug, description, imageUrl, role, memberCount, visibility, city, province, joinRequested, verified,
+                eventVisibility, membersOpenEvents, archivedChat,
+                zoneSlug == null ? null : new ZoneDto(zoneSlug, zoneName, zoneCountry));
+    }
+}
