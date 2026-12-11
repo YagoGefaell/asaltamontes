@@ -99,11 +99,6 @@ public class UserActionLimiter {
         check("verification-request", userId, properties.getVerificationRequestsPerDay(), DAY);
     }
 
-    /** «Mi zona no está» (T82); every attempt counts. */
-    public void zoneRequest(Long userId) {
-        check("zone-request", userId, properties.getZoneRequestsPerDay(), DAY);
-    }
-
     /** Feedback from the app (T25d); every attempt counts. */
     public void feedbackCreate(Long userId) {
         check("feedback-create", userId, properties.getFeedbackPerDay(), DAY);
