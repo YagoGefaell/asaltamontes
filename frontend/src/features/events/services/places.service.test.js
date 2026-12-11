@@ -11,7 +11,7 @@ describe('toPlace', () => {
       osm_type: 'W', osm_id: 1, name: 'Centro Comercial Vialia', street: 'Rúa de Urzaiz', city: 'Vigo', state: 'Galicia', country: 'España', countrycode: 'es',
     }))
     expect(place).toEqual({
-      id: 'W1', name: 'Centro Comercial Vialia', detail: 'Rúa de Urzaiz, Vigo, Galicia, España', city: 'Vigo', country: 'ES', latitude: 42.2338, longitude: -8.7114,
+      id: 'W1', name: 'Centro Comercial Vialia', detail: 'Rúa de Urzaiz, Vigo, Galicia, España', city: 'Vigo', province: 'Galicia', country: 'ES', latitude: 42.2338, longitude: -8.7114,
     })
   })
 
@@ -65,10 +65,10 @@ describe('locateCity', () => {
 describe('zoneAt (T59b)', () => {
   it('sends the position rounded to ~1 km and returns the city with ITS centre, never the position', async () => {
     const fetchMock = vi.fn()
-      .mockResolvedValueOnce({ ok: true, json: async () => ({ features: [feature({ type: 'house', name: 'Portal 3', city: 'Lugo' }, [-7.5559, 43.0099])] }) })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ features: [feature({ type: 'house', name: 'Portal 3', city: 'Lugo', county: 'Lugo', countrycode: 'ES' }, [-7.5559, 43.0099])] }) })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ features: [feature({ type: 'city', name: 'Lugo' }, [-7.55, 43.01])] }) })
     vi.stubGlobal('fetch', fetchMock)
-    expect(await zoneAt({ latitude: 43.009912, longitude: -7.555931 })).toEqual({ city: 'Lugo', latitude: 43.01, longitude: -7.55 })
+    expect(await zoneAt({ latitude: 43.009912, longitude: -7.555931 })).toEqual({ city: 'Lugo', province: 'Lugo', country: 'ES', latitude: 43.01, longitude: -7.55 })
     const reverse = new URL(fetchMock.mock.calls[0][0])
     expect(reverse.origin + reverse.pathname).toBe(PHOTON_REVERSE_URL)
     expect(reverse.searchParams.get('lat')).toBe('43.01')
@@ -77,7 +77,7 @@ describe('zoneAt (T59b)', () => {
 
   it('found as a city itself, takes its own point; a name too long or odd is no city', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ features: [feature({ type: 'city', name: 'Ourense' }, [-7.86, 42.34])] }) }))
-    expect(await zoneAt({ latitude: 42.341, longitude: -7.862 })).toEqual({ city: 'Ourense', latitude: 42.34, longitude: -7.86 })
+    expect(await zoneAt({ latitude: 42.341, longitude: -7.862 })).toEqual({ city: 'Ourense', province: '', country: '', latitude: 42.34, longitude: -7.86 })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ features: [feature({ type: 'city', name: 'x'.repeat(60) })] }) }))
     expect(await zoneAt({ latitude: 1, longitude: 1 })).toBeNull()
   })

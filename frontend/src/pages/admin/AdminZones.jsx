@@ -1,19 +1,15 @@
 import { useState } from 'react'
-import { useAdminZoneRequests, useAdminZones } from '../../features/admin/hooks/useAdminZones.js'
+import { useAdminZones } from '../../features/admin/hooks/useAdminZones.js'
 import {
   createZoneRequest,
   deleteZoneRequest,
-  resolveZoneRequest,
   updateZoneRequest,
 } from '../../features/admin/services/zones.service.js'
-import { formatDate } from '../../features/admin/utils/inviteLabels.js'
 import PlaceAutocomplete from '../../features/events/components/PlaceAutocomplete.jsx'
 import Button from '../../shared/forms/Button.jsx'
 import FormError from '../../shared/forms/FormError.jsx'
 import Input from '../../shared/forms/Input.jsx'
 import ConfirmSheet from '../../shared/ui/ConfirmSheet.jsx'
-import EmptyNote from '../../shared/ui/EmptyNote.jsx'
-import LoadMore from '../../shared/ui/LoadMore'
 import SectionCard from '../../shared/ui/SectionCard.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 
@@ -109,8 +105,8 @@ function ZoneForm({ initial, submitLabel, onSubmit, onCancel, children }) {
       </div>
       <Input as="select" id={`${prefix}-zone-active`} label="Estado" value={form.active ? 'ACTIVE' : 'INACTIVE'}
         onChange={(event) => setForm((current) => ({ ...current, active: event.target.value === 'ACTIVE' }))}>
-        <option value="ACTIVE">Activa: se puede elegir</option>
-        <option value="INACTIVE">Inactiva: no se ofrece</option>
+        <option value="ACTIVE">Activa</option>
+        <option value="INACTIVE">Inactiva: no recibe comunidades</option>
       </Input>
       <FormError message={error} />
       <div className="admin-verification__actions">
@@ -150,72 +146,10 @@ function ZoneRow({ zone, editing, onEdit, onSaved, onCancel, onDelete }) {
   )
 }
 
-function ZoneRequests() {
-  const { items, hasMore, loading, error, loadMore, reload, remove } = useAdminZoneRequests()
-  const [busyId, setBusyId] = useState(null)
-  const [rowError, setRowError] = useState({})
-
-  const resolve = async (request) => {
-    setBusyId(request.id)
-    setRowError((current) => ({ ...current, [request.id]: '' }))
-    try {
-      await resolveZoneRequest(request.id)
-      remove(request.id)
-    } catch (err) {
-      setRowError((current) => ({ ...current, [request.id]: err.status === 409
-        ? 'Ya estaba resuelta. Recarga la lista.'
-        : 'No se ha podido resolver. Inténtalo de nuevo.' }))
-    } finally {
-      setBusyId(null)
-    }
-  }
-
-  return (
-    <section aria-label="Peticiones de zona">
-      <h2 className="admin-zone__title">Peticiones</h2>
-      {error && (
-        <div className="admin-error" role="alert">
-          <p>{error}</p>
-          <Button variant="ghost" onClick={reload}>Reintentar</Button>
-        </div>
-      )}
-      {loading && items.length === 0 && (
-        <ul className="admin-list" aria-label="Cargando peticiones">
-          <li className="admin-row admin-row--skeleton">
-            <Skeleton width="40%" height="1rem" />
-            <Skeleton width="60%" height="0.875rem" />
-          </li>
-        </ul>
-      )}
-      {!loading && !error && items.length === 0 && <EmptyNote className="admin-zone__empty" text="No hay peticiones pendientes." />}
-      {items.length > 0 && (
-        <ul className="admin-list">
-          {items.map((request) => (
-            <li key={request.id} className="admin-row">
-              <span className="admin-row__title">{request.name}</span>
-              <span className="admin-row__meta">
-                @{request.requesterUsername ?? 'cuenta eliminada'} · {formatDate(request.createdAt)}
-              </span>
-              {rowError[request.id] && <p className="admin-verification__error" role="alert">{rowError[request.id]}</p>}
-              <div className="admin-verification__actions">
-                <Button variant="secondary" size="small" loading={busyId === request.id} onClick={() => resolve(request)}>
-                  Resuelta
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {hasMore && (
-        <div className="admin-more">
-          <LoadMore hasMore loading={loading} onLoadMore={loadMore} />
-        </div>
-      )}
-    </section>
-  )
-}
-
-/** T82 (D-064.2): the zones communities pick from, and the requests for a missing one. */
+/**
+ * T82 (D-081): the zones. Communities are not put in one by hand: each falls in the zone that holds its town, and saving a
+ * zone places them all again, so the counts of every zone are fetched again after it.
+ */
 export default function AdminZones() {
   const { zones, loading, error, reload, replace, remove } = useAdminZones()
   const [editing, setEditing] = useState(null)
@@ -240,8 +174,6 @@ export default function AdminZones() {
 
   return (
     <>
-      <ZoneRequests />
-
       <section aria-label="Zonas">
         <h2 className="admin-zone__title">Zonas</h2>
         {error && (
@@ -263,7 +195,7 @@ export default function AdminZones() {
             {zones.map((zone) => (
               <ZoneRow key={zone.id} zone={zone} editing={editing === zone.id} onEdit={setEditing}
                 onCancel={() => setEditing(null)}
-                onSaved={(saved) => { replace(saved); setEditing(null) }}
+                onSaved={(saved) => { replace(saved); setEditing(null); reload() }}
                 onDelete={(z) => { setDeleteError(''); setDeleting(z) }} />
             ))}
           </ul>
@@ -271,7 +203,7 @@ export default function AdminZones() {
       </section>
 
       <SectionCard title="Añadir zona" className="admin-verification__unverify">
-        <ZoneForm initial={EMPTY} submitLabel="Añadir" onSubmit={async (body) => replace(await createZoneRequest(body))} />
+        <ZoneForm initial={EMPTY} submitLabel="Añadir" onSubmit={async (body) => { replace(await createZoneRequest(body)); reload() }} />
       </SectionCard>
 
       <ConfirmSheet

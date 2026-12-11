@@ -3,118 +3,153 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../../shared/ui/ImageUploader.jsx', () => ({
-  default: ({ onChange, tapToChoose }) => (
-    <button type="button" data-tap={String(Boolean(tapToChoose))} onClick={() => onChange('/media/community-cover/abc/medium.jpg', 'abc')}>
+  default: ({ value, onChange, tapToChoose }) => (
+    <button type="button" data-tap={String(Boolean(tapToChoose))} data-value={value}
+      onClick={() => onChange('/media/community-cover/abc/medium.jpg', 'abc')}>
       subir portada
     </button>
   ),
 }))
-vi.mock('../../../features/communities/services/zones.service.js', () => ({
-  getZonesRequest: vi.fn(),
-  getZoneCommunitiesRequest: vi.fn(),
-  requestZoneRequest: vi.fn(),
+vi.mock('../../../features/communities/services/places.service.js', async (orig) => ({
+  ...(await orig()),
+  getNearbyCommunitiesRequest: vi.fn(),
 }))
+vi.mock('../../../features/events/services/places.service.js', () => ({ searchPlaces: vi.fn(), zoneAt: vi.fn() }))
+vi.mock('../../../features/events/hooks/useHomeArea.js', () => ({ useHomeArea: () => ({ latitude: 42.24, longitude: -8.72 }) }))
 vi.mock('../../../features/communities/services/communities.service', () => ({
   joinCommunityRequest: vi.fn(),
   leaveCommunityRequest: vi.fn(),
 }))
 
 import CommunityCreatorPanel from './CommunityCreatorPanel.jsx'
-import {
-  getZoneCommunitiesRequest,
-  getZonesRequest,
-  requestZoneRequest,
-} from '../../../features/communities/services/zones.service.js'
+import { getNearbyCommunitiesRequest } from '../../../features/communities/services/places.service.js'
+import { searchPlaces } from '../../../features/events/services/places.service.js'
 
-const ZONES = [{ slug: 'madeira', name: 'Madeira', country: 'PT' }, { slug: 'vigo', name: 'Vigo', country: 'ES' }]
+const VIGO = { id: 'R1', name: 'Vigo', detail: 'Galicia, España', city: 'Vigo', province: 'Pontevedra', country: 'ES', latitude: 42.2406, longitude: -8.7207 }
 const OFFICIAL = { id: 'c1', slug: 'asaltamontes-vigo', name: 'Asaltamontes Vigo', verified: true, memberCount: 120, visibility: 'PUBLIC', role: null }
 
-const renderPanel = (onSubmitCommunity = vi.fn()) => render(
+const renderPanel = ({ onSubmitCommunity = vi.fn(), onClose = vi.fn() } = {}) => render(
   <MemoryRouter>
-    <CommunityCreatorPanel creatingCommunity={false} onClose={vi.fn()} onSubmitCommunity={onSubmitCommunity} />
+    <CommunityCreatorPanel creatingCommunity={false} onClose={onClose} onSubmitCommunity={onSubmitCommunity} />
   </MemoryRouter>,
 )
 
-const pickZone = async (slug) => {
-  await waitFor(() => expect(screen.getByRole('option', { name: 'Vigo' })).toBeInTheDocument())
-  fireEvent.change(screen.getByLabelText('Zona'), { target: { value: slug } })
+const fillFirstScreen = (name = 'Trail Vigo') => {
+  fireEvent.change(screen.getByLabelText('Nombre de la comunidad'), { target: { value: name } })
+  fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
 }
 
-describe('CommunityCreatorPanel', () => {
+const pickVigo = async () => {
+  fireEvent.change(screen.getByLabelText('Lugar'), { target: { value: 'Vig' } })
+  fireEvent.click(await screen.findByRole('option', { name: /Vigo/ }))
+}
+
+describe('CommunityCreatorPanel (D-081)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    getZonesRequest.mockResolvedValue(ZONES)
-    getZoneCommunitiesRequest.mockResolvedValue([])
+    searchPlaces.mockResolvedValue([VIGO])
+    getNearbyCommunitiesRequest.mockResolvedValue([])
   })
 
-  it('asks for the zone first: nothing else until she picks one', async () => {
+  it('first screen: the picture on top, then name and description; the place comes after', () => {
     renderPanel()
-    await waitFor(() => expect(screen.getByRole('option', { name: 'Vigo' })).toBeInTheDocument())
-    expect(screen.queryByLabelText('Nombre de la comunidad')).toBeNull()
-    await pickZone('madeira')
-    expect(await screen.findByLabelText('Nombre de la comunidad')).toBeInTheDocument()
-    expect(getZoneCommunitiesRequest).toHaveBeenCalledWith('madeira')
+    const form = screen.getByLabelText('Nombre de la comunidad').closest('form')
+    expect(form.firstElementChild).toBe(screen.getByText('subir portada'))
+    expect(screen.getByText('subir portada')).toHaveAttribute('data-tap', 'true')
+    expect(screen.queryByLabelText('Lugar')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Crear comunidad' })).toBeNull()
   })
 
-  it('sends the zone and the uploaded media id as coverMediaId, never a free URL', async () => {
-    const onSubmitCommunity = vi.fn().mockResolvedValue(undefined)
-    renderPanel(onSubmitCommunity)
-    await pickZone('vigo')
+  it('does not continue without a name', () => {
+    renderPanel()
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(screen.getByText('El nombre de la comunidad es requerido.')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Lugar')).toBeNull()
+  })
 
-    fireEvent.change(await screen.findByLabelText('Nombre de la comunidad'), { target: { value: 'Trail Madrid' } })
+  it('searches towns near her zone, and sends the place with the uploaded media id, never a free URL', async () => {
+    const onSubmitCommunity = vi.fn().mockResolvedValue(undefined)
+    renderPanel({ onSubmitCommunity })
     fireEvent.click(screen.getByText('subir portada'))
-    fireEvent.submit(screen.getByLabelText('Nombre de la comunidad').closest('form'))
+    fillFirstScreen('Trail Vigo')
+
+    await pickVigo()
+    expect(searchPlaces).toHaveBeenCalledWith('Vig', expect.objectContaining({ layer: 'city', near: { latitude: 42.24, longitude: -8.72 } }))
+    expect(screen.getByText('Pontevedra · ES')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Crear comunidad' }))
 
     await waitFor(() => expect(onSubmitCommunity).toHaveBeenCalled())
     const payload = onSubmitCommunity.mock.calls[0][0]
-    expect(payload).toEqual({ name: 'Trail Madrid', description: null, coverMediaId: 'abc', zone: 'vigo' })
+    expect(payload).toEqual({
+      name: 'Trail Vigo', description: null, coverMediaId: 'abc',
+      place: { name: 'Vigo', province: 'Pontevedra', country: 'ES', latitude: 42.2406, longitude: -8.7207 },
+    })
     expect(payload).not.toHaveProperty('imageUrl')
   })
 
-  it('the form starts with the picture to tap, as in the group creator, and then the information', async () => {
-    renderPanel()
-    await pickZone('vigo')
-    const form = (await screen.findByLabelText('Nombre de la comunidad')).closest('form')
-    expect(form.firstElementChild).toBe(screen.getByText('subir portada'))
-    expect(screen.getByText('subir portada')).toHaveAttribute('data-tap', 'true')
+  it('does not create without a place', async () => {
+    const onSubmitCommunity = vi.fn()
+    renderPanel({ onSubmitCommunity })
+    fillFirstScreen()
+    fireEvent.click(screen.getByRole('button', { name: 'Crear comunidad' }))
+    expect(await screen.findByText('Elige el lugar de la comunidad.')).toBeInTheDocument()
+    expect(onSubmitCommunity).not.toHaveBeenCalled()
   })
 
-  it('offers to join the official community of the zone before creating another (D-064.3)', async () => {
-    getZoneCommunitiesRequest.mockResolvedValue([OFFICIAL])
+  it('shows the communities near the place, to join one, without blocking creating another (D-064.3)', async () => {
+    getNearbyCommunitiesRequest.mockResolvedValue([OFFICIAL, { ...OFFICIAL, id: 'c2', slug: 'otra', name: 'Otra', verified: false }])
     renderPanel()
-    await pickZone('vigo')
+    fillFirstScreen()
+    await pickVigo()
 
-    expect(await screen.findByText('Ya existe Asaltamontes Vigo (oficial). ¿Quieres unirte?')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Unirse a la comunidad' })).toHaveTextContent('Unirme')
-    expect(screen.queryByLabelText('Nombre de la comunidad')).toBeNull()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Crear otra igualmente' }))
-    expect(screen.getByLabelText('Nombre de la comunidad')).toBeInTheDocument()
-    expect(screen.queryByText(/Ya existe/)).toBeNull()
-  })
-
-  it('with several, asks about all of them', async () => {
-    getZoneCommunitiesRequest.mockResolvedValue([OFFICIAL, { ...OFFICIAL, id: 'c2', slug: 'otra', name: 'Otra', verified: false }])
-    renderPanel()
-    await pickZone('vigo')
-    expect(await screen.findByText('Ya hay comunidades en esta zona. ¿Quieres unirte a una?')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: 'Unirse a la comunidad' })).toHaveLength(2)
+    expect(await screen.findByRole('heading', { name: 'Comunidades cerca' })).toBeInTheDocument()
+    expect(getNearbyCommunitiesRequest).toHaveBeenCalledWith(expect.objectContaining({ latitude: 42.2406, longitude: -8.7207 }))
+    expect(screen.getAllByRole('button', { name: 'Unirse a la comunidad' })[0]).toHaveTextContent('Unirme')
+    expect(screen.getByRole('button', { name: 'Crear comunidad' })).toBeEnabled()
+    expect(screen.queryByText(/Crear otra igualmente/)).toBeNull()
   })
 
   it('a failure looking for communities never blocks creating one', async () => {
-    getZoneCommunitiesRequest.mockRejectedValue(new Error('boom'))
-    renderPanel()
-    await pickZone('vigo')
-    expect(await screen.findByLabelText('Nombre de la comunidad')).toBeInTheDocument()
+    getNearbyCommunitiesRequest.mockRejectedValue(new Error('boom'))
+    const onSubmitCommunity = vi.fn().mockResolvedValue(undefined)
+    renderPanel({ onSubmitCommunity })
+    fillFirstScreen()
+    await pickVigo()
+    await waitFor(() => expect(screen.queryByLabelText('Buscando comunidades cerca')).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: 'Crear comunidad' }))
+    await waitFor(() => expect(onSubmitCommunity).toHaveBeenCalled())
   })
 
-  it('«Mi zona no está» sends the request for the panel', async () => {
-    requestZoneRequest.mockResolvedValue(undefined)
-    renderPanel()
-    fireEvent.click(await screen.findByRole('button', { name: 'Mi zona no está' }))
-    fireEvent.change(screen.getByLabelText('¿Cuál es tu zona?'), { target: { value: 'Ourense' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Pedir zona' }))
-    expect(await screen.findByText('Petición enviada.')).toBeInTheDocument()
-    expect(requestZoneRequest).toHaveBeenCalledWith('Ourense')
+  it('going back to the first screen keeps what she wrote, and the place too', async () => {
+    const onClose = vi.fn()
+    renderPanel({ onClose })
+    fireEvent.click(screen.getByText('subir portada'))
+    fireEvent.change(screen.getByLabelText('Descripción (opcional)'), { target: { value: 'Salimos los domingos' } })
+    fillFirstScreen('Trail Vigo')
+    await pickVigo()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByLabelText('Nombre de la comunidad')).toHaveValue('Trail Vigo')
+    expect(screen.getByLabelText('Descripción (opcional)')).toHaveValue('Salimos los domingos')
+    expect(screen.getByText('subir portada')).toHaveAttribute('data-value', '/media/community-cover/abc/medium.jpg')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+    expect(screen.getByLabelText('Lugar')).toHaveValue('Vigo')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('typing over the place drops it until another one is picked', async () => {
+    const onSubmitCommunity = vi.fn()
+    renderPanel({ onSubmitCommunity })
+    fillFirstScreen()
+    await pickVigo()
+    fireEvent.change(screen.getByLabelText('Lugar'), { target: { value: 'Vigo centro' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Crear comunidad' }))
+    expect(await screen.findByText('Elige el lugar de la comunidad.')).toBeInTheDocument()
+    expect(onSubmitCommunity).not.toHaveBeenCalled()
   })
 })

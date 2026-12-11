@@ -4,11 +4,15 @@ import CommunityEditForm from './CommunityEditForm.jsx'
 import { updateCommunityRequest } from '../../../features/communities/services/communities.service'
 
 vi.mock('../../../features/communities/services/communities.service', () => ({ updateCommunityRequest: vi.fn() }))
-vi.mock('../../../features/communities/services/zones.service.js', () => ({
-  getZonesRequest: vi.fn().mockResolvedValue([{ slug: 'madeira', name: 'Madeira', country: 'PT' }, { slug: 'vigo', name: 'Vigo', country: 'ES' }]),
-  getZoneCommunitiesRequest: vi.fn(),
-  requestZoneRequest: vi.fn(),
+vi.mock('../../../features/events/services/places.service.js', () => ({
+  searchPlaces: vi.fn().mockResolvedValue([
+    { id: 'R2', name: 'Funchal', detail: 'Madeira, Portugal', city: 'Funchal', province: 'Madeira', country: 'PT', latitude: 32.65, longitude: -16.91 },
+  ]),
+  zoneAt: vi.fn(),
 }))
+vi.mock('../../../features/events/hooks/useHomeArea.js', () => ({ useHomeArea: () => null }))
+
+const VIGO = { name: 'Vigo', province: 'Pontevedra', country: 'ES', latitude: 42.24, longitude: -8.72 }
 
 const community = { id: 'c1', name: 'Trail Vigo', role: 'OWNER', visibility: 'PUBLIC', imageUrl: '/media/community-cover/x/medium.jpg' }
 
@@ -56,21 +60,28 @@ describe('CommunityEditForm', () => {
     await waitFor(() => expect(updateCommunityRequest).toHaveBeenLastCalledWith('c1', { membersOpenEvents: true }))
   })
 
-  it('a captain moves it to another zone; only that is sent (T82)', async () => {
-    updateCommunityRequest.mockResolvedValue({ ...community, role: 'MODERATOR', zone: { slug: 'madeira', name: 'Madeira' } })
-    render(<CommunityEditForm community={{ ...community, role: 'MODERATOR', zone: { slug: 'vigo', name: 'Vigo', country: 'ES' } }} />)
-    await screen.findByRole('option', { name: 'Madeira' })
-    expect(screen.getByLabelText('Zona')).toHaveValue('vigo')
-    expect(screen.queryByText('Sin zona no sale en las recomendaciones.')).toBeNull()
-    fireEvent.change(screen.getByLabelText('Zona'), { target: { value: 'madeira' } })
+  it('a captain changes its place with the same picker as when creating it; only that is sent (D-081)', async () => {
+    updateCommunityRequest.mockResolvedValue({ ...community, role: 'MODERATOR' })
+    render(<CommunityEditForm community={{ ...community, role: 'MODERATOR', place: VIGO, zone: { slug: 'vigo', name: 'Vigo' } }} />)
+    expect(screen.getByLabelText('Lugar')).toHaveValue('Vigo')
+    expect(screen.getByText('Pontevedra · ES')).toBeInTheDocument()
+    expect(screen.queryByText('Sin lugar no sale en las recomendaciones.')).toBeNull()
+    expect(screen.queryByLabelText('Zona')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Lugar'), { target: { value: 'Funch' } })
+    fireEvent.click(await screen.findByRole('option', { name: /Funchal/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
-    await waitFor(() => expect(updateCommunityRequest).toHaveBeenCalledWith('c1', { zone: 'madeira' }))
+    await waitFor(() => expect(updateCommunityRequest).toHaveBeenCalledWith('c1', {
+      place: { name: 'Funchal', province: 'Madeira', country: 'PT', latitude: 32.65, longitude: -16.91 },
+    }))
   })
 
-  it('an old community without zone is told why to pick one', async () => {
-    render(<CommunityEditForm community={{ ...community, zone: null }} />)
-    expect(screen.getByText('Sin zona no sale en las recomendaciones.')).toBeInTheDocument()
-    await screen.findByRole('option', { name: 'Vigo' })
-    expect(screen.getByLabelText('Zona')).toHaveValue('')
+  it('an old community without place nor zone is told why to pick one; text alone is not a place', async () => {
+    render(<CommunityEditForm community={{ ...community, city: 'Vigo', place: null, zone: null }} />)
+    expect(screen.getByText('Sin lugar no sale en las recomendaciones.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Lugar')).toHaveValue('')
+    fireEvent.change(screen.getByLabelText('Lugar'), { target: { value: 'Vigo' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('No has cambiado nada.')).toBeInTheDocument()
+    expect(updateCommunityRequest).not.toHaveBeenCalled()
   })
 })

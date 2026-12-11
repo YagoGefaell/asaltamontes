@@ -11,10 +11,11 @@ const DEBOUNCE_MS = 350
  * "Nombre del lugar" with suggestions as she types (combobox). She can keep a free text
  * ("Parking del Teleférico") or pick a suggestion, which calls `onPick(place)` with its name, city and coordinates.
  * `near` ranks the suggestions around the point or the map area she is looking at.
- * The texts default to the meeting point; other forms (the admin zones) pass their own.
+ * The texts default to the meeting point; other forms (the admin zones, the place of a community) pass their own, and
+ * `layer` narrows the suggestions to one kind (`city`: towns).
  */
 export default function PlaceAutocomplete({
-  value, onChange, onPick, near = null, error, maxLength, id,
+  value, onChange, onPick, near = null, layer = null, error, maxLength, id, disabled = false,
   label = 'Nombre del lugar',
   ariaLabel = 'Lugar',
   placeholder = 'Busca un sitio o escribe el nombre',
@@ -42,7 +43,7 @@ export default function PlaceAutocomplete({
     const timer = setTimeout(async () => {
       setStatus('loading')
       try {
-        const found = await searchPlaces(query, { near: nearRef.current, signal: controller.signal })
+        const found = await searchPlaces(query, { near: nearRef.current, layer, signal: controller.signal })
         setPlaces(found)
         setActive(-1)
         setStatus('done')
@@ -54,7 +55,7 @@ export default function PlaceAutocomplete({
       clearTimeout(timer)
       controller.abort()
     }
-  }, [value])
+  }, [value, layer])
 
   const pick = (place) => {
     typedRef.current = false
@@ -89,6 +90,7 @@ export default function PlaceAutocomplete({
         aria-label={ariaLabel}
         placeholder={placeholder}
         maxLength={maxLength}
+        disabled={disabled}
         value={value}
         error={error}
         role="combobox"

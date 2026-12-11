@@ -9,8 +9,6 @@ vi.mock('../../features/admin/services/zones.service.js', () => ({
   createZoneRequest: vi.fn(),
   updateZoneRequest: vi.fn(),
   deleteZoneRequest: vi.fn(),
-  getZoneRequestsRequest: vi.fn(),
-  resolveZoneRequest: vi.fn(),
 }))
 
 vi.mock('../../features/events/services/places.service.js', () => ({ searchPlaces: vi.fn() }))
@@ -22,7 +20,6 @@ describe('AdminZones (T82)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     service.getAdminZonesRequest.mockResolvedValue([VIGO, EMPTY])
-    service.getZoneRequestsRequest.mockResolvedValue({ items: [], nextBefore: null })
   })
 
   it('lists the zones with their communities and whether they are offered', async () => {
@@ -30,28 +27,15 @@ describe('AdminZones (T82)', () => {
     expect(await screen.findByText('Vigo')).toBeInTheDocument()
     expect(screen.getByText('ES · 25 km · 3 comunidades')).toBeInTheDocument()
     expect(screen.getByText('ES · 20 km · 0 comunidades · Inactiva')).toBeInTheDocument()
-    expect(screen.getByText('No hay peticiones pendientes.')).toBeInTheDocument()
-  })
-
-  it('a request for a missing zone reaches the panel and is resolved in place', async () => {
-    service.getZoneRequestsRequest.mockResolvedValue({
-      items: [{ id: 'r1', name: 'Ourense', requesterUsername: 'ana', createdAt: '2026-12-01T10:00:00' }],
-      nextBefore: 'next',
-    })
-    service.resolveZoneRequest.mockResolvedValue(undefined)
-    render(<AdminZones />)
-    const requests = within(await screen.findByRole('region', { name: 'Peticiones de zona' }))
-    expect(await requests.findByText('Ourense')).toBeInTheDocument()
-    expect(requests.getByText(/@ana/)).toBeInTheDocument()
-    expect(requests.getByRole('button', { name: /Cargar más|Ver más/ })).toBeInTheDocument()
-    fireEvent.click(requests.getByRole('button', { name: 'Resuelta' }))
-    await waitFor(() => expect(requests.queryByText('Ourense')).toBeNull())
-    expect(service.resolveZoneRequest).toHaveBeenCalledWith('r1')
+    expect(screen.queryByText('Peticiones')).toBeNull()
   })
 
   it('adds a zone, with a decimal comma and the country in capitals', async () => {
-    service.createZoneRequest.mockResolvedValue({ ...EMPTY, id: 'z3', slug: 'a-coruna', name: 'A Coruña', active: true })
+    const created = { ...EMPTY, id: 'z3', slug: 'a-coruna', name: 'A Coruña', active: true }
+    service.createZoneRequest.mockResolvedValue(created)
     render(<AdminZones />)
+    // D-081: saving places the communities again, so the counts are fetched again
+    service.getAdminZonesRequest.mockResolvedValue([created, VIGO, EMPTY])
     await screen.findByText('Vigo')
     const form = within(screen.getByText('Añadir zona').closest('section, div'))
     fireEvent.change(form.getByLabelText('Nombre'), { target: { value: ' A Coruña ' } })
@@ -64,6 +48,7 @@ describe('AdminZones (T82)', () => {
       name: 'A Coruña', centerLat: 43.36, centerLng: -8.41, radiusKm: 20, country: 'ES', active: true,
     }))
     expect(await screen.findByText('A Coruña')).toBeInTheDocument()
+    await waitFor(() => expect(service.getAdminZonesRequest).toHaveBeenCalledTimes(2))
   })
 
   it('a place found fills the centre and the country, and the name only while it is empty', async () => {

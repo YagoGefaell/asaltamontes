@@ -2,28 +2,18 @@ import { Link } from "react-router-dom";
 import { communityPath } from "../../../features/communities/utils/communityPath.js";
 import CommunityJoinButton from "../../../shared/components/CommunityJoinButton";
 import CommunityRequestButton from "../../../shared/components/CommunityRequestButton";
-import Button from "../../../shared/forms/Button.jsx";
 import Avatar from "../../../shared/ui/Avatar";
 import CommunityName from "../../../shared/ui/VerifiedBadge";
 import "../Communities.css";
-import "./ZonePicker.css";
+import "./CommunityPlace.css";
 
 const membersLabel = (count) => `${count} ${count === 1 ? "miembro" : "miembros"}`;
 
-/** «Ya existe Asaltamontes Vigo (oficial). ¿Quieres unirte?» or, with several, the question for all of them. */
-function zoneCommunitiesTitle(communities) {
-  if (communities.length === 1) {
-    const [only] = communities;
-    return `Ya existe ${only.name}${only.verified ? " (oficial)" : ""}. ¿Quieres unirte?`;
-  }
-  return "Ya hay comunidades en esta zona. ¿Quieres unirte a una?";
-}
-
-/** D-064.3: the communities already in the zone she picked, before creating another one. */
-export default function ZoneCommunities({ communities, onCreateAnyway }) {
+/** D-064.3, D-081: the communities near the place she picked, the verified ones first; joining one is a tap away. */
+export default function NearbyCommunities({ communities }) {
   return (
-    <section className="zone-communities" aria-label="Comunidades de la zona">
-      <h2 className="zone-communities__title">{zoneCommunitiesTitle(communities)}</h2>
+    <section className="nearby-communities" aria-label="Comunidades cerca">
+      <h2 className="nearby-communities__title">Comunidades cerca</h2>
       <div className="communities-list">
         {communities.map((community) => (
           <div key={community.id} className="community-row">
@@ -46,7 +36,6 @@ export default function ZoneCommunities({ communities, onCreateAnyway }) {
           </div>
         ))}
       </div>
-      <Button variant="secondary" onClick={onCreateAnyway}>Crear otra igualmente</Button>
     </section>
   );
 }

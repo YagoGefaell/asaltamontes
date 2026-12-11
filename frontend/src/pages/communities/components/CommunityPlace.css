@@ -1,63 +1,38 @@
-/* T82: zona de la comunidad y «Mi zona no está» */
-.zone-picker {
+/* D-081: el lugar de la comunidad (pueblo o ciudad) */
+.community-place {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.zone-picker__link {
-  align-self: flex-start;
-  min-height: var(--touch-min);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--primary);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.zone-picker__link:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
-.zone-picker__request {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.zone-picker__note {
+.community-place__region {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
 
-.zone-picker__error {
-  display: flex;
+.chip.community-place__locate {
+  align-self: flex-start;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--error-text);
+  min-height: var(--touch-min);
 }
 
-/* Comunidades que ya hay en la zona (D-064.3) */
-.zone-communities {
+/* Comunidades cerca del lugar elegido (D-064.3) */
+.nearby-communities {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
-.zone-communities__title {
+.nearby-communities__title {
   margin: 0;
   font-size: var(--text-base);
   font-weight: 600;
   color: var(--text-color);
 }
 
-.zone-communities .communities-list {
+.nearby-communities .communities-list {
   padding: 0;
 }
