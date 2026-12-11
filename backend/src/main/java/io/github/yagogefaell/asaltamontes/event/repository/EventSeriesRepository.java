@@ -78,6 +78,22 @@ public interface EventSeriesRepository extends JpaRepository<EventSeries, Long> 
             nativeQuery = true)
     List<Long> findMemberIds(@Param("seriesId") Long seriesId);
 
+    @Query(value = "SELECT series_id FROM event_series_members WHERE user_id = :userId", nativeQuery = true)
+    List<Long> findIdsWithMember(@Param("userId") Long userId);
+
+    @Query(value = """
+        SELECT m.series_id FROM event_series_members m JOIN event_series s ON s.id = m.series_id
+        WHERE m.user_id = :userId AND s.community_id = :communityId
+        """, nativeQuery = true)
+    List<Long> findIdsWithMemberInCommunity(@Param("userId") Long userId, @Param("communityId") Long communityId);
+
+    /** The series one of them organizes and the other joined. */
+    @Query(value = """
+        SELECT m.series_id FROM event_series_members m JOIN event_series s ON s.id = m.series_id
+        WHERE (m.user_id = :a AND s.organizer_id = :b) OR (m.user_id = :b AND s.organizer_id = :a)
+        """, nativeQuery = true)
+    List<Long> findIdsBetween(@Param("a") Long a, @Param("b") Long b);
+
     /** Expelled from a community: out of every series in it (BUG-160, D-078). */
     @Modifying(flushAutomatically = true)
     @Query(value = """

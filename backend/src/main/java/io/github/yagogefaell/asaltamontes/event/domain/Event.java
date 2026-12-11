@@ -140,10 +140,10 @@ public class Event extends PublicIdEntity {
 
     // T80a (D-065): an occurrence of a series, and which one (0, 1, 2... in date order)
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "series_id", updatable = false)
+    @JoinColumn(name = "series_id")
     private EventSeries series;
 
-    @Column(name = "series_index", updatable = false)
+    @Column(name = "series_index")
     private Integer seriesIndex;
 
     // Edited by hand: an edit of the series no longer changes it
