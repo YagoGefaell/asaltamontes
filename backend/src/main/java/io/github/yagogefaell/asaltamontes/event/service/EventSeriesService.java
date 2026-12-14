@@ -9,6 +9,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -34,6 +35,8 @@ import io.github.yagogefaell.asaltamontes.event.dto.UpdateEventDto;
 import io.github.yagogefaell.asaltamontes.event.repository.EventRepository;
 import io.github.yagogefaell.asaltamontes.event.repository.EventSeriesRepository;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
+import io.github.yagogefaell.asaltamontes.media.domain.MediaPurpose;
+import io.github.yagogefaell.asaltamontes.media.service.MediaReferenceService;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
 import jakarta.persistence.EntityManager;
@@ -64,6 +67,7 @@ public class EventSeriesService {
     private final BlockService blockService;
     private final UserActionLimiter limiter;
     private final ApplicationEventPublisher eventPublisher;
+    private final MediaReferenceService mediaReferences;
 
     /**
      * A new event that repeats: the first occurrence is created as any event (same checks, limit of open events, notice to
@@ -169,6 +173,10 @@ public class EventSeriesService {
                 for (Long memberId : members) {
                     eventService.enrolSeriesMember(occurrence, memberId);
                 }
+                // T80b: the host of the series, once she is in it
+                if (series.getTemplate().hostId() != null) {
+                    eventService.applySeriesHost(occurrence, series.getTemplate().hostId());
+                }
                 ahead++;
                 created++;
             }
@@ -265,6 +273,9 @@ public class EventSeriesService {
         if (changes.has("noOneLeftBehind") && changes.noOneLeftBehind() == null) {
             throw new BadRequestException("El campo noOneLeftBehind no puede quedar vacío");
         }
+        if (changes.has("hasStop") && changes.hasStop() == null) {
+            throw new BadRequestException("El campo hasStop no puede quedar vacío");
+        }
         Event event = eventService.findVisible(eventPublicId, user);
         EventSeries series = requireSeries(event);
         if (!eventService.canEdit(event, user)) {
@@ -282,9 +293,17 @@ public class EventSeriesService {
             throw new BadRequestException("La serie no puede terminar antes de la primera quedada");
         }
 
+        // T80b: the host of the series (a member of it or its organizer) and the photo of the meeting point, checked once
+        Long hostId = request.hasHost() ? eventService.seriesHostId(series, request.host(), user) : series.getTemplate().hostId();
+        MediaReferenceService.Linked photo = null;
+        if (changes.has("meetingPointPhotoMediaId")
+                && !Objects.equals(changes.meetingPointPhotoMediaId(), series.getTemplate().meetingPointPhotoMediaId())) {
+            photo = mediaReferences.link(changes.meetingPointPhotoMediaId(), null, MediaPurpose.EVENT_IMAGE, user.getId(), null);
+        }
+
         // The template first, checked as a published event would be (the ones to come are made from it)
         SeriesTemplate template = applied(series.getTemplate(), changes,
-                EventService.defaultVisibility(series.getCommunity(), series.getOrganizer()));
+                EventService.defaultVisibility(series.getCommunity(), series.getOrganizer()), photo, hostId);
         Event scratch = new Event();
         template.applyTo(scratch);
         EventService.validatePace(template.paceMinSPerKm(), template.paceMaxSPerKm());
@@ -317,6 +336,10 @@ public class EventSeriesService {
             }
             if (occurrence.isSeriesDetached()) {
                 continue;
+            }
+            if (request.hasHost()) {
+                // Like choosing the host of one event: nobody is told
+                eventService.applySeriesHost(occurrence, hostId);
             }
             UpdateEventDto own = changes;
             if (timeChanges) {
@@ -364,8 +387,16 @@ public class EventSeriesService {
         return eventService.details(event, user);
     }
 
-    /** The changes of a series: the fields of its events, plus its local time and its last day. */
-    public record SeriesChanges(UpdateEventDto fields, LocalTime time, boolean hasEndsOn, LocalDate endsOn) {
+    /**
+     * The changes of a series: the fields of its events, plus its local time, its last day and (T80b) its host: a
+     * username, or null for none.
+     */
+    public record SeriesChanges(UpdateEventDto fields, LocalTime time, boolean hasEndsOn, LocalDate endsOn, boolean hasHost,
+            String host) {
+
+        public SeriesChanges(UpdateEventDto fields, LocalTime time, boolean hasEndsOn, LocalDate endsOn) {
+            this(fields, time, hasEndsOn, endsOn, false, null);
+        }
     }
 
     private void lockSeries(EventSeries series) {
@@ -380,8 +411,13 @@ public class EventSeriesService {
         return event.getSeries();
     }
 
-    /** The template with a PATCH applied (D-020); a null visibility follows the setting again (T95). */
-    static SeriesTemplate applied(SeriesTemplate t, UpdateEventDto c, EventVisibility setting) {
+    /**
+     * The template with a PATCH applied (D-020); a null visibility follows the setting again (T95). {@code photo}: the
+     * photo just linked, or null when it does not change; {@code hostId}: the host it will have.
+     */
+    static SeriesTemplate applied(SeriesTemplate t, UpdateEventDto c, EventVisibility setting, MediaReferenceService.Linked photo,
+            Long hostId) {
+        boolean hasStop = c.has("hasStop") ? c.hasStop() : t.hasStop();
         EventVisibility visibility = t.visibility();
         boolean custom = t.visibilityCustom();
         if (c.has("visibility")) {
@@ -408,6 +444,13 @@ public class EventSeriesService {
                 c.has("routeUrl") ? c.routeUrl() : t.routeUrl(),
                 c.has("externalUrl") ? c.externalUrl() : t.externalUrl(),
                 visibility,
-                custom);
+                custom,
+                photo != null ? photo.mediaId() : t.meetingPointPhotoMediaId(),
+                photo != null ? photo.url() : t.meetingPointPhotoUrl(),
+                c.has("whatToBring") ? EventService.blankToNull(c.whatToBring()) : t.whatToBring(),
+                hasStop,
+                !hasStop ? null : c.has("stopNote") ? EventService.blankToNull(c.stopNote()) : t.stopNote(),
+                c.has("regroupPoint") ? EventService.blankToNull(c.regroupPoint()) : t.regroupPoint(),
+                hostId);
     }
 }

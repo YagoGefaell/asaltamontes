@@ -92,10 +92,11 @@ public class DataExportService {
                            ea.attended, ea.attended_source AS "attendedSource", ea.attended_at AS "attendedAt"
                     FROM event_attendees ea JOIN events e ON e.id = ea.event_id
                     WHERE ea.user_id = ? AND ea.id > ? ORDER BY ea.id LIMIT ?"""),
-            // T80a: her recurring events (the template is what every new occurrence is made from) and the ones she joined
+            // T80a: her recurring events (the template is what every new occurrence is made from, without the internal id of
+            // its host, T80b) and the ones she joined
             new Section("eventSeriesOrganized", """
                     SELECT s.id AS k, s.public_id AS id, s.frequency, s.first_date AS "firstDate", s.local_time AS "localTime",
-                           s.timezone, s.ends_on AS "endsOn", s.template::text AS template, s.created_at AS "createdAt",
+                           s.timezone, s.ends_on AS "endsOn", (s.template - 'hostId')::text AS template, s.created_at AS "createdAt",
                            s.cancelled_at AS "cancelledAt"
                     FROM event_series s
                     WHERE s.organizer_id = ? AND s.id > ? ORDER BY s.id LIMIT ?"""),

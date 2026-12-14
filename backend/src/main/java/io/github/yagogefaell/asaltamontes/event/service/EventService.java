@@ -69,6 +69,7 @@ import jakarta.persistence.EntityManager;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
 import io.github.yagogefaell.asaltamontes.message.service.EventChatService;
 import io.github.yagogefaell.asaltamontes.media.domain.MediaPurpose;
+import io.github.yagogefaell.asaltamontes.media.repository.MediaRepository;
 import io.github.yagogefaell.asaltamontes.media.service.MediaCleanupService;
 import io.github.yagogefaell.asaltamontes.media.service.MediaReferenceService;
 import lombok.RequiredArgsConstructor;
@@ -103,6 +104,7 @@ public class EventService {
     private final EventSeriesRepository seriesRepository;
     private final MediaReferenceService mediaReferences;
     private final MediaCleanupService mediaCleanup;
+    private final MediaRepository mediaRepository;
 
     /** Creates the event; the organizer is its first attendee (GOING). */
     @Transactional
@@ -1156,11 +1158,57 @@ public class EventService {
         event.setAttendeeCount(1);
         event.setSeries(series);
         event.setSeriesIndex(index);
-        event = eventRepository.saveAndFlush(event);
-        attendeeRepository.saveAndFlush(new EventAttendee(event, organizer, AttendeeStatus.GOING));
-        eventChat.ensureChat(event.getId());
-        recordPublished(event, organizer.getId());
-        return event;
+        if (template.meetingPointPhotoMediaId() != null) {
+            // T80b: the photo of the template, if it still exists (deleted with its owner's account, or as an orphan once
+            // no event had it); share-locked like a link, so the orphan cleanup cannot delete it before this commits
+            mediaRepository.findByIdForShare(template.meetingPointPhotoMediaId()).ifPresent(photo -> {
+                event.setMeetingPointPhotoMediaId(photo.getId());
+                event.setMeetingPointPhotoUrl(template.meetingPointPhotoUrl());
+            });
+        }
+        Event saved = eventRepository.saveAndFlush(event);
+        attendeeRepository.saveAndFlush(new EventAttendee(saved, organizer, AttendeeStatus.GOING));
+        eventChat.ensureChat(saved.getId());
+        recordPublished(saved, organizer.getId());
+        return saved;
+    }
+
+    /**
+     * T80b: the host of the series in one of its occurrences, as {@link #setHost} would leave it: the organizer, or someone
+     * going to it (a member of the series, once enrolled). Null takes the host out. Someone not going (on the waitlist,
+     * out of this one) leaves it as it is. The caller holds the lock of the occurrence (or just made it). Returns whether
+     * it changed.
+     */
+    boolean applySeriesHost(Event event, Long hostId) {
+        Long current = event.getHost() == null ? null : event.getHost().getId();
+        if (Objects.equals(current, hostId)) {
+            return false;
+        }
+        if (hostId != null && !hostId.equals(event.getOrganizer().getId())
+                && attendeeRepository.findStatus(event.getId(), hostId).orElse(null) != AttendeeStatus.GOING) {
+            return false;
+        }
+        event.setHost(hostId == null ? null : userAccountRepository.getReferenceById(hostId));
+        eventRepository.saveAndFlush(event);
+        return true;
+    }
+
+    /**
+     * T80b: who will be the host of a series, chosen by whoever can edit it: its organizer, or a member of the series
+     * (she goes to every occurrence); visible and without a block with whoever chooses nor with the organizer, as in
+     * {@link #setHost}. Null or blank: no host. Anyone else is the same 404.
+     */
+    Long seriesHostId(EventSeries series, String username, UserAccount user) {
+        if (username == null || username.isBlank()) {
+            return null;
+        }
+        Long organizerId = series.getOrganizer().getId();
+        return userAccountRepository.findVisibleByUsernameIgnoreCase(username.strip())
+                .filter(u -> u.getId().equals(user.getId()) || !blockService.isBlockedEitherWay(user.getId(), u.getId()))
+                .filter(u -> u.getId().equals(organizerId) || !blockService.isBlockedEitherWay(organizerId, u.getId()))
+                .filter(u -> u.getId().equals(organizerId) || seriesRepository.isMember(series.getId(), u.getId()))
+                .map(UserAccount::getId)
+                .orElseThrow(() -> new NotFoundException("Solo puede ser anfitriona la organizadora o alguien apuntada a la serie"));
     }
 
     /**
@@ -1346,7 +1394,7 @@ public class EventService {
         return true;
     }
 
-    private static String blankToNull(String value) {
+    static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();
     }
 

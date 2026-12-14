@@ -2,6 +2,7 @@ package io.github.yagogefaell.asaltamontes.event.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -25,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -34,6 +36,7 @@ import io.github.yagogefaell.asaltamontes.community.service.CommunityService;
 import io.github.yagogefaell.asaltamontes.event.maintenance.EventSeriesJob;
 import io.github.yagogefaell.asaltamontes.event.service.EventSeriesService;
 import io.github.yagogefaell.asaltamontes.event.service.OpenEventsLimit;
+import io.github.yagogefaell.asaltamontes.media.ImageFixtures;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 
@@ -228,6 +231,61 @@ class EventSeriesIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void theOccurrences_carryWhatToKnowAndTheHostOfTheSeries_evenWithAnOldTemplateOrTheirPhotoGone() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UUID photo = upload(ana);
+        Instant at19 = LocalDate.now(MADRID).plusDays(2).atTime(19, 0).atZone(MADRID).toInstant();
+        Map<String, Object> body = series(at19, "WEEKLY");
+        body.put("meetingPointPhotoMediaId", photo.toString());
+        body.put("whatToBring", "Frontal");
+        body.put("hasStop", true);
+        body.put("stopNote", "Café al final");
+        body.put("regroupPoint", "La fuente");
+        UUID first = id(create(ana, body).andExpect(status().isCreated()));
+        long seriesId = seriesIdOf(first);
+        assertThat(column(seriesId, "what_to_bring")).hasSize(4).containsOnly("Frontal");
+        assertThat(column(seriesId, "stop_note")).hasSize(4).containsOnly("Café al final");
+        assertThat(column(seriesId, "regroup_point")).hasSize(4).containsOnly("La fuente");
+        assertThat(column(seriesId, "meeting_point_photo_media_id")).hasSize(4).containsOnly(photo.toString());
+
+        // The host of the series: its organizer or a member; set where she is going and in the next ones
+        edit(ana, "/api/events/" + first + "/series", Map.of("host", testData.createUser().getUsername()))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/events/" + first + "/series/join").with(auth.bearer(bea))).andExpect(status().isOk());
+        Map<String, Object> changes = new LinkedHashMap<>();
+        changes.put("host", bea.getUsername());
+        changes.put("whatToBring", "Agua");
+        changes.put("hasStop", false);
+        edit(ana, "/api/events/" + first + "/series", changes).andExpect(status().isOk())
+                .andExpect(jsonPath("$.hostUsername").value(bea.getUsername()));
+        assertThat(column(seriesId, "host_id")).hasSize(4).containsOnly(String.valueOf(bea.getId()));
+        assertThat(column(seriesId, "stop_note")).hasSize(4).containsOnly((String) null);
+
+        List<Instant> starts = starts(seriesId);
+        seriesService.maintain(seriesId, starts.get(0).plus(Duration.ofHours(1)));
+        assertThat(column(seriesId, "host_id")).hasSize(5).last().isEqualTo(String.valueOf(bea.getId()));
+        assertThat(column(seriesId, "what_to_bring")).last().isEqualTo("Agua");
+        assertThat(column(seriesId, "has_stop")).last().isIn("f", "false");
+        assertThat(column(seriesId, "meeting_point_photo_media_id")).last().isEqualTo(photo.toString());
+
+        // Its photo deleted (with its owner's account, say): the next ones come without it
+        jdbc.update("DELETE FROM media WHERE id = ?", photo);
+        seriesService.maintain(seriesId, starts.get(1).plus(Duration.ofHours(1)));
+        assertThat(column(seriesId, "meeting_point_photo_media_id")).hasSize(6).last().isNull();
+        assertThat(column(seriesId, "what_to_bring")).last().isEqualTo("Agua");
+
+        // A template stored before T80b, without those fields
+        jdbc.update("""
+                UPDATE event_series SET template = template - 'meetingPointPhotoMediaId' - 'meetingPointPhotoUrl'
+                    - 'whatToBring' - 'hasStop' - 'stopNote' - 'regroupPoint' - 'hostId' WHERE id = ?
+                """, seriesId);
+        seriesService.maintain(seriesId, starts.get(2).plus(Duration.ofHours(1)));
+        assertThat(column(seriesId, "what_to_bring")).hasSize(7).last().isNull();
+        assertThat(column(seriesId, "host_id")).last().isNull();
+    }
+
+    @Test
     void cancellingTheSeries_cancelsTheOnesToCome_andTellsEachPersonOnce() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();
@@ -304,6 +362,16 @@ class EventSeriesIT extends AbstractIntegrationTest {
     }
 
     // ---- helpers ----
+
+    private UUID upload(UserAccount user) throws Exception {
+        String body = mockMvc.perform(multipart("/api/media")
+                        .file(new MockMultipartFile("file", "a.jpg", "image/jpeg", ImageFixtures.jpeg(400, 300)))
+                        .param("purpose", "EVENT_IMAGE")
+                        .with(auth.bearer(user)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        return UUID.fromString(objectMapper.readTree(body).get("id").asText());
+    }
 
     private long seriesIdOf(UUID event) {
         return jdbc.queryForObject("SELECT series_id FROM events WHERE public_id = ?", Long.class, event);
