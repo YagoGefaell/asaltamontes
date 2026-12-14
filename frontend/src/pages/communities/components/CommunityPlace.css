@@ -1,0 +1,38 @@
+/* D-081: el lugar de la comunidad (pueblo o ciudad) */
+.community-place {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.community-place__region {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.chip.community-place__locate {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+}
+
+/* Comunidades cerca del lugar elegido (D-064.3) */
+.nearby-communities {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.nearby-communities__title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.nearby-communities .communities-list {
+  padding: 0;
+}

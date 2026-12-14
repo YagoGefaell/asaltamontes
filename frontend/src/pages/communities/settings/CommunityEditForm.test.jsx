@@ -4,6 +4,15 @@ import CommunityEditForm from './CommunityEditForm.jsx'
 import { updateCommunityRequest } from '../../../features/communities/services/communities.service'
 
 vi.mock('../../../features/communities/services/communities.service', () => ({ updateCommunityRequest: vi.fn() }))
+vi.mock('../../../features/events/services/places.service.js', () => ({
+  searchPlaces: vi.fn().mockResolvedValue([
+    { id: 'R2', name: 'Funchal', detail: 'Madeira, Portugal', city: 'Funchal', province: 'Madeira', country: 'PT', latitude: 32.65, longitude: -16.91 },
+  ]),
+  zoneAt: vi.fn(),
+}))
+vi.mock('../../../features/events/hooks/useHomeArea.js', () => ({ useHomeArea: () => null }))
+
+const VIGO = { name: 'Vigo', province: 'Pontevedra', country: 'ES', latitude: 42.24, longitude: -8.72 }
 
 const community = { id: 'c1', name: 'Trail Vigo', role: 'OWNER', visibility: 'PUBLIC', imageUrl: '/media/community-cover/x/medium.jpg' }
 
@@ -49,5 +58,30 @@ describe('CommunityEditForm', () => {
     fireEvent.change(screen.getByLabelText('Quién puede abrir una quedada a todas'), { target: { value: 'MEMBERS' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() => expect(updateCommunityRequest).toHaveBeenLastCalledWith('c1', { membersOpenEvents: true }))
+  })
+
+  it('a captain changes its place with the same picker as when creating it; only that is sent (D-081)', async () => {
+    updateCommunityRequest.mockResolvedValue({ ...community, role: 'MODERATOR' })
+    render(<CommunityEditForm community={{ ...community, role: 'MODERATOR', place: VIGO, zone: { slug: 'vigo', name: 'Vigo' } }} />)
+    expect(screen.getByLabelText('Lugar')).toHaveValue('Vigo')
+    expect(screen.getByText('Pontevedra · ES')).toBeInTheDocument()
+    expect(screen.queryByText('Sin lugar no sale en las recomendaciones.')).toBeNull()
+    expect(screen.queryByLabelText('Zona')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Lugar'), { target: { value: 'Funch' } })
+    fireEvent.click(await screen.findByRole('option', { name: /Funchal/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() => expect(updateCommunityRequest).toHaveBeenCalledWith('c1', {
+      place: { name: 'Funchal', province: 'Madeira', country: 'PT', latitude: 32.65, longitude: -16.91 },
+    }))
+  })
+
+  it('an old community without place nor zone is told why to pick one; text alone is not a place', async () => {
+    render(<CommunityEditForm community={{ ...community, city: 'Vigo', place: null, zone: null }} />)
+    expect(screen.getByText('Sin lugar no sale en las recomendaciones.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Lugar')).toHaveValue('')
+    fireEvent.change(screen.getByLabelText('Lugar'), { target: { value: 'Vigo' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('No has cambiado nada.')).toBeInTheDocument()
+    expect(updateCommunityRequest).not.toHaveBeenCalled()
   })
 })

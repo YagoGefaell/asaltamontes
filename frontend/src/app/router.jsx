@@ -7,6 +7,7 @@ import AdminReports from "../pages/admin/AdminReports.jsx";
 import AdminFeedbackScreen from "../pages/admin/AdminFeedbackScreen.jsx";
 import AdminVerificationsScreen from "../pages/admin/AdminVerificationsScreen.jsx";
 import AdminInvitesScreen from "../pages/admin/AdminInvitesScreen.jsx";
+import AdminZonesScreen from "../pages/admin/AdminZonesScreen.jsx";
 import AdminReportDetail from "../pages/admin/AdminReportDetail.jsx";
 import AdminStatus from "../pages/admin/AdminStatus.jsx";
 import AdminUsers from "../pages/admin/AdminUsers.jsx";
@@ -88,6 +89,7 @@ export function StaffRoutes() {
         <Route path="/admin/feedback" element={<AdminFeedbackScreen />} />
         <Route path="/admin/verifications" element={<AdminVerificationsScreen />} />
         <Route path="/admin/invites" element={<AdminInvitesScreen />} />
+        <Route path="/admin/zones" element={<AdminZonesScreen />} />
       </Route>
       <Route path="/admin/users/:username" element={<AdminUserDetail />} />
       <Route path="/admin/reports/:id" element={<AdminReportDetail />} />
@@ -171,6 +173,7 @@ export function AppRouter() {
             <Route path="/admin/users/:username" element={<AdminUserDetail />} />
             <Route path="/admin/verifications" element={<AdminVerificationsScreen />} />
             <Route path="/admin/invites" element={<AdminInvitesScreen />} />
+            <Route path="/admin/zones" element={<AdminZonesScreen />} />
           </Route>
         </Route>
 

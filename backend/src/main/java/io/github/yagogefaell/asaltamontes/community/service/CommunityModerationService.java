@@ -81,6 +81,8 @@ public class CommunityModerationService {
     private final CommunityChatService communityChat;
     private final EventService eventService;
     private final CommunityVerificationService verification;
+    private final ZoneService zones;
+    private final io.github.yagogefaell.asaltamontes.community.repository.ZoneRepository zoneRepository;
     private final io.github.yagogefaell.asaltamontes.admin.repository.AdminAuditLogRepository adminAuditLog;
 
     // ---- Edit the community ----
@@ -154,13 +156,26 @@ public class CommunityModerationService {
             community.setDescription(optionalText(body, "description", DESCRIPTION_MAX));
             changed.add("description");
         }
-        if (body.has("city")) {
-            community.setCity(optionalText(body, "city", PLACE_MAX));
-            changed.add("city");
-        }
-        if (body.has("province")) {
-            community.setProvince(optionalText(body, "province", PLACE_MAX));
-            changed.add("province");
+        if (body.has("place")) {
+            // D-081: any captain changes its town; the zone follows. It cannot go back to none
+            zones.applyPlace(community, place(body.get("place")));
+            changed.add("place");
+        } else {
+            if (body.has("city")) {
+                String city = optionalText(body, "city", PLACE_MAX);
+                if (!java.util.Objects.equals(city, community.getCity())) {
+                    // The text alone no longer names the town of the centre: the place goes, the zone stays (D-081)
+                    community.setLatitude(null);
+                    community.setLongitude(null);
+                    community.setCountry(null);
+                }
+                community.setCity(city);
+                changed.add("city");
+            }
+            if (body.has("province")) {
+                community.setProvince(optionalText(body, "province", PLACE_MAX));
+                changed.add("province");
+            }
         }
         if (body.has("visibility")) {
             CommunityVisibility visibility = visibility(body.get("visibility"));
@@ -239,7 +254,11 @@ public class CommunityModerationService {
         return new CommunityDetailsDto(c.getPublicId(), c.getName(), c.getSlug(), c.getDescription(), c.getImageUrl(),
                 actor.getRole(), c.getMemberCount(), c.getVisibility(), c.getCity(), c.getProvince(), false, c.getVerifiedAt() != null,
                 c.getEventVisibility(), c.isMembersOpenEvents(),
-                communityChat.hasArchivedChat(c.getId(), actor.getUserAccount().getId()));
+                communityChat.hasArchivedChat(c.getId(), actor.getUserAccount().getId()),
+                c.getZoneId() == null ? null : zoneRepository.findById(c.getZoneId())
+                        .map(z -> new io.github.yagogefaell.asaltamontes.community.dto.ZoneDto(z.getSlug(), z.getName(), z.getCountry()))
+                        .orElse(null),
+                CommunityDetailsDto.place(c.getCity(), c.getProvince(), c.getCountry(), c.getLatitude(), c.getLongitude()));
     }
 
     // ---- Roles, mute, ban, ownership ----
@@ -583,6 +602,23 @@ public class CommunityModerationService {
         }
         String text = requiredText(body, field, max);
         return text.isBlank() ? null : text.strip();
+    }
+
+    /** D-081: {@code {name, province?, country, latitude, longitude}}; {@link ZoneService#applyPlace} checks the values. */
+    private static io.github.yagogefaell.asaltamontes.community.dto.PlaceInputDto place(JsonNode node) {
+        if (node == null || !node.isObject() || !node.path("latitude").isNumber() || !node.path("longitude").isNumber()
+                || !node.path("name").isTextual() || !node.path("country").isTextual()
+                || !(node.path("province").isMissingNode() || node.path("province").isNull() || node.path("province").isTextual())) {
+            throw new BadRequestException("Elige el lugar de la comunidad");
+        }
+        // Bounded before normalizing, like optionalText: the bean validation of POST does not run here
+        if (node.get("name").asText().length() > PLACE_MAX * 2
+                || (node.path("province").isTextual() && node.get("province").asText().length() > PLACE_MAX * 2)) {
+            throw new BadRequestException("El lugar no puede superar los 80 caracteres");
+        }
+        return new io.github.yagogefaell.asaltamontes.community.dto.PlaceInputDto(node.get("name").asText(),
+                node.path("province").isTextual() ? node.get("province").asText() : null, node.get("country").asText(),
+                node.get("latitude").asDouble(), node.get("longitude").asDouble());
     }
 
     private static io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility(JsonNode node) {

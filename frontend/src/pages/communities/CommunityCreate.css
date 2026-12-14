@@ -6,15 +6,25 @@
   flex-direction: column;
   width: 100%;
   height: 100%;
+  /* At least the screen (dvh: without the browser bars or the keyboard), so the form can push its button down */
+  min-height: 100vh;
+  min-height: 100dvh;
   overflow-y: auto;
   box-sizing: border-box;
   background: var(--background);
 }
 
+/* Same frame as the guided form of «Crear quedada» (EventForm.css) */
 .community-creator-form {
-  padding: var(--space-3);
+  /* It fills the screen so «Siguiente» / «Crear comunidad» sit at the bottom also in a short step (Yago, PR 454) */
+  flex: 1 0 auto;
+  padding: var(--space-3) var(--space-4) 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   background: var(--background);
+}
+
+.community-creator-form > .step-actions {
+  margin-top: auto;
 }

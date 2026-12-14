@@ -508,7 +508,8 @@ class CommunityModerationIT extends AbstractIntegrationTest {
         mockMvc.perform(get("/api/communities").param("city", "vigo").param("size", "50").with(auth.bearer(owner)))
                 .andExpect(jsonPath("$.content[*].name").value(hasItem(vigo.getName())))
                 .andExpect(jsonPath("$.content[*].name").value(not(hasItem(lugo.getName()))))
-                .andExpect(jsonPath("$.content[0].visibility").value("PRIVATE"));
+                // Other tests also leave communities in Vigo: look at this one, not at the first
+                .andExpect(jsonPath("$.content[?(@.name == '" + vigo.getName() + "')].visibility").value(hasItem("PRIVATE")));
         mockMvc.perform(get("/api/communities").param("province", "LUGO").param("size", "50").with(auth.bearer(owner)))
                 .andExpect(jsonPath("$.content[*].name").value(hasItem(lugo.getName())))
                 .andExpect(jsonPath("$.content[*].name").value(not(hasItem(vigo.getName()))));

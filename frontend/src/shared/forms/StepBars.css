@@ -1,0 +1,41 @@
+.step-bars__list {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step-bars__list li {
+  flex: 1;
+}
+
+/* A 4 px bar inside a 44 px button (touch target), taking the room of 24 px in the layout */
+.step-bars__bar {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: var(--touch-min);
+  margin: calc((24px - var(--touch-min)) / 2) 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.step-bars__bar::before {
+  content: "";
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surface-2);
+}
+
+.step-bars__bar--on::before {
+  background: var(--action);
+}
+
+.step-bars__bar:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+}

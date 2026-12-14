@@ -1615,6 +1615,19 @@
         }
       }
     },
+    "/api/places/communities": {
+      "get": {
+        "summary": "Communities near a town, offered while creating one there (T82, D-064.3, D-081)",
+        "description": "lat and lng: the centre of the town she picked. At most 5 items with the shape of GET /api/communities (CommunitySearch): those in the zone of the town and those whose place is within asaltamontes.community.nearby-km (20) of it; verified first, then the nearest (same zone without place, last), then by members. Deleted and merged communities and the ones she is banned from are left out; private ones are listed like in the search. 400 for a missing or invalid point.",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "lat", "in": "query", "required": true, "schema": { "type": "number", "minimum": -90, "maximum": 90 } },
+          { "name": "lng", "in": "query", "required": true, "schema": { "type": "number", "minimum": -180, "maximum": 180 } }
+        ],
+        "responses": { "200": { "description": "List of CommunitySearch" }, "400": { "description": "Invalid point" } }
+      }
+    },
     "/api/communities": {
       "get": {
         "summary": "Search communities (T19)",
@@ -1671,6 +1684,13 @@
             "description": "Spring Page of CommunitySearch"
           }
         }
+      },
+      "post": {
+        "summary": "Create a community (T19, T82)",
+        "description": "Body: name (required, max 100), description (max 500), coverMediaId or imageUrl (an upload of hers), visibility (PUBLIC by default) and place (T82, D-081: required, { name (the town, max 80), province (optional, max 80), country (ISO 3166-1 alpha-2), latitude, longitude (the centre of the town, kept with 2 decimals) }). city and province of the community come from place. The zone is never sent: it is the nearest active zone whose radius holds the centre, or none. The creator becomes OWNER. Before creating, the app shows the communities near the town (GET /api/places/communities). Requires a verified email when verification is enforced. Returns 201 with the community detail.",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "201": { "description": "CommunityDetails" }, "400": { "description": "Invalid data or place" }, "409": { "description": "Name taken" } }
       }
     },
     "/api/communities/me": {
@@ -1712,7 +1732,7 @@
       },
       "patch": {
         "summary": "Edit a community (T19, D-020)",
-        "description": "ref is the slug or the public id. Absent field = unchanged; explicit null clears an optional one (description, city, province, image). name cannot be null or blank. Owner and moderators edit everything except visibility, which only the owner changes. The slug does not change on rename. Fields: name, description, city, province, visibility (PUBLIC|PRIVATE), eventVisibility (T94, D-075: PUBLIC or COMMUNITY, who sees its events; only the owner, a moderator gets 403; its future events, published or drafts, follow; whoever is in one keeps seeing it), membersOpenEvents (T95: boolean, with COMMUNITY events whether any member may open one to everyone or only its captains, default false; only the owner, a moderator gets 403), coverMediaId / imageUrl (as in POST). chatEnabled is no longer a setting (T65c): it is ignored if sent. Returns the community detail (id, name, slug, description, imageUrl, role, memberCount, visibility, city, province, joinRequested, verified, eventVisibility, membersOpenEvents, archivedChat). The detail by slug (GET) and the items of GET /api/communities/me also carry eventVisibility (T94) and membersOpenEvents (T95). archivedChat (T65c, only in the detail): the caller is a member still in the archived chat of the community and it has messages; the settings link to it («Chat archivado»).",
+        "description": "ref is the slug or the public id. Absent field = unchanged; explicit null clears an optional one (description, city, province, image). name cannot be null or blank. Owner and moderators edit everything except visibility, which only the owner changes. The slug does not change on rename. Fields: name, description, city, province, visibility (PUBLIC|PRIVATE), eventVisibility (T94, D-075: PUBLIC or COMMUNITY, who sees its events; only the owner, a moderator gets 403; its future events, published or drafts, follow; whoever is in one keeps seeing it), membersOpenEvents (T95: boolean, with COMMUNITY events whether any member may open one to everyone or only its captains, default false; only the owner, a moderator gets 403), coverMediaId / imageUrl (as in POST), place (T82, D-081: as in POST; any captain changes it and the zone follows; null or an invalid place is a 400, a community never goes back to none; when place is sent, city and province are taken from it and ignored if sent). city alone (without place) with a different value clears the centre and country of the place; the zone stays. zone is not editable: it is ignored if sent. chatEnabled is no longer a setting (T65c): it is ignored if sent. Returns the community detail (id, name, slug, description, imageUrl, role, memberCount, visibility, city, province, joinRequested, verified, eventVisibility, membersOpenEvents, archivedChat, zone, place). zone (T82, D-081) is { slug, name, country }, given by the backend from the place, or null outside every zone. place is { name, province, country, latitude, longitude } or null for an old community that has not picked it; an old community with neither place nor zone is left out of the recommendations. The detail by slug (GET) and the items of GET /api/communities/me also carry eventVisibility (T94) and membersOpenEvents (T95). archivedChat (T65c, only in the detail): the caller is a member still in the archived chat of the community and it has messages; the settings link to it («Chat archivado»).",
         "tags": [
           "Communities"
         ],
@@ -3264,6 +3284,39 @@
         "tags": ["Admin"],
         "security": [{ "bearerAuth": [] }],
         "responses": { "204": { "description": "Marked" }, "403": { "description": "Not staff" }, "404": { "description": "Unknown feedback" } }
+      }
+    },
+    "/api/admin/zones": {
+      "get": {
+        "summary": "Every zone, active or not, with its live communities (T82). ADMIN only",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "List of zones", "content": { "application/json": { "schema": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "slug": { "type": "string" }, "name": { "type": "string" }, "centerLat": { "type": "number" }, "centerLng": { "type": "number" }, "radiusKm": { "type": "number" }, "country": { "type": "string" }, "active": { "type": "boolean" }, "communityCount": { "type": "integer" } } } } } } }, "403": { "description": "Not an admin" } }
+      },
+      "post": {
+        "summary": "Add a zone (T82). ADMIN only",
+        "description": "The slug comes from the name and never changes. Creating or editing a zone places again every community with a place (D-081): each goes to the nearest active zone whose radius holds its centre, or none. Inactive = no community with a place falls in it; old ones without place keep it.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "centerLat", "centerLng", "radiusKm", "country"], "properties": { "name": { "type": "string", "maxLength": 80 }, "centerLat": { "type": "number", "minimum": -90, "maximum": 90 }, "centerLng": { "type": "number", "minimum": -180, "maximum": 180 }, "radiusKm": { "type": "number", "minimum": 0.1, "maximum": 500 }, "country": { "type": "string", "description": "ISO 3166-1 alpha-2, stored in capitals" }, "active": { "type": "boolean", "default": true } } } } } },
+        "responses": { "201": { "description": "The zone (as in GET)" }, "400": { "description": "Invalid data" }, "403": { "description": "Not an admin" }, "409": { "description": "Name taken (case-insensitive)" } }
+      }
+    },
+    "/api/admin/zones/{id}": {
+      "put": {
+        "summary": "Edit a zone; every field is sent, the slug stays; the communities with a place are placed again (T82, D-081). ADMIN only",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "centerLat", "centerLng", "radiusKm", "country"], "properties": { "name": { "type": "string", "maxLength": 80 }, "centerLat": { "type": "number", "minimum": -90, "maximum": 90 }, "centerLng": { "type": "number", "minimum": -180, "maximum": 180 }, "radiusKm": { "type": "number", "minimum": 0.1, "maximum": 500 }, "country": { "type": "string", "description": "ISO 3166-1 alpha-2, stored in capitals" }, "active": { "type": "boolean", "default": true } } } } } },
+        "responses": { "200": { "description": "The zone (as in GET)" }, "400": { "description": "Invalid data" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown zone" }, "409": { "description": "Name taken" } }
+      },
+      "delete": {
+        "summary": "Delete a zone no community points at (T82). ADMIN only",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "204": { "description": "Deleted" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown zone" }, "409": { "description": "Some community is in it: deactivate it instead" } }
       }
     },
     "/api/admin/verification-requests": {

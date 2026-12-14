@@ -69,6 +69,24 @@ public class Community extends PublicIdEntity {
     @Column(length = 80)
     private String province;
 
+    /**
+     * T82 (D-081): the zone its place falls in, set by the backend (never chosen); null outside every zone. Old
+     * communities without place keep the one their name gave them in V60.
+     */
+    @Column(name = "zone_id")
+    private Long zoneId;
+
+    /** D-081: centre of its town (city), never anybody's position; both null for an old community without place. */
+    @Column
+    private Double latitude;
+
+    @Column
+    private Double longitude;
+
+    /** D-081: ISO 3166-1 alpha-2 of its town. */
+    @Column(length = 2)
+    private String country;
+
     @Column(name = "member_count", nullable = false)
     private Long memberCount = 1L;
 

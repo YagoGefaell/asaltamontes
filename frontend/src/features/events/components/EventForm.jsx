@@ -7,6 +7,8 @@ import { EventIcon, LevelBars } from './EventIcons.jsx'
 import Input from '../../../shared/forms/Input.jsx'
 import FormError from '../../../shared/forms/FormError.jsx'
 import Button from '../../../shared/forms/Button.jsx'
+import StepBars from '../../../shared/forms/StepBars.jsx'
+import StepActions from '../../../shared/forms/StepActions.jsx'
 import Skeleton from '../../../shared/ui/Skeleton.jsx'
 import { Chip } from '../../../shared/ui/Chip.jsx'
 import NumberStepper from '../../../shared/ui/NumberStepper.jsx'
@@ -27,6 +29,8 @@ import PlaceAutocomplete from './PlaceAutocomplete.jsx'
 import SimilarEventNotice from './SimilarEventNotice.jsx'
 import TimeZoneSelect from './TimeZoneSelect.jsx'
 import './EventForm.css'
+
+const STEP_LABELS = STEPS.map((s) => s.label)
 
 // T94: who sees it, in one short line (the setting is explained where it is changed)
 const WHO_SEES = { PUBLIC: 'todas', FOLLOWERS: 'tus seguidoras', FRIENDS: 'tus amigas', COMMUNITY: 'miembros' }
@@ -295,19 +299,7 @@ export default function EventForm({
   return (
     <form className="event-form" onSubmit={handleSubmit} noValidate ref={formRef}>
       {/* UX-6: one bar per step, no names on screen (the screen reader has them); every one can be opened */}
-      <nav className="event-steps" aria-label="Pasos">
-        <ol className="event-steps__bars">
-          {STEPS.map((s, index) => (
-            <li key={s.key}>
-              <button
-                type="button" className={`event-steps__bar${index <= step ? ' event-steps__bar--on' : ''}`}
-                aria-label={`Paso ${index + 1}: ${s.label}`} aria-current={index === step ? 'step' : undefined}
-                onClick={() => goTo(index)}
-              />
-            </li>
-          ))}
-        </ol>
-      </nav>
+      <StepBars steps={STEP_LABELS} current={step} onSelect={goTo} />
 
       {step === 0 && (
         <>
@@ -554,7 +546,7 @@ export default function EventForm({
         </>
       )}
 
-      <div className="event-form__actions">
+      <StepActions>
         <FormError message={formError} />
         {stepMissing.length > 0 && (
           <p className="event-form__missing" role="status">
@@ -569,7 +561,7 @@ export default function EventForm({
           <Button key="next" type="button" onClick={next}>Siguiente</Button>
         )}
         {footer}
-      </div>
+      </StepActions>
     </form>
   )
 }

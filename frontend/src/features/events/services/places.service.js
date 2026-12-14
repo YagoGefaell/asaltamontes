@@ -6,7 +6,10 @@ export const PLACES_LIMIT = 6
 
 const join = (...parts) => parts.filter(Boolean).join(' ')
 
-/** One Photon GeoJSON feature -> { id, name, detail, city, latitude, longitude }. */
+/**
+ * One Photon GeoJSON feature -> { id, name, detail, city, province, country, latitude, longitude }; country is its ISO
+ * code ('' if unknown) and province the county or, failing that, the state ('' if unknown).
+ */
 export function toPlace(feature) {
   const p = feature.properties || {}
   const [longitude, latitude] = feature.geometry?.coordinates || []
@@ -15,15 +18,23 @@ export function toPlace(feature) {
   // A city found by itself is its own city; anything else belongs to the city (or the county, in the countryside)
   const city = p.type === 'city' ? p.name : p.city || p.district || p.county || ''
   const detail = [...new Set([street !== name && street, city !== name && city, p.state, p.country].filter(Boolean))].join(', ')
-  return { id: `${p.osm_type}${p.osm_id}`, name, detail, city: city || '', latitude, longitude }
+  return { id: `${p.osm_type}${p.osm_id}`, name, detail, city: city || '', ...region(p), latitude, longitude }
+}
+
+/** { province, country } of Photon properties: the county or the state, and the ISO code ('' when unknown). */
+function region(p) {
+  const country = /^[a-z]{2}$/i.test(p.countrycode || '') ? p.countrycode.toUpperCase() : ''
+  return { province: p.county || p.state || '', country }
 }
 
 /**
  * Places matching `query`, ranked near `near` ({ latitude, longitude }) when given.
- * `signal` aborts a search the user has already typed past.
+ * `layer` narrows them to one kind (`city`: towns, villages and cities). `signal` aborts a search the user has already
+ * typed past.
  */
-export async function searchPlaces(query, { near = null, signal } = {}) {
+export async function searchPlaces(query, { near = null, layer = null, signal } = {}) {
   const params = new URLSearchParams({ q: query, limit: String(PLACES_LIMIT) })
+  if (layer) params.set('layer', layer)
   if (near) {
     params.set('lat', String(near.latitude))
     params.set('lon', String(near.longitude))
@@ -41,7 +52,7 @@ export const PHOTON_REVERSE_URL = 'https://photon.komoot.io/reverse'
 /**
  * Her zone from a position (T59b, D-052.12): the city around it and the CENTRE of that city, never the position
  * itself. The position goes to Photon rounded to 2 decimals (about 1 km), enough to know the city. Null when there is
- * no city there or Photon cannot locate it.
+ * no city there or Photon cannot locate it. Also its province and country (D-081: the place of a community).
  */
 export async function zoneAt({ latitude, longitude }, { signal } = {}) {
   const near = { latitude: Number(latitude.toFixed(2)), longitude: Number(longitude.toFixed(2)) }
@@ -54,10 +65,10 @@ export async function zoneAt({ latitude, longitude }, { signal } = {}) {
   if (!city) return null
   // Found as a city itself: its own point is its centre
   const [lng, lat] = feature.geometry?.coordinates || []
-  if (p.type === 'city' && Number.isFinite(lat) && Number.isFinite(lng)) return { city, latitude: lat, longitude: lng }
+  if (p.type === 'city' && Number.isFinite(lat) && Number.isFinite(lng)) return { city, ...region(p), latitude: lat, longitude: lng }
   // Otherwise its centre, searched near her (Photon already has the rounded position): «Santiago» is not Chile
   const centre = await locateCity(city, { signal, near })
-  return centre ? { city, ...centre } : null
+  return centre ? { city, ...region(p), ...centre } : null
 }
 
 /** A city name from Photon as the API takes it (2 to 50 characters, no control characters), or null. */

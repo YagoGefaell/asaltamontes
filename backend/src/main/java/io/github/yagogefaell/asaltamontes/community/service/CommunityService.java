@@ -66,6 +66,7 @@ public class CommunityService {
     private final EventService eventService;
     private final VerifiedGuard verifiedGuard;
     private final CommunityVerificationService verification;
+    private final ZoneService zones;
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
@@ -77,7 +78,7 @@ public class CommunityService {
                             ApplicationEventPublisher eventPublisher,
                             CommunityModerationLogRepository moderationLogRepository,
                             CommunityChatService communityChat, EventService eventService,
-                            VerifiedGuard verifiedGuard, CommunityVerificationService verification,
+                            VerifiedGuard verifiedGuard, CommunityVerificationService verification, ZoneService zones,
                             @Value("${asaltamontes.community.join-request-cooldown:7d}") Duration joinRequestCooldown) {
         this.communityRepository = communityRepository;
         this.communityMemberRepository = communityMemberRepository;
@@ -89,6 +90,7 @@ public class CommunityService {
         this.eventService = eventService;
         this.verifiedGuard = verifiedGuard;
         this.verification = verification;
+        this.zones = zones;
         this.joinRequestCooldown = joinRequestCooldown;
     }
     
@@ -115,8 +117,8 @@ public class CommunityService {
         if (request.visibility() != null) {
             community.setVisibility(request.visibility());
         }
-        community.setCity(blankToNull(request.city()));
-        community.setProvince(blankToNull(request.province()));
+        // D-081: no community without place, also for callers that skip the bean validation; its zone comes from it
+        zones.applyPlace(community, request.place());
 
         community = communityRepository.save(community);
 
@@ -124,10 +126,6 @@ public class CommunityService {
         communityMemberRepository.saveAndFlush(communityMember);
 
         return community;
-    }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.strip();
     }
 
     /** "trail-vigo", or "trail-vigo-2", "-3"… if taken (the unique constraint is the last word on races). */
