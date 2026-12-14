@@ -6,6 +6,10 @@ export const DESCRIPTION_MAX = 4000
 export const MEETING_POINT_MAX = 200
 export const CITY_MAX = 80
 export const LINK_MAX = 500
+// T87 «Qué saber»
+export const WHAT_TO_BRING_MAX = 300
+export const STOP_NOTE_MAX = 120
+export const REGROUP_POINT_MAX = 200
 
 // Duration chips of the form (minutes); «Otra» opens a number field (T57a: durationMin, up to a week)
 export const DURATION_CHOICES = [45, 60, 90, 120]
@@ -50,6 +54,13 @@ export const EMPTY_FORM = {
   hostedByCommunity: false,
   // T80: '' (once), 'WEEKLY' or 'BIWEEKLY'; only when creating it
   repeat: '',
+  // T87 «Qué saber»: the photo shown (its URL) and, once she uploads one, its media id (what the API takes)
+  meetingPointPhotoUrl: '',
+  meetingPointPhotoMediaId: null,
+  whatToBring: '',
+  hasStop: false,
+  stopNote: '',
+  regroupPoint: '',
 }
 
 // ---------- timezones ----------
@@ -128,6 +139,12 @@ export function formFromEvent(event) {
     routeUrl: event.routeUrl ?? '',
     externalUrl: event.externalUrl ?? '',
     hostedByCommunity: Boolean(event.hostedByCommunity),
+    meetingPointPhotoUrl: event.meetingPointPhotoUrl ?? '',
+    meetingPointPhotoMediaId: null,
+    whatToBring: event.whatToBring ?? '',
+    hasStop: Boolean(event.hasStop),
+    stopNote: event.stopNote ?? '',
+    regroupPoint: event.regroupPoint ?? '',
   }
 }
 
@@ -195,6 +212,14 @@ export function validateEventForm(values, { timeZone = values.timezone || browse
   const paceMax = toNumber(values.paceMaxSPerKm)
   if (paceMin != null && paceMax != null && paceMin > paceMax) errors.pace = 'El ritmo más rápido no puede ser mayor que el más lento'
 
+  for (const [name, max, message] of [
+    ['whatToBring', WHAT_TO_BRING_MAX, '«Qué llevar»'],
+    ['stopNote', STOP_NOTE_MAX, 'La parada'],
+    ['regroupPoint', REGROUP_POINT_MAX, 'El punto de reagrupamiento'],
+  ]) {
+    if ((values[name] ?? '').length > max) errors[name] = `${message} no puede superar los ${max} caracteres`
+  }
+
   for (const [name, label] of [['routeUrl', 'de la ruta'], ['externalUrl', 'de inscripción']]) {
     const link = values[name].trim()
     if (!link) continue
@@ -226,7 +251,7 @@ export function missingToPublish(values) {
 
 // ---------- payloads ----------
 
-const orNull = (text) => (text.trim() === '' ? null : text.trim())
+const orNull = (text) => ((text ?? '').trim() === '' ? null : text.trim())
 
 /** Body of POST /api/events. Empty optional fields are left out. */
 export function toCreatePayload(values, timeZone = values.timezone || browserTimeZone()) {
@@ -256,9 +281,15 @@ export function toCreatePayload(values, timeZone = values.timezone || browserTim
     routeUrl: orNull(values.routeUrl),
     // Only races carry a registration link
     externalUrl: values.type === 'RACE' ? orNull(values.externalUrl) : null,
+    // T87 «Qué saber»: a new photo goes as its media id (see toUpdatePayload for taking it away)
+    meetingPointPhotoMediaId: values.meetingPointPhotoMediaId || null,
+    whatToBring: orNull(values.whatToBring),
+    regroupPoint: orNull(values.regroupPoint),
+    stopNote: values.hasStop ? orNull(values.stopNote) : null,
   }
   for (const [key, value] of Object.entries(optional)) if (value != null) payload[key] = value
   payload.noOneLeftBehind = Boolean(values.noOneLeftBehind)
+  payload.hasStop = Boolean(values.hasStop)
   if (values.communityId && values.hostedByCommunity) payload.hostedByCommunity = true
   // T80 (D-065): same weekday and time, every week or every other week
   if (values.repeat) payload.repeat = { frequency: values.repeat }
@@ -287,6 +318,10 @@ export function toUpdatePayload(values, original, timeZone = values.timezone || 
   for (const key of new Set([...Object.keys(full), ...Object.keys(before)])) {
     if (KEPT_OUT_OF_PATCH.includes(key)) continue
     if (full[key] !== before[key]) payload[key] = full[key] ?? null
+  }
+  // T87: the photo it had comes as a URL, not an id; taking it away is an explicit null
+  if (original.meetingPointPhotoUrl && !values.meetingPointPhotoUrl && !values.meetingPointPhotoMediaId) {
+    payload.meetingPointPhotoMediaId = null
   }
   return payload
 }

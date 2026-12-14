@@ -144,8 +144,93 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-1);
+}
+
+/* T87: one row per person, with her marks and, for the organizer, the menu to choose the host */
+.event-detail__attendee-row {
+  display: flex;
+  align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+}
+
+.event-detail__attendee-row .event-detail__attendee {
+  flex: 1;
+}
+
+.event-detail__attendee-more {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  margin-right: calc(var(--space-2) * -1);
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.event-detail__tag {
+  flex: none;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-soft);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.event-detail__host {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  min-width: 0;
+}
+
+.event-detail__host-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--touch-min);
+  color: var(--text-color);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.event-detail__host-link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-detail__point-photo {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+.event-know {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.event-know__item dt {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.event-know__item dd {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .event-detail__attendee {
@@ -309,14 +394,19 @@
 }
 
 .event-nobody {
-  display: flex;
-  align-items: center;
+  display: grid;
   gap: var(--space-3);
   padding: var(--space-3);
   border-radius: var(--radius-sm);
   background: var(--highlight-soft);
   color: var(--on-highlight);
   font-size: var(--text-sm);
+}
+
+.event-nobody__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
 }
 
 .event-nobody p {

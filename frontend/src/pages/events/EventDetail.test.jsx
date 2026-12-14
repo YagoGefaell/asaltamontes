@@ -19,13 +19,14 @@ vi.mock('../../features/events/services/events.service.js', () => ({
   getEventRequest: vi.fn(),
   markMyAttendanceRequest: vi.fn(),
   markAttendanceRequest: vi.fn(),
+  setEventHostRequest: vi.fn(),
 }))
 vi.mock('../../features/events/components/EventMap.jsx', () => ({ default: () => <div data-testid="map" /> }))
 
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
 import {
-  cancelEventRequest, cancelSeriesRequest, getEventAttendeesRequest, joinSeriesRequest, leaveSeriesRequest, publishEventRequest,
+  cancelEventRequest, cancelSeriesRequest, getEventAttendeesRequest, joinSeriesRequest, leaveSeriesRequest, publishEventRequest, setEventHostRequest,
 } from '../../features/events/services/events.service.js'
 import EventDetail from './EventDetail.jsx'
 
@@ -201,6 +202,97 @@ describe('EventDetail (T29m)', () => {
   it('lists the attendees as stacked avatars with "Ver todas"', async () => {
     renderPage()
     expect(await screen.findByRole('button', { name: /Ver todas las asistentes/ })).toBeInTheDocument()
+  })
+
+  describe('first event without fear (T87, D-067.1)', () => {
+    it('shows the host with her mark, and nothing without one', async () => {
+      renderPage({ hostUsername: 'u2', hostFullName: 'Dos', hostPictureUrl: null })
+      const host = screen.getByRole('link', { name: /Dos/ })
+      expect(host).toHaveAttribute('href', '/users/u2')
+      expect(host.closest('p')).toHaveTextContent('Anfitriona')
+      await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+      cleanup()
+      renderPage()
+      expect(screen.queryByText('Anfitriona')).not.toBeInTheDocument()
+      await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+    })
+
+    it('has «Qué saber» with the photo of the point, what to bring, the stop and where they regroup', async () => {
+      renderPage({
+        meetingPointPhotoUrl: 'https://cdn/p.jpg', whatToBring: 'Agua y frontal', hasStop: true, stopNote: 'Café al final',
+        regroupPoint: 'En cada cruce',
+      })
+      const know = screen.getByRole('region', { name: 'Qué saber' })
+      expect(within(know).getByRole('img', { name: 'Foto del punto de encuentro' })).toHaveAttribute('src', 'https://cdn/p.jpg')
+      expect(know).toHaveTextContent('Qué llevarAgua y frontal')
+      expect(know).toHaveTextContent('ParadaCafé al final')
+      expect(know).toHaveTextContent('Dónde se reagrupaEn cada cruce')
+      await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+    })
+
+    it('has no «Qué saber» when there is nothing to tell, and a stop without a note says so', async () => {
+      renderPage()
+      expect(screen.queryByRole('region', { name: 'Qué saber' })).not.toBeInTheDocument()
+      cleanup()
+      renderPage({ hasStop: true })
+      expect(screen.getByRole('region', { name: 'Qué saber' })).toHaveTextContent('Sí, hay parada')
+      await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+    })
+
+    it('highlights «Bienvenidas principiantes» only for the beginner level', async () => {
+      renderPage({ level: 'BEGINNER' })
+      expect(screen.getByText('Bienvenidas principiantes')).toBeInTheDocument()
+      cleanup()
+      renderPage()
+      expect(screen.queryByText('Bienvenidas principiantes')).not.toBeInTheDocument()
+      await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+    })
+
+    it('marks a first event in the list, with no host menu for whoever cannot edit it', async () => {
+      getEventAttendeesRequest.mockResolvedValue({
+        items: [{ username: 'u1', fullName: 'Uno', firstTime: true }, { username: 'u2', fullName: 'Dos', firstTime: false }],
+        hasMore: false, page: 0,
+      })
+      renderPage()
+      fireEvent.click(await screen.findByRole('button', { name: /Ver todas las asistentes/ }))
+      const rows = [(await screen.findByText('Uno')).closest('li'), screen.getByText('Dos').closest('li')]
+      expect(rows[0]).toHaveTextContent('Primera quedada')
+      expect(rows[1]).not.toHaveTextContent('Primera quedada')
+      expect(screen.queryByRole('button', { name: /Opciones de/ })).not.toBeInTheDocument()
+    })
+
+    it('lets the organizer choose the host from the list, and take her away', async () => {
+      const withHost = { ...event, organizerUsername: 'ana', canEdit: true, hostUsername: 'u2', hostFullName: 'Dos' }
+      setEventHostRequest.mockResolvedValue(withHost)
+      renderPage({ organizerUsername: 'ana', canEdit: true })
+      fireEvent.click(await screen.findByRole('button', { name: /Ver todas las asistentes/ }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Dos' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Hacer anfitriona' }))
+      await waitFor(() => expect(setEventHostRequest).toHaveBeenCalledWith('e-1', 'u2'))
+      await waitFor(() => expect(setEvent).toHaveBeenCalledWith(withHost))
+      cleanup()
+      renderPage({ organizerUsername: 'ana', canEdit: true, hostUsername: 'u2', hostFullName: 'Dos' })
+      fireEvent.click(await screen.findByRole('button', { name: /Ver todas las asistentes/ }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Dos' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Quitar como anfitriona' }))
+      await waitFor(() => expect(setEventHostRequest).toHaveBeenCalledWith('e-1', null))
+    })
+
+    it('says where choosing the host failed', async () => {
+      setEventHostRequest.mockRejectedValue(new Error('Solo puede ser anfitriona alguien que va a la quedada'))
+      renderPage({ organizerUsername: 'ana', canEdit: true })
+      fireEvent.click(await screen.findByRole('button', { name: /Ver todas las asistentes/ }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Opciones de Uno' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Hacer anfitriona' }))
+      expect(await screen.findByText('Solo puede ser anfitriona alguien que va a la quedada')).toBeInTheDocument()
+    })
+
+    it('has no host menu once it is over', async () => {
+      renderPage({ organizerUsername: 'ana', canEdit: true, status: 'FINISHED' })
+      fireEvent.click(await screen.findByRole('button', { name: /Ver todas las asistentes/ }))
+      await screen.findByText('Uno')
+      expect(screen.queryByRole('button', { name: /Opciones de/ })).not.toBeInTheDocument()
+    })
   })
 
   describe('draft (T57b)', () => {

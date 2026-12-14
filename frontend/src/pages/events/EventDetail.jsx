@@ -5,7 +5,7 @@ import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
 import { useEventAttendance } from '../../features/events/hooks/useEventAttendance.js'
 import {
-  cancelEventRequest, cancelSeriesRequest, getEventAttendeesRequest, getEventRequest, publishEventRequest,
+  cancelEventRequest, cancelSeriesRequest, getEventAttendeesRequest, getEventRequest, publishEventRequest, setEventHostRequest,
 } from '../../features/events/services/events.service.js'
 import EventActionBar from '../../features/events/components/EventActionBar.jsx'
 import DidYouGoCard from '../../features/events/components/DidYouGoCard.jsx'
@@ -64,12 +64,45 @@ function eventFacts(event) {
   return facts
 }
 
-function Attendees({ eventId, count, refreshKey }) {
+/**
+ * «Qué saber» (T87, D-067.1): what someone who comes for the first time wants to know before going. The duration is
+ * already in the line under the date.
+ */
+function PracticalInfo({ event }) {
+  const items = [
+    event.whatToBring && { key: 'bring', label: 'Qué llevar', value: event.whatToBring },
+    event.hasStop && { key: 'stop', label: 'Parada', value: event.stopNote || 'Sí, hay parada' },
+    event.regroupPoint && { key: 'regroup', label: 'Dónde se reagrupa', value: event.regroupPoint },
+  ].filter(Boolean)
+  if (!event.meetingPointPhotoUrl && items.length === 0) return null
+  return (
+    <section className="event-detail__section" aria-labelledby="event-know-title">
+      <h2 id="event-know-title" className="event-detail__section-title">Qué saber</h2>
+      {event.meetingPointPhotoUrl && (
+        <img className="event-detail__point-photo" src={event.meetingPointPhotoUrl} alt="Foto del punto de encuentro" loading="lazy" />
+      )}
+      {items.length > 0 && (
+        <dl className="event-know">
+          {items.map((item) => (
+            <div key={item.key} className="event-know__item">
+              <dt>{item.label}</dt>
+              <dd>{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  )
+}
+
+function Attendees({ event, count, refreshKey, canChooseHost, onHostChanged }) {
+  const eventId = event.id
   const [people, setPeople] = useState([])
   const [hasMore, setHasMore] = useState(false)
   const [page, setPage] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [hostError, setHostError] = useState('')
 
   // Reload from the first page when the attendance changes (she joined or left)
   useEffect(() => {
@@ -101,6 +134,16 @@ function Attendees({ eventId, count, refreshKey }) {
     }
   }
 
+  // T87: reversible, so at once and without confirming
+  const chooseHost = async (username) => {
+    setHostError('')
+    try {
+      onHostChanged(await setEventHostRequest(eventId, username))
+    } catch (err) {
+      setHostError(err.message)
+    }
+  }
+
   if (count === 0) return <p className="event-detail__muted">Todavía no se ha apuntado nadie.</p>
 
   if (!expanded) {
@@ -118,15 +161,32 @@ function Attendees({ eventId, count, refreshKey }) {
   return (
     <>
       <ul className="event-detail__attendees">
-        {people.map((person) => (
-          <li key={person.username}>
-            <Link to={`/users/${person.username}`} className="event-detail__attendee">
-              <Avatar src={person.profilePictureUrl} name={person.fullName || person.username} size="sm" />
-              <span>{person.fullName || person.username}</span>
-            </Link>
-          </li>
-        ))}
+        {people.map((person) => {
+          const name = person.fullName || person.username
+          const isHost = person.username === event.hostUsername
+          return (
+            <li key={person.username} className="event-detail__attendee-row">
+              <Link to={`/users/${person.username}`} className="event-detail__attendee">
+                <Avatar src={person.profilePictureUrl} name={name} size="sm" />
+                <span>{name}</span>
+              </Link>
+              {isHost && <span className="event-detail__tag">Anfitriona</span>}
+              {/* T87 (D-067.2): only with a session, as this whole list */}
+              {person.firstTime && <span className="event-detail__tag">Primera quedada</span>}
+              {canChooseHost && (
+                <OverflowMenu buttonClassName="event-detail__attendee-more" label={`Opciones de ${name}`} menuLabel={name}>
+                  {isHost ? (
+                    <PopoverMenuItem onClick={() => chooseHost(null)}>Quitar como anfitriona</PopoverMenuItem>
+                  ) : (
+                    <PopoverMenuItem onClick={() => chooseHost(person.username)}>Hacer anfitriona</PopoverMenuItem>
+                  )}
+                </OverflowMenu>
+              )}
+            </li>
+          )
+        })}
       </ul>
+      <FormError message={hostError} />
       <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} />
       <Button variant="ghost" onClick={() => setExpanded(false)}>Ver menos</Button>
     </>
@@ -235,6 +295,8 @@ export default function EventDetail() {
   const badge = formatDateBadge(event.startsAt, event.timezone)
   const barShown = !isOrganizer && !['DRAFT', 'CANCELLED', 'FINISHED'].includes(event.status)
   const facts = eventFacts(event)
+  // T87: the organizer (or whoever can edit it) chooses the host while it can still change
+  const canChooseHost = event.canEdit && !['CANCELLED', 'FINISHED'].includes(event.status)
 
   return (
     <div className={barShown ? 'event-detail event-detail--with-bar' : 'event-detail'}>
@@ -332,6 +394,16 @@ export default function EventDetail() {
         </p>
         {/* T80b (D-065): «Se repite cada martes» and «Apuntarme a todas» */}
         <SeriesRow event={event} isOrganizer={isOrganizer} onChange={setEvent} onGone={() => navigate('/events')} onError={setActionError} />
+        {/* T87 (D-067.1): the host, so a newcomer knows whom to look for. Never on the public page (D-067.2) */}
+        {event.hostUsername && (
+          <p className="event-detail__host">
+            <Link to={`/users/${event.hostUsername}`} className="event-detail__host-link">
+              <Avatar src={event.hostPictureUrl} name={event.hostFullName || event.hostUsername} size="sm" />
+              <span>{event.hostFullName || event.hostUsername}</span>
+            </Link>
+            <span className="event-detail__tag">Anfitriona</span>
+          </p>
+        )}
         {/* T79b (D-063): once it is over, those who were going say whether they went */}
         <DidYouGoCard event={event} onAnswered={setEvent} />
         {!event.hostedByCommunity && event.communityName && (
@@ -351,13 +423,28 @@ export default function EventDetail() {
             ))}
           </ul>
         )}
-        {event.noOneLeftBehind && (
+        {/* T87: «Bienvenidas principiantes» and «Nadie se queda atrás» highlighted together, for whoever is unsure whether
+            she fits */}
+        {(event.level === 'BEGINNER' || event.noOneLeftBehind) && (
           <div className="event-nobody">
-            <EventIcon name="heart" />
-            <div>
-              <p className="event-nobody__title">Nadie se queda atrás</p>
-              <p>El grupo va al ritmo de la más lenta y se espera en los cruces.</p>
-            </div>
+            {event.level === 'BEGINNER' && (
+              <div className="event-nobody__row">
+                <EventIcon name="flag" />
+                <div>
+                  <p className="event-nobody__title">Bienvenidas principiantes</p>
+                  <p>Pensada para quien empieza: no hace falta experiencia.</p>
+                </div>
+              </div>
+            )}
+            {event.noOneLeftBehind && (
+              <div className="event-nobody__row">
+                <EventIcon name="heart" />
+                <div>
+                  <p className="event-nobody__title">Nadie se queda atrás</p>
+                  <p>El grupo va al ritmo de la más lenta y se espera en los cruces.</p>
+                </div>
+              </div>
+            )}
           </div>
         )}
 
@@ -374,6 +461,8 @@ export default function EventDetail() {
           </p>
         </section>
 
+        <PracticalInfo event={event} />
+
         <section className="event-detail__section">
           <div className="event-detail__section-head">
             <h2 className="event-detail__section-title">
@@ -386,7 +475,13 @@ export default function EventDetail() {
             )}
           </div>
           {event.waitlistCount > 0 && <p className="event-detail__muted">{event.waitlistCount} en lista de espera</p>}
-          <Attendees eventId={event.id} count={event.attendeeCount} refreshKey={`${event.myStatus}-${event.attendeeCount}`} />
+          <Attendees
+            event={event}
+            count={event.attendeeCount}
+            refreshKey={`${event.myStatus}-${event.attendeeCount}`}
+            canChooseHost={canChooseHost}
+            onHostChanged={setEvent}
+          />
         </section>
 
         {/* «N fueron» follows her marks without reloading the page */}

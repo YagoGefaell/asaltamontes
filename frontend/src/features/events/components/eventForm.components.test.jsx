@@ -136,6 +136,23 @@ describe('EventForm', () => {
     expect(document.querySelector('details')).toBeNull()
   })
 
+  it('has «Qué saber» in the optional section: photo of the point, what to bring, stop and regroup (T87)', async () => {
+    const onSubmit = await renderForm()
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
+    setStart('2999-01-02T09:30')
+    await goToStep(3)
+    expect(screen.getByRole('button', { name: 'Añadir foto del punto' })).toBeVisible()
+    fireEvent.change(screen.getByLabelText('Qué llevar'), { target: { value: 'Agua' } })
+    expect(screen.queryByLabelText('Qué parada')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('Hay parada'))
+    fireEvent.change(screen.getByLabelText('Qué parada'), { target: { value: 'Café al final' } })
+    fireEvent.change(screen.getByLabelText('Dónde se reagrupa'), { target: { value: 'En la fuente' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      whatToBring: 'Agua', hasStop: true, stopNote: 'Café al final', regroupPoint: 'En la fuente',
+    }))
+  })
+
   it('checks the pace range and the links', async () => {
     const onSubmit = await renderForm({ initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
     await goToStep(3)

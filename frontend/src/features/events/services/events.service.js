@@ -218,6 +218,15 @@ export async function markAttendanceRequest(eventId, username, attended) {
   }
 }
 
+/** T87 (D-067.1): the organizer chooses the host among the people going (or herself); null leaves it without one. Returns the event. */
+export async function setEventHostRequest(eventId, username) {
+  try {
+    return await apiClient.put(`/api/events/${encodeURIComponent(eventId)}/host`, { username: username || null })
+  } catch (error) {
+    throw new Error(error.message || 'No se ha podido cambiar la anfitriona')
+  }
+}
+
 /** T79c: the celebrated events that still wait for her «¿Fuiste?» (at most 3). */
 export async function getPendingAttendanceRequest() {
   try {

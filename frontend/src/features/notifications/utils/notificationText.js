@@ -7,6 +7,8 @@ export const NOTIFICATION_TYPE_LABELS = {
   FOLLOW_REQUEST: 'Alguien pide seguirme (perfil privado)',
   FOLLOW_REQUEST_APPROVED: 'Aceptan mi solicitud de seguimiento',
   EVENT_JOINED: 'Alguien se apunta a una quedada mía',
+  EVENT_FIRST_TIMER: 'Alguien viene por primera vez a una quedada mía',
+  EVENT_HOST_LEFT: 'La anfitriona de una quedada mía se desapunta',
   EVENT_UPDATED: 'Cambian la hora o el lugar de una quedada en la que estoy',
   EVENT_CANCELLED: 'Se cancela una quedada en la que estoy',
   WAITLIST_PROMOTED: 'Consigo plaza desde la lista de espera',
@@ -115,7 +117,6 @@ export function notificationText(notification, options = {}) {
           : `Mañana tienes ${quoted(payload.title)}`,
         detail: eventWhen(payload, options),
       }
-    // T79a (D-063): the event is over
     // T87a (D-067.1): to the organizer and the host
     case 'EVENT_FIRST_TIMER':
       return {
@@ -124,6 +125,7 @@ export function notificationText(notification, options = {}) {
       }
     case 'EVENT_HOST_LEFT':
       return { text: `La anfitriona de ${quoted(payload.title)} se ha desapuntado`, detail: 'Elige otra entre las que van' }
+    // T79a (D-063): the event is over
     case 'EVENT_DID_YOU_GO':
       return { text: `¿Fuiste a ${quoted(payload.title)}?`, detail: 'Cuéntanos si estuviste: solo lo ve quien organiza' }
     case 'ADDED_TO_GROUP':
