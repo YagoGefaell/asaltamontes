@@ -23,26 +23,17 @@
   margin: 0;
 }
 
-/* Yago, PR 456: the city and the seal right under the name, inside .pf-info */
-.cp-facts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-1);
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-}
-
-.cp-fact {
+/* Yago, PR 456: the city in grey with its icon, under the description, inside .pf-info */
+.community-profile-page .cp-location {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
-.cp-fact__icon {
+.cp-location__icon {
   flex: none;
   width: 1rem;
   height: 1rem;
@@ -53,8 +44,12 @@
   background: var(--background);
 }
 
+/* Yago, PR 456: a quiet small label, not a heading that stands out */
 .cp-past__title {
   padding: 0 var(--space-4) var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .cp-past__more {

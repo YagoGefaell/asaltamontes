@@ -14,7 +14,7 @@ import { getCommunityEventsRequest } from "../../features/events/services/events
 import CommunityHighlights from "./CommunityHighlights";
 import CommunityFeed from "./CommunityFeed";
 import CommunityCaptains from "./CommunityCaptains";
-import CommunityFacts from "./CommunityFacts";
+import CommunityLocation from "./CommunityLocation";
 import { useCommunityDetail } from "../../features/communities/hooks/useCommunityDetail";
 import { communityPath } from "../../features/communities/utils/communityPath";
 import { isStaff } from "../../features/communities/utils/communityErrors";
@@ -128,8 +128,8 @@ function CommunityProfile() {
           {community.verified && <VerifiedBadge />}
           {community.role === "OWNER" && <span className="pf-role-label">Eres capitana</span>}
         </p>
-        <CommunityFacts community={community} />
         {community.description && <p className="pf-bio">{community.description}</p>}
+        <CommunityLocation community={community} />
         {community.visibility === "PRIVATE" && <p className="pf-meta">Comunidad privada</p>}
       </div>
 

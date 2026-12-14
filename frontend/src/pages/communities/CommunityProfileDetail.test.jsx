@@ -77,20 +77,19 @@ describe('CommunityProfileDetail actions', () => {
 })
 
 describe('CommunityProfileDetail highlights (T65a)', () => {
-  it('shows the city and the seal right under the name, then the next event and the last ones (Yago, PR 456)', () => {
+  it('shows the city under the description, no seal line, then the next event and the last ones (Yago, PR 456)', () => {
     open('MEMBER', { city: 'Vigo', province: 'Pontevedra', verified: true, description: 'Corremos los domingos' },
       [{ id: 'e1', title: 'Monte Alba' }, { id: 'e2', title: 'Galiñeiro' }])
 
-    const facts = screen.getByRole('list', { name: 'Sobre la comunidad' })
-    const items = Array.from(facts.querySelectorAll('li')).map((li) => li.textContent)
-    expect(items).toEqual(['Vigo, Pontevedra', 'Verificada por Asaltamontes'])
-    expect(facts.previousElementSibling).toHaveClass('pf-name')
-    expect(facts.nextElementSibling).toHaveTextContent('Corremos los domingos')
+    const location = screen.getByText('Vigo, Pontevedra').closest('p')
+    expect(location).toHaveClass('cp-location')
+    expect(location.previousElementSibling).toHaveTextContent('Corremos los domingos')
+    expect(screen.queryByText(/Verificada por Asaltamontes/)).toBeNull()
 
     const next = screen.getByRole('region', { name: 'Próxima quedada' })
     expect(next).toHaveTextContent('Tarjeta Monte Alba')
     expect(next).not.toHaveTextContent('Galiñeiro')
-    expect(facts.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(location.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByText('Últimas quedadas')).toBeInTheDocument()
   })
 
@@ -101,9 +100,9 @@ describe('CommunityProfileDetail highlights (T65a)', () => {
     expect(screen.queryByRole('link', { name: '¿Organizas la próxima?' })).toBeNull()
   })
 
-  it('without city nor seal there is no facts list', () => {
+  it('without a city there is no location line', () => {
     open(null, { captains: [] })
-    expect(screen.queryByRole('list', { name: 'Sobre la comunidad' })).toBeNull()
+    expect(document.querySelector('.cp-location')).toBeNull()
   })
 })
 
