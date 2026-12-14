@@ -2,7 +2,7 @@ import "../profile/Profile.css";
 import "./CommunityProfileDetail.css";
 import { useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { FiMenu } from "react-icons/fi";
+import { FiSettings } from "react-icons/fi";
 import CommunityJoinButton from "../../shared/components/CommunityJoinButton";
 import Loading from "../../shared/components/Loading";
 import FormError from "../../shared/forms/FormError";
@@ -92,7 +92,7 @@ function CommunityProfile() {
           <>
             {hasSettings && (
               <button type="button" onClick={() => navigate(communityPath(community, "/settings"))} aria-label="Ir a ajustes de comunidad" title="Ajustes de la comunidad">
-                <FiMenu aria-hidden="true" />
+                <FiSettings aria-hidden="true" />
               </button>
             )}
             {community.role !== "OWNER" && (
