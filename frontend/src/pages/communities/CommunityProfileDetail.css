@@ -52,6 +52,16 @@
   color: var(--text-muted);
 }
 
+/* Yago, PR 456: a lone event fills the width of the screen; with two or more, the strip scrolls sideways */
+.cp-past__strip--single .upcoming-strip__item {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cp-past__strip--single .event-card--compact {
+  width: 100%;
+}
+
 .cp-past__more {
   align-items: center;
 }

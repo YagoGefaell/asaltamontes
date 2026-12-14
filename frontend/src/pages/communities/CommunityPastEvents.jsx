@@ -30,11 +30,13 @@ export default function CommunityPastEvents({ community }) {
     );
   }
   if (items.length === 0) return null;
+  // Yago, PR 456: a lone event takes the whole width instead of staying to one side; with more, the sideways strip
+  const single = items.length === 1 && !hasMore;
 
   return (
     <section className="cp-past" aria-labelledby="cp-past-title">
       <h2 id="cp-past-title" className="cp-heading cp-past__title">Últimas quedadas</h2>
-      <ul className="upcoming-strip">
+      <ul className={`upcoming-strip${single ? " cp-past__strip--single" : ""}`}>
         {items.map((event) => (
           <li key={event.id} className="upcoming-strip__item">
             <EventCard event={event} variant="compact" origin={EVENT_ORIGINS.COMMUNITY} />

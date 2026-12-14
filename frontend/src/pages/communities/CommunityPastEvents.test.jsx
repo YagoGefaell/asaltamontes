@@ -25,6 +25,7 @@ describe('CommunityPastEvents (Yago, PR 456)', () => {
 
     const strip = await screen.findByRole('region', { name: 'Últimas quedadas' })
     expect(strip.querySelector('ul.upcoming-strip')).not.toBeNull()
+    expect(strip.querySelector('.cp-past__strip--single')).toBeNull()
     expect(screen.getAllByTestId('card').map((el) => el.textContent)).toEqual(['compact Galiñeiro', 'compact Monte Alba'])
     expect(getCommunityPastEventsRequest).toHaveBeenCalledWith('cabras', { page: 0 })
 
@@ -32,6 +33,13 @@ describe('CommunityPastEvents (Yago, PR 456)', () => {
     expect(await screen.findByText('compact Castrove')).toBeInTheDocument()
     expect(getCommunityPastEventsRequest).toHaveBeenLastCalledWith('cabras', { page: 1 })
     expect(screen.queryByRole('button', { name: 'Ver más' })).toBeNull()
+  })
+
+  it('a lone event takes the whole width instead of staying to one side', async () => {
+    getCommunityPastEventsRequest.mockResolvedValue({ items: [{ id: 'e1', title: 'Monte Alba' }], hasMore: false })
+    renderStrip()
+    const strip = await screen.findByRole('region', { name: 'Últimas quedadas' })
+    expect(strip.querySelector('ul.upcoming-strip.cp-past__strip--single')).not.toBeNull()
   })
 
   it('says nothing when the community has not held any yet', async () => {
