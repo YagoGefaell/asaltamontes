@@ -31,7 +31,7 @@ Demasiado para una PR: backend primero, frontend después (apilada si la primera
 - Al perder la plaza la anfitriona (se desapunta, pasa a «Puede que sí», bloqueo, expulsión, borrado de cuenta: todo pasa por `cancelAttendance`) el puesto queda vacío y la organizadora recibe `EVENT_HOST_LEFT`.
 - «Primera vez»: no ha ido `GOING` a ninguna otra quedada publicada que ya haya empezado, salvo las marcadas como «no fue». Las sin confirmar cuentan como ida, para no tomar por novatas a las que fueron antes de que existiera «¿Fuiste?» (T79).
   - `EventAttendeeDto.firstTime` en la lista de asistentes (siempre con sesión; nunca para la organizadora).
-  - `EVENT_FIRST_TIMER` («X viene por primera vez») solo a organizadora y anfitriona, al conseguir plaza (al apuntarse o al salir de la lista de espera). La organizadora lo recibe **en lugar de** `EVENT_JOINED`, para no avisar dos veces.
+  - `EVENT_FIRST_TIMER` («X viene por primera vez») solo a organizadora y anfitriona, al conseguir plaza (al apuntarse o al salir de la lista de espera). Se agrupa por quedada mientras no se lee (como `EVENT_JOINED`, T40c: «Ana y 2 más vienen por primera vez»; índice en V62). `EVENT_JOINED` sigue llegando a la organizadora como antes.
 - Detalle (`EventDetailsDto`, siempre con sesión): `hostUsername`, `hostFullName`, `hostPictureUrl` (nulos si hay un bloqueo en medio), `meetingPointPhotoUrl`, `whatToBring`, `hasStop`, `stopNote`, `regroupPoint`. La ficha pública (`PublicEventDto`) no cambia (D-067.2).
 - Crear y editar (PATCH) aceptan los campos de «Qué saber».
 

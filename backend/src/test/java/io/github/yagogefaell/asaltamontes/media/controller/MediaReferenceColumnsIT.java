@@ -44,7 +44,8 @@ class MediaReferenceColumnsIT extends AbstractIntegrationTest {
                 """, String.class);
 
         assertThat(columns).containsExactlyInAnyOrder(
-                "user_profiles.avatar_media_id", "communities.cover_media_id", "conversations.group_media_id");
+                "user_profiles.avatar_media_id", "communities.cover_media_id", "conversations.group_media_id",
+                "events.meeting_point_photo_media_id");
     }
 
     @Test

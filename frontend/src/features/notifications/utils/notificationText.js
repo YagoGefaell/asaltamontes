@@ -118,7 +118,10 @@ export function notificationText(notification, options = {}) {
     // T79a (D-063): the event is over
     // T87a (D-067.1): to the organizer and the host
     case 'EVENT_FIRST_TIMER':
-      return { text: `${who} viene por primera vez a ${quoted(payload.title)}`, detail: eventWhen(payload, options) }
+      return {
+        text: `${who} ${plural ? 'vienen' : 'viene'} por primera vez a ${quoted(payload.title)}`,
+        detail: eventWhen(payload, options),
+      }
     case 'EVENT_HOST_LEFT':
       return { text: `La anfitriona de ${quoted(payload.title)} se ha desapuntado`, detail: 'Elige otra entre las que van' }
     case 'EVENT_DID_YOU_GO':

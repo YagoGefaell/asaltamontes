@@ -111,9 +111,6 @@ public class NotificationListener {
     @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onEventAttendeeJoined(EventAttendeeJoined event) {
-        if (event.firstTime() && !event.waitlisted()) {
-            return; // T87a: the organizer hears it as «X viene por primera vez» (onFirstTimerJoined), not twice
-        }
         safely("EVENT_JOINED", () -> eventSource.find(event.eventId()).ifPresent(info -> {
             Map<String, Object> payload = eventPayload(info);
             payload.put("waitlisted", event.waitlisted());
@@ -132,8 +129,8 @@ public class NotificationListener {
     }
 
     /**
-     * T87a: to the organizer, her event has no host any more. No actor: she may have left because of a block, which must
-     * neither hide the notice nor show who blocked whom; the text does not name her.
+     * T87a: to the organizer, her event has no host any more. No actor: the text does not name her, and a block between
+     * them must not hide it (a host who loses her place by a block is not announced at all, see EventService).
      */
     @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)

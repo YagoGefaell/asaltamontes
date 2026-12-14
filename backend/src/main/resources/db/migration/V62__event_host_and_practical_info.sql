@@ -20,3 +20,12 @@ ALTER TABLE events ADD CONSTRAINT fk_events_meeting_point_photo
 -- Partial index: the orphan cleanup and ON DELETE SET NULL look rows up by media id
 CREATE INDEX idx_events_meeting_point_photo ON events (meeting_point_photo_media_id)
     WHERE meeting_point_photo_media_id IS NOT NULL;
+
+-- «X viene por primera vez» (EVENT_FIRST_TIMER) is grouped while unread like EVENT_JOINED (T40c): one row per recipient
+-- and event, «Ana y 2 más vienen por primera vez». No existing row has that type, so nothing to fold. The index keeps
+-- the name given in V34/V45 (created by Flyway, BUG-049 does not apply).
+DROP INDEX uk_notifications_group_unread;
+CREATE UNIQUE INDEX uk_notifications_group_unread ON notifications (recipient_id, type, target_ref)
+    WHERE read_at IS NULL
+      AND type IN ('EVENT_JOINED', 'POST_COMMENT', 'COMMUNITY_JOIN_REQUEST', 'NEW_FOLLOWER', 'POST_LIKED', 'COMMENT_LIKED',
+                   'EVENT_FIRST_TIMER');

@@ -29,7 +29,7 @@ public enum NotificationType {
     EVENT_DID_YOU_GO,
     // T66: the community she was in was merged into another one, which she is now in («X ahora es Y»)
     COMMUNITY_MERGED,
-    // T87a (D-067.1): to the organizer and the host, «X viene por primera vez»
+    // T87a (D-067.1): to the organizer and the host, «X viene por primera vez»; grouped per event while unread
     EVENT_FIRST_TIMER,
     // T87a: to the organizer, the host left her event, which has none now
     EVENT_HOST_LEFT;
@@ -40,6 +40,6 @@ public enum NotificationType {
      */
     public boolean isGrouped() {
         return this == EVENT_JOINED || this == POST_COMMENT || this == COMMUNITY_JOIN_REQUEST || this == NEW_FOLLOWER
-                || this == POST_LIKED || this == COMMENT_LIKED;
+                || this == POST_LIKED || this == COMMENT_LIKED || this == EVENT_FIRST_TIMER;
     }
 }

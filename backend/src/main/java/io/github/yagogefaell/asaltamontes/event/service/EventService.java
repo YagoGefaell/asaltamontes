@@ -737,7 +737,8 @@ public class EventService {
                 continue;
             }
             if (isOpen(statusAt(event, now))) {
-                cancelAttendance(event, attendee, "LEFT");
+                // T87a: a host who leaves this way is not announced, its timing would give the block away (D-022.6)
+                cancelAttendance(event, attendee, "LEFT", false);
             } else {
                 eventChat.removeAttendee(eventId, attendeeId, "LEFT");
             }
@@ -813,8 +814,10 @@ public class EventService {
         }
         attendeeRepository.saveAndFlush(attendee);
         boolean waitlisted = attendee.getStatus() == AttendeeStatus.WAITLIST;
-        boolean firstTime = !waitlisted && announceIfFirstEvent(event, user.getId());
-        eventPublisher.publishEvent(new EventAttendeeJoined(eventId, user.getId(), waitlisted, firstTime));
+        eventPublisher.publishEvent(new EventAttendeeJoined(eventId, user.getId(), waitlisted));
+        if (!waitlisted) {
+            announceIfFirstEvent(event, user.getId());
+        }
         recordAttendance(event, user.getId(), attendee.getStatus(), origin);
         if (attendee.getStatus() == AttendeeStatus.GOING) {
             eventChat.addAttendee(eventId, user.getId());
@@ -968,6 +971,11 @@ public class EventService {
 
     // Cancels her attendance (GOING, WAITLIST or MAYBE), frees the place and promotes the waitlist. The caller holds the event lock.
     private void cancelAttendance(Event event, EventAttendee attendee, String chatReason) {
+        cancelAttendance(event, attendee, chatReason, true);
+    }
+
+    // announceHostLeft false: the host loses the post silently (a block, which must not be noticed)
+    private void cancelAttendance(Event event, EventAttendee attendee, String chatReason, boolean announceHostLeft) {
         Long eventId = event.getId();
         AttendeeStatus previous = attendee.getStatus();
         Integer position = attendee.getWaitlistPosition();
@@ -989,7 +997,9 @@ public class EventService {
                 // T87a: no place, no host. The organizer is told so she can choose another
                 event.setHost(null);
                 eventRepository.saveAndFlush(event);
-                eventPublisher.publishEvent(new EventHostLeft(eventId, userId, event.getOrganizer().getId()));
+                if (announceHostLeft) {
+                    eventPublisher.publishEvent(new EventHostLeft(eventId, userId, event.getOrganizer().getId()));
+                }
             }
             // BUG-154: once it started, a place freed is of no use: nobody is moved up into an event already under way
             if (event.getStatus() == EventStatus.SCHEDULED && event.getStartsAt().isAfter(Instant.now())) {
@@ -1048,6 +1058,7 @@ public class EventService {
         limiter.eventEdit(user.getId());
         Event event = findEditable(eventPublicId, user);
         Long eventId = event.getId();
+        Long organizerId = event.getOrganizer().getId();
         // Same lock as join and leave: she cannot leave between the check and the save
         lockAndRefresh(event);
         EventStatus status = statusAt(event, Instant.now());
@@ -1059,7 +1070,9 @@ public class EventService {
         } else {
             UserAccount host = userAccountRepository.findVisibleByUsernameIgnoreCase(username.strip())
                     .filter(u -> u.getId().equals(user.getId()) || !blockService.isBlockedEitherWay(user.getId(), u.getId()))
-                    .filter(u -> u.getId().equals(event.getOrganizer().getId())
+                    // A captain choosing on a signed event: no block with the organizer either
+                    .filter(u -> u.getId().equals(organizerId) || !blockService.isBlockedEitherWay(organizerId, u.getId()))
+                    .filter(u -> u.getId().equals(organizerId)
                             || attendeeRepository.findStatus(eventId, u.getId()).orElse(null) == AttendeeStatus.GOING)
                     .orElseThrow(() -> new NotFoundException("Solo puede ser anfitriona alguien que va a la quedada"));
             event.setHost(userAccountRepository.getReferenceById(host.getId()));

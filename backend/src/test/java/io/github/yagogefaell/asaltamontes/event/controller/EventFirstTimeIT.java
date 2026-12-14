@@ -81,6 +81,22 @@ class EventFirstTimeIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void aHostWhoBlocksTheOrganizer_losesThePost_silently() throws Exception {
+        UserAccount org = testData.createUser();
+        UserAccount host = testData.createUser();
+        UUID id = newEvent(org, Map.of());
+        join(host, id);
+        setHost(org, id, host.getUsername()).andExpect(status().isOk());
+
+        blocks.block(host.getId(), org.getUsername());
+
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(org))).andExpect(jsonPath("$.hostUsername").isEmpty());
+        Thread.sleep(500);
+        assertThat(notifications(org, "EVENT_HOST_LEFT")).isZero(); // the timing would give the block away
+        setHost(org, id, host.getUsername()).andExpect(status().isNotFound());
+    }
+
+    @Test
     void aBlock_hidesTheHost() throws Exception {
         UserAccount org = testData.createUser();
         UserAccount host = testData.createUser();
@@ -134,8 +150,6 @@ class EventFirstTimeIT extends AbstractIntegrationTest {
         });
         assertThat(firstTimer(other)).isZero();
         assertThat(firstTimer(newcomer)).isZero();
-        // The organizer hears it once, as «primera vez», not also as «se ha apuntado»
-        assertThat(notifications(org, "EVENT_JOINED")).isEqualTo(1); // the host and the other one, grouped
 
         mockMvc.perform(get("/api/events/" + id + "/attendees").with(auth.bearer(other)))
                 .andExpect(jsonPath("$.content[?(@.username == '%s')].firstTime", newcomer.getUsername()).value(true))
@@ -273,8 +287,11 @@ class EventFirstTimeIT extends AbstractIntegrationTest {
                 hours, id);
     }
 
+    /** Grouped per event while unread (T40c): how many newcomers she was told about. */
     private int firstTimer(UserAccount user) {
-        return notifications(user, "EVENT_FIRST_TIMER");
+        return jdbc.queryForObject("""
+                SELECT coalesce(sum(actor_count), 0) FROM notifications WHERE recipient_id = ? AND type = 'EVENT_FIRST_TIMER'""",
+                Integer.class, user.getId());
     }
 
     private int notifications(UserAccount user, String type) {

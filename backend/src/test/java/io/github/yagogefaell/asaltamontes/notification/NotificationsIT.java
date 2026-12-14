@@ -562,7 +562,17 @@ class NotificationsIT extends AbstractIntegrationTest {
                 Instant.now().plus(3, ChronoUnit.DAYS), null, "Asia/Tokyo", "Parking", null, null, "Tokio", null, null, capacity, EventVisibility.PUBLIC, null), organizer).id();
     }
 
+    private final java.util.Set<Long> seasoned = new java.util.HashSet<>();
+
+    /**
+     * T87a: someone joining her first event also brings EVENT_FIRST_TIMER to the organizer (EventFirstTimeIT). These
+     * tests are about the other notifications, so every runner has been to one before: her own, already started.
+     */
     private void join(UserAccount user, UUID event) throws Exception {
+        if (seasoned.add(user.getId())) {
+            UUID past = newEvent(user, null);
+            jdbc.update("UPDATE events SET starts_at = now() - interval '2 days', ends_at = NULL, duration_min = NULL WHERE public_id = ?", past);
+        }
         mockMvc.perform(post("/api/events/" + event + "/join").with(auth.bearer(user))).andExpect(status().isOk());
     }
 
