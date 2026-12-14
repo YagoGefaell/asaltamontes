@@ -13,6 +13,8 @@ vi.mock('../../features/events/services/events.service.js', () => ({
   cancelSeriesRequest: vi.fn(),
   joinSeriesRequest: vi.fn(),
   leaveSeriesRequest: vi.fn(),
+  leaveEventRequest: vi.fn(),
+  staySeriesRequest: vi.fn(),
   publishEventRequest: vi.fn(),
   getEventChatRequest: vi.fn(),
   getEventCalendarRequest: vi.fn(),

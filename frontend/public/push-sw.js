@@ -13,10 +13,13 @@
   var SUBSCRIPTION_CHANGED_MESSAGE = 'asaltamontes:subscription-changed'
   // Rutas del servidor: no son pantallas de la app, nunca se abren desde un aviso
   var NOT_APP_PATH = /^\/(api|auth|actuator|media|ws-asaltamontes)(\/|\?|#|$)/
-  // T80c: los botones que la app sabe hacer. «Esta semana no puedo» la saca de esa quedada al abrirla: la marca en esta
-  // caché dice a la página que el enlace viene de este botón (un enlace con ?week=skip pegado en otro sitio no la tiene)
+  // T80c: los botones que la app sabe hacer. «Esta semana no puedo» la saca de esa quedada al abrirla: la página pregunta
+  // aquí si su ruta la acaba de abrir ese botón (un enlace con ?week=skip pegado en otro sitio no la tiene). Solo en
+  // memoria y de un solo uso: si el worker se para antes, la página solo destaca el botón
   var KNOWN_ACTIONS = ['skip-week']
-  var ACTIONS_CACHE = 'asaltamontes-push-actions'
+  var ACTION_MESSAGE = 'asaltamontes:push-action'
+  var ACTION_MAX_AGE_MS = 2 * 60 * 1000
+  var lastAction = null
 
   // Solo rutas del propio origen: empieza por «/» (no «//» ni «/\»), sin caracteres de control y sin salir de él.
   function safeAppPath(value) {
@@ -111,17 +114,16 @@
     return self.clients.openWindow(path)
   }
 
-  // La marca se guarda antes de abrir: la página la busca (y la borra) al cargar esa ruta
-  async function markAction(path) {
-    try {
-      var cache = await self.caches.open(ACTIONS_CACHE)
-      await cache.put(path, new Response(String(Date.now())))
-    } catch { /* sin caché la página solo destaca el botón */ }
+  // Se anota antes de abrir: la página lo pregunta (y lo gasta) al cargar esa ruta
+  function openAction(action, path) {
+    lastAction = { path: path, at: Date.now() }
+    return openApp(path)
   }
 
-  async function openAction(action, path) {
-    if (action === 'skip-week') await markAction(path)
-    return openApp(path)
+  function takeAction(path) {
+    var match = lastAction && lastAction.path === path && Date.now() - lastAction.at < ACTION_MAX_AGE_MS
+    if (match) lastAction = null
+    return Boolean(match)
   }
 
   self.addEventListener('notificationclick', function (event) {
@@ -139,8 +141,10 @@
   self.addEventListener('message', function (event) {
     var data = event.data
     var port = event.ports && event.ports[0]
-    if (!data || data.type !== PING_MESSAGE || !port) return
-    port.postMessage({ type: PING_MESSAGE, version: VERSION })
+    if (!data || !port) return
+    if (data.type === PING_MESSAGE) port.postMessage({ type: PING_MESSAGE, version: VERSION })
+    // T80c: only answers whether this path was just opened by a button; nothing else
+    if (data.type === ACTION_MESSAGE) port.postMessage({ type: ACTION_MESSAGE, used: takeAction(safeAppPath(data.path)) })
   })
 
   // The browser or the push service replaced the subscription (expiry, key change). Subscribes again with the same

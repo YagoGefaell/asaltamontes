@@ -13,9 +13,8 @@ let shown
 let windows
 let opened
 let nav
-// T80c: Notification.maxActions (undefined = no buttons, as in Safari on iPhone) and the cache of button marks
+// T80c: Notification.maxActions (undefined = no buttons, as in Safari on iPhone)
 let maxActions
-let marks
 
 function load() {
   listeners = {}
@@ -34,11 +33,8 @@ function load() {
       openWindow: vi.fn(async (url) => { opened.push(url) }),
     },
     Notification: { maxActions },
-    caches: {
-      open: vi.fn(async (name) => ({ put: async (key, response) => { marks.push({ name, key, at: await response.text() }) } })),
-    },
   }
-  vm.runInNewContext(source, { self, URL, Promise, Response })
+  vm.runInNewContext(source, { self, URL, Promise })
   return self
 }
 
@@ -68,7 +64,6 @@ beforeEach(() => {
   windows = []
   nav = {}
   maxActions = undefined
-  marks = []
   load()
 })
 
@@ -301,25 +296,32 @@ describe('buttons (T80c)', () => {
     expect(shown[0].options.data).toEqual({ url: '/events/e1?week=ask', actions: { 'skip-week': '/events/e1?week=skip' } })
   })
 
-  it('without buttons (Safari on iPhone) the tap opens the route at hand, and nothing is marked', async () => {
+  function askAction(path) {
+    const port = { postMessage: vi.fn() }
+    listeners.message({ data: { type: 'asaltamontes:push-action', path }, ports: [port] })
+    return port.postMessage.mock.calls[0][0].used
+  }
+
+  it('without buttons (Safari on iPhone) the tap opens the route at hand, and no button is remembered', async () => {
     await push(reminder)
     expect(shown[0].options).not.toHaveProperty('actions')
 
     await clickAction(shown[0], '')
     expect(opened).toEqual(['/events/e1?week=ask'])
-    expect(marks).toEqual([])
+    expect(askAction('/events/e1?week=ask')).toBe(false)
   })
 
-  it('«Esta semana no puedo» marks its route before opening it', async () => {
+  it('«Esta semana no puedo» opens its route and the page is told so once', async () => {
     maxActions = 2
     load()
     await push(reminder)
-    await clickAction(shown[0], 'skip-week')
+    expect(askAction('/events/e1?week=skip')).toBe(false) // a pasted link, before any button
 
-    expect(marks).toHaveLength(1)
-    expect(marks[0]).toMatchObject({ name: 'asaltamontes-push-actions', key: '/events/e1?week=skip' })
-    expect(Number(marks[0].at)).toBeGreaterThan(0)
+    await clickAction(shown[0], 'skip-week')
     expect(opened).toEqual(['/events/e1?week=skip'])
+    expect(askAction('/events/e2?week=skip')).toBe(false)
+    expect(askAction('/events/e1?week=skip')).toBe(true)
+    expect(askAction('/events/e1?week=skip')).toBe(false)
   })
 
   it('never keeps a button route outside the app', async () => {
