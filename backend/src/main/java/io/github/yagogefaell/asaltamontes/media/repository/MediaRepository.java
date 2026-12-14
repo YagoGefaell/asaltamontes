@@ -37,6 +37,7 @@ public interface MediaRepository extends JpaRepository<Media, UUID> {
               and not exists (select 1 from Community c where c.coverMediaId = m.id)
               and not exists (select 1 from Conversation v where v.groupMediaId = m.id)
               and not exists (select 1 from PostMedia pm where pm.mediaId = m.id)
+              and not exists (select 1 from Event e where e.meetingPointPhotoMediaId = m.id)
             order by m.createdAt
             """)
     List<UUID> findUnreferencedCreatedBefore(@Param("before") Instant before, Pageable pageable);
@@ -47,6 +48,7 @@ public interface MediaRepository extends JpaRepository<Media, UUID> {
                 or exists (select 1 from Community c where c.coverMediaId = :id)
                 or exists (select 1 from Conversation v where v.groupMediaId = :id)
                 or exists (select 1 from PostMedia pm where pm.mediaId = :id)
+                or exists (select 1 from Event e where e.meetingPointPhotoMediaId = :id)
             then true else false end
             from Media m where m.id = :id
             """)
@@ -89,4 +91,12 @@ public interface MediaRepository extends JpaRepository<Media, UUID> {
             where v.groupMediaId in (select m.id from Media m where m.ownerId = :ownerId)
             """)
     int detachGroupImagesOf(@Param("ownerId") Long ownerId);
+
+    /** T87a: the photos of meeting points, as above. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+            update Event e set e.meetingPointPhotoMediaId = null, e.meetingPointPhotoUrl = null
+            where e.meetingPointPhotoMediaId in (select m.id from Media m where m.ownerId = :ownerId)
+            """)
+    int detachMeetingPointPhotosOf(@Param("ownerId") Long ownerId);
 }

@@ -28,7 +28,11 @@ public enum NotificationType {
     // T79a (D-063): the event she was going to is over: «¿Fuiste?»
     EVENT_DID_YOU_GO,
     // T66: the community she was in was merged into another one, which she is now in («X ahora es Y»)
-    COMMUNITY_MERGED;
+    COMMUNITY_MERGED,
+    // T87a (D-067.1): to the organizer and the host, «X viene por primera vez»
+    EVENT_FIRST_TIMER,
+    // T87a: to the organizer, the host left her event, which has none now
+    EVENT_HOST_LEFT;
 
     /**
      * T40c: while unread, one row per (recipient, type, target) that counts the people who did it. The list must match

@@ -88,6 +88,20 @@ public record UpdateEventDto(
     // T95 (D-076): chosen for this event, kept when the setting changes; null goes back to following the setting
     io.github.yagogefaell.asaltamontes.event.domain.EventVisibility visibility,
 
+    // T87a «Qué saber» (see CreateEventDto). hasStop cannot be cleared: null is a 400
+    java.util.UUID meetingPointPhotoMediaId,
+
+    @Size(max = 300, message = "«Qué llevar» no puede superar los 300 caracteres")
+    String whatToBring,
+
+    Boolean hasStop,
+
+    @Size(max = 120, message = "La parada no puede superar los 120 caracteres")
+    String stopNote,
+
+    @Size(max = 200, message = "El punto de reagrupamiento no puede superar los 200 caracteres")
+    String regroupPoint,
+
     @JsonIgnore
     Set<String> present
 ) {
@@ -98,6 +112,7 @@ public record UpdateEventDto(
     public UpdateEventDto withPresent(Set<String> fields) {
         return new UpdateEventDto(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude,
                 longitude, city, distanceKm, elevationGainM, capacity, level, terrain, paceMinSPerKm, paceMaxSPerKm,
-                noOneLeftBehind, durationMin, routeUrl, externalUrl, visibility, Set.copyOf(fields));
+                noOneLeftBehind, durationMin, routeUrl, externalUrl, visibility, meetingPointPhotoMediaId, whatToBring, hasStop,
+                stopNote, regroupPoint, Set.copyOf(fields));
     }
 }

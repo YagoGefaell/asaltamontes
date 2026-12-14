@@ -226,6 +226,15 @@ public class EventController {
         return ResponseEntity.noContent().build();
     }
 
+    /** T87a (D-067.1): the organizer chooses the host among the people going (or herself); null leaves it without one. */
+    @PutMapping("/{eventId}/host")
+    public ResponseEntity<EventDetailsDto> setHost(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable UUID eventId,
+            @Valid @RequestBody io.github.yagogefaell.asaltamontes.event.dto.EventHostDto request) {
+        return ResponseEntity.ok(eventService.setHost(eventId, request.username(), currentUser));
+    }
+
     @PostMapping("/{eventId}/leave")
     public ResponseEntity<EventDetailsDto> leaveEvent(
             @AuthenticationPrincipal UserAccount currentUser,

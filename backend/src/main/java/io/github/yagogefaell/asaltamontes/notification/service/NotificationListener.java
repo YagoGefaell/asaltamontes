@@ -24,6 +24,8 @@ import io.github.yagogefaell.asaltamontes.event.service.CommunityEventPublished;
 import io.github.yagogefaell.asaltamontes.event.service.EventAttendeeJoined;
 import io.github.yagogefaell.asaltamontes.event.service.EventCancelled;
 import io.github.yagogefaell.asaltamontes.event.service.EventCelebrated;
+import io.github.yagogefaell.asaltamontes.event.service.EventHostLeft;
+import io.github.yagogefaell.asaltamontes.event.service.FirstTimerJoined;
 import io.github.yagogefaell.asaltamontes.event.service.EventNotificationSource;
 import io.github.yagogefaell.asaltamontes.event.service.EventReminder;
 import io.github.yagogefaell.asaltamontes.event.service.EventNotificationSource.EventInfo;
@@ -109,12 +111,36 @@ public class NotificationListener {
     @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onEventAttendeeJoined(EventAttendeeJoined event) {
+        if (event.firstTime() && !event.waitlisted()) {
+            return; // T87a: the organizer hears it as «X viene por primera vez» (onFirstTimerJoined), not twice
+        }
         safely("EVENT_JOINED", () -> eventSource.find(event.eventId()).ifPresent(info -> {
             Map<String, Object> payload = eventPayload(info);
             payload.put("waitlisted", event.waitlisted());
             deliver(new NewNotification(NotificationType.EVENT_JOINED, event.userId(), NotificationTargetType.EVENT,
                     info.publicId().toString(), payload), List.of(info.organizerId()));
         }));
+    }
+
+    /** T87a (D-067.1): «X viene por primera vez», to the organizer and the host only. */
+    @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onFirstTimerJoined(FirstTimerJoined event) {
+        safely("EVENT_FIRST_TIMER", () -> eventSource.find(event.eventId()).ifPresent(info ->
+                deliver(new NewNotification(NotificationType.EVENT_FIRST_TIMER, event.userId(), NotificationTargetType.EVENT,
+                        info.publicId().toString(), eventPayload(info)), withoutActor(event.recipientIds(), event.userId()))));
+    }
+
+    /**
+     * T87a: to the organizer, her event has no host any more. No actor: she may have left because of a block, which must
+     * neither hide the notice nor show who blocked whom; the text does not name her.
+     */
+    @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onEventHostLeft(EventHostLeft event) {
+        safely("EVENT_HOST_LEFT", () -> eventSource.find(event.eventId()).ifPresent(info ->
+                deliver(new NewNotification(NotificationType.EVENT_HOST_LEFT, null, NotificationTargetType.EVENT,
+                        info.publicId().toString(), eventPayload(info)), List.of(event.organizerId()))));
     }
 
     @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)

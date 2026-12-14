@@ -100,8 +100,36 @@ public record CreateEventDto(
 
     // T95 (D-076): true = the visibility was chosen for this event (it may differ from the setting either way, within
     // what she may choose); absent = the old rule of T94, a visibility can only narrow the setting
-    Boolean customVisibility
+    Boolean customVisibility,
+
+    // T87a «Qué saber»: a photo of the meeting point (an EVENT_IMAGE upload of hers), what to bring, a stop on the way
+    // (with an optional note) and where they regroup. All optional
+    UUID meetingPointPhotoMediaId,
+
+    @Size(max = 300, message = "«Qué llevar» no puede superar los 300 caracteres")
+    String whatToBring,
+
+    Boolean hasStop,
+
+    @Size(max = 120, message = "La parada no puede superar los 120 caracteres")
+    String stopNote,
+
+    @Size(max = 200, message = "El punto de reagrupamiento no puede superar los 200 caracteres")
+    String regroupPoint
 ) {
+
+    /** The fields before T87a: nothing in «Qué saber». */
+    public CreateEventDto(String title, String description, EventType type, Instant startsAt, Instant endsAt,
+            String timezone, String meetingPointName, Double latitude, Double longitude, String city,
+            BigDecimal distanceKm, Integer elevationGainM, Integer capacity, EventVisibility visibility, UUID communityId,
+            EventLevel level, EventTerrain terrain, Integer paceMinSPerKm, Integer paceMaxSPerKm, Boolean noOneLeftBehind,
+            Integer durationMin, String routeUrl, String externalUrl, Boolean hostedByCommunity, Boolean publish,
+            Boolean customVisibility) {
+        this(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude, longitude, city,
+                distanceKm, elevationGainM, capacity, visibility, communityId, level, terrain, paceMinSPerKm, paceMaxSPerKm,
+                noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity, publish, customVisibility,
+                null, null, null, null, null);
+    }
 
     /** The fields before T95: the visibility can only narrow the setting. */
     public CreateEventDto(String title, String description, EventType type, Instant startsAt, Instant endsAt,
@@ -111,7 +139,7 @@ public record CreateEventDto(
             Integer durationMin, String routeUrl, String externalUrl, Boolean hostedByCommunity, Boolean publish) {
         this(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude, longitude, city,
                 distanceKm, elevationGainM, capacity, visibility, communityId, level, terrain, paceMinSPerKm, paceMaxSPerKm,
-                noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity, publish, null);
+                noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity, publish, (Boolean) null);
     }
 
     /** The fields before T57a; the new ones stay empty. */
