@@ -23,7 +23,7 @@ describe('CommunityPastEvents (Yago, PR 456)', () => {
       .mockResolvedValueOnce({ items: [{ id: 'e0', title: 'Castrove' }], hasMore: false })
     renderStrip()
 
-    const strip = await screen.findByRole('region', { name: 'Quedadas hechas' })
+    const strip = await screen.findByRole('region', { name: 'Últimas quedadas' })
     expect(strip.querySelector('ul.upcoming-strip')).not.toBeNull()
     expect(screen.getAllByTestId('card').map((el) => el.textContent)).toEqual(['compact Galiñeiro', 'compact Monte Alba'])
     expect(getCommunityPastEventsRequest).toHaveBeenCalledWith('cabras', { page: 0 })

@@ -15,7 +15,7 @@ vi.mock('../../features/communities/services/communities.service', () => ({
 }))
 vi.mock('../../features/reports/components/ReportMenu', () => ({ default: () => null }))
 vi.mock('./CommunityFeed', () => ({ default: () => <p>Lista de la comunidad</p> }))
-vi.mock('./CommunityPastEvents', () => ({ default: () => <p>Quedadas hechas</p> }))
+vi.mock('./CommunityPastEvents', () => ({ default: () => <p>Últimas quedadas</p> }))
 
 const open = (role, extra = {}, events = []) => {
   useSearchSection.mockReturnValue({ items: events, loading: false, error: null, hasMore: false })
@@ -77,17 +77,21 @@ describe('CommunityProfileDetail actions', () => {
 })
 
 describe('CommunityProfileDetail highlights (T65a)', () => {
-  it('shows the next event first, then the city, the seal and the events it already held', () => {
-    open('MEMBER', { city: 'Vigo', province: 'Pontevedra', verified: true },
+  it('shows the city and the seal right under the name, then the next event and the last ones (Yago, PR 456)', () => {
+    open('MEMBER', { city: 'Vigo', province: 'Pontevedra', verified: true, description: 'Corremos los domingos' },
       [{ id: 'e1', title: 'Monte Alba' }, { id: 'e2', title: 'Galiñeiro' }])
+
+    const facts = screen.getByRole('list', { name: 'Sobre la comunidad' })
+    const items = Array.from(facts.querySelectorAll('li')).map((li) => li.textContent)
+    expect(items).toEqual(['Vigo, Pontevedra', 'Verificada por Asaltamontes'])
+    expect(facts.previousElementSibling).toHaveClass('pf-name')
+    expect(facts.nextElementSibling).toHaveTextContent('Corremos los domingos')
 
     const next = screen.getByRole('region', { name: 'Próxima quedada' })
     expect(next).toHaveTextContent('Tarjeta Monte Alba')
     expect(next).not.toHaveTextContent('Galiñeiro')
-    const facts = screen.getByRole('list', { name: 'Sobre la comunidad' })
-    const items = Array.from(facts.querySelectorAll('li')).map((li) => li.textContent)
-    expect(items).toEqual(['Vigo, Pontevedra', 'Verificada por Asaltamontes'])
-    expect(screen.getByText('Quedadas hechas')).toBeInTheDocument()
+    expect(facts.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText('Últimas quedadas')).toBeInTheDocument()
   })
 
   it('without an upcoming event there is no block nor line about it, for members or not (Yago, PR 456)', () => {

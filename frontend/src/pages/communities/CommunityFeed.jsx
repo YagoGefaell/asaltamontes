@@ -12,7 +12,7 @@ import { isStaff } from "../../features/communities/utils/communityErrors";
 
 /**
  * The wall: posts of the captains (signed by the community, D-032), newest first. The past events have their own strip
- * above, «Quedadas hechas» (Yago, PR 456).
+ * above, «Últimas quedadas» (Yago, PR 456).
  */
 function CommunityWall({ community }) {
   const slug = community.slug || community.name;

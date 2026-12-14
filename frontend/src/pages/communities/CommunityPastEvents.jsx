@@ -7,7 +7,7 @@ import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import "../../features/events/components/UpcomingNearStrip.css";
 
 /**
- * «Quedadas hechas» (Yago, PR 456): the events the community already held, the most recent first, in a strip of compact
+ * «Últimas quedadas» (Yago, PR 456): the events the community already held, the most recent first, in a strip of compact
  * cards that scrolls sideways and brings more pages at its end. Nothing while loading or when there are none; someone
  * outside a private community does not get it, as with the wall.
  */
@@ -33,7 +33,7 @@ export default function CommunityPastEvents({ community }) {
 
   return (
     <section className="cp-past" aria-labelledby="cp-past-title">
-      <h2 id="cp-past-title" className="cp-heading cp-past__title">Quedadas hechas</h2>
+      <h2 id="cp-past-title" className="cp-heading cp-past__title">Últimas quedadas</h2>
       <ul className="upcoming-strip">
         {items.map((event) => (
           <li key={event.id} className="upcoming-strip__item">

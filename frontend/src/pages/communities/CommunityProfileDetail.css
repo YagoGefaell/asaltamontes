@@ -4,7 +4,7 @@
   color: var(--text-muted);
 }
 
-/* T65a (C-1, V-4): the next event first, then the facts of the community */
+/* T65a (C-1, V-4): the next event first, under the header */
 .cp-next {
   display: flex;
   flex-direction: column;
@@ -23,14 +23,14 @@
   margin: 0;
 }
 
+/* Yago, PR 456: the city and the seal right under the name, inside .pf-info */
 .cp-facts {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0 var(--space-4) var(--space-4);
+  gap: var(--space-1);
+  margin: 0 0 var(--space-1);
+  padding: 0;
   list-style: none;
-  background: var(--background);
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
