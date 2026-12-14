@@ -54,12 +54,16 @@ public class EventController {
     private final EventChatService eventChatService;
     private final UpcomingNearService upcomingNearService;
     private final SimilarEventsService similarEventsService;
+    private final io.github.yagogefaell.asaltamontes.event.service.EventSeriesService eventSeriesService;
 
     @PostMapping
     public ResponseEntity<EventDetailsDto> createEvent(
             @AuthenticationPrincipal UserAccount currentUser,
             @Valid @RequestBody CreateEventDto request) {
-        EventDetailsDto created = eventService.create(request, currentUser);
+        // T80a: with repeat, a series and its first occurrences (the answer is the first one)
+        EventDetailsDto created = request.repeat() != null
+                ? eventSeriesService.create(request, currentUser)
+                : eventService.create(request, currentUser);
         return ResponseEntity.created(URI.create("/api/events/" + created.id())).body(created);
     }
 

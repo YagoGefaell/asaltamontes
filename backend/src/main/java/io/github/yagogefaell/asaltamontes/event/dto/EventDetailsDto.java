@@ -91,5 +91,7 @@ public record EventDetailsDto(
     String whatToBring,
     boolean hasStop,
     String stopNote,
-    String regroupPoint
+    String regroupPoint,
+    // T80a (D-065): the series it belongs to («Se repite cada martes»), or null
+    EventSeriesDto series
 ) {}

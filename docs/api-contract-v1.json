@@ -2611,6 +2611,44 @@
         "responses": { "204": { "description": "Marked" }, "400": { "description": "attended missing" }, "403": { "description": "Not the organizer (nor a captain of a signed event)" }, "404": { "description": "Unknown user, or not in the event" }, "409": { "description": "Not celebrated yet, cancelled, or more than 7 days after the celebration" } }
       }
     },
+    "/api/events/{eventId}/series/join": {
+      "post": {
+        "summary": "T80a (D-065): «Apuntarme a todas». Joins the series of this occurrence: every occurrence still to start that she can see (GOING, or WAITLIST when full) and the ones created later. Same checks as joining one event; the organizer is told once. Idempotent",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id of any occurrence of the series. Unknown, not visible or not part of a series: 404" }],
+        "responses": { "200": { "description": "The occurrence (EventDetails), series.member true" }, "403": { "description": "Expelled from its community (D-078)" }, "404": { "description": "Unknown, not visible, blocked with the organizer, or it does not repeat" }, "409": { "description": "She is its organizer, or the series is cancelled" } }
+      }
+    },
+    "/api/events/{eventId}/series/leave": {
+      "post": {
+        "summary": "T80a: leaves the series and every occurrence still to start (the one under way stays). Leaving a single occurrence (POST /leave) keeps her in the series. Idempotent",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "200": { "description": "The occurrence, series.member false" }, "204": { "description": "She left, but a block hides the event from her" }, "404": { "description": "Unknown, not visible, or it does not repeat" }, "409": { "description": "She is its organizer" } }
+      }
+    },
+    "/api/events/{eventId}/series": {
+      "patch": {
+        "summary": "T80a: edits the series (D-020): the template of the next occurrences and every occurrence still to start not edited by hand. Who may: who may edit its events. Each person in them is told once",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "description": "UpdateEvent without startsAt, endsAt or timezone (400), plus time (\"HH:mm\", local; each occurrence keeps its day, one whose new time is already gone keeps its own) and endsOn (date or null; the occurrences after it are cancelled)" } } } },
+        "responses": { "200": { "description": "The occurrence" }, "400": { "description": "Empty body, a date field, bad time or endsOn, or invalid fields" }, "403": { "description": "Not its organizer nor a captain" }, "404": { "description": "Unknown, not visible, or it does not repeat" }, "409": { "description": "The series is cancelled, or fewer places than people in an occurrence" }, "422": { "description": "It would leave without something a published event needs" } }
+      }
+    },
+    "/api/events/{eventId}/series/cancel": {
+      "post": {
+        "summary": "T80a: cancels the series: no more occurrences, and the ones still to start are cancelled (each person in them is told once). Who may: who may cancel its events. Idempotent",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": false, "content": { "application/json": { "schema": { "type": "object", "properties": { "reason": { "type": "string", "maxLength": 500 } } } } } },
+        "responses": { "200": { "description": "The occurrence, series.active false" }, "403": { "description": "Not its organizer nor a captain" }, "404": { "description": "Unknown, not visible, or it does not repeat" } }
+      }
+    },
     "/api/events/{eventId}/host": {
       "put": {
         "summary": "T87a (D-067.1): the organizer (whoever can edit it: the captains too on a signed event) chooses the host among the people GOING, or herself. Not on a cancelled or finished event. If the host leaves, the event has none and the organizer gets EVENT_HOST_LEFT",
@@ -3864,7 +3902,8 @@
           "stopNote": { "type": "string", "maxLength": 120, "description": "T87a: the stop, e.g. «café al final». Only kept with hasStop" },
           "regroupPoint": { "type": "string", "maxLength": 200, "description": "T87a: where the group waits for each other" },
           "hostedByCommunity": { "type": "boolean", "default": false, "description": "Signed by the community («Quedada de <comunidad> ✓»). Needs communityId and being its owner or a moderator (403 otherwise); 400 without communityId. Cannot change later" },
-          "publish": { "type": "boolean", "description": "T57b. false: saved as a DRAFT only its organizer sees. true: published, and it needs latitude+longitude, a meetingPointName that is not «Por definir», distanceKm, level and terrain (422 EVENT_INCOMPLETE with `missing` otherwise). Absent: published with nothing required, as before T57b (the current form); removed in T64" }
+          "publish": { "type": "boolean", "description": "T57b. false: saved as a DRAFT only its organizer sees. true: published, and it needs latitude+longitude, a meetingPointName that is not «Por definir», distanceKm, level and terrain (422 EVENT_INCOMPLETE with `missing` otherwise). Absent: published with nothing required, as before T57b (the current form); removed in T64" },
+          "repeat": { "type": "object", "required": ["frequency"], "description": "T80a (D-065): it repeats on the same day of the week and local time as startsAt; the answer is the first occurrence, and the next ones are created up to 4 still to start (a daily job keeps 4). A series counts as one towards the limit of open events. 400 with publish false (a series is published) or with endsOn before the first day", "properties": { "frequency": { "type": "string", "enum": ["WEEKLY", "BIWEEKLY"] }, "endsOn": { "type": "string", "format": "date", "description": "Last day an occurrence may fall on; absent: no end" } } }
         }
       },
       "UpdateEvent": {
@@ -3897,7 +3936,22 @@
       },
       "EventDetails": {
         "type": "object",
-        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (DRAFT, SCHEDULED, CANCELLED, FINISHED; a DRAFT is only returned to whoever can edit it), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, organizerVerified (T77: the organizer's account carries the ✓; EventSummary listing items carry it too), imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled). T57a: level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity. T62a: maybeCount (public number of «Puede que sí», active accounts only). T79a (D-063): celebratedAt (when it was over and «¿Fuiste?» went out, null before), attendanceOpen (celebrated, not cancelled, less than 7 days ago), attendedCount («N fueron»: confirmed attendances only; null before the celebration, and not public: only the organizer, the administration (ADMIN and MODERATOR) and the captains of its community get it), myAttended (her own answer or the organizer's mark about her, null without confirming), canMarkAttendance (she sees and marks who went). T95: customVisibility (its visibility was chosen for it; a change of the setting keeps it; only for whoever can edit it, false for everybody else) and visibilityChoices (what she may choose when editing it; empty if she cannot edit it). T87a (D-067.1): hostUsername, hostFullName, hostPictureUrl (the host chosen by the organizer, PUT /api/events/{eventId}/host; null without one, or when a block stands between her and the caller; this detail always needs a session, the public one never carries it, D-067.2), meetingPointPhotoUrl, whatToBring, hasStop, stopNote (null without hasStop) and regroupPoint («Qué saber»). Listing items (EventSummary) also carry level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind and hostedByCommunity for the card"
+        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (DRAFT, SCHEDULED, CANCELLED, FINISHED; a DRAFT is only returned to whoever can edit it), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, organizerVerified (T77: the organizer's account carries the ✓; EventSummary listing items carry it too), imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled). T57a: level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity. T62a: maybeCount (public number of «Puede que sí», active accounts only). T79a (D-063): celebratedAt (when it was over and «¿Fuiste?» went out, null before), attendanceOpen (celebrated, not cancelled, less than 7 days ago), attendedCount («N fueron»: confirmed attendances only; null before the celebration, and not public: only the organizer, the administration (ADMIN and MODERATOR) and the captains of its community get it), myAttended (her own answer or the organizer's mark about her, null without confirming), canMarkAttendance (she sees and marks who went). T95: customVisibility (its visibility was chosen for it; a change of the setting keeps it; only for whoever can edit it, false for everybody else) and visibilityChoices (what she may choose when editing it; empty if she cannot edit it). T87a (D-067.1): hostUsername, hostFullName, hostPictureUrl (the host chosen by the organizer, PUT /api/events/{eventId}/host; null without one, or when a block stands between her and the caller; this detail always needs a session, the public one never carries it, D-067.2), meetingPointPhotoUrl, whatToBring, hasStop, stopNote (null without hasStop) and regroupPoint («Qué saber»). T80a (D-065): series (EventSeries of the occurrence, null if it does not repeat). Listing items (EventSummary) also carry level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind and hostedByCommunity for the card"
+      },
+      "EventSeries": {
+        "type": "object",
+        "description": "T80a (D-065): the series of an occurrence. dayOfWeek and time are local to timezone (a change of daylight saving time keeps the clock time). active false: cancelled or ended, no more occurrences. member: she joined the whole series. edited: this occurrence was changed by hand, so an edit of the series skips it",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "frequency": { "type": "string", "enum": ["WEEKLY", "BIWEEKLY"] },
+          "dayOfWeek": { "type": "string", "enum": ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"] },
+          "time": { "type": "string", "example": "19:00:00" },
+          "timezone": { "type": "string", "example": "Europe/Madrid" },
+          "endsOn": { "type": "string", "format": "date", "nullable": true },
+          "active": { "type": "boolean" },
+          "member": { "type": "boolean" },
+          "edited": { "type": "boolean" }
+        }
       },
       "ChatResponse": {
         "type": "object",

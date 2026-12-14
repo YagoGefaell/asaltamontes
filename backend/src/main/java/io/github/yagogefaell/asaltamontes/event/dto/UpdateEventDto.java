@@ -115,4 +115,14 @@ public record UpdateEventDto(
                 noOneLeftBehind, durationMin, routeUrl, externalUrl, visibility, meetingPointPhotoMediaId, whatToBring, hasStop,
                 stopNote, regroupPoint, Set.copyOf(fields));
     }
+
+    /** T80a: the same changes plus a new start (an edit of the time of a series, for one of its occurrences). */
+    public UpdateEventDto withStartsAt(Instant start) {
+        Set<String> fields = new java.util.HashSet<>(present == null ? Set.of() : present);
+        fields.add("startsAt");
+        return new UpdateEventDto(title, description, type, start, endsAt, timezone, meetingPointName, latitude,
+                longitude, city, distanceKm, elevationGainM, capacity, level, terrain, paceMinSPerKm, paceMaxSPerKm,
+                noOneLeftBehind, durationMin, routeUrl, externalUrl, visibility, meetingPointPhotoMediaId, whatToBring, hasStop,
+                stopNote, regroupPoint, Set.copyOf(fields));
+    }
 }

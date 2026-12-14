@@ -138,6 +138,18 @@ public class Event extends PublicIdEntity {
     @JoinColumn(name = "organizer_id", nullable = false)
     private UserAccount organizer;
 
+    // T80a (D-065): an occurrence of a series, and which one (0, 1, 2... in date order)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "series_id")
+    private EventSeries series;
+
+    @Column(name = "series_index")
+    private Integer seriesIndex;
+
+    // Edited by hand: an edit of the series no longer changes it
+    @Column(name = "series_detached", nullable = false)
+    private boolean seriesDetached;
+
     // T87a (D-067.1): the host, chosen by the organizer among the people going (or herself). Null when there is none, and
     // emptied when she leaves
     @ManyToOne(fetch = FetchType.LAZY)

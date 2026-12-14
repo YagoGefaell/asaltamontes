@@ -115,8 +115,26 @@ public record CreateEventDto(
     String stopNote,
 
     @Size(max = 200, message = "El punto de reagrupamiento no puede superar los 200 caracteres")
-    String regroupPoint
+    String regroupPoint,
+
+    // T80a (D-065): it repeats every week or every two weeks; absent = a single event
+    @jakarta.validation.Valid
+    RepeatDto repeat
 ) {
+
+    /** The fields before T80a: a single event. */
+    public CreateEventDto(String title, String description, EventType type, Instant startsAt, Instant endsAt,
+            String timezone, String meetingPointName, Double latitude, Double longitude, String city,
+            BigDecimal distanceKm, Integer elevationGainM, Integer capacity, EventVisibility visibility, UUID communityId,
+            EventLevel level, EventTerrain terrain, Integer paceMinSPerKm, Integer paceMaxSPerKm, Boolean noOneLeftBehind,
+            Integer durationMin, String routeUrl, String externalUrl, Boolean hostedByCommunity, Boolean publish,
+            Boolean customVisibility, UUID meetingPointPhotoMediaId, String whatToBring, Boolean hasStop, String stopNote,
+            String regroupPoint) {
+        this(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude, longitude, city,
+                distanceKm, elevationGainM, capacity, visibility, communityId, level, terrain, paceMinSPerKm, paceMaxSPerKm,
+                noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity, publish, customVisibility,
+                meetingPointPhotoMediaId, whatToBring, hasStop, stopNote, regroupPoint, null);
+    }
 
     /** The fields before T87a: nothing in «Qué saber». */
     public CreateEventDto(String title, String description, EventType type, Instant startsAt, Instant endsAt,
@@ -128,7 +146,7 @@ public record CreateEventDto(
         this(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude, longitude, city,
                 distanceKm, elevationGainM, capacity, visibility, communityId, level, terrain, paceMinSPerKm, paceMaxSPerKm,
                 noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity, publish, customVisibility,
-                null, null, null, null, null);
+                null, null, null, null, null, null);
     }
 
     /** The fields before T95: the visibility can only narrow the setting. */

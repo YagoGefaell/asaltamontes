@@ -44,15 +44,19 @@ import io.github.yagogefaell.asaltamontes.event.domain.Event;
 import io.github.yagogefaell.asaltamontes.event.domain.EventAttendee;
 import io.github.yagogefaell.asaltamontes.event.domain.EventSchedule;
 import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
+import io.github.yagogefaell.asaltamontes.event.domain.EventSeries;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
+import io.github.yagogefaell.asaltamontes.event.domain.SeriesTemplate;
 import io.github.yagogefaell.asaltamontes.event.dto.CreateEventDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventAttendeeDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventDetailsDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventFilter;
+import io.github.yagogefaell.asaltamontes.event.dto.EventSeriesDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventSummaryDto;
 import io.github.yagogefaell.asaltamontes.event.dto.UpdateEventDto;
 import io.github.yagogefaell.asaltamontes.event.repository.EventAttendeeRepository;
 import io.github.yagogefaell.asaltamontes.event.repository.EventRepository;
+import io.github.yagogefaell.asaltamontes.event.repository.EventSeriesRepository;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccountRole;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
@@ -96,6 +100,7 @@ public class EventService {
     private final EventChatService eventChat;
     private final UserFollowRepository followRepository;
     private final OpenEventsLimit openEventsLimit;
+    private final EventSeriesRepository seriesRepository;
     private final MediaReferenceService mediaReferences;
     private final MediaCleanupService mediaCleanup;
 
@@ -451,12 +456,32 @@ public class EventService {
     @Transactional
     public EventDetailsDto update(UUID eventPublicId, UpdateEventDto changes, UserAccount user) {
         limiter.eventEdit(user.getId());
+        requireRequiredFields(changes);
+        Event event = findEditable(eventPublicId, user);
+        // T80a (D-065): an occurrence edited by hand keeps its changes when the series is edited
+        event.setSeriesDetached(event.getSeries() != null);
+        List<String> changedFields = applyChanges(event, changes, user);
+        if (event.getStatus() != EventStatus.DRAFT && !changedFields.isEmpty()) {
+            eventPublisher.publishEvent(new EventUpdated(event.getId(), user.getId(), changedFields));
+        }
+        return toDetails(event, user, attendeeRepository.findStatus(event.getId(), user.getId()).orElse(null));
+    }
+
+    /** Title, type, startsAt and timezone can change but not be cleared (400). */
+    static void requireRequiredFields(UpdateEventDto changes) {
         for (String required : REQUIRED_FIELDS) {
             if (changes.has(required) && valueOf(changes, required) == null) {
                 throw new BadRequestException("El campo " + required + " no puede quedar vacío");
             }
         }
-        Event event = findEditable(eventPublicId, user);
+    }
+
+    /**
+     * Applies a PATCH to an editable event (checked by the caller) and writes it, with everything that follows from it
+     * but the notification: the chat message, the reminders of a new date, the waitlist moving up. Returns what changed
+     * that attendees care about (T18), for the caller to tell them, once per event or once for a whole series (T80a).
+     */
+    List<String> applyChanges(Event event, UpdateEventDto changes, UserAccount user) {
         Long eventId = event.getId();
 
         if (changes.has("noOneLeftBehind") && changes.noOneLeftBehind() == null) {
@@ -571,7 +596,6 @@ public class EventService {
             mediaCleanup.deleteIfUnreferenced(previousPhoto, null);
         }
         if (!draft && !changedFields.isEmpty()) {
-            eventPublisher.publishEvent(new EventUpdated(eventId, user.getId(), changedFields));
             eventChat.eventUpdated(event, user.getId(), changedFields);
         }
         if (changedFields.contains("startsAt")) {
@@ -590,7 +614,7 @@ public class EventService {
             promoteFromWaitlist(event);
             entityManager.refresh(event);
         }
-        return toDetails(event, user, attendeeRepository.findStatus(eventId, user.getId()).orElse(null));
+        return draft ? List.of() : changedFields;
     }
 
     /** What an attendee plans around (T18): when and where. Everything else changing does not notify anyone. */
@@ -692,6 +716,11 @@ public class EventService {
      */
     @Transactional
     public boolean cancelForModeration(Long eventId) {
+        // T80a: an occurrence taken down takes its series with it, or the job would publish the same text again next week
+        Event event = eventRepository.findById(eventId).orElse(null);
+        if (event != null && event.getSeries() != null) {
+            endSeries(event.getSeries().getId(), "Retirada por la moderación", event.getOrganizer().getId(), Instant.now());
+        }
         return cancelBySystem(eventId, "Retirada por la moderación");
     }
 
@@ -704,6 +733,14 @@ public class EventService {
     public void closeEventsOfDeletedAccount(Long userId) {
         Instant now = Instant.now();
         Instant defaultEndCutoff = now.minus(DEFAULT_DURATION);
+        // T80a: her series first, so the people in them are told once per series and not once per occurrence. Every lock
+        // up front and in id order (see lockSeries)
+        List<Long> own = seriesRepository.findActiveIdsOrganizedBy(userId);
+        lockSeries(concat(own, seriesRepository.findIdsWithMember(userId)));
+        for (Long seriesId : own) {
+            endSeries(seriesId, "La organizadora ha eliminado su cuenta", userId, now);
+        }
+        seriesRepository.removeMemberEverywhere(userId);
         for (Long eventId : eventRepository.findOpenIdsOrganizedBy(userId, now, defaultEndCutoff)) {
             cancelBySystem(eventId, "La organizadora ha eliminado su cuenta");
         }
@@ -733,6 +770,10 @@ public class EventService {
     @Transactional
     public void onUserBlocked(UserBlocked blocked) {
         Instant now = Instant.now();
+        // T80a: out of the series the other organizes too. Their locks first, so an occurrence the daily job is making
+        // right now is committed (and found below) before her places are looked for
+        lockSeries(seriesRepository.findIdsBetween(blocked.blockerId(), blocked.blockedId()));
+        seriesRepository.removeMembersBetween(blocked.blockerId(), blocked.blockedId());
         for (Object[] row : attendeeRepository.findPlacesBetween(blocked.blockerId(), blocked.blockedId())) {
             Long eventId = (Long) row[0];
             Long attendeeId = (Long) row[1];
@@ -805,15 +846,28 @@ public class EventService {
         }
         requireOpen(event);
 
-        Optional<EventAttendee> current = attendeeRepository.findByEventIdAndUserId(eventId, user.getId());
-        // T62a: from «Puede que sí» she joins like anybody else, with the same places and waitlist
+        EventAttendee attendee = enrol(event, user.getId());
+        if (attendee == null) {
+            return toDetails(event, user, attendeeRepository.findStatus(eventId, user.getId()).orElse(null));
+        }
+        joined(event, user.getId(), attendee.getStatus(), true, origin);
+        return toDetails(event, user, attendee.getStatus());
+    }
+
+    /**
+     * Puts her in the event, going if there is a free place or at the end of the waitlist, and in its chat when going. The
+     * caller holds the event lock and has checked she may join. Null when she is already in (going or waiting); from
+     * «Puede que sí» (T62a) she joins like anybody else.
+     */
+    EventAttendee enrol(Event event, Long userId) {
+        Long eventId = event.getId();
+        Optional<EventAttendee> current = attendeeRepository.findByEventIdAndUserId(eventId, userId);
         if (current.isPresent() && current.get().getStatus() != AttendeeStatus.CANCELLED
                 && current.get().getStatus() != AttendeeStatus.MAYBE) {
-            return toDetails(event, user, current.get().getStatus());
+            return null;
         }
-
         EventAttendee attendee = current.orElseGet(() ->
-                new EventAttendee(event, userAccountRepository.getReferenceById(user.getId()), AttendeeStatus.GOING));
+                new EventAttendee(event, userAccountRepository.getReferenceById(userId), AttendeeStatus.GOING));
         // A cancelled row being reused: she arrives now, not when she first joined (BUG-127)
         current.ifPresent(reused -> reused.setJoinedAt(Instant.now()));
         if (hasFreePlace(event)) {
@@ -825,18 +879,26 @@ public class EventService {
             attendee.setWaitlistPosition(attendeeRepository.maxWaitlistPosition(eventId, AttendeeStatus.WAITLIST) + 1);
         }
         attendeeRepository.saveAndFlush(attendee);
-        boolean waitlisted = attendee.getStatus() == AttendeeStatus.WAITLIST;
-        eventPublisher.publishEvent(new EventAttendeeJoined(eventId, user.getId(), waitlisted));
-        if (!waitlisted) {
-            announceIfFirstEvent(event, user.getId());
-        }
-        recordAttendance(event, user.getId(), attendee.getStatus(), origin);
         if (attendee.getStatus() == AttendeeStatus.GOING) {
-            eventChat.addAttendee(eventId, user.getId());
+            eventChat.addAttendee(eventId, userId);
         }
-
         entityManager.refresh(event);
-        return toDetails(event, user, attendee.getStatus());
+        return attendee;
+    }
+
+    /**
+     * After {@link #enrol}: the organizer is told (once for a whole series, T80a), and with her if it is her first event
+     * (T87a), and the change is measured.
+     */
+    void joined(Event event, Long userId, AttendeeStatus status, boolean tellOrganizer, EventOrigin origin) {
+        if (tellOrganizer) {
+            boolean waitlisted = status == AttendeeStatus.WAITLIST;
+            eventPublisher.publishEvent(new EventAttendeeJoined(event.getId(), userId, waitlisted));
+            if (!waitlisted) {
+                announceIfFirstEvent(event, userId);
+            }
+        }
+        recordAttendance(event, userId, status, origin);
     }
 
     /**
@@ -941,6 +1003,16 @@ public class EventService {
     public void withdrawFromCommunityEvents(Long communityId, Long userId, boolean expelled) {
         String reason = expelled ? "REMOVED" : "LEFT";
         Instant now = Instant.now();
+        // T80a: her own series there end with her events (one notice per series), and she leaves the others (expelled or
+        // by her own will: nothing re-enrols her). Every lock first, in id order, also of the ones signed by the community
+        // that she organizes: an occurrence the daily job is making right now is committed (and found below)
+        List<Long> own = seriesRepository.findActiveOwnIdsInCommunity(communityId, userId);
+        lockSeries(concat(seriesRepository.findIdsOrganizedInCommunity(communityId, userId),
+                seriesRepository.findIdsWithMemberInCommunity(userId, communityId)));
+        for (Long seriesId : own) {
+            endSeries(seriesId, "La organizadora ya no está en la comunidad", userId, now);
+        }
+        seriesRepository.removeMemberFromCommunity(communityId, userId);
         for (Long eventId : eventRepository.findOpenOwnIdsInCommunity(communityId, userId, now, now.minus(DEFAULT_DURATION))) {
             cancelBySystem(eventId, "La organizadora ya no está en la comunidad");
         }
@@ -975,10 +1047,173 @@ public class EventService {
     @Transactional
     public void releaseCommunityEvents(Long communityId) {
         Instant now = Instant.now();
+        for (Long seriesId : seriesRepository.findActiveIdsInCommunity(communityId)) {
+            Long organizerId = seriesRepository.findById(seriesId).map(series -> series.getOrganizer().getId()).orElse(null);
+            endSeries(seriesId, "La comunidad se ha borrado", organizerId, now);
+        }
         for (Long eventId : eventRepository.findOpenIdsInCommunity(communityId, now, now.minus(DEFAULT_DURATION))) {
             eventRepository.lockById(eventId);
             cancelBySystem(eventId, "La comunidad se ha borrado");
         }
+    }
+
+    // ---- T80a (D-065): series ----
+
+    private static List<Long> concat(List<Long> a, List<Long> b) {
+        List<Long> all = new ArrayList<>(a);
+        all.addAll(b);
+        return all;
+    }
+
+    /** Series row locks, in id order: every path takes them before any event lock and with no block or member lock after. */
+    void lockSeries(List<Long> seriesIds) {
+        seriesIds.stream().distinct().sorted().forEach(seriesRepository::lockById);
+    }
+
+    /**
+     * Cancels a series and its occurrences still to start, under its lock; idempotent. Everybody in them is told once
+     * ({@link EventSeriesCancelled}), not once per occurrence; each chat gets its message. The one under way, if any,
+     * stays. {@code actorId}: who cancels it, or its organizer when it is the system. Returns the occurrences cancelled.
+     */
+    List<Long> endSeries(Long seriesId, String reason, Long actorId, Instant now) {
+        seriesRepository.lockById(seriesId);
+        EventSeries series = seriesRepository.findById(seriesId).orElse(null);
+        if (series == null) {
+            return List.of();
+        }
+        entityManager.refresh(series);
+        if (!series.isActive()) {
+            return List.of();
+        }
+        series.setCancelledAt(now);
+        seriesRepository.saveAndFlush(series);
+        List<Long> cancelled = cancelOccurrences(seriesRepository.findUpcomingOccurrenceIds(seriesId, now), reason, actorId);
+        if (!cancelled.isEmpty()) {
+            eventPublisher.publishEvent(new EventSeriesCancelled(cancelled, reasonOf(reason), actorId));
+        }
+        return cancelled;
+    }
+
+    private static String reasonOf(String reason) {
+        return reason == null || reason.isBlank() ? null : reason.strip();
+    }
+
+    /** Cancels these occurrences without telling anyone (the caller does it once); returns the ones it cancelled. */
+    List<Long> cancelOccurrences(List<Long> eventIds, String reason, Long actorId) {
+        List<Long> cancelled = new ArrayList<>();
+        for (Long eventId : eventIds) {
+            Event event = lockOccurrence(eventId);
+            if (event == null || event.getStatus() != EventStatus.SCHEDULED) {
+                continue;
+            }
+            event.setStatus(EventStatus.CANCELLED);
+            event.setCancelledAt(Instant.now());
+            event.setCancelReason(reasonOf(reason));
+            eventRepository.saveAndFlush(event);
+            eventChat.eventCancelled(event, actorId);
+            cancelled.add(eventId);
+        }
+        return cancelled;
+    }
+
+    /** The event with its row locked and read again, or null if it does not exist. */
+    Event lockOccurrence(Long eventId) {
+        eventRepository.lockById(eventId);
+        Event event = eventRepository.findById(eventId).orElse(null);
+        if (event != null) {
+            entityManager.refresh(event);
+        }
+        return event;
+    }
+
+    /**
+     * A new occurrence of a series, published as if its organizer created it by hand now: the template, the date of the
+     * index, who sees it from the current setting unless chosen for the series (T94/T95), the organizer going, its chat
+     * and {@code quedada_publicada}. Not announced to the community: the series was, once. The caller holds the series
+     * lock and has checked the organizer may still create it.
+     */
+    Event createOccurrence(EventSeries series, int index) {
+        SeriesTemplate template = series.getTemplate();
+        Event event = new Event();
+        template.applyTo(event);
+        Instant startsAt = series.startOf(index);
+        event.setStartsAt(startsAt);
+        event.setEndsAt(template.durationMin() == null ? null : startsAt.plus(Duration.ofMinutes(template.durationMin())));
+        event.setTimezone(series.getTimezone());
+        event.setCommunity(series.getCommunity());
+        event.setHostedByCommunity(series.isHostedByCommunity());
+        UserAccount organizer = series.getOrganizer();
+        EventVisibility setting = settingOf(series.getCommunity(), organizer);
+        EventVisibility chosen = template.visibilityCustom() && template.visibility() != null ? template.visibility() : setting;
+        if (chosen == EventVisibility.PUBLIC && series.getCommunity() != null && !mayOpen(series.getCommunity(), organizer)) {
+            // Opened to everyone when she could; not any more (demoted, or the community closed it): its setting (T95)
+            chosen = setting;
+        }
+        event.setVisibility(chosen);
+        event.setVisibilityCustom(chosen != setting);
+        event.setStatus(EventStatus.SCHEDULED);
+        event.setOrganizer(organizer);
+        event.setAttendeeCount(1);
+        event.setSeries(series);
+        event.setSeriesIndex(index);
+        event = eventRepository.saveAndFlush(event);
+        attendeeRepository.saveAndFlush(new EventAttendee(event, organizer, AttendeeStatus.GOING));
+        eventChat.ensureChat(event.getId());
+        recordPublished(event, organizer.getId());
+        return event;
+    }
+
+    /**
+     * A member of the series into one of its new occurrences, only if she could join it by hand now: an active account,
+     * no block with its organizer, not expelled from its community and allowed to see it. Nobody is told (the organizer
+     * was when she joined the series). The caller holds the series lock; no block or member lock is taken here (see
+     * {@link #lockSeries}): a block or an expulsion waits for the series and then finds this occurrence.
+     */
+    void enrolSeriesMember(Event event, Long userId) {
+        UserAccount member = userAccountRepository.findById(userId).orElse(null);
+        if (member == null || member.isDeactivated() || member.isSuspended() || userId.equals(event.getOrganizer().getId())
+                || isBlockedFromEvent(event, member) || !eventRepository.canView(event.getId(), userId)) {
+            return;
+        }
+        EventAttendee attendee = enrol(event, userId);
+        if (attendee != null) {
+            joined(event, userId, attendee.getStatus(), false, null);
+        }
+    }
+
+    /** She leaves this occurrence if she is in it (the caller holds its lock); measured like {@link #leave}. */
+    boolean leaveOccurrence(Event event, Long userId) {
+        EventAttendee attendee = attendeeRepository.findByEventIdAndUserId(event.getId(), userId)
+                .filter(a -> a.getStatus() != AttendeeStatus.CANCELLED).orElse(null);
+        if (attendee == null || event.getOrganizer().getId().equals(userId)) {
+            return false;
+        }
+        cancelAttendance(event, attendee, "LEFT");
+        recordAttendance(event, userId, AttendeeStatus.CANCELLED, null);
+        return true;
+    }
+
+    /** The detail of an event as she sees it, after a change made by the series (T80a). */
+    EventDetailsDto details(Event event, UserAccount user) {
+        entityManager.refresh(event);
+        return toDetails(event, user, attendeeRepository.findStatus(event.getId(), user.getId()).orElse(null));
+    }
+
+    /** T95: the visibility she asks for is possible there and hers to choose (400 / 403). */
+    void requireVisibilityChoice(Community community, UserAccount user, EventVisibility visibility) {
+        requireValidVisibility(community, visibility);
+        requireMayChoose(community, user, visibility);
+    }
+
+    /** T94: who sees a new event of this community or organizer by default. */
+    static EventVisibility defaultVisibility(Community community, UserAccount organizer) {
+        return settingOf(community, organizer);
+    }
+
+    /** Whether this organizer could create (and sign, if hosted) an event in this community by hand now (T57a). */
+    boolean mayCreateIn(Community community, Long organizerId, boolean hosted) {
+        return community == null || (isActiveMember(community.getId(), organizerId)
+                && (!hosted || isCommunityStaff(community.getId(), organizerId)));
     }
 
     // Cancels her attendance (GOING, WAITLIST or MAYBE), frees the place and promotes the waitlist. The caller holds the event lock.
@@ -1224,7 +1459,7 @@ public class EventService {
     }
 
     /** Like {@link #findVisible} but ignoring blocks: leaving a place must stay possible after a block (BUG-119). */
-    private Event findViewable(UUID eventPublicId, UserAccount user) {
+    Event findViewable(UUID eventPublicId, UserAccount user) {
         Event event = eventRepository.findByPublicId(eventPublicId)
                 .orElseThrow(() -> new NotFoundException("Evento no encontrado"));
         if (!canView(event, user)) {
@@ -1237,7 +1472,7 @@ public class EventService {
      * Like {@link #findVisible}, but an expelled member gets a 403 (BUG-160, D-078) instead of the 404, as when she asks to
      * join the community again (BUG-067): only for an event she would see if she had not been expelled.
      */
-    private Event findJoinable(UUID eventPublicId, UserAccount user) {
+    Event findJoinable(UUID eventPublicId, UserAccount user) {
         Event event = eventRepository.findByPublicId(eventPublicId)
                 .filter(found -> canViewIgnoringBan(found, user) && !isBlockedFromEvent(found, user))
                 .orElseThrow(() -> new NotFoundException("Evento no encontrado"));
@@ -1246,13 +1481,13 @@ public class EventService {
     }
 
     /** Her member row of the event's community locked FOR SHARE before the event lock, so a join and an expulsion do not interleave (BUG-160). */
-    private void lockMembership(Event event, UserAccount user) {
+    void lockMembership(Event event, UserAccount user) {
         if (event.getCommunity() != null) {
             communityMemberRepository.lockStatusForShare(event.getCommunity().getId(), user.getId());
         }
     }
 
-    private void requireNotBanned(Event event, UserAccount user) {
+    void requireNotBanned(Event event, UserAccount user) {
         if (isBannedFrom(event, user)) {
             throw new ForbiddenException("No puedes apuntarte a las quedadas de esta comunidad");
         }
@@ -1262,7 +1497,7 @@ public class EventService {
      * A block in either direction between her and the organizer hides the event (D-022, as in the listings). The
      * moderation of the event's community keeps access (D-026); moderating is not undone by a personal block.
      */
-    private boolean isBlockedFromEvent(Event event, UserAccount user) {
+    boolean isBlockedFromEvent(Event event, UserAccount user) {
         Long organizerId = event.getOrganizer().getId();
         if (organizerId.equals(user.getId()) || !blockService.isBlockedEitherWay(user.getId(), organizerId)) {
             return false;
@@ -1374,7 +1609,7 @@ public class EventService {
         return status == EventStatus.SCHEDULED || status == EventStatus.DRAFT;
     }
 
-    private boolean canEdit(Event event, UserAccount user) {
+    boolean canEdit(Event event, UserAccount user) {
         boolean staff = event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), user.getId());
         // Signed by the community: only its current staff, also when the organizer was demoted or expelled (T57a)
         if (event.isHostedByCommunity()) {
@@ -1435,7 +1670,7 @@ public class EventService {
     }
 
     /** Edit of a published event: 422 when the change leaves without value something it needs and that this change touched. */
-    private static void requireNotCleared(Event event, UpdateEventDto changes) {
+    static void requireNotCleared(Event event, UpdateEventDto changes) {
         Map<String, String> missing = missingToPublish(event);
         Map<String, Boolean> touched = Map.of(
                 "meetingPoint", changes.has("latitude") || changes.has("longitude"),
@@ -1467,7 +1702,7 @@ public class EventService {
      * Route and registration links (T57a): besides the https of the DTO, a real host, no user info (https://strava.com@evil.example)
      * and no control or bidi characters that could disguise where it goes.
      */
-    private static void validateLink(String url) {
+    static void validateLink(String url) {
         if (url == null) {
             return;
         }
@@ -1484,7 +1719,7 @@ public class EventService {
         }
     }
 
-    private static void validatePace(Integer min, Integer max) {
+    static void validatePace(Integer min, Integer max) {
         if (min != null && max != null && min > max) {
             throw new BadRequestException("El ritmo más rápido no puede ser mayor que el más lento");
         }
@@ -1496,7 +1731,7 @@ public class EventService {
                 .isPresent();
     }
 
-    private static void validateCoordinates(Double latitude, Double longitude) {
+    static void validateCoordinates(Double latitude, Double longitude) {
         if ((latitude == null) != (longitude == null)) {
             throw new BadRequestException("Indica latitud y longitud, o ninguna de las dos");
         }
@@ -1581,7 +1816,18 @@ public class EventService {
             event.getWhatToBring(),
             event.isHasStop(),
             event.isHasStop() ? event.getStopNote() : null,
-            event.getRegroupPoint()
+            event.getRegroupPoint(),
+            seriesOf(event, user)
         );
+    }
+
+    private EventSeriesDto seriesOf(Event event, UserAccount user) {
+        EventSeries series = event.getSeries();
+        if (series == null) {
+            return null;
+        }
+        return new EventSeriesDto(series.getPublicId(), series.getFrequency(), series.getFirstDate().getDayOfWeek(),
+                series.getLocalTime(), series.getTimezone(), series.getEndsOn(), series.isActive(),
+                seriesRepository.isMember(series.getId(), user.getId()), event.isSeriesDetached());
     }
 }
