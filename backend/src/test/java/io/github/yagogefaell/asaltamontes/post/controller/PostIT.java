@@ -188,6 +188,27 @@ class PostIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void aPostAPlainMemberWroteBeforeD052_staysOnTheWall_butSheCannotWriteAnother() throws Exception {
+        UserAccount owner = testData.createUser();
+        UserAccount member = testData.createUser();
+        UserAccount reader = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        for (UserAccount u : List.of(member, reader)) {
+            mockMvc.perform(post(url(community, "/join")).with(auth.bearer(u))).andExpect(status().isCreated());
+        }
+        // T65b (D-052.7): written by a member who is not a captain, as the old rules allowed; nothing is migrated
+        String old = jdbc.queryForObject("""
+                INSERT INTO posts (public_id, author_id, community_id, body, created_at)
+                VALUES (gen_random_uuid(), ?, ?, 'De antes', now() - interval '1 day') RETURNING public_id::text
+                """, String.class, member.getId(), community.getId());
+        String byOwner = body(create(owner, community.getSlug(), "Aviso", List.of())).get("id").asText();
+
+        assertThat(ids(wall(reader, community))).containsExactly(byOwner, old);
+        getPost(reader, old).andExpect(status().isOk());
+        create(member, community.getSlug(), "otro", List.of()).andExpect(status().isForbidden());
+    }
+
+    @Test
     void thePostsOfSomebodyWhoLeftTheCommunity_stayVisible() throws Exception {
         UserAccount owner = testData.createUser();
         UserAccount mod = testData.createUser();

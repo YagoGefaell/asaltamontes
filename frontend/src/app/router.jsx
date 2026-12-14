@@ -51,6 +51,7 @@ import Communities from "../pages/communities/Communities.jsx";
 import CommunityCreate from "../pages/communities/CommunityCreate.jsx";
 import CommunityProfileDetail from "../pages/communities/CommunityProfileDetail.jsx";
 import CommunitySettingsMenu from "../pages/communities/CommunitySettingsMenu.jsx";
+import CommunityMembers from "../pages/communities/CommunityMembers.jsx";
 import Events from "../pages/events/Events.jsx";
 import EventDetail from "../pages/events/EventDetail.jsx";
 import EventEditor from "../pages/events/EventEditor.jsx";
@@ -183,6 +184,7 @@ export function AppRouter() {
 
         <Route path="/users/:username/followers" element={<Followers />} />
         <Route path="/users/:username/following" element={<Following />} />
+        <Route path="/communities/:slug/members" element={<CommunityMembers />} />
 
         {/* ---- Rutas de Settings ---- */}
         <Route

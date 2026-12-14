@@ -1724,7 +1724,7 @@
     "/api/communities/{ref}": {
       "get": {
         "summary": "Detail of a community by slug (links shared before T14 may carry the name)",
-        "description": "T66: the slug of a community merged into another answers 301 with Location /api/communities/{slug of the kept one}; fetch follows it and the app moves to the canonical URL. A merged community is gone for everything else (404 by public id, no lists, no searches). T65a, only in this answer (not in POST or PATCH): captains (owner first, then moderators by username, up to 10: username, fullName, profilePictureUrl, role; active accounts not blocked either way with the caller; empty in a private community for anyone who is not a member) and eventsLast30Days (its published events, not drafts nor cancelled, that started in the last 30 days, counted live; members-only ones count only for its members). An expelled user (D-078) gets captains empty and eventsLast30Days 0.",
+        "description": "T66: the slug of a community merged into another answers 301 with Location /api/communities/{slug of the kept one}; fetch follows it and the app moves to the canonical URL. A merged community is gone for everything else (404 by public id, no lists, no searches). T65a, only in this answer (not in POST or PATCH): captains (owner first, then moderators by username, up to 10: username, fullName, profilePictureUrl, role; active accounts not blocked either way with the caller; empty in a private community for anyone who is not a member). An expelled user (D-078) gets captains empty. The events it held are listed by GET /api/communities/{slug}/events/past (T65b).",
         "tags": ["Communities"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [{ "name": "ref", "in": "path", "required": true, "schema": { "type": "string" } }],
@@ -2379,6 +2379,23 @@
         "responses": {
           "200": { "description": "Spring Page of EventSummary (includes latitude and longitude of the meeting point, null when the event has none, and attendeePreview as in GET /api/events)" },
           "400": { "description": "Invalid filter" },
+          "404": { "description": "Community not found" }
+        }
+      }
+    },
+    "/api/communities/{slug}/events/past": {
+      "get": {
+        "summary": "Events of a community that are already over, most recent first (T65b, D-053.5)",
+        "description": "Published (not draft nor cancelled) events of the community whose end has passed, with the same visibility rules as GET /api/communities/{slug}/events: an expelled user (D-078) or someone blocked by the organizer gets none. The community page shows them in a horizontal strip «Quedadas hechas», loaded page by page.",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 0 } },
+          { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
+        ],
+        "responses": {
+          "200": { "description": "Spring Page of EventSummary" },
           "404": { "description": "Community not found" }
         }
       }

@@ -324,3 +324,14 @@ export async function getCommunityEventsRequest(slug, { page = 0, size = 5 } = {
     throw new Error(error.message || 'Error obteniendo las quedadas de la comunidad')
   }
 }
+
+// T65b: events of a community that are already over, the most recent first (its wall)
+export async function getCommunityPastEventsRequest(slug, { page = 0, size = 10 } = {}) {
+  try {
+    const params = new URLSearchParams({ page: String(page), size: String(size) })
+    const response = await apiClient.get(`/api/communities/${encodeURIComponent(slug)}/events/past?${params}`)
+    return toPage(response, page)
+  } catch (error) {
+    throw new Error(error.message || 'Error obteniendo las quedadas de la comunidad')
+  }
+}

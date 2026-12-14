@@ -2,7 +2,7 @@ import "./Profile.css";
 import { useState, useEffect } from "react";
 import { FaLock } from "react-icons/fa";
 import { VerifiedBadge } from "../../shared/ui/VerifiedBadge";
-import { FiMenu } from "react-icons/fi";
+import { FiSettings } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useUserProfile } from "../../features/users/hooks/useUserProfile";
@@ -168,7 +168,7 @@ function Profile({
         actions={
           isOwnProfile ? (
             <button type="button" onClick={() => navigate("/settings")} aria-label="Ir a ajustes">
-              <FiMenu aria-hidden="true" />
+              <FiSettings aria-hidden="true" />
             </button>
           ) : (
             <OverflowMenu

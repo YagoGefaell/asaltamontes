@@ -6,10 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.sql.Timestamp;
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -21,7 +17,7 @@ import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
 
-/** T65a: the page of a community carries its captains and how many events it held in the last 30 days. */
+/** T65a: the page of a community carries its captains (T65b: the events it held go in their own list, /events/past). */
 class CommunityPageIT extends AbstractIntegrationTest {
 
     @Autowired private JdbcTemplate jdbc;
@@ -80,38 +76,17 @@ class CommunityPageIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void eventsLast30Days_countsOnlyPublishedEventsThatAlreadyStartedInTheWindow() throws Exception {
-        UserAccount owner = testData.createUser();
-        Community community = testData.createCommunity(owner);
-        Instant now = Instant.now();
-        insertEvent(community, owner, "SCHEDULED", now.minus(10, ChronoUnit.DAYS), "COMMUNITY");
-        insertEvent(community, owner, "SCHEDULED", now.minus(2, ChronoUnit.HOURS), "PUBLIC");
-        insertEvent(community, owner, "SCHEDULED", now.minus(31, ChronoUnit.DAYS), "PUBLIC");
-        insertEvent(community, owner, "SCHEDULED", now.plus(3, ChronoUnit.DAYS), "PUBLIC");
-        insertEvent(community, owner, "DRAFT", now.minus(5, ChronoUnit.DAYS), "PUBLIC");
-        insertEvent(community, owner, "CANCELLED", now.minus(5, ChronoUnit.DAYS), "PUBLIC");
-
-        page(owner, community).andExpect(jsonPath("$.eventsLast30Days").value(2));
-        // The members-only one is not counted for someone outside
-        page(testData.createUser(), community).andExpect(jsonPath("$.eventsLast30Days").value(1));
-        page(testData.createUser(), testData.createCommunity(testData.createUser()))
-                .andExpect(jsonPath("$.eventsLast30Days").value(0));
-    }
-
-    @Test
-    void anExpelledUser_seesNoCaptainsNorActivity() throws Exception {
+    void anExpelledUser_seesNoCaptains() throws Exception {
         UserAccount owner = testData.createUser();
         Community community = testData.createCommunity(owner);
         UserAccount expelled = testData.createUser();
         join(expelled, community);
-        insertEvent(community, owner, "SCHEDULED", Instant.now().minus(3, ChronoUnit.DAYS), "PUBLIC");
         jdbc.update("UPDATE community_members SET status = 'BANNED' WHERE community_id = ? AND user_account_id = ?",
                 community.getId(), expelled.getId());
 
         page(expelled, community)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.captains.length()").value(0))
-                .andExpect(jsonPath("$.eventsLast30Days").value(0));
+                .andExpect(jsonPath("$.captains.length()").value(0));
     }
 
     @Test
@@ -122,8 +97,7 @@ class CommunityPageIT extends AbstractIntegrationTest {
         mockMvc.perform(patch("/api/communities/" + community.getPublicId()).with(auth.bearer(owner))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"description\":\"Nueva\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.captains").doesNotExist())
-                .andExpect(jsonPath("$.eventsLast30Days").doesNotExist());
+                .andExpect(jsonPath("$.captains").doesNotExist());
     }
 
     private ResultActions page(UserAccount viewer, Community community) throws Exception {
@@ -138,12 +112,5 @@ class CommunityPageIT extends AbstractIntegrationTest {
     private void makeModerator(Community community, UserAccount user) {
         jdbc.update("UPDATE community_members SET role = 'MODERATOR' WHERE community_id = ? AND user_account_id = ?",
                 community.getId(), user.getId());
-    }
-
-    private void insertEvent(Community community, UserAccount organizer, String status, Instant startsAt, String visibility) {
-        jdbc.update("""
-                INSERT INTO events (public_id, title, type, status, starts_at, timezone, visibility, organizer_id, community_id, created_at)
-                VALUES (gen_random_uuid(), 'Quedada', 'MEETUP', ?, ?, 'Europe/Madrid', ?, ?, ?, now())
-                """, status, Timestamp.from(startsAt), visibility, organizer.getId(), community.getId());
     }
 }

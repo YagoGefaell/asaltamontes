@@ -2,6 +2,7 @@ package io.github.yagogefaell.asaltamontes.event.repository;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -39,6 +40,12 @@ public interface EventSearchRepository {
      * recent first. Who may ask for them is checked by the caller.
      */
     Page<EventSummaryDto> attended(Long viewerId, Long attendeeId, Pageable pageable);
+
+    /**
+     * T65b (D-053.5): published events of the community already over at {@code now} that the user can see (the rules of
+     * {@link #search}), the most recent first. They go in the wall of the community page, after the upcoming ones.
+     */
+    Page<EventSummaryDto> pastOfCommunity(Long userId, UUID communityId, Instant now, Pageable pageable);
 
     /** A circle on the map: the centre of her zone and how far to look from it. */
     record Around(double latitude, double longitude, double radiusKm) {}

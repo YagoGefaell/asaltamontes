@@ -50,7 +50,7 @@ Principios, por orden:
   - Texto sobre `--primary` → `--on-primary`. Modo oscuro por `prefers-color-scheme`: todo con tokens y se revisa en la captura oscura.
   - **Modo oscuro negro** (Yago, 2026-11-06, T29ap): fondo `#000`, superficies elevadas (hojas, menús, tarjetas, campos) apenas por encima (`#0d0d0d`–`#121212`) y bordes discretos (`#1f1f1f`–`#262626`). **Listas de contenido sin divisorias** (feed, personas, comunidades): separadas solo por espacio; las listas de ajustes y filas con fondo propio sí van agrupadas en cajas.
 - **Tipografía**: Inter / system-ui. Escala de `tokens.css` (`--text-xs` … `--text-2xl`). Títulos de pantalla `--text-xl` o `--text-2xl` en negrita; cuerpo `--text-base`; metadatos `--text-sm` en `--text-muted`. Nada de MAYÚSCULAS en botones o etiquetas (hoy "GUARDAR CAMBIOS", "PRINCIPIANTE": a corregir).
-- **Iconos**: los de **cabecera y acciones** (atrás, `+`, campana, chat, filtros, mapa/lista, ⋯, ajustes) son de **trazo fino**, `react-icons/fi` (Feather), todos del mismo set (Yago, T29au, 2026-11-18); `react-icons/fa` queda para la barra inferior y los iconos rellenos de contenido. Ajustes = icono de menú de tres líneas (`FiMenu`), como Instagram. No mezclar con emojis como iconos de interfaz (el feed de `Home` usa 🤍💬📤: a sustituir).
+- **Iconos**: los de **cabecera y acciones** (atrás, `+`, campana, chat, filtros, mapa/lista, ⋯, ajustes) son de **trazo fino**, `react-icons/fi` (Feather), todos del mismo set (Yago, T29au, 2026-11-18); `react-icons/fa` queda para la barra inferior y los iconos rellenos de contenido. Ajustes = engranaje (`FiSettings`), igual en el perfil propio y en el de comunidad (Yago, PR 456; sustituye a las tres líneas `FiMenu`). No mezclar con emojis como iconos de interfaz (el feed de `Home` usa 🤍💬📤: a sustituir).
 - **Espaciado y radios**: solo tokens (`--space-*`, `--radius-sm|md|lg|pill`). Margen lateral de página `--space-4` (16 px).
 
 ## 2 bis. Sistema de diseño de la Fase Q1 (UX-13, T58a)
@@ -106,8 +106,8 @@ Múltiplos de 4; margen lateral 16 px. Radios: 8 (campos), 14 (tarjetas y bloque
 Inicio · Quedadas · **+** · Comunidades · Perfil, **solo iconos** (con `aria-label`), 52 px. El «+» central es un botón turquesa relleno, sin flotar. La búsqueda, en la cabecera.
 
 ### Ficha de comunidad (D-053.5)
-- **Sin pestañas ni filtros.** Cabecera breve: foto, nombre con sello, «Vigo · 48 miembros ›» (tocarlo abre la lista de miembros), una línea con días habituales y niveles, otra con «N quedadas en los últimos 30 días» y las capitanas, y «Unirme».
-- Debajo, **una sola lista**: primero las próximas quedadas por fecha (V-4) y después el muro (avisos de las capitanas y quedadas pasadas) por recencia.
+- **Sin pestañas ni filtros.** Cabecera breve: foto, nombre con sello, «Vigo · 48 miembros ›» (tocarlo abre la lista de miembros), una línea con días habituales y niveles, las capitanas, y «Unirme».
+- Debajo, **una sola lista**: primero las próximas quedadas por fecha (V-4) y después el muro (avisos de las capitanas) por recencia. Las quedadas ya hechas van en una tira horizontal aparte, «Últimas quedadas» (PR 456).
 
 ## 3. Estructura y navegación
 
@@ -158,8 +158,10 @@ Inicio · Quedadas · **+** · Comunidades · Perfil, **solo iconos** (con `aria
 
 ### Perfil de comunidad
 - Mismo esqueleto que el perfil de usuaria: avatar a la izquierda, contadores (Miembros · Quedadas), descripción, ciudad, botones con el **mismo estilo** que Seguir/Mensaje (Unirse/Miembro; sin botón de chat desde T65c: el chat de comunidad está archivado y se lee desde Ajustes → «Chat archivado»).
-- Bajo los botones (T65a, C-1/V-4): **«Próxima quedada»** con la tarjeta de quedada (o una línea vacía con «¿Organizas la próxima?» para miembros) y luego, en filas de texto gris con icono: ciudad (zona cuando llegue T82), capitanas (avatar y nombre, enlazan al perfil), «Verificada por Asaltamontes» y «N quedadas en los últimos 30 días».
-- Debajo, pestañas **Publicaciones · Quedadas · Miembros** (Publicaciones cuando exista T22). Los comentarios de una publicación se abren en una **hoja inferior** desde el botón de comentarios, no en otra pantalla. Miembros en filas (`UserCard`) con buscador si son muchas, nunca la cuadrícula completa de avatares en la portada.
+- **Capitanas encima de Unirse/Miembro** (PR 456): los dos primeros avatares superpuestos y «Capitanas: Irene, Bea y 3 más» (como la agrupación de las notificaciones); una sola enlaza a su perfil, varias abren la pantalla de miembros.
+- **Debajo de la descripción** (PR 456), una línea de texto gris con icono: la ciudad (zona cuando llegue T82). La verificada se ve solo por el sello junto al nombre, sin texto aparte.
+- Bajo los botones (T65a, C-1/V-4): **«Próxima quedada»** con la tarjeta de quedada (sin próxima, **nada**: ni bloque ni línea). Después, **«Últimas quedadas»** (etiqueta pequeña discreta: `--text-xs`, peso normal, `--text-muted`; no un título en negrita): tira de tarjetas compactas con scroll horizontal (la de «Próximas cerca de ti»), la más reciente primero, que carga más al llegar al final; si solo hay una, su tarjeta ocupa todo el ancho; sin quedadas pasadas, nada.
+- Debajo, **sin pestañas** (T65b, D-053.5): una sola lista con el resto de próximas quedadas por fecha y después el muro (publicaciones de las capitanas) por recencia. Los comentarios de una publicación se abren en una **hoja inferior** desde el botón de comentarios, no en otra pantalla. Tocar «Miembros» en la cabecera abre su pantalla (`/communities/{slug}/members`): filas (`UserCard`) con buscador si son muchas, nunca la cuadrícula completa de avatares en la portada.
 
 ### Detalle de quedada
 - Cabecera con el título de la quedada (no «Quedada»). Arriba, la foto de portada solo si la quedada tiene imagen; sin imagen no hay portada (ni fondo de color).

@@ -569,6 +569,47 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         });
     }
 
+    @Override
+    public Page<EventSummaryDto> pastOfCommunity(Long userId, UUID communityId, Instant now, Pageable pageable) {
+        if (pageable.getOffset() > Integer.MAX_VALUE) {
+            return Page.empty(pageable);
+        }
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<EventSummaryDto> query = cb.createQuery(EventSummaryDto.class);
+        Root<Event> e = query.from(Event.class);
+        Join<Object, Object> community = e.join("community", JoinType.LEFT);
+        selectSummary(cb, query, e, community);
+        query.where(pastOf(cb, query, e, community, userId, communityId, now).toArray(Predicate[]::new));
+        query.orderBy(cb.desc(e.get("startsAt")), cb.desc(e.get("id")));
+        List<EventSummaryDto> content = withAttendeePreviews(entityManager.createQuery(query)
+                .setFirstResult((int) pageable.getOffset())
+                .setMaxResults(pageable.getPageSize())
+                .getResultList(), userId);
+        return PageableExecutionUtils.getPage(content, pageable, () -> {
+            CriteriaQuery<Long> count = cb.createQuery(Long.class);
+            Root<Event> ce = count.from(Event.class);
+            Join<Object, Object> cc = ce.join("community", JoinType.LEFT);
+            count.select(cb.count(ce));
+            count.where(pastOf(cb, count, ce, cc, userId, communityId, now).toArray(Predicate[]::new));
+            return entityManager.createQuery(count).getSingleResult();
+        });
+    }
+
+    /** Published, of the community, over at {@code now} (the complement of the upcoming list) and visible to her. */
+    private static List<Predicate> pastOf(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e,
+            Join<Object, Object> community, Long userId, UUID communityId, Instant now) {
+        List<Predicate> where = new ArrayList<>();
+        where.add(cb.equal(community.get("publicId"), communityId));
+        where.add(cb.equal(e.get("status"), EventStatus.SCHEDULED));
+        // Not NOT(endsAtOrAfter): with ends_at null its first half is NULL and the negation would drop the row
+        where.add(cb.or(
+                cb.lessThan(e.get("endsAt"), now),
+                cb.and(cb.isNull(e.get("endsAt")),
+                        cb.lessThan(e.get("startsAt"), now.minus(EventSchedule.DEFAULT_DURATION)))));
+        where.addAll(visibleTo(cb, query, e, community, userId));
+        return where;
+    }
+
     /**
      * T90: published events where she is going and her attendance is confirmed (the number of her profile), that the
      * viewer may also see: a friend outside a members-only community does not learn of its events through her.
