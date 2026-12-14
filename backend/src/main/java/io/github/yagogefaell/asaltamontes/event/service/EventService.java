@@ -68,6 +68,9 @@ import io.github.yagogefaell.asaltamontes.user.repository.UserFollowRepository;
 import jakarta.persistence.EntityManager;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
 import io.github.yagogefaell.asaltamontes.message.service.EventChatService;
+import io.github.yagogefaell.asaltamontes.media.domain.MediaPurpose;
+import io.github.yagogefaell.asaltamontes.media.service.MediaCleanupService;
+import io.github.yagogefaell.asaltamontes.media.service.MediaReferenceService;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -98,6 +101,8 @@ public class EventService {
     private final UserFollowRepository followRepository;
     private final OpenEventsLimit openEventsLimit;
     private final EventSeriesRepository seriesRepository;
+    private final MediaReferenceService mediaReferences;
+    private final MediaCleanupService mediaCleanup;
 
     /** Creates the event; the organizer is its first attendee (GOING). */
     @Transactional
@@ -163,6 +168,17 @@ public class EventService {
         event.setRouteUrl(request.routeUrl());
         event.setExternalUrl(request.externalUrl());
         event.setHostedByCommunity(hosted);
+        // T87a «Qué saber»
+        event.setWhatToBring(blankToNull(request.whatToBring()));
+        event.setHasStop(Boolean.TRUE.equals(request.hasStop()));
+        event.setStopNote(event.isHasStop() ? blankToNull(request.stopNote()) : null);
+        event.setRegroupPoint(blankToNull(request.regroupPoint()));
+        if (request.meetingPointPhotoMediaId() != null) {
+            MediaReferenceService.Linked photo = mediaReferences.link(request.meetingPointPhotoMediaId(), null,
+                    MediaPurpose.EVENT_IMAGE, organizer.getId(), null);
+            event.setMeetingPointPhotoMediaId(photo.mediaId());
+            event.setMeetingPointPhotoUrl(photo.url());
+        }
         EventVisibility setting = settingOf(community, organizer);
         EventVisibility chosen;
         if (Boolean.TRUE.equals(request.customVisibility()) && request.visibility() != null) {
@@ -459,6 +475,9 @@ public class EventService {
         if (changes.has("noOneLeftBehind") && changes.noOneLeftBehind() == null) {
             throw new BadRequestException("El campo noOneLeftBehind no puede quedar vacío");
         }
+        if (changes.has("hasStop") && changes.hasStop() == null) {
+            throw new BadRequestException("El campo hasStop no puede quedar vacío");
+        }
         if (changes.has("visibility") && changes.visibility() != null) {
             requireValidVisibility(event.getCommunity(), changes.visibility());
             requireMayChoose(event.getCommunity(), user, changes.visibility());
@@ -529,6 +548,22 @@ public class EventService {
         if (changes.has("noOneLeftBehind")) event.setNoOneLeftBehind(changes.noOneLeftBehind());
         if (changes.has("routeUrl")) event.setRouteUrl(changes.routeUrl());
         if (changes.has("externalUrl")) event.setExternalUrl(changes.externalUrl());
+        // T87a «Qué saber»
+        if (changes.has("whatToBring")) event.setWhatToBring(blankToNull(changes.whatToBring()));
+        if (changes.has("hasStop")) event.setHasStop(changes.hasStop());
+        if (changes.has("stopNote")) event.setStopNote(blankToNull(changes.stopNote()));
+        if (!event.isHasStop()) event.setStopNote(null);
+        if (changes.has("regroupPoint")) event.setRegroupPoint(blankToNull(changes.regroupPoint()));
+        java.util.UUID previousPhoto = event.getMeetingPointPhotoMediaId();
+        boolean photoChanges = changes.has("meetingPointPhotoMediaId")
+                && !Objects.equals(previousPhoto, changes.meetingPointPhotoMediaId());
+        if (photoChanges) {
+            // Resending the photo it has is no change: a captain may edit a signed event whose photo another one uploaded
+            MediaReferenceService.Linked photo = mediaReferences.link(changes.meetingPointPhotoMediaId(), null,
+                    MediaPurpose.EVENT_IMAGE, user.getId(), null);
+            event.setMeetingPointPhotoMediaId(photo.mediaId());
+            event.setMeetingPointPhotoUrl(photo.url());
+        }
         if (changes.has("visibility")) {
             // T95: chosen for this event, or (null) following the setting of its community or organizer again
             EventVisibility setting = settingOf(event.getCommunity(), event.getOrganizer());
@@ -545,6 +580,9 @@ public class EventService {
         }
         // Flush here so a concurrent edit fails as a 409 inside this request (@Version)
         eventRepository.saveAndFlush(event);
+        if (photoChanges && previousPhoto != null) {
+            mediaCleanup.deleteIfUnreferenced(previousPhoto, null);
+        }
         if (!draft && !changedFields.isEmpty()) {
             eventChat.eventUpdated(event, user.getId(), changedFields);
         }
@@ -740,7 +778,8 @@ public class EventService {
                 continue;
             }
             if (isOpen(statusAt(event, now))) {
-                cancelAttendance(event, attendee, "LEFT");
+                // T87a: a host who leaves this way is not announced, its timing would give the block away (D-022.6)
+                cancelAttendance(event, attendee, "LEFT", false);
             } else {
                 eventChat.removeAttendee(eventId, attendeeId, "LEFT");
             }
@@ -835,10 +874,17 @@ public class EventService {
         return attendee;
     }
 
-    /** After {@link #enrol}: the organizer is told (once for a whole series, T80a) and the change is measured. */
+    /**
+     * After {@link #enrol}: the organizer is told (once for a whole series, T80a), and with her if it is her first event
+     * (T87a), and the change is measured.
+     */
     void joined(Event event, Long userId, AttendeeStatus status, boolean tellOrganizer, EventOrigin origin) {
         if (tellOrganizer) {
-            eventPublisher.publishEvent(new EventAttendeeJoined(event.getId(), userId, status == AttendeeStatus.WAITLIST));
+            boolean waitlisted = status == AttendeeStatus.WAITLIST;
+            eventPublisher.publishEvent(new EventAttendeeJoined(event.getId(), userId, waitlisted));
+            if (!waitlisted) {
+                announceIfFirstEvent(event, userId);
+            }
         }
         recordAttendance(event, userId, status, origin);
     }
@@ -1160,6 +1206,11 @@ public class EventService {
 
     // Cancels her attendance (GOING, WAITLIST or MAYBE), frees the place and promotes the waitlist. The caller holds the event lock.
     private void cancelAttendance(Event event, EventAttendee attendee, String chatReason) {
+        cancelAttendance(event, attendee, chatReason, true);
+    }
+
+    // announceHostLeft false: the host loses the post silently (a block, which must not be noticed)
+    private void cancelAttendance(Event event, EventAttendee attendee, String chatReason, boolean announceHostLeft) {
         Long eventId = event.getId();
         AttendeeStatus previous = attendee.getStatus();
         Integer position = attendee.getWaitlistPosition();
@@ -1176,6 +1227,15 @@ public class EventService {
             eventRepository.addToAttendeeCount(eventId, -1);
             eventChat.removeAttendee(eventId, attendee.getUser().getId(), chatReason);
             entityManager.refresh(event);
+            Long userId = attendee.getUser().getId();
+            if (event.getHost() != null && event.getHost().getId().equals(userId)) {
+                // T87a: no place, no host. The organizer is told so she can choose another
+                event.setHost(null);
+                eventRepository.saveAndFlush(event);
+                if (announceHostLeft) {
+                    eventPublisher.publishEvent(new EventHostLeft(eventId, userId, event.getOrganizer().getId()));
+                }
+            }
             // BUG-154: once it started, a place freed is of no use: nobody is moved up into an event already under way
             if (event.getStatus() == EventStatus.SCHEDULED && event.getStartsAt().isAfter(Instant.now())) {
                 promoteFromWaitlist(event);
@@ -1221,6 +1281,61 @@ public class EventService {
         if (!marked) {
             throw new NotFoundException("No está en esta quedada");
         }
+    }
+
+    /**
+     * T87a (D-067.1): the organizer chooses the host among the people going, or herself; null leaves it without one.
+     * Whoever can edit the event chooses (the captains too, on a signed one). Not on a cancelled or finished event. Someone
+     * not going, with a hidden account or blocked either way with whoever chooses is the same 404.
+     */
+    @Transactional
+    public EventDetailsDto setHost(UUID eventPublicId, String username, UserAccount user) {
+        limiter.eventEdit(user.getId());
+        Event event = findEditable(eventPublicId, user);
+        Long eventId = event.getId();
+        Long organizerId = event.getOrganizer().getId();
+        // Same lock as join and leave: she cannot leave between the check and the save
+        lockAndRefresh(event);
+        EventStatus status = statusAt(event, Instant.now());
+        if (status == EventStatus.CANCELLED || status == EventStatus.FINISHED) {
+            throw new ConflictException("La quedada ya no admite cambios de anfitriona");
+        }
+        if (username == null || username.isBlank()) {
+            event.setHost(null);
+        } else {
+            UserAccount host = userAccountRepository.findVisibleByUsernameIgnoreCase(username.strip())
+                    .filter(u -> u.getId().equals(user.getId()) || !blockService.isBlockedEitherWay(user.getId(), u.getId()))
+                    // A captain choosing on a signed event: no block with the organizer either
+                    .filter(u -> u.getId().equals(organizerId) || !blockService.isBlockedEitherWay(organizerId, u.getId()))
+                    .filter(u -> u.getId().equals(organizerId)
+                            || attendeeRepository.findStatus(eventId, u.getId()).orElse(null) == AttendeeStatus.GOING)
+                    .orElseThrow(() -> new NotFoundException("Solo puede ser anfitriona alguien que va a la quedada"));
+            event.setHost(userAccountRepository.getReferenceById(host.getId()));
+        }
+        eventRepository.saveAndFlush(event);
+        return toDetails(event, user, attendeeRepository.findStatus(eventId, user.getId()).orElse(null));
+    }
+
+    /**
+     * T87a (D-067.1): she just got a place; if it is her first event, the organizer and the host are told. Returns whether
+     * it was her first one. The caller holds the lock of the event.
+     */
+    private boolean announceIfFirstEvent(Event event, Long userId) {
+        Long organizerId = event.getOrganizer().getId();
+        if (organizerId.equals(userId) || !attendeeRepository.isFirstEvent(userId, event.getId())) {
+            return false;
+        }
+        List<Long> recipients = new ArrayList<>(List.of(organizerId));
+        UserAccount host = event.getHost();
+        if (host != null && !recipients.contains(host.getId())) {
+            recipients.add(host.getId());
+        }
+        eventPublisher.publishEvent(new FirstTimerJoined(event.getId(), userId, List.copyOf(recipients)));
+        return true;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     /** Celebrated (the question went out), not cancelled, and within the 7 days after it. */
@@ -1294,6 +1409,7 @@ public class EventService {
             eventRepository.addToAttendeeCount(event.getId(), 1);
             entityManager.refresh(event);
             eventPublisher.publishEvent(new AttendeePromoted(event.getId(), promoted.getUser().getId()));
+            announceIfFirstEvent(event, promoted.getUser().getId());
             eventChat.addAttendee(event.getId(), promoted.getUser().getId());
         }
     }
@@ -1622,6 +1738,13 @@ public class EventService {
         Community community = event.getCommunity();
         UserAccount organizer = event.getOrganizer();
         UserProfile profile = organizer.getProfile();
+        // T87a: the host, unless her account is hidden or a block stands between her and whoever looks
+        UserAccount host = event.getHost();
+        if (host != null && (host.isDeactivated()
+                || (!host.getId().equals(user.getId()) && blockService.isBlockedEitherWay(user.getId(), host.getId())))) {
+            host = null;
+        }
+        UserProfile hostProfile = host != null ? host.getProfile() : null;
         return new EventDetailsDto(
             event.getPublicId(),
             event.getTitle(),
@@ -1674,6 +1797,14 @@ public class EventService {
             canManageAttendance(event, user),
             editable && event.isVisibilityCustom(),
             editable ? visibilityChoices(event, user) : List.of(),
+            host != null ? host.getUsername() : null,
+            hostProfile != null ? hostProfile.getFullName() : null,
+            hostProfile != null ? hostProfile.getProfilePictureUrl() : null,
+            event.getMeetingPointPhotoUrl(),
+            event.getWhatToBring(),
+            event.isHasStop(),
+            event.isHasStop() ? event.getStopNote() : null,
+            event.getRegroupPoint(),
             seriesOf(event, user)
         );
     }

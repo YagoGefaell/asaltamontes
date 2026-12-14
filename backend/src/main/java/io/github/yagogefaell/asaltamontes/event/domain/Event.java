@@ -150,6 +150,32 @@ public class Event extends PublicIdEntity {
     @Column(name = "series_detached", nullable = false)
     private boolean seriesDetached;
 
+    // T87a (D-067.1): the host, chosen by the organizer among the people going (or herself). Null when there is none, and
+    // emptied when she leaves
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "host_id")
+    private UserAccount host;
+
+    // T87a «Qué saber»: photo of the meeting point (media id + URL of its medium variant, T17c), what to bring, a stop on
+    // the way (with an optional note) and where they regroup
+    @Column(name = "meeting_point_photo_media_id")
+    private java.util.UUID meetingPointPhotoMediaId;
+
+    @Column(name = "meeting_point_photo_url")
+    private String meetingPointPhotoUrl;
+
+    @Column(name = "what_to_bring", length = 300)
+    private String whatToBring;
+
+    @Column(name = "has_stop", nullable = false)
+    private boolean hasStop;
+
+    @Column(name = "stop_note", length = 120)
+    private String stopNote;
+
+    @Column(name = "regroup_point", length = 200)
+    private String regroupPoint;
+
     @Column(name = "image_url")
     private String imageUrl;
 

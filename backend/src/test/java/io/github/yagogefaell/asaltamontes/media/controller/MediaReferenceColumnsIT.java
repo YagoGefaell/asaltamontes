@@ -44,7 +44,8 @@ class MediaReferenceColumnsIT extends AbstractIntegrationTest {
                 """, String.class);
 
         assertThat(columns).containsExactlyInAnyOrder(
-                "user_profiles.avatar_media_id", "communities.cover_media_id", "conversations.group_media_id");
+                "user_profiles.avatar_media_id", "communities.cover_media_id", "conversations.group_media_id",
+                "events.meeting_point_photo_media_id");
     }
 
     @Test
@@ -54,7 +55,7 @@ class MediaReferenceColumnsIT extends AbstractIntegrationTest {
         UUID cover = upload(ana, "COMMUNITY_COVER");
         UUID groupImage = upload(ana, "GROUP_IMAGE");
         mockMvc.perform(post("/api/communities").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("name", "Guard " + System.nanoTime(), "coverMediaId", cover.toString()))))
+                        .content(json(Map.of("name", "Guard " + System.nanoTime(), "coverMediaId", cover.toString(), "place", testData.placeJson()))))
                 .andExpect(status().isCreated());
         mockMvc.perform(post("/api/conversations/group").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("groupName", "G", "groupMediaId", groupImage.toString(),

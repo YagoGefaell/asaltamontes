@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -26,7 +27,8 @@ public class CommunityRecommendationRepository {
 
     private static final String SQL = """
         WITH me AS (
-            SELECT COALESCE(lower(btrim((SELECT city FROM user_profiles WHERE user_id = :user))), '') AS city
+            SELECT COALESCE(lower(btrim(p.city)), '') AS city, p.home_lat::float8 AS lat, p.home_lng::float8 AS lng
+            FROM (SELECT 1) one LEFT JOIN user_profiles p ON p.user_id = :user
         ),
         my_provinces AS (
             SELECT DISTINCT lower(c.province) AS province
@@ -73,6 +75,12 @@ public class CommunityRecommendationRepository {
                    COALESCE(s.posts_7d, 0) * 2 + COALESCE(s.events_30d, 0) * 3 + COALESCE(s.messages_7d, 0) / 20.0 AS raw_activity,
                    CASE
                        WHEN me.city <> '' AND lower(c.city) = me.city THEN 1.0
+                       -- D-081: the place of the community near the centre of her zone
+                       WHEN me.lat IS NOT NULL AND c.latitude IS NOT NULL
+                            AND 2 * 6371.0 * asin(least(1.0, sqrt(
+                                    power(sin(radians(c.latitude - me.lat) / 2), 2)
+                                    + cos(radians(me.lat)) * cos(radians(c.latitude))
+                                      * power(sin(radians(c.longitude - me.lng) / 2), 2)))) <= :nearKm THEN 1.0
                        WHEN lower(c.province) IN (SELECT province FROM my_provinces)
                             OR (me.city <> '' AND lower(c.province) = me.city) THEN 0.4
                        ELSE 0.0
@@ -88,6 +96,8 @@ public class CommunityRecommendationRepository {
             LEFT JOIN liked li ON li.community_id = c.id
             WHERE c.visibility = 'PUBLIC'
               AND c.merged_into_id IS NULL AND c.deleted_at IS NULL
+              -- T82 (D-081): with a place (in a zone or not) or, the old ones without place, with the zone of their name
+              AND (c.zone_id IS NOT NULL OR c.latitude IS NOT NULL)
               AND NOT EXISTS (SELECT 1 FROM community_members m WHERE m.community_id = c.id AND m.user_account_id = :user)
               AND NOT EXISTS (SELECT 1 FROM community_join_requests r WHERE r.community_id = c.id AND r.user_id = :user)
               AND NOT EXISTS (
@@ -140,9 +150,14 @@ public class CommunityRecommendationRepository {
     private final NamedParameterJdbcTemplate jdbc;
     private final RecommendationProperties properties;
 
-    public CommunityRecommendationRepository(NamedParameterJdbcTemplate jdbc, RecommendationProperties properties) {
+    /** D-081: the same distance as the communities offered while creating one. */
+    private final double nearbyKm;
+
+    public CommunityRecommendationRepository(NamedParameterJdbcTemplate jdbc, RecommendationProperties properties,
+                                             @Value("${asaltamontes.community.nearby-km:20}") double nearbyKm) {
         this.jdbc = jdbc;
         this.properties = properties;
+        this.nearbyKm = nearbyKm;
     }
 
     public List<Scored> recommend(Long userId, ScoreCursor cursor, int limit) {
@@ -150,6 +165,7 @@ public class CommunityRecommendationRepository {
                 .addValue("user", userId)
                 .addValue("now", Timestamp.valueOf(LocalDateTime.now()))
                 .addValue("candidateLimit", properties.getCandidateLimit())
+                .addValue("nearKm", nearbyKm)
                 .addValue("wProximity", properties.getCommunityProximityWeight())
                 .addValue("wActivity", properties.getCommunityActivityWeight())
                 .addValue("wCircle", properties.getCommunityCircleWeight())

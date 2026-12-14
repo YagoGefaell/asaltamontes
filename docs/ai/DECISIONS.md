@@ -504,6 +504,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   3. **Aviso de duplicado:** al crear, si ya hay una comunidad (sobre todo oficial) en esa zona, se ofrece unirse a ella.
   4. **Inactividad (D17):** sin quedadas publicadas en **60 días**, fuera de recomendaciones y descubrimiento (sigue en la búsqueda y por enlace). A los **6 meses** sin quedadas ni publicaciones, aviso a la propietaria; **30 días después**, archivada (solo lectura, fuera de la búsqueda, la propietaria puede reactivarla). **Las oficiales nunca se archivan solas.** Plazos en la configuración.
 - **Consecuencias:** T82, T83. Sustituye a la zona «centro + radio» que dibuja la creadora (brief C-5) en la Fase Q2.
+- **Modificada por D-081 (2026-12-11):** los puntos 2 y 3. La comunidad elige su municipio y la zona se asigna sola; desaparece «Mi zona no está».
 
 ## D-065 · Quedadas recurrentes y recordatorios (2026-12-02)
 - **Decisión (Yago):**
@@ -678,3 +679,18 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - T74 se ejecuta **después** del reinicio, porque lo que se haga antes en el VPS se borra.
   - Modifica D-058.4, D-074.5, D-074.6 y D-052.3.
   - T76 deja de hacer falta para arrancar y pasa a la fase cerrada.
+
+## D-081 · La comunidad elige su lugar y la zona se asigna sola (2026-12-11)
+- **Contexto:** Yago, al revisar #454 (T82). Elegir la zona de una lista y pedir «Mi zona no está» obligaba a la administración a atender peticiones y no servía fuera de Vigo y Madeira. Modifica D-064.2–3.
+- **Decisión (Yago):**
+  1. **Lugar obligatorio al crear:** la comunidad elige su **municipio** con un buscador que sugiere primero lo cercano, o con «Usar mi ubicación». Se guardan el nombre del municipio (columna `city`), su provincia, su país y el **centro del municipio**. **Nunca la posición de la usuaria.**
+  2. **La zona se asigna sola** en el backend: la zona activa más cercana cuyo radio contiene el centro del municipio. Al crear o editar una zona se reasignan todas las comunidades con lugar. Sin zona se puede crear, y la comunidad sigue en recomendaciones y descubrimiento si tiene lugar (allí donde ya se usa la distancia, se descubre por distancia). Las comunidades antiguas conservan la zona que les dio su nombre (V60) hasta que elijan lugar en sus ajustes.
+  3. **Desaparece «Mi zona no está»:** sin tabla `zone_requests`, sin bandeja, sin API, sin exportación ni purga. Las zonas del panel se quedan, con el buscador de lugar. Representar una ciudad entera es la verificación de siempre (T33); no hay solicitud nueva.
+  4. **Crear en dos pantallas:** la 1.ª con la foto arriba (es la cara de la comunidad), el nombre, la descripción y «Continuar»; la 2.ª con el lugar, las **comunidades cercanas** (de la misma zona o a menos de ~20 km, configurable; las verificadas primero) con «Unirme», y «Crear comunidad». No bloquea ni hace falta «Crear otra igualmente». Volver de la 2.ª a la 1.ª no pierde lo escrito. Sin textos que anuncien pasos.
+  5. **Ajustes de la comunidad:** las capitanas cambian el lugar con el mismo selector.
+- **Interpretación de Claude (a confirmar en la PR):**
+  - El centro se guarda con 2 decimales (~1 km, como la zona de la usuaria en V48).
+  - La distancia de «cercanas» es `asaltamontes.community.nearby-km` (20 por defecto). La misma distancia cuenta en las recomendaciones como «su ciudad» cuando la usuaria tiene zona con centro.
+  - Cambiar la ciudad como texto suelto por la API (sin `place`) borra el centro y el país; la zona se queda.
+- **Pendiente de Yago:** si una comunidad verificada que cambia de lugar conserva el sello (hoy lo conserva).
+- **Consecuencias:** rehace T82 (#454): V60 sin `zone_requests` y con `latitude`, `longitude` y `country` en `communities`; `GET /api/places/communities`; desaparecen `GET /api/zones`, `GET /api/zones/{slug}/communities`, `POST /api/zones/requests` y `/api/admin/zone-requests`.

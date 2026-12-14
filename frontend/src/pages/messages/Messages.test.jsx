@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes, useNavigate, useParams } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 const auth = vi.hoisted(() => ({ sendMessage: vi.fn(() => true) }))
@@ -22,6 +22,17 @@ import Messages from './Messages.jsx'
 import { ConversationsContext } from '../../features/messages/hooks/conversations.context'
 
 // Profile screen of the navigation tests: only its back arrow matters
+function ReportStub() {
+  const navigate = useNavigate()
+  const { search } = useLocation()
+  return (
+    <>
+      <p>Denuncia {search}</p>
+      <button type="button" onClick={() => navigate(-1)}>Atrás</button>
+    </>
+  )
+}
+
 function ProfileStub() {
   const navigate = useNavigate()
   const { username } = useParams()
@@ -296,6 +307,7 @@ describe('Messages (BUG-052)', () => {
               <Route path="/communities" element={<p>Pestaña Comunidades</p>} />
               <Route path="/messages" element={<Messages />} />
               <Route path="/users/:username" element={<ProfileStub />} />
+              <Route path="/report" element={<ReportStub />} />
             </Routes>
           </ConversationsContext.Provider>
         </MemoryRouter>,
@@ -313,6 +325,19 @@ describe('Messages (BUG-052)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Atrás' }))
       expect(await screen.findByRole('button', { name: 'Ver perfil de bea' })).toBeInTheDocument()
 
+      fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+      expect(await screen.findByText('Pestaña Comunidades')).toBeInTheDocument()
+    })
+
+    it('reports a message from its menu on its own screen and comes back to the same chat (T68)', async () => {
+      renderFrom(['/communities', openChat], 1)
+
+      fireEvent.contextMenu(await screen.findByText('hola'))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Denunciar' }))
+      expect(await screen.findByText('Denuncia ?type=MESSAGE&target=m1')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Atrás' }))
+      expect(await screen.findByText('hola')).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
       expect(await screen.findByText('Pestaña Comunidades')).toBeInTheDocument()
     })

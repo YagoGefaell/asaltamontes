@@ -10,6 +10,7 @@ import io.github.yagogefaell.asaltamontes.common.identifier.UuidV7;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.dto.CreateCommunityDto;
+import io.github.yagogefaell.asaltamontes.community.dto.PlaceInputDto;
 import io.github.yagogefaell.asaltamontes.community.service.CommunityService;
 import io.github.yagogefaell.asaltamontes.message.service.MessageService;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
@@ -71,7 +72,20 @@ public class TestDataFactory {
     }
 
     public Community createCommunity(UserAccount owner) {
-        return communityService.create(new CreateCommunityDto(uniqueName("community"), "Test community", null, null), owner);
+        return communityService.create(new CreateCommunityDto(uniqueName("community"), "Test community", null, null, place()), owner);
+    }
+
+    /**
+     * D-081: the place every test community gets unless the test cares: a town at (0, 0), far from every zone and from
+     * the zones of the users of the tests, so it changes no proximity.
+     */
+    public PlaceInputDto place() {
+        return new PlaceInputDto("Pueblo de pruebas", null, "ES", 0.0, 0.0);
+    }
+
+    /** {@link #place()} as the JSON body of a request. */
+    public java.util.Map<String, Object> placeJson() {
+        return java.util.Map.of("name", "Pueblo de pruebas", "country", "ES", "latitude", 0.0, "longitude", 0.0);
     }
 
     /** A manual group: {@code creator} (its admin) and the given members. */

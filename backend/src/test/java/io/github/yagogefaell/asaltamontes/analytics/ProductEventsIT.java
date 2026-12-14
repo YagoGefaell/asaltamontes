@@ -157,7 +157,7 @@ class ProductEventsIT extends AbstractIntegrationTest {
         UserAccount bea = testData.createUser();
         Community open = testData.createCommunity(owner);
         Community closed = communityService.create(new CreateCommunityDto(testData.uniqueName("privada"), "x", null, null,
-                CommunityVisibility.PRIVATE, null, null), owner);
+                CommunityVisibility.PRIVATE, testData.place()), owner);
 
         communityService.joinCommunity(open.getPublicId(), ana);
         communityService.joinCommunity(closed.getPublicId(), bea);

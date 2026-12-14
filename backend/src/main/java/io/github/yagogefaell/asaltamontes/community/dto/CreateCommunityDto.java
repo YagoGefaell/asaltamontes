@@ -3,7 +3,9 @@ package io.github.yagogefaell.asaltamontes.community.dto;
 import java.util.UUID;
 
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record CreateCommunityDto(
@@ -23,13 +25,12 @@ public record CreateCommunityDto(
     // Optional: PUBLIC when absent (T19)
     CommunityVisibility visibility,
 
-    @Size(max = 80, message = "La ciudad no puede superar los 80 caracteres")
-    String city,
-
-    @Size(max = 80, message = "La provincia no puede superar los 80 caracteres")
-    String province
+    // D-081: its town, required; the zone comes from it (city and province of the community are taken from here)
+    @NotNull(message = "Elige el lugar de la comunidad")
+    @Valid
+    PlaceInputDto place
 ) {
-    public CreateCommunityDto(String name, String description, String imageUrl, UUID coverMediaId) {
-        this(name, description, imageUrl, coverMediaId, null, null, null);
+    public CreateCommunityDto(String name, String description, String imageUrl, UUID coverMediaId, PlaceInputDto place) {
+        this(name, description, imageUrl, coverMediaId, null, place);
     }
 }

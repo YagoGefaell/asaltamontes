@@ -112,7 +112,7 @@ class MyCommunitiesIT extends AbstractIntegrationTest {
         UserAccount bea = testData.createUser();
         UserAccount blocked = testData.createUser();
         Community secret = communityService.create(new CreateCommunityDto(testData.uniqueName("privada"), "x", null, null,
-                CommunityVisibility.PRIVATE, null, null), owner);
+                CommunityVisibility.PRIVATE, testData.place()), owner);
         communityService.joinCommunity(secret.getPublicId(), mod);
         communityService.joinCommunity(secret.getPublicId(), member);
         communityService.joinCommunity(secret.getPublicId(), ana);
@@ -156,7 +156,7 @@ class MyCommunitiesIT extends AbstractIntegrationTest {
         UserAccount blockedByMod = testData.createUser();
         UserAccount blockingMod = testData.createUser();
         Community secret = communityService.create(new CreateCommunityDto(testData.uniqueName("privada"), "x", null, null,
-                CommunityVisibility.PRIVATE, null, null), owner);
+                CommunityVisibility.PRIVATE, testData.place()), owner);
         communityService.joinCommunity(secret.getPublicId(), mod);
         mockMvc.perform(post("/api/communities/" + secret.getPublicId() + "/requests/" + mod.getUsername() + "/approve")
                 .with(auth.bearer(owner))).andExpect(status().is2xxSuccessful());

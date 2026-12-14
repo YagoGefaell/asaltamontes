@@ -1108,7 +1108,7 @@
     "/api/notifications": {
       "get": {
         "summary": "One page of the caller's notifications (T18)",
-        "description": "Newest first (createdAt DESC, id DESC). No text: the client composes the message from type + payload. Event payloads carry title, startsAt (UTC instant) and timeZone (the event's IANA zone, D-019). Notifications whose actor was blocked by the caller are hidden when reading (list and unread-count) and come back if she unblocks (T18); nothing is deleted. Types: NEW_FOLLOWER, EVENT_JOINED (waitlisted), EVENT_UPDATED (changed: startsAt | timezone | city | meetingPoint), EVENT_CANCELLED (reason) (T62a: both also to MAYBE), WAITLIST_PROMOTED, EVENT_REMINDER (hoursBefore: 24 or 2; to the people going, T62a: the 24 h one also to MAYBE, no actor, created by a job every 5 minutes, once per event and kind; moving the start re-arms them), ADDED_TO_GROUP (groupName), COMMUNITY_JOIN_REQUEST / COMMUNITY_JOIN_APPROVED / COMMUNITY_JOIN_REJECTED (communityName; target COMMUNITY with the slug; a rejection carries no actor), POST_COMMENT (excerpt: the first 80 characters of the comment; target POST with the post id; to the author of the post, never to herself). T55e (D-050): POST_LIKED (target POST) and COMMENT_LIKED (target COMMENT with the comment id; payload postId and excerpt), to the author, only for a new like and never to herself; unliking keeps the notification; the push of each goes at most once an hour per recipient and post or comment. T79a (D-063): EVENT_DID_YOU_GO (target EVENT; payload title, startsAt, timeZone), no actor, to those GOING when the event is celebrated (start + durationMin, or 3 h without it), once per event, by a job every 5 minutes; only events celebrated in the last day are asked about, and moving the start asks again after the new one. T59d (V-3): COMMUNITY_EVENT_PUBLISHED (target EVENT; payload title, startsAt, timeZone, communityName, communitySlug), to the members of a community (not banned, not who published it, no blocks) when one of its captains (owner or moderator) publishes an event in it, signed or not (T75, D-077; payload hosted says which), on creation or from a draft; one unread per person and community, the newest replaces it; it has its own switch. T66: COMMUNITY_MERGED (target COMMUNITY with the slug of the kept community; payload fromName, communityName), no actor, to the members of a community merged into another who are now in it. T40c: EVENT_JOINED, POST_COMMENT, COMMUNITY_JOIN_REQUEST, NEW_FOLLOWER, POST_LIKED and COMMENT_LIKED are grouped while unread: one notification per recipient, type and target (NEW_FOLLOWER targets the recipient's own username) with `actorCount` and `recentActors`. A new action updates the same notification (same `id`, newer `createdAt`, also over WebSocket); once read, the next one opens a new group. The unread counter counts groups.",
+        "description": "Newest first (createdAt DESC, id DESC). No text: the client composes the message from type + payload. Event payloads carry title, startsAt (UTC instant) and timeZone (the event's IANA zone, D-019). Notifications whose actor was blocked by the caller are hidden when reading (list and unread-count) and come back if she unblocks (T18); nothing is deleted. Types: NEW_FOLLOWER, EVENT_JOINED (waitlisted), EVENT_UPDATED (changed: startsAt | timezone | city | meetingPoint), EVENT_CANCELLED (reason) (T62a: both also to MAYBE), WAITLIST_PROMOTED, EVENT_REMINDER (hoursBefore: 24 or 2; to the people going, T62a: the 24 h one also to MAYBE, no actor, created by a job every 5 minutes, once per event and kind; moving the start re-arms them), ADDED_TO_GROUP (groupName), COMMUNITY_JOIN_REQUEST / COMMUNITY_JOIN_APPROVED / COMMUNITY_JOIN_REJECTED (communityName; target COMMUNITY with the slug; a rejection carries no actor), POST_COMMENT (excerpt: the first 80 characters of the comment; target POST with the post id; to the author of the post, never to herself). T55e (D-050): POST_LIKED (target POST) and COMMENT_LIKED (target COMMENT with the comment id; payload postId and excerpt), to the author, only for a new like and never to herself; unliking keeps the notification; the push of each goes at most once an hour per recipient and post or comment. T79a (D-063): EVENT_DID_YOU_GO (target EVENT; payload title, startsAt, timeZone), no actor, to those GOING when the event is celebrated (start + durationMin, or 3 h without it), once per event, by a job every 5 minutes; only events celebrated in the last day are asked about, and moving the start asks again after the new one. T59d (V-3): COMMUNITY_EVENT_PUBLISHED (target EVENT; payload title, startsAt, timeZone, communityName, communitySlug), to the members of a community (not banned, not who published it, no blocks) when one of its captains (owner or moderator) publishes an event in it, signed or not (T75, D-077; payload hosted says which), on creation or from a draft; one unread per person and community, the newest replaces it; it has its own switch. T87a (D-067.1): EVENT_FIRST_TIMER (actor: the newcomer; target EVENT; payload title, startsAt, timeZone), «X viene por primera vez», only to the organizer and the host, when someone whose first event this is gets a place (joining or from the waitlist); grouped per event while unread like EVENT_JOINED (T40c), which still goes to the organizer as before. EVENT_HOST_LEFT (no actor; target EVENT), to the organizer when the host leaves (the event has no host then). T66: COMMUNITY_MERGED (target COMMUNITY with the slug of the kept community; payload fromName, communityName), no actor, to the members of a community merged into another who are now in it. T40c: EVENT_JOINED, POST_COMMENT, COMMUNITY_JOIN_REQUEST, NEW_FOLLOWER, POST_LIKED, COMMENT_LIKED and (T87a) EVENT_FIRST_TIMER are grouped while unread: one notification per recipient, type and target (NEW_FOLLOWER targets the recipient's own username) with `actorCount` and `recentActors`. A new action updates the same notification (same `id`, newer `createdAt`, also over WebSocket); once read, the next one opens a new group. The unread counter counts groups.",
         "tags": ["Notifications"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -1615,6 +1615,19 @@
         }
       }
     },
+    "/api/places/communities": {
+      "get": {
+        "summary": "Communities near a town, offered while creating one there (T82, D-064.3, D-081)",
+        "description": "lat and lng: the centre of the town she picked. At most 5 items with the shape of GET /api/communities (CommunitySearch): those in the zone of the town and those whose place is within asaltamontes.community.nearby-km (20) of it; verified first, then the nearest (same zone without place, last), then by members. Deleted and merged communities and the ones she is banned from are left out; private ones are listed like in the search. 400 for a missing or invalid point.",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "lat", "in": "query", "required": true, "schema": { "type": "number", "minimum": -90, "maximum": 90 } },
+          { "name": "lng", "in": "query", "required": true, "schema": { "type": "number", "minimum": -180, "maximum": 180 } }
+        ],
+        "responses": { "200": { "description": "List of CommunitySearch" }, "400": { "description": "Invalid point" } }
+      }
+    },
     "/api/communities": {
       "get": {
         "summary": "Search communities (T19)",
@@ -1671,6 +1684,13 @@
             "description": "Spring Page of CommunitySearch"
           }
         }
+      },
+      "post": {
+        "summary": "Create a community (T19, T82)",
+        "description": "Body: name (required, max 100), description (max 500), coverMediaId or imageUrl (an upload of hers), visibility (PUBLIC by default) and place (T82, D-081: required, { name (the town, max 80), province (optional, max 80), country (ISO 3166-1 alpha-2), latitude, longitude (the centre of the town, kept with 2 decimals) }). city and province of the community come from place. The zone is never sent: it is the nearest active zone whose radius holds the centre, or none. The creator becomes OWNER. Before creating, the app shows the communities near the town (GET /api/places/communities). Requires a verified email when verification is enforced. Returns 201 with the community detail.",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "201": { "description": "CommunityDetails" }, "400": { "description": "Invalid data or place" }, "409": { "description": "Name taken" } }
       }
     },
     "/api/communities/me": {
@@ -1712,7 +1732,7 @@
       },
       "patch": {
         "summary": "Edit a community (T19, D-020)",
-        "description": "ref is the slug or the public id. Absent field = unchanged; explicit null clears an optional one (description, city, province, image). name cannot be null or blank. Owner and moderators edit everything except visibility, which only the owner changes. The slug does not change on rename. Fields: name, description, city, province, visibility (PUBLIC|PRIVATE), eventVisibility (T94, D-075: PUBLIC or COMMUNITY, who sees its events; only the owner, a moderator gets 403; its future events, published or drafts, follow; whoever is in one keeps seeing it), membersOpenEvents (T95: boolean, with COMMUNITY events whether any member may open one to everyone or only its captains, default false; only the owner, a moderator gets 403), coverMediaId / imageUrl (as in POST). chatEnabled is no longer a setting (T65c): it is ignored if sent. Returns the community detail (id, name, slug, description, imageUrl, role, memberCount, visibility, city, province, joinRequested, verified, eventVisibility, membersOpenEvents, archivedChat). The detail by slug (GET) and the items of GET /api/communities/me also carry eventVisibility (T94) and membersOpenEvents (T95). archivedChat (T65c, only in the detail): the caller is a member still in the archived chat of the community and it has messages; the settings link to it («Chat archivado»).",
+        "description": "ref is the slug or the public id. Absent field = unchanged; explicit null clears an optional one (description, city, province, image). name cannot be null or blank. Owner and moderators edit everything except visibility, which only the owner changes. The slug does not change on rename. Fields: name, description, city, province, visibility (PUBLIC|PRIVATE), eventVisibility (T94, D-075: PUBLIC or COMMUNITY, who sees its events; only the owner, a moderator gets 403; its future events, published or drafts, follow; whoever is in one keeps seeing it), membersOpenEvents (T95: boolean, with COMMUNITY events whether any member may open one to everyone or only its captains, default false; only the owner, a moderator gets 403), coverMediaId / imageUrl (as in POST), place (T82, D-081: as in POST; any captain changes it and the zone follows; null or an invalid place is a 400, a community never goes back to none; when place is sent, city and province are taken from it and ignored if sent). city alone (without place) with a different value clears the centre and country of the place; the zone stays. zone is not editable: it is ignored if sent. chatEnabled is no longer a setting (T65c): it is ignored if sent. Returns the community detail (id, name, slug, description, imageUrl, role, memberCount, visibility, city, province, joinRequested, verified, eventVisibility, membersOpenEvents, archivedChat, zone, place). zone (T82, D-081) is { slug, name, country }, given by the backend from the place, or null outside every zone. place is { name, province, country, latitude, longitude } or null for an old community that has not picked it; an old community with neither place nor zone is left out of the recommendations. The detail by slug (GET) and the items of GET /api/communities/me also carry eventVisibility (T94) and membersOpenEvents (T95). archivedChat (T65c, only in the detail): the caller is a member still in the archived chat of the community and it has messages; the settings link to it («Chat archivado»).",
         "tags": [
           "Communities"
         ],
@@ -2612,6 +2632,18 @@
         "responses": { "200": { "description": "The occurrence, series.active false" }, "403": { "description": "Not its organizer nor a captain" }, "404": { "description": "Unknown, not visible, or it does not repeat" } }
       }
     },
+    "/api/events/{eventId}/host": {
+      "put": {
+        "summary": "T87a (D-067.1): the organizer (whoever can edit it: the captains too on a signed event) chooses the host among the people GOING, or herself. Not on a cancelled or finished event. If the host leaves, the event has none and the organizer gets EVENT_HOST_LEFT",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "username": { "type": "string", "nullable": true, "description": "null or blank: no host" } } } } } },
+        "responses": { "200": { "description": "The event (hostUsername…)" }, "403": { "description": "She cannot edit the event" }, "404": { "description": "Unknown user, not GOING, or blocked either way with the caller" }, "409": { "description": "Cancelled or finished" }, "429": { "description": "Too many edits" } }
+      }
+    },
     "/api/events/{eventId}/attendees": {
       "get": {
         "summary": "Attendees by status: GOING (default) in order of arrival; WAITLIST by position, only for the organizer (anybody else gets an empty page, D-038.4: the waitlist count and her own position are in the event detail). Women blocked by or blocking the caller are not listed (BUG-069)",
@@ -2623,7 +2655,7 @@
           { "name": "page", "in": "query", "schema": { "type": "integer", "default": 0 } },
           { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
         ],
-        "responses": { "200": { "description": "Spring Page of { username, fullName, profilePictureUrl, status, waitlistPosition, joinedAt, attended }. attended (T79a): true, false or null (without confirming); only for the organizer, or the captains on an event signed by the community; null for everybody else" }, "400": { "description": "status=CANCELLED: those who left or were removed are not listed (BUG-120)" } }
+        "responses": { "200": { "description": "Spring Page of { username, fullName, profilePictureUrl, status, waitlistPosition, joinedAt, attended }. attended (T79a): true, false or null (without confirming); only for the organizer, or the captains on an event signed by the community; null for everybody else. firstTime (T87a, D-067.1): her first event (she never went GOING to a published one that already started, other than this, unless she was marked as not going); always false for the organizer" }, "400": { "description": "status=CANCELLED: those who left or were removed are not listed (BUG-120)" } }
       }
     },
     "/api/public/events/{eventId}": {
@@ -3304,6 +3336,39 @@
         "responses": { "204": { "description": "Marked" }, "403": { "description": "Not staff" }, "404": { "description": "Unknown feedback" } }
       }
     },
+    "/api/admin/zones": {
+      "get": {
+        "summary": "Every zone, active or not, with its live communities (T82). ADMIN only",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "List of zones", "content": { "application/json": { "schema": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "slug": { "type": "string" }, "name": { "type": "string" }, "centerLat": { "type": "number" }, "centerLng": { "type": "number" }, "radiusKm": { "type": "number" }, "country": { "type": "string" }, "active": { "type": "boolean" }, "communityCount": { "type": "integer" } } } } } } }, "403": { "description": "Not an admin" } }
+      },
+      "post": {
+        "summary": "Add a zone (T82). ADMIN only",
+        "description": "The slug comes from the name and never changes. Creating or editing a zone places again every community with a place (D-081): each goes to the nearest active zone whose radius holds its centre, or none. Inactive = no community with a place falls in it; old ones without place keep it.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "centerLat", "centerLng", "radiusKm", "country"], "properties": { "name": { "type": "string", "maxLength": 80 }, "centerLat": { "type": "number", "minimum": -90, "maximum": 90 }, "centerLng": { "type": "number", "minimum": -180, "maximum": 180 }, "radiusKm": { "type": "number", "minimum": 0.1, "maximum": 500 }, "country": { "type": "string", "description": "ISO 3166-1 alpha-2, stored in capitals" }, "active": { "type": "boolean", "default": true } } } } } },
+        "responses": { "201": { "description": "The zone (as in GET)" }, "400": { "description": "Invalid data" }, "403": { "description": "Not an admin" }, "409": { "description": "Name taken (case-insensitive)" } }
+      }
+    },
+    "/api/admin/zones/{id}": {
+      "put": {
+        "summary": "Edit a zone; every field is sent, the slug stays; the communities with a place are placed again (T82, D-081). ADMIN only",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["name", "centerLat", "centerLng", "radiusKm", "country"], "properties": { "name": { "type": "string", "maxLength": 80 }, "centerLat": { "type": "number", "minimum": -90, "maximum": 90 }, "centerLng": { "type": "number", "minimum": -180, "maximum": 180 }, "radiusKm": { "type": "number", "minimum": 0.1, "maximum": 500 }, "country": { "type": "string", "description": "ISO 3166-1 alpha-2, stored in capitals" }, "active": { "type": "boolean", "default": true } } } } } },
+        "responses": { "200": { "description": "The zone (as in GET)" }, "400": { "description": "Invalid data" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown zone" }, "409": { "description": "Name taken" } }
+      },
+      "delete": {
+        "summary": "Delete a zone no community points at (T82). ADMIN only",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "204": { "description": "Deleted" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown zone" }, "409": { "description": "Some community is in it: deactivate it instead" } }
+      }
+    },
     "/api/admin/verification-requests": {
       "get": {
         "summary": "Queue of requests for the seal (T33). ADMIN only",
@@ -3814,6 +3879,11 @@
           "durationMin": { "type": "integer", "minimum": 1, "maximum": 10080, "description": "Estimated duration; endsAt is derived from it (startsAt + durationMin). Without it, an endsAt alone still works and becomes the duration" },
           "routeUrl": { "type": "string", "maxLength": 500, "pattern": "^https://[^\\s]+$", "description": "Strava, Komoot, Wikiloc… link. Only https" },
           "externalUrl": { "type": "string", "maxLength": 500, "pattern": "^https://[^\\s]+$", "description": "Registration page of a race. Only https" },
+          "meetingPointPhotoMediaId": { "type": "string", "format": "uuid", "nullable": true, "description": "T87a «Qué saber»: photo of the meeting point, the id of an upload of hers with purpose EVENT_IMAGE (someone else's or unknown: 404; another purpose: 400). Returned as meetingPointPhotoUrl. In a PATCH, null removes it and resending the current one is no change" },
+          "whatToBring": { "type": "string", "maxLength": 300, "description": "T87a: what to bring. Blank = none" },
+          "hasStop": { "type": "boolean", "default": false, "description": "T87a: there is a stop on the way. In a PATCH it cannot be null (400)" },
+          "stopNote": { "type": "string", "maxLength": 120, "description": "T87a: the stop, e.g. «café al final». Only kept with hasStop" },
+          "regroupPoint": { "type": "string", "maxLength": 200, "description": "T87a: where the group waits for each other" },
           "hostedByCommunity": { "type": "boolean", "default": false, "description": "Signed by the community («Quedada de <comunidad> ✓»). Needs communityId and being its owner or a moderator (403 otherwise); 400 without communityId. Cannot change later" },
           "publish": { "type": "boolean", "description": "T57b. false: saved as a DRAFT only its organizer sees. true: published, and it needs latitude+longitude, a meetingPointName that is not «Por definir», distanceKm, level and terrain (422 EVENT_INCOMPLETE with `missing` otherwise). Absent: published with nothing required, as before T57b (the current form); removed in T64" },
           "repeat": { "type": "object", "required": ["frequency"], "description": "T80a (D-065): it repeats on the same day of the week and local time as startsAt; the answer is the first occurrence, and the next ones are created up to 4 still to start (a daily job keeps 4). A series counts as one towards the limit of open events. 400 with publish false (a series is published) or with endsOn before the first day", "properties": { "frequency": { "type": "string", "enum": ["WEEKLY", "BIWEEKLY"] }, "endsOn": { "type": "string", "format": "date", "description": "Last day an occurrence may fall on; absent: no end" } } }
@@ -3821,7 +3891,7 @@
       },
       "UpdateEvent": {
         "type": "object",
-        "description": "PATCH body (D-020). Every property is optional: absent = unchanged; explicit null clears it if the field is optional (400 if it is title, type, startsAt or timezone). Same constraints as CreateEvent; communityId and hostedByCommunity are ignored. visibility (T95, D-076): chosen for this event (same rules as CreateEvent with customVisibility), kept when the setting changes; an explicit null follows the setting again. noOneLeftBehind cannot be null.",
+        "description": "PATCH body (D-020). Every property is optional: absent = unchanged; explicit null clears it if the field is optional (400 if it is title, type, startsAt or timezone). Same constraints as CreateEvent; communityId and hostedByCommunity are ignored. visibility (T95, D-076): chosen for this event (same rules as CreateEvent with customVisibility), kept when the setting changes; an explicit null follows the setting again. noOneLeftBehind cannot be null. T87a: meetingPointPhotoMediaId, whatToBring, hasStop (cannot be null), stopNote and regroupPoint as in CreateEvent.",
         "properties": {
           "title": { "type": "string", "maxLength": 120, "nullable": false },
           "description": { "type": "string", "maxLength": 4000, "nullable": true },
@@ -3849,7 +3919,7 @@
       },
       "EventDetails": {
         "type": "object",
-        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (DRAFT, SCHEDULED, CANCELLED, FINISHED; a DRAFT is only returned to whoever can edit it), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, organizerVerified (T77: the organizer's account carries the ✓; EventSummary listing items carry it too), imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled). T57a: level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity. T62a: maybeCount (public number of «Puede que sí», active accounts only). T79a (D-063): celebratedAt (when it was over and «¿Fuiste?» went out, null before), attendanceOpen (celebrated, not cancelled, less than 7 days ago), attendedCount («N fueron»: confirmed attendances only; null before the celebration, and not public: only the organizer, the administration (ADMIN and MODERATOR) and the captains of its community get it), myAttended (her own answer or the organizer's mark about her, null without confirming), canMarkAttendance (she sees and marks who went). T95: customVisibility (its visibility was chosen for it; a change of the setting keeps it; only for whoever can edit it, false for everybody else) and visibilityChoices (what she may choose when editing it; empty if she cannot edit it). T80a (D-065): series (EventSeries of the occurrence, null if it does not repeat). Listing items (EventSummary) also carry level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind and hostedByCommunity for the card"
+        "description": "D-038.4: waitlistCount (public number of people waiting) and myWaitlistPosition (her own place, null unless she is on the waitlist; names and order of the waitlist are only for the organizer). CreateEvent fields plus: id (public UUID v7; the internal numeric id is never exposed, D-021), communityId (public UUID), status (DRAFT, SCHEDULED, CANCELLED, FINISHED; a DRAFT is only returned to whoever can edit it), attendeeCount, communitySlug, communityName, organizerUsername, organizerFullName, organizerPictureUrl, organizerVerified (T77: the organizer's account carries the ✓; EventSummary listing items carry it too), imageUrl, cancelReason, cancelledAt, myStatus, canEdit, inProgress (BUG-128: started and not over, not cancelled). T57a: level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity. T62a: maybeCount (public number of «Puede que sí», active accounts only). T79a (D-063): celebratedAt (when it was over and «¿Fuiste?» went out, null before), attendanceOpen (celebrated, not cancelled, less than 7 days ago), attendedCount («N fueron»: confirmed attendances only; null before the celebration, and not public: only the organizer, the administration (ADMIN and MODERATOR) and the captains of its community get it), myAttended (her own answer or the organizer's mark about her, null without confirming), canMarkAttendance (she sees and marks who went). T95: customVisibility (its visibility was chosen for it; a change of the setting keeps it; only for whoever can edit it, false for everybody else) and visibilityChoices (what she may choose when editing it; empty if she cannot edit it). T87a (D-067.1): hostUsername, hostFullName, hostPictureUrl (the host chosen by the organizer, PUT /api/events/{eventId}/host; null without one, or when a block stands between her and the caller; this detail always needs a session, the public one never carries it, D-067.2), meetingPointPhotoUrl, whatToBring, hasStop, stopNote (null without hasStop) and regroupPoint («Qué saber»). T80a (D-065): series (EventSeries of the occurrence, null if it does not repeat). Listing items (EventSummary) also carry level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind and hostedByCommunity for the card"
       },
       "EventSeries": {
         "type": "object",
@@ -3877,7 +3947,7 @@
         "type": "object",
         "properties": {
           "id": { "type": "string", "format": "uuid" },
-          "type": { "type": "string", "enum": ["NEW_FOLLOWER", "EVENT_JOINED", "EVENT_UPDATED", "EVENT_CANCELLED", "WAITLIST_PROMOTED", "EVENT_REMINDER", "ADDED_TO_GROUP", "COMMUNITY_JOIN_REQUEST", "COMMUNITY_JOIN_APPROVED", "COMMUNITY_JOIN_REJECTED", "POST_COMMENT", "COMMUNITY_EVENT_PUBLISHED", "EVENT_DID_YOU_GO", "COMMUNITY_MERGED"] },
+          "type": { "type": "string", "enum": ["NEW_FOLLOWER", "EVENT_JOINED", "EVENT_UPDATED", "EVENT_CANCELLED", "WAITLIST_PROMOTED", "EVENT_REMINDER", "ADDED_TO_GROUP", "COMMUNITY_JOIN_REQUEST", "COMMUNITY_JOIN_APPROVED", "COMMUNITY_JOIN_REJECTED", "POST_COMMENT", "COMMUNITY_EVENT_PUBLISHED", "EVENT_DID_YOU_GO", "COMMUNITY_MERGED", "EVENT_FIRST_TIMER", "EVENT_HOST_LEFT"] },
           "actor": {
             "type": "object",
             "nullable": true,

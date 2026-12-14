@@ -11,6 +11,7 @@ const SECTIONS = [
   { id: "feedback", label: "Feedback" },
   { id: "verifications", label: "Verificaciones" },
   { id: "invites", label: "Invitaciones" },
+  { id: "zones", label: "Zonas" },
 ];
 
 /**

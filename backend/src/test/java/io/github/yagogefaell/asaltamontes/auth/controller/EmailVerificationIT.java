@@ -159,7 +159,7 @@ class EmailVerificationIT extends AbstractIntegrationTest {
         UserAccount bea = testData.createUser();
 
         notVerified(mockMvc.perform(post("/api/communities").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
-                .content(json(Map.of("name", testData.uniqueName("club"), "description", "x")))));
+                .content(json(Map.of("name", testData.uniqueName("club"), "description", "x", "place", testData.placeJson())))));
         notVerified(mockMvc.perform(post("/api/events").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
                 .content(json(Map.of("title", "Quedada", "type", "MEETUP", "startsAt", Instant.now().plus(3, ChronoUnit.DAYS).toString(),
                         "timezone", "Europe/Madrid")))));
@@ -177,7 +177,7 @@ class EmailVerificationIT extends AbstractIntegrationTest {
         UserAccount bea = testData.createUser();
 
         mockMvc.perform(post("/api/communities").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
-                .content(json(Map.of("name", testData.uniqueName("club"), "description", "x")))).andExpect(status().isCreated());
+                .content(json(Map.of("name", testData.uniqueName("club"), "description", "x", "place", testData.placeJson())))).andExpect(status().isCreated());
         mockMvc.perform(post("/api/posts").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
                 .content(json(Map.of("body", "Hola")))).andExpect(status().isCreated());
         mockMvc.perform(post("/api/conversations/private").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
@@ -253,6 +253,6 @@ class EmailVerificationIT extends AbstractIntegrationTest {
 
     private io.github.yagogefaell.asaltamontes.community.domain.Community userCommunity(UserAccount owner) {
         return communityService.create(new io.github.yagogefaell.asaltamontes.community.dto.CreateCommunityDto(
-                testData.uniqueName("club"), "x", null, null), owner);
+                testData.uniqueName("club"), "x", null, null, testData.place()), owner);
     }
 }

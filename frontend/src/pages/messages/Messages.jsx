@@ -15,6 +15,7 @@ import GroupInfoPanel from "./components/GroupInfoPanel";
 import { ConversationsContext } from "../../features/messages/hooks/conversations.context";
 import useBack from "../../shared/hooks/useBack";
 import { canGoBackInApp, goBackInApp } from "../../shared/hooks/canGoBackInApp";
+import { reportPath } from "../../features/reports/utils/reportPath";
 
 // T37: with "Solo la moderación puede escribir" on, the composer gives way to who still writes
 const LOCKED_TEXT = {
@@ -118,10 +119,9 @@ const Messages = () => {
       && (location.state?.openedFromOutside ?? true)
   );
 
-  // Going to a profile from the open chat: the chat is kept in this history entry, so going back reopens it
-  // instead of showing the chat list (or leaving to the screen before it)
-  const openProfile = useCallback((username) => {
-    if (!username) return;
+  // Going to another screen (a profile, the report of a message) from the open chat: the chat is kept in this history
+  // entry, so going back reopens it instead of showing the chat list (or leaving to the screen before it)
+  const leaveChatTo = useCallback((path) => {
     if (selectedChat) {
       navigate(location.pathname, {
         replace: true,
@@ -133,8 +133,15 @@ const Messages = () => {
         },
       });
     }
-    navigate(`/users/${encodeURIComponent(username)}`);
+    navigate(path);
   }, [navigate, location.pathname, selectedChat]);
+
+  const openProfile = useCallback((username) => {
+    if (username) leaveChatTo(`/users/${encodeURIComponent(username)}`);
+  }, [leaveChatTo]);
+
+  // «Denunciar» of the message menu (T68): the report has its own screen, and «Volver» comes back to this chat
+  const handleReportMessage = useCallback((message) => leaveChatTo(reportPath("MESSAGE", message.id)), [leaveChatTo]);
 
   const handleEnterChat = useCallback(async (chat) => {
     setSelectedChat(chat);
@@ -564,6 +571,7 @@ const Messages = () => {
           groupParticipants={groupParticipants}
           moderationRole={moderationRole}
           onDeleteMessage={setMessageToDelete}
+          onReportMessage={handleReportMessage}
           canWrite={writeAccess.canWrite}
           lockedText={writeAccess.lockedText}
           onSelectedAvatarError={() => {

@@ -11,8 +11,17 @@ const DEBOUNCE_MS = 350
  * "Nombre del lugar" with suggestions as she types (combobox). She can keep a free text
  * ("Parking del Teleférico") or pick a suggestion, which calls `onPick(place)` with its name, city and coordinates.
  * `near` ranks the suggestions around the point or the map area she is looking at.
+ * The texts default to the meeting point; other forms (the admin zones, the place of a community) pass their own, and
+ * `layer` narrows the suggestions to one kind (`city`: towns).
  */
-export default function PlaceAutocomplete({ value, onChange, onPick, near = null, error, maxLength }) {
+export default function PlaceAutocomplete({
+  value, onChange, onPick, near = null, layer = null, error, maxLength, id, disabled = false,
+  label = 'Nombre del lugar',
+  ariaLabel = 'Lugar',
+  placeholder = 'Busca un sitio o escribe el nombre',
+  errorText = 'No se ha podido buscar. Marca el punto en el mapa.',
+  emptyText = 'Sin resultados. Puedes dejar el nombre y marcar el punto en el mapa.',
+}) {
   const listId = useId()
   const [places, setPlaces] = useState([])
   const [status, setStatus] = useState('idle') // idle | loading | done | error
@@ -34,7 +43,7 @@ export default function PlaceAutocomplete({ value, onChange, onPick, near = null
     const timer = setTimeout(async () => {
       setStatus('loading')
       try {
-        const found = await searchPlaces(query, { near: nearRef.current, signal: controller.signal })
+        const found = await searchPlaces(query, { near: nearRef.current, layer, signal: controller.signal })
         setPlaces(found)
         setActive(-1)
         setStatus('done')
@@ -46,7 +55,7 @@ export default function PlaceAutocomplete({ value, onChange, onPick, near = null
       clearTimeout(timer)
       controller.abort()
     }
-  }, [value])
+  }, [value, layer])
 
   const pick = (place) => {
     typedRef.current = false
@@ -76,10 +85,12 @@ export default function PlaceAutocomplete({ value, onChange, onPick, near = null
   return (
     <div className="place-search">
       <Input
-        label="Nombre del lugar"
-        aria-label="Lugar"
-        placeholder="Busca un sitio o escribe el nombre"
+        id={id}
+        label={label}
+        aria-label={ariaLabel}
+        placeholder={placeholder}
         maxLength={maxLength}
+        disabled={disabled}
         value={value}
         error={error}
         role="combobox"
@@ -100,9 +111,9 @@ export default function PlaceAutocomplete({ value, onChange, onPick, near = null
       {showList && (
         <div className="place-search__panel">
           {status === 'loading' && places.length === 0 && <p className="place-search__status" role="status">Buscando…</p>}
-          {status === 'error' && <p className="place-search__status" role="status">No se ha podido buscar. Marca el punto en el mapa.</p>}
+          {status === 'error' && <p className="place-search__status" role="status">{errorText}</p>}
           {status === 'done' && places.length === 0 && (
-            <p className="place-search__status" role="status">Sin resultados. Puedes dejar el nombre y marcar el punto en el mapa.</p>
+            <p className="place-search__status" role="status">{emptyText}</p>
           )}
           <ul id={listId} role="listbox" aria-label="Lugares encontrados" className="place-search__list">
             {places.map((place, i) => (

@@ -28,8 +28,13 @@ describe('ReportPage', () => {
     expect(screen.getByText('origen')).toBeInTheDocument()
   })
 
-  it('sends her home when the type or the target is missing or unknown', () => {
+  it('reports a chat message with its own title (T68)', () => {
     renderAt('/report?type=MESSAGE&target=m1')
+    expect(screen.getByRole('heading', { name: 'Denunciar mensaje' })).toBeInTheDocument()
+  })
+
+  it('sends her home when the type or the target is missing or unknown', () => {
+    renderAt('/report?type=MEDIA&target=m1')
     expect(screen.getByText('inicio')).toBeInTheDocument()
   })
 })
