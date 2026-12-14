@@ -1,6 +1,6 @@
 # T80 — Quedadas recurrentes (series)
 
-- **Estado:** en curso (T80a y T80b hechos; T80c pendiente)
+- **Estado:** hecho (T80a, T80b y T80c)
 - **Fase:** A · **Área:** quedadas, notificaciones · **Prioridad:** alta · **Tipo:** feature
 - **Propuesta:** P1 (brief Q-6) · **Decisión:** D-065
 - **Depende de:** T79 (para la regla de 3 sin confirmar), T64a (formulario guiado)
@@ -27,11 +27,11 @@ Crear costumbre: «Martes 19:00, Samil, 6:30 min/km» avisa cada semana sin que 
 - Con **3 ocurrencias seguidas** sin asistencia confirmada (T79), notificación «¿Sigues en [serie]?» (Sí / Salir); sin respuesta en 7 días, sale de las futuras sin penalización. Valores en la configuración.
 
 ## Criterios de aceptación
-- [ ] Una serie semanal tiene siempre 4 ocurrencias futuras; la quincenal, cada 14 días.
-- [ ] Apuntada a la serie, recibe los recordatorios de cada ocurrencia sin hacer nada.
-- [ ] Cambiar o cancelar una ocurrencia no toca las demás.
-- [ ] «Esta semana no puedo» libera su plaza solo esa semana.
-- [ ] Tras 3 sin confirmar y sin respuesta, sale de las futuras.
+- [x] Una serie semanal tiene siempre 4 ocurrencias futuras; la quincenal, cada 14 días.
+- [x] Apuntada a la serie, recibe los recordatorios de cada ocurrencia sin hacer nada.
+- [x] Cambiar o cancelar una ocurrencia no toca las demás.
+- [x] «Esta semana no puedo» libera su plaza solo esa semana.
+- [x] Tras 3 sin confirmar y sin respuesta, sale de las futuras.
 
 ## Cómo quedó T80a (interpretaciones, se confirman en la PR)
 - API: `POST /api/events` con `repeat {frequency, endsOn?}` crea la serie (la respuesta es la 1.ª ocurrencia); la serie se maneja desde cualquiera de sus ocurrencias: `POST /api/events/{id}/series/join|leave|cancel` y `PATCH /api/events/{id}/series` (campos de la quedada salvo la fecha, más `time` y `endsOn`). `EventDetails.series` dice si se repite.
@@ -50,6 +50,14 @@ Crear costumbre: «Martes 19:00, Samil, 6:30 min/km» avisa cada semana sin que 
 - La organizadora (o capitanas en firmadas) cancela la serie desde el menú ⋯ («Cancelar la serie», con confirmación). Editar la serie desde la UI queda pendiente (la API existe).
 - Ajustes: el interruptor de `EVENT_REMINDER` se lee «Recordatorios de quedadas (24 h y 2 h antes)».
 - Decisión de Yago (14-12): la plantilla copia los campos de T87a (foto del punto, qué llevar, parada, reagrupamiento) y la anfitriona. La foto solo se copia si sigue existiendo. La anfitriona de la serie se elige con `host` en el PATCH de la serie (organizadora o miembro de la serie); se pone en las futuras no editadas a mano donde va y en las nuevas una vez dentro; salir de la serie la quita. El export de datos no incluye su id interno.
+
+## Cómo quedó T80c (interpretaciones, se confirman en la PR)
+- «Esta semana no puedo» es salir de esa ocurrencia (`POST /api/events/{id}/leave`): libera la plaza y sigue en la serie. Solo en el recordatorio de 24 h de una ocurrencia y no para su organizadora (no puede salir); el de 2 h no lo lleva. El payload lleva `skipWeek: true`.
+- Botón en la notificación (Chrome/Android/escritorio): el service worker no tiene la sesión, así que el botón abre `/events/{id}?week=skip` y la ficha la saca al cargar. Para que un enlace pegado con `?week=skip` no saque a nadie, el botón deja una marca de un solo uso (10 min) en la caché del navegador; sin marca solo se destaca el botón. Sin botones (Safari de iPhone) y desde la lista de avisos, el toque abre `?week=ask`: «Esta semana no puedo» destacado bajo «Se repite…».
+- «Seguidas» = sus 3 últimas ocurrencias en las que estaba en «Voy» (las que dejó con «Esta semana no puedo» no cuentan ni cortan), todas sin «Sí, fui» (sin contestar o «No pude ir»). Cada una cuenta 2 días después de celebrarse (para que conteste «¿Fuiste?»). Solo cuentan las posteriores a apuntarse a la serie y a su último «Sí».
+- La pregunta la hace la tarea diaria de series; una sola vez por pregunta, y solo si quedan ocurrencias por delante (si no, no hay plaza que liberar). La notificación `EVENT_SERIES_STILL_IN` abre la próxima ocurrencia, donde «¿Sigues en la serie?» (Sí / Salir) sustituye a «Salir de la serie». No tiene interruptor en Ajustes.
+- Sin respuesta en 7 días: sale de la serie y de las ocurrencias por venir como si saliera ella, sin aviso a ella (no hay penalizaciones en la app que evitar).
+- Valores en `application.properties`: `asaltamontes.events.series.still-in.occurrences=3`, `.settle=P2D`, `.answer-window=P7D`.
 
 ## Tests requeridos
 - IT de generación (idempotente, cambio de hora de verano), apuntarse/salir, edición, cancelación y la regla de fantasmas. Componentes. `/ui-review`.
