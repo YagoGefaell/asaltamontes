@@ -139,6 +139,90 @@ public interface EventSeriesRepository extends JpaRepository<EventSeries, Long> 
         """, nativeQuery = true)
     int removeMembersBetween(@Param("a") Long a, @Param("b") Long b);
 
+    // ---- «¿Sigues en la serie?» (T80c, D-065.4b) ----
+
+    /** A member of a series, by its internal ids (never leaves the server). */
+    interface MemberRef {
+        Long getSeriesId();
+
+        Long getUserId();
+    }
+
+    /**
+     * Whether she is in it and, if so, whether «¿Sigues en la serie?» is waiting for her answer: empty when she is not a
+     * member.
+     */
+    @Query(value = """
+        SELECT still_in_asked_at IS NOT NULL FROM event_series_members WHERE series_id = :seriesId AND user_id = :userId
+        """, nativeQuery = true)
+    Optional<Boolean> findStillInAsked(@Param("seriesId") Long seriesId, @Param("userId") Long userId);
+
+    /**
+     * Members of an active series with no question pending whose last {@code n} occurrences she was going to (over by
+     * {@code settled}, so she had time to say «¿Fuiste?») were all without confirming she went. Only the occurrences that
+     * started after she joined and after her last «Sí» count. In (series, user) order after the given pair, for the job to
+     * walk them in pages.
+     */
+    @Query(value = """
+        SELECT r.series_id AS "seriesId", r.user_id AS "userId"
+        FROM (
+            SELECT m.series_id, m.user_id, a.attended,
+                   row_number() OVER (PARTITION BY m.series_id, m.user_id ORDER BY e.starts_at DESC, e.id DESC) AS rn
+            FROM event_series_members m
+            JOIN event_series s ON s.id = m.series_id
+            JOIN events e ON e.series_id = m.series_id
+            JOIN event_attendees a ON a.event_id = e.id AND a.user_id = m.user_id
+            WHERE s.cancelled_at IS NULL AND m.still_in_asked_at IS NULL
+              AND (m.series_id, m.user_id) > (:afterSeries, :afterUser)
+              AND e.status = 'SCHEDULED' AND e.celebrated_at IS NOT NULL AND e.celebrated_at <= :settled
+              AND e.starts_at > GREATEST(m.joined_at, m.still_in_answered_at)
+              AND a.status = 'GOING'
+        ) r
+        WHERE r.rn <= :n
+        GROUP BY r.series_id, r.user_id
+        HAVING count(*) = :n AND bool_and(r.attended IS NOT TRUE)
+        ORDER BY r.series_id, r.user_id
+        LIMIT :limit
+        """, nativeQuery = true)
+    List<MemberRef> findStillInCandidates(@Param("n") int n, @Param("settled") Instant settled,
+                                          @Param("afterSeries") Long afterSeries, @Param("afterUser") Long afterUser,
+                                          @Param("limit") int limit);
+
+    /** Claims the question for her: only when none is pending, so she is asked once. */
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+        UPDATE event_series_members SET still_in_asked_at = :now
+        WHERE series_id = :seriesId AND user_id = :userId AND still_in_asked_at IS NULL
+        """, nativeQuery = true)
+    int claimStillIn(@Param("seriesId") Long seriesId, @Param("userId") Long userId, @Param("now") Instant now);
+
+    /** Her «Sí»: no question pending, and the count starts again from now. 0 when nothing was asked (or she is out). */
+    @Modifying(flushAutomatically = true)
+    @Query(value = """
+        UPDATE event_series_members SET still_in_asked_at = NULL, still_in_answered_at = :now
+        WHERE series_id = :seriesId AND user_id = :userId AND still_in_asked_at IS NOT NULL
+        """, nativeQuery = true)
+    int answerStillIn(@Param("seriesId") Long seriesId, @Param("userId") Long userId, @Param("now") Instant now);
+
+    /** The members asked before {@code askedBefore} who did not answer, in (series, user) order after the given pair. */
+    @Query(value = """
+        SELECT series_id AS "seriesId", user_id AS "userId" FROM event_series_members
+        WHERE still_in_asked_at IS NOT NULL AND still_in_asked_at <= :askedBefore
+          AND (series_id, user_id) > (:afterSeries, :afterUser)
+        ORDER BY series_id, user_id
+        LIMIT :limit
+        """, nativeQuery = true)
+    List<MemberRef> findStillInUnanswered(@Param("askedBefore") Instant askedBefore, @Param("afterSeries") Long afterSeries,
+                                          @Param("afterUser") Long afterUser, @Param("limit") int limit);
+
+    @Query(value = """
+        SELECT EXISTS (SELECT 1 FROM event_series_members
+                       WHERE series_id = :seriesId AND user_id = :userId
+                         AND still_in_asked_at IS NOT NULL AND still_in_asked_at <= :askedBefore)
+        """, nativeQuery = true)
+    boolean isStillInUnansweredSince(@Param("seriesId") Long seriesId, @Param("userId") Long userId,
+                                     @Param("askedBefore") Instant askedBefore);
+
     /** Her account is being deleted: she leaves every series. */
     @Modifying(flushAutomatically = true)
     @Query(value = "DELETE FROM event_series_members WHERE user_id = :userId", nativeQuery = true)

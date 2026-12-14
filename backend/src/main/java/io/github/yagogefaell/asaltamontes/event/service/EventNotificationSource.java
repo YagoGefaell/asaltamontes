@@ -22,8 +22,15 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class EventNotificationSource {
 
-    /** The bits a notification shows: the title and the start with the event's own zone (D-019). */
-    public record EventInfo(UUID publicId, String title, Instant startsAt, String timezone, Long organizerId) {
+    /**
+     * The bits a notification shows: the title and the start with the event's own zone (D-019). {@code inSeries}: an
+     * occurrence of a series (T80c: its 24 h reminder offers «Esta semana no puedo»).
+     */
+    public record EventInfo(UUID publicId, String title, Instant startsAt, String timezone, Long organizerId, boolean inSeries) {
+
+        public EventInfo(UUID publicId, String title, Instant startsAt, String timezone, Long organizerId) {
+            this(publicId, title, startsAt, timezone, organizerId, false);
+        }
     }
 
     private final EventRepository eventRepository;
@@ -39,7 +46,8 @@ public class EventNotificationSource {
     @Transactional(readOnly = true)
     public Optional<EventInfo> find(Long eventId) {
         return eventRepository.findById(eventId)
-                .map(e -> new EventInfo(e.getPublicId(), e.getTitle(), e.getStartsAt(), e.getTimezone(), e.getOrganizer().getId()));
+                .map(e -> new EventInfo(e.getPublicId(), e.getTitle(), e.getStartsAt(), e.getTimezone(), e.getOrganizer().getId(),
+                        e.getSeries() != null));
     }
 
     /** Users with the event in one of the given states, in a single query. */

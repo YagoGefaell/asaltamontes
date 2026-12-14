@@ -122,6 +122,23 @@ class WebPushSenderTest {
     }
 
     @Test
+    void aButtonGoesInThePayload_onlyWhenThePushHasOne() throws Exception {
+        WebPushSender sender = sender(3000);
+        var button = new io.github.yagogefaell.asaltamontes.push.service.PushMessage.Action("skip-week", "Esta semana no puedo",
+                "/events/e1?week=skip");
+
+        var with = objectMapper.readTree(sender.payload(message.withAction(button).withBadge(1)));
+        var without = objectMapper.readTree(sender.payload(message));
+
+        assertThat(with.get("actions")).hasSize(1);
+        assertThat(with.get("actions").get(0).get("action").asText()).isEqualTo("skip-week");
+        assertThat(with.get("actions").get(0).get("title").asText()).isEqualTo("Esta semana no puedo");
+        assertThat(with.get("actions").get(0).get("url").asText()).isEqualTo("/events/e1?week=skip");
+        assertThat(with.get("badge").asInt()).isEqualTo(1);
+        assertThat(without.has("actions")).isFalse();
+    }
+
+    @Test
     void reusesTheVapidTokenOfAnOrigin() throws Exception {
         service.respond(201);
         service.respond(201);

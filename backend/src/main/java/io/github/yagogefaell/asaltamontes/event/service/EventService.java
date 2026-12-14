@@ -1874,8 +1874,10 @@ public class EventService {
         if (series == null) {
             return null;
         }
+        // T80c: empty when she is not in it; true while «¿Sigues en la serie?» waits for her answer
+        Optional<Boolean> stillInAsked = seriesRepository.findStillInAsked(series.getId(), user.getId());
         return new EventSeriesDto(series.getPublicId(), series.getFrequency(), series.getFirstDate().getDayOfWeek(),
                 series.getLocalTime(), series.getTimezone(), series.getEndsOn(), series.isActive(),
-                seriesRepository.isMember(series.getId(), user.getId()), event.isSeriesDetached());
+                stillInAsked.isPresent(), event.isSeriesDetached(), stillInAsked.orElse(false));
     }
 }

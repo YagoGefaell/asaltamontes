@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.Date;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -293,6 +294,13 @@ public class WebPushSender implements PushSender {
         json.put("kind", message.kind());
         json.put("type", message.type());
         json.put("badge", message.badge());
+        if (message.action() != null) {
+            Map<String, Object> action = new LinkedHashMap<>();
+            action.put("action", message.action().id());
+            action.put("title", message.action().title());
+            action.put("url", message.action().url());
+            json.put("actions", List.of(action));
+        }
         try {
             return objectMapper.writeValueAsBytes(json);
         } catch (JsonProcessingException e) {

@@ -2,6 +2,7 @@ package io.github.yagogefaell.asaltamontes.event.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -33,6 +34,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.service.CommunityModerationService;
 import io.github.yagogefaell.asaltamontes.community.service.CommunityService;
+import io.github.yagogefaell.asaltamontes.event.maintenance.EventReminderJob;
 import io.github.yagogefaell.asaltamontes.event.maintenance.EventSeriesJob;
 import io.github.yagogefaell.asaltamontes.event.service.EventSeriesService;
 import io.github.yagogefaell.asaltamontes.event.service.OpenEventsLimit;
@@ -54,6 +56,7 @@ class EventSeriesIT extends AbstractIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private EventSeriesService seriesService;
     @Autowired private EventSeriesJob job;
+    @Autowired private EventReminderJob reminderJob;
     @Autowired private OpenEventsLimit openEventsLimit;
     @Autowired private CommunityService communityService;
     @Autowired private CommunityModerationService moderation;
@@ -361,6 +364,86 @@ class EventSeriesIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void theDayBeforeReminder_offersThisWeekNot_toTheMembers_butNotToTheOrganizer() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UUID first = id(create(ana, series(Instant.now().plus(Duration.ofDays(2)), "WEEKLY")).andExpect(status().isCreated()));
+        mockMvc.perform(post("/api/events/" + first + "/series/join").with(auth.bearer(bea))).andExpect(status().isOk());
+        jdbc.update("UPDATE events SET starts_at = ? WHERE public_id = ?",
+                java.sql.Timestamp.from(Instant.now().plus(Duration.ofMinutes(23 * 60 + 30))), first);
+
+        reminderJob.run(Instant.now());
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            assertThat(reminderSkip(bea, first)).containsExactly("true");
+            assertThat(reminderSkip(ana, first)).hasSize(1).containsOnlyNulls();
+        });
+        // «Esta semana no puedo»: out of this one, still in the series
+        mockMvc.perform(post("/api/events/" + first + "/leave").with(auth.bearer(bea)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.myStatus").value("CANCELLED"))
+                .andExpect(jsonPath("$.series.member").value(true));
+        assertThat(statuses(seriesIdOf(first), bea)).containsExactly("CANCELLED", "GOING", "GOING", "GOING");
+    }
+
+    @Test
+    void threeOccurrencesInARowWithoutConfirming_askIfSheStaysOnce_andWithoutAnAnswerSheLeavesTheOnesToCome() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UserAccount eva = testData.createUser();
+        UUID first = id(create(ana, series(Instant.now().plus(Duration.ofDays(2)), "WEEKLY")).andExpect(status().isCreated()));
+        long seriesId = seriesIdOf(first);
+        mockMvc.perform(post("/api/events/" + first + "/series/join").with(auth.bearer(bea))).andExpect(status().isOk());
+        mockMvc.perform(post("/api/events/" + first + "/series/join").with(auth.bearer(eva))).andExpect(status().isOk());
+        List<UUID> occurrences = occurrences(seriesId);
+        UUID next = occurrences.get(3);
+        // The first three took place 3, 2 and 1 weeks ago (she joined before); nobody confirmed going
+        jdbc.update("UPDATE event_series_members SET joined_at = now() - interval '60 days' WHERE series_id = ?", seriesId);
+        for (int i = 0; i < 3; i++) {
+            Instant start = Instant.now().minus(Duration.ofDays(7L * (3 - i)));
+            jdbc.update("UPDATE events SET starts_at = ?, celebrated_at = ? WHERE public_id = ?", java.sql.Timestamp.from(start),
+                    java.sql.Timestamp.from(start.plus(Duration.ofHours(2))), occurrences.get(i));
+        }
+        // Eva went to one of them: she is not asked
+        jdbc.update("UPDATE event_attendees SET attended = true, attended_source = 'SELF', attended_at = now() "
+                + "WHERE user_id = ? AND event_id = (SELECT id FROM events WHERE public_id = ?)", eva.getId(), occurrences.get(1));
+
+        assertThat(job.stillIn(Instant.now())).isEqualTo(1);
+        assertThat(job.stillIn(Instant.now())).isZero(); // asked once
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(notifications(bea, "EVENT_SERIES_STILL_IN")).isEqualTo(1));
+        assertThat(notifications(eva, "EVENT_SERIES_STILL_IN")).isZero();
+        assertThat(jdbc.queryForObject("SELECT target_ref FROM notifications WHERE recipient_id = ? AND type = 'EVENT_SERIES_STILL_IN'",
+                String.class, bea.getId())).isEqualTo(next.toString());
+        mockMvc.perform(get("/api/events/" + next).with(auth.bearer(bea))).andExpect(jsonPath("$.series.stillInAsked").value(true));
+        mockMvc.perform(get("/api/events/" + next).with(auth.bearer(eva))).andExpect(jsonPath("$.series.stillInAsked").value(false));
+
+        // «Sí»: she stays, and the same three no longer count
+        mockMvc.perform(post("/api/events/" + next + "/series/stay").with(auth.bearer(bea)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.series.member").value(true))
+                .andExpect(jsonPath("$.series.stillInAsked").value(false));
+        assertThat(job.stillIn(Instant.now())).isZero();
+        // Not in the series: nothing to answer
+        UserAccount noa = testData.createUser();
+        mockMvc.perform(post("/api/events/" + next + "/series/stay").with(auth.bearer(noa))).andExpect(status().isConflict());
+
+        // Asked again later and no answer in 7 days: out of the series and of the ones to come, nobody else touched
+        jdbc.update("UPDATE event_series_members SET still_in_answered_at = NULL WHERE series_id = ? AND user_id = ?", seriesId, bea.getId());
+        assertThat(job.stillIn(Instant.now())).isEqualTo(1);
+        jdbc.update("UPDATE event_series_members SET still_in_asked_at = now() - interval '6 days' WHERE series_id = ? AND user_id = ?",
+                seriesId, bea.getId());
+        job.stillIn(Instant.now());
+        assertThat(isMember(seriesId, bea)).isTrue();
+        jdbc.update("UPDATE event_series_members SET still_in_asked_at = now() - interval '8 days' WHERE series_id = ? AND user_id = ?",
+                seriesId, bea.getId());
+        job.stillIn(Instant.now());
+        assertThat(isMember(seriesId, bea)).isFalse();
+        assertThat(statuses(seriesId, bea)).containsExactly("GOING", "GOING", "GOING", "CANCELLED");
+        assertThat(isMember(seriesId, eva)).isTrue();
+        assertThat(statuses(seriesId, eva)).containsOnly("GOING");
+    }
+
+    @Test
     void anEventThatDoesNotRepeat_hasNoSeries() throws Exception {
         UserAccount ana = testData.createUser();
         UUID single = id(create(ana, single()).andExpect(status().isCreated()).andExpect(jsonPath("$.series").isEmpty()));
@@ -418,6 +501,13 @@ class EventSeriesIT extends AbstractIntegrationTest {
     private int notifications(UserAccount user, String type) {
         return jdbc.queryForObject("SELECT count(*) FROM notifications WHERE recipient_id = ? AND type = ?", Integer.class,
                 user.getId(), type);
+    }
+
+    /** The «skipWeek» of each reminder she got for this event (null when it has none). */
+    private List<String> reminderSkip(UserAccount user, UUID event) {
+        return jdbc.queryForList("""
+                SELECT payload->>'skipWeek' FROM notifications WHERE recipient_id = ? AND type = 'EVENT_REMINDER' AND target_ref = ?
+                """, String.class, user.getId(), event.toString());
     }
 
     private int notificationsBy(UserAccount user, String type, UserAccount actor) {

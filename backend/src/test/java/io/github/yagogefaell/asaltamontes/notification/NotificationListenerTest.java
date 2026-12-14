@@ -86,4 +86,26 @@ class NotificationListenerTest {
         assertThat(captor.getValue().targetRef()).isEqualTo(id.toString());
         assertThat(captor.getValue().actorId()).isEqualTo(3L);
     }
+
+    @Test
+    void theDayBeforeReminderOfAnOccurrence_offersThisWeekNot_toAllButItsOrganizer() {
+        UUID id = UUID.randomUUID();
+        when(source.find(5L)).thenReturn(Optional.of(new EventInfo(id, "Martes", Instant.now(), "Europe/Madrid", 9L, true)));
+        when(source.attendeeUserIds(any(), any())).thenReturn(List.of(9L, 3L, 7L));
+        when(service.create(any(), any())).thenReturn(List.of());
+
+        listener.onEventReminder(new io.github.yagogefaell.asaltamontes.event.service.EventReminder(5L, 24));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(NewNotification.class);
+        verify(service).create(captor.capture(), org.mockito.ArgumentMatchers.eq(List.of(3L, 7L)));
+        assertThat(captor.getValue().payload()).containsEntry("skipWeek", true);
+        verify(service).create(captor.capture(), org.mockito.ArgumentMatchers.eq(List.of(9L)));
+        assertThat(captor.getValue().payload()).doesNotContainKey("skipWeek");
+
+        // Two hours before, or a single event: one plain reminder for all
+        org.mockito.Mockito.clearInvocations(service);
+        listener.onEventReminder(new io.github.yagogefaell.asaltamontes.event.service.EventReminder(5L, 2));
+        verify(service).create(captor.capture(), org.mockito.ArgumentMatchers.eq(List.of(9L, 3L, 7L)));
+        assertThat(captor.getValue().payload()).doesNotContainKey("skipWeek");
+    }
 }

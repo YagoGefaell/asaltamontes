@@ -94,6 +94,31 @@ class PushContentFactoryTest {
     }
 
     @Test
+    void theDayBeforeReminderOfAnOccurrence_hasTheThisWeekButton_andWithoutButtonsOpensItAtHand() {
+        UUID ref = UUID.randomUUID();
+        TargetDto target = new TargetDto(NotificationTargetType.EVENT, ref.toString());
+
+        PushMessage skippable = factory.forNotification(notification(NotificationType.EVENT_REMINDER, null, 1, target,
+                Map.of("title", "Martes", "hoursBefore", 24, "skipWeek", true)));
+        PushMessage plain = factory.forNotification(notification(NotificationType.EVENT_REMINDER, null, 1, target,
+                Map.of("title", "Martes", "hoursBefore", 24)));
+
+        assertThat(skippable.url()).isEqualTo("/events/" + ref + "?week=ask");
+        assertThat(skippable.action()).isEqualTo(new PushMessage.Action("skip-week", "Esta semana no puedo",
+                "/events/" + ref + "?week=skip"));
+        // The badge is added later and keeps the button
+        assertThat(skippable.withBadge(2).action()).isEqualTo(skippable.action());
+        assertThat(plain.url()).isEqualTo("/events/" + ref);
+        assertThat(plain.action()).isNull();
+
+        PushMessage stillIn = factory.forNotification(notification(NotificationType.EVENT_SERIES_STILL_IN, null, 1, target,
+                Map.of("title", "Martes")));
+        assertThat(stillIn.title()).isEqualTo("Martes");
+        assertThat(stillIn.body()).isEqualTo("¿Sigues en esta serie?");
+        assertThat(stillIn.url()).isEqualTo("/events/" + ref);
+    }
+
+    @Test
     void withThePreviewHidden_noNotificationCarriesTextWrittenByUsers_butStillSaysWho() {
         UUID ref = UUID.randomUUID();
         for (NotificationType type : NotificationType.values()) {

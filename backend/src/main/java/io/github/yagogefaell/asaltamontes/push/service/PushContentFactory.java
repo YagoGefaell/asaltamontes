@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Component;
 
+import io.github.yagogefaell.asaltamontes.notification.domain.NotificationTargetType;
 import io.github.yagogefaell.asaltamontes.notification.domain.NotificationType;
 import io.github.yagogefaell.asaltamontes.notification.dto.ActorDto;
 import io.github.yagogefaell.asaltamontes.notification.dto.NotificationDto;
@@ -25,6 +26,8 @@ public class PushContentFactory {
     static final String HIDDEN_PREVIEW = "Mensaje nuevo";
     private static final Duration DEFAULT_TTL = Duration.ofHours(4);
     private static final Duration REMINDER_TTL = Duration.ofHours(2);
+    /** The id of the «Esta semana no puedo» button, known to {@code push-sw.js}. */
+    static final String SKIP_WEEK_ACTION = "skip-week";
 
     /** {@code groupName} is null in a private chat, where the title is the person. */
     public PushMessage forChatMessage(UUID conversationId, String groupName, String senderName, String content) {
@@ -117,6 +120,11 @@ public class PushContentFactory {
                 urgency = Urgency.HIGH;
                 ttl = REMINDER_TTL;
             }
+            // T80c (D-065.4b): she answers in the occurrence it opens
+            case EVENT_SERIES_STILL_IN -> {
+                title = eventTitle;
+                body = "¿Sigues en esta serie?";
+            }
             // T87a (D-067.1): to the organizer and the host
             case EVENT_FIRST_TIMER -> {
                 title = who;
@@ -167,8 +175,20 @@ public class PushContentFactory {
             }
         }
         String ref = n.target() == null ? null : n.target().ref();
-        return new PushMessage(shorten(title, MAX_TITLE), shorten(body, MAX_BODY), route(n), "n:" + n.type() + ":" + ref,
-                "notification", n.type().name(), urgency, ttl);
+        PushMessage message = new PushMessage(shorten(title, MAX_TITLE), shorten(body, MAX_BODY), route(n),
+                "n:" + n.type() + ":" + ref, "notification", n.type().name(), urgency, ttl);
+        // T80c (D-065.4a): the button opens the occurrence and leaves it (the service worker marks that it came from here)
+        if (skipsWeek(n) && n.target().type() == NotificationTargetType.EVENT && n.target().ref() != null) {
+            message = message.withAction(new PushMessage.Action(SKIP_WEEK_ACTION, "Esta semana no puedo",
+                    "/events/" + encode(n.target().ref()) + "?week=skip"));
+        }
+        return message;
+    }
+
+    /** The 24 h reminder of an occurrence of a series she can leave (T80c). */
+    private static boolean skipsWeek(NotificationDto n) {
+        return n.type() == NotificationType.EVENT_REMINDER && n.payload() != null
+                && Boolean.TRUE.equals(n.payload().get("skipWeek")) && n.target() != null;
     }
 
     /** Mirrors {@code notificationDestination} of the frontend; always an in-app path. */
@@ -181,7 +201,8 @@ public class PushContentFactory {
         }
         String ref = encode(n.target().ref());
         return switch (n.target().type()) {
-            case EVENT -> "/events/" + ref;
+            // T80c: without buttons (Safari on iPhone) the tap opens it with «Esta semana no puedo» at hand
+            case EVENT -> "/events/" + ref + (skipsWeek(n) ? "?week=ask" : "");
             case COMMUNITY -> n.type() == NotificationType.COMMUNITY_JOIN_REQUEST
                     ? "/communities/" + ref + "/settings/requests" : "/communities/" + ref;
             case POST -> n.type() == NotificationType.POST_LIKED ? "/posts/" + ref : "/posts/" + ref + "?comments=1";
