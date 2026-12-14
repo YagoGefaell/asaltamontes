@@ -13,6 +13,9 @@ let shown
 let windows
 let opened
 let nav
+// T80c: Notification.maxActions (undefined = no buttons, as in Safari on iPhone) and the cache of button marks
+let maxActions
+let marks
 
 function load() {
   listeners = {}
@@ -30,8 +33,12 @@ function load() {
       matchAll: vi.fn(async () => windows),
       openWindow: vi.fn(async (url) => { opened.push(url) }),
     },
+    Notification: { maxActions },
+    caches: {
+      open: vi.fn(async (name) => ({ put: async (key, response) => { marks.push({ name, key, at: await response.text() }) } })),
+    },
   }
-  vm.runInNewContext(source, { self, URL, Promise })
+  vm.runInNewContext(source, { self, URL, Promise, Response })
   return self
 }
 
@@ -60,6 +67,8 @@ function window_(url, { focused = false } = {}) {
 beforeEach(() => {
   windows = []
   nav = {}
+  maxActions = undefined
+  marks = []
   load()
 })
 
@@ -263,5 +272,60 @@ describe('pushsubscriptionchange (T49c2)', () => {
     await change({ oldSubscription: { options: { applicationServerKey: new ArrayBuffer(1) } } })
 
     expect(ours.postMessage).toHaveBeenCalled()
+  })
+})
+
+describe('buttons (T80c)', () => {
+  const reminder = {
+    title: 'Martes',
+    url: '/events/e1?week=ask',
+    actions: [
+      { action: 'skip-week', title: 'Esta semana no puedo', url: '/events/e1?week=skip' },
+      { action: 'delete-account', title: 'Borrar', url: '/settings' },
+    ],
+  }
+
+  async function clickAction(notice, action) {
+    let pending
+    const notification = { close: vi.fn(), data: notice.options.data }
+    listeners.notificationclick({ notification, action, waitUntil: (p) => { pending = p } })
+    await pending
+  }
+
+  it('shows only the known buttons, where the system has them', async () => {
+    maxActions = 2
+    load()
+    await push(reminder)
+
+    expect(shown[0].options.actions).toEqual([{ action: 'skip-week', title: 'Esta semana no puedo' }])
+    expect(shown[0].options.data).toEqual({ url: '/events/e1?week=ask', actions: { 'skip-week': '/events/e1?week=skip' } })
+  })
+
+  it('without buttons (Safari on iPhone) the tap opens the route at hand, and nothing is marked', async () => {
+    await push(reminder)
+    expect(shown[0].options).not.toHaveProperty('actions')
+
+    await clickAction(shown[0], '')
+    expect(opened).toEqual(['/events/e1?week=ask'])
+    expect(marks).toEqual([])
+  })
+
+  it('«Esta semana no puedo» marks its route before opening it', async () => {
+    maxActions = 2
+    load()
+    await push(reminder)
+    await clickAction(shown[0], 'skip-week')
+
+    expect(marks).toHaveLength(1)
+    expect(marks[0]).toMatchObject({ name: 'asaltamontes-push-actions', key: '/events/e1?week=skip' })
+    expect(Number(marks[0].at)).toBeGreaterThan(0)
+    expect(opened).toEqual(['/events/e1?week=skip'])
+  })
+
+  it('never keeps a button route outside the app', async () => {
+    maxActions = 2
+    load()
+    await push({ title: 'x', actions: [{ action: 'skip-week', title: 'Esta semana no puedo', url: 'https://evil.example' }] })
+    expect(shown[0].options.data.actions['skip-week']).toBe('/home')
   })
 })

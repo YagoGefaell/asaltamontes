@@ -1,7 +1,8 @@
 // T42c (D-040): Web Push en el service worker. Lo carga sw.js con importScripts (ver pwa.config.js); no se precachea
 // y nginx lo sirve siempre revalidado. Mantiene los principios de T26b: aquí no hay caché ni manejo de peticiones.
 //
-// Payload (cifrado por el servidor, T42b): { title, body, url, tag, kind, type, badge }. `url` es una ruta de la app.
+// Payload (cifrado por el servidor, T42b): { title, body, url, tag, kind, type, badge, actions? }. `url` es una ruta de la app.
+// T80c: `actions` = [{ action, title, url }], botones del aviso (no existen en Safari de iPhone: ahí solo cuenta `url`).
 (function () {
   var FALLBACK_PATH = '/home'
   var NAVIGATE_MESSAGE = 'asaltamontes:navigate'
@@ -12,6 +13,10 @@
   var SUBSCRIPTION_CHANGED_MESSAGE = 'asaltamontes:subscription-changed'
   // Rutas del servidor: no son pantallas de la app, nunca se abren desde un aviso
   var NOT_APP_PATH = /^\/(api|auth|actuator|media|ws-asaltamontes)(\/|\?|#|$)/
+  // T80c: los botones que la app sabe hacer. «Esta semana no puedo» la saca de esa quedada al abrirla: la marca en esta
+  // caché dice a la página que el enlace viene de este botón (un enlace con ?week=skip pegado en otro sitio no la tiene)
+  var KNOWN_ACTIONS = ['skip-week']
+  var ACTIONS_CACHE = 'asaltamontes-push-actions'
 
   // Solo rutas del propio origen: empieza por «/» (no «//» ni «/\»), sin caracteres de control y sin salir de él.
   function safeAppPath(value) {
@@ -41,14 +46,30 @@
     }
   }
 
+  // Solo los botones conocidos, con su ruta de la app; sin soporte de botones, ninguno
+  function readActions(value) {
+    var max = self.Notification && self.Notification.maxActions
+    if (!Array.isArray(value) || !(max > 0)) return []
+    return value
+      .filter(function (a) { return a && KNOWN_ACTIONS.indexOf(a.action) !== -1 && text(a.title, 40) })
+      .slice(0, max)
+      .map(function (a) { return { action: a.action, title: text(a.title, 40), url: safeAppPath(a.url) } })
+  }
+
   // Siempre se muestra algo: Safari revoca la suscripción si llega un push sin aviso visible
   self.addEventListener('push', function (event) {
     var data = readPayload(event)
     var tag = text(data.tag, 100)
+    var actions = readActions(data.actions)
     var options = {
       body: text(data.body, 300),
       icon: '/icon-192.png',
       data: { url: safeAppPath(data.url) },
+    }
+    if (actions.length) {
+      options.actions = actions.map(function (a) { return { action: a.action, title: a.title } })
+      options.data.actions = {}
+      actions.forEach(function (a) { options.data.actions[a.action] = a.url })
     }
     // Mismo `tag`: el aviso nuevo sustituye al anterior de esa conversación en vez de apilarse, y vuelve a sonar
     if (tag) {
@@ -90,9 +111,27 @@
     return self.clients.openWindow(path)
   }
 
+  // La marca se guarda antes de abrir: la página la busca (y la borra) al cargar esa ruta
+  async function markAction(path) {
+    try {
+      var cache = await self.caches.open(ACTIONS_CACHE)
+      await cache.put(path, new Response(String(Date.now())))
+    } catch { /* sin caché la página solo destaca el botón */ }
+  }
+
+  async function openAction(action, path) {
+    if (action === 'skip-week') await markAction(path)
+    return openApp(path)
+  }
+
   self.addEventListener('notificationclick', function (event) {
     event.notification.close()
     var data = event.notification.data
+    var actionUrl = event.action && data && data.actions && data.actions[event.action]
+    if (actionUrl && KNOWN_ACTIONS.indexOf(event.action) !== -1) {
+      event.waitUntil(openAction(event.action, safeAppPath(actionUrl)))
+      return
+    }
     event.waitUntil(openApp(safeAppPath(data && data.url)))
   })
 

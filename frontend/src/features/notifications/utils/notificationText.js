@@ -128,6 +128,9 @@ export function notificationText(notification, options = {}) {
     // T79a (D-063): the event is over
     case 'EVENT_DID_YOU_GO':
       return { text: `¿Fuiste a ${quoted(payload.title)}?`, detail: 'Cuéntanos si estuviste: solo lo ve quien organiza' }
+    // T80c (D-065.4b): several occurrences of her series in a row without confirming she went
+    case 'EVENT_SERIES_STILL_IN':
+      return { text: `¿Sigues en ${quoted(payload.title)}?`, detail: '' }
     case 'ADDED_TO_GROUP':
       return { text: `${who} te ha añadido al grupo «${payload.groupName || 'sin nombre'}»`, detail: '' }
     case 'POST_COMMENT':
@@ -163,7 +166,11 @@ export function notificationDestination(notification) {
   const ref = encodeURIComponent(target.ref)
   switch (target.type) {
     case 'EVENT':
-      return { to: `/events/${ref}`, state: { origin: EVENT_ORIGINS.NOTIFICATION } }
+      // T80c: the reminder of an occurrence opens it with «Esta semana no puedo» at hand
+      return {
+        to: `/events/${ref}${notification.type === 'EVENT_REMINDER' && notification.payload?.skipWeek ? '?week=ask' : ''}`,
+        state: { origin: EVENT_ORIGINS.NOTIFICATION },
+      }
     case 'COMMUNITY':
       // Moderation staff land on the pending requests
       if (notification.type === 'COMMUNITY_JOIN_REQUEST') return { to: `/communities/${ref}/settings/requests` }

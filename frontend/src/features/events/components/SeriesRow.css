@@ -24,3 +24,31 @@
 .event-series .btn {
   min-height: var(--touch-min);
 }
+
+/* T80c: «¿Sigues en la serie?», like «¿Fuiste?» */
+.series-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--action-soft);
+}
+
+.series-prompt__title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--text-color);
+}
+
+.series-prompt__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+/* T80c: from the 24 h reminder, «Esta semana no puedo» at hand */
+.series-skip {
+  width: 100%;
+  min-height: var(--touch-min);
+}

@@ -268,6 +268,15 @@ export async function leaveSeriesRequest(eventId) {
   }
 }
 
+// T80c: «Sí» to «¿Sigues en la serie?» («Salir» is leaveSeriesRequest)
+export async function staySeriesRequest(eventId) {
+  try {
+    return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/series/stay`, {})
+  } catch (error) {
+    throw new Error(error.message || 'No se ha podido guardar tu respuesta')
+  }
+}
+
 // Organizer or community staff: no more occurrences, and the ones still to start are cancelled
 export async function cancelSeriesRequest(eventId, reason) {
   try {
