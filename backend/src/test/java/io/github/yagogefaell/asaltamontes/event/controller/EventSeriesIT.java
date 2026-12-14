@@ -283,6 +283,13 @@ class EventSeriesIT extends AbstractIntegrationTest {
         seriesService.maintain(seriesId, starts.get(2).plus(Duration.ofHours(1)));
         assertThat(column(seriesId, "what_to_bring")).hasSize(7).last().isNull();
         assertThat(column(seriesId, "host_id")).last().isNull();
+
+        // Leaving the series, she is no longer its host
+        edit(ana, "/api/events/" + first + "/series", Map.of("host", bea.getUsername())).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT template->>'hostId' FROM event_series WHERE id = ?", String.class, seriesId))
+                .isEqualTo(String.valueOf(bea.getId()));
+        mockMvc.perform(post("/api/events/" + first + "/series/leave").with(auth.bearer(bea))).andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT template->>'hostId' FROM event_series WHERE id = ?", String.class, seriesId)).isNull();
     }
 
     @Test

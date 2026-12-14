@@ -242,6 +242,11 @@ public class EventSeriesService {
         }
         lockSeries(series);
         seriesRepository.removeMember(series.getId(), user.getId());
+        if (user.getId().equals(series.getTemplate().hostId())) {
+            // T80b: no longer the host of the ones to come; coming back does not make her host again by itself
+            series.setTemplate(series.getTemplate().withHostId(null));
+            seriesRepository.saveAndFlush(series);
+        }
         for (Long occurrenceId : seriesRepository.findUpcomingOccurrenceIds(series.getId(), Instant.now())) {
             Event occurrence = eventService.lockOccurrence(occurrenceId);
             if (occurrence != null) {

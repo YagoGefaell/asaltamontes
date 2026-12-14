@@ -51,6 +51,14 @@ public record SeriesTemplate(
                 event.getRegroupPoint(), event.getHost() == null ? null : event.getHost().getId());
     }
 
+    /** The same template with another host (null: none). */
+    public SeriesTemplate withHostId(Long newHostId) {
+        return new SeriesTemplate(title, description, type, durationMin, meetingPointName, latitude, longitude, city,
+                distanceKm, elevationGainM, capacity, level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, routeUrl,
+                externalUrl, visibility, visibilityCustom, meetingPointPhotoMediaId, meetingPointPhotoUrl, whatToBring, hasStop,
+                stopNote, regroupPoint, newHostId);
+    }
+
     /**
      * Copies everything but the visibility, which the caller decides (the setting may have changed since), the photo and
      * the host (see above).

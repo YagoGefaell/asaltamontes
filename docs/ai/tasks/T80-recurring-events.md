@@ -1,6 +1,6 @@
 # T80 — Quedadas recurrentes (series)
 
-- **Estado:** en curso (T80a hecho; T80b y T80c pendientes)
+- **Estado:** en curso (T80a y T80b hechos; T80c pendiente)
 - **Fase:** A · **Área:** quedadas, notificaciones · **Prioridad:** alta · **Tipo:** feature
 - **Propuesta:** P1 (brief Q-6) · **Decisión:** D-065
 - **Depende de:** T79 (para la regla de 3 sin confirmar), T64a (formulario guiado)
@@ -43,6 +43,13 @@ Crear costumbre: «Martes 19:00, Samil, 6:30 min/km» avisa cada semana sin que 
 - Recordatorios: el interruptor ya existe (tipo `EVENT_REMINDER` de las preferencias de notificaciones, que quita la notificación y su push); no se añade `push_preferences.event_reminders`. T80b solo tiene que mostrarlo como «Recordatorios de quedadas».
 - Una avisada vez por cosa: unirse a la serie avisa a la organizadora una vez; editar o cancelar la serie avisa a cada persona una vez (en la primera ocurrencia en la que está). Cada chat sí recibe su mensaje de sistema (no generan push).
 - La tarea diaria solo genera si la organizadora podría crearla a mano: cuenta borrada o comunidad borrada → la serie termina y se cancelan las que quedan; fuera de la comunidad, su serie termina igual, y la firmada por la comunidad solo deja de generar (las ocurrencias quedan, como sus quedadas); suspendida o en el periodo de gracia de su baja, espera. Los miembros de la serie entran en cada nueva solo si podrían apuntarse a mano (cuenta activa, sin bloqueo, no expulsada, la ve).
+
+## Cómo quedó T80b (interpretaciones, se confirman en la PR)
+- Formulario: «Se repite: No · Cada semana · Cada dos semanas» en «Cuándo y dónde», solo al crear. Sin fecha de fin en la UI (la API la admite). Un borrador nunca es serie: al salir sin publicar se guarda como quedada suelta.
+- Ficha: «Se repite cada martes» («cada dos sábados» si es quincenal) con «Apuntarme a todas»; apuntada a la serie, «Vas a todas» y «Salir de la serie». «Voy» en la barra sigue siendo «solo a esta». Nada si la serie terminó.
+- La organizadora (o capitanas en firmadas) cancela la serie desde el menú ⋯ («Cancelar la serie», con confirmación). Editar la serie desde la UI queda pendiente (la API existe).
+- Ajustes: el interruptor de `EVENT_REMINDER` se lee «Recordatorios de quedadas (24 h y 2 h antes)».
+- Decisión de Yago (14-12): la plantilla copia los campos de T87a (foto del punto, qué llevar, parada, reagrupamiento) y la anfitriona. La foto solo se copia si sigue existiendo. La anfitriona de la serie se elige con `host` en el PATCH de la serie (organizadora o miembro de la serie); se pone en las futuras no editadas a mano donde va y en las nuevas una vez dentro; salir de la serie la quita. El export de datos no incluye su id interno.
 
 ## Tests requeridos
 - IT de generación (idempotente, cambio de hora de verano), apuntarse/salir, edición, cancelación y la regla de fantasmas. Componentes. `/ui-review`.
