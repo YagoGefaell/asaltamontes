@@ -48,6 +48,8 @@ export const EMPTY_FORM = {
   routeUrl: '',
   externalUrl: '',
   hostedByCommunity: false,
+  // T80: '' (once), 'WEEKLY' or 'BIWEEKLY'; only when creating it
+  repeat: '',
 }
 
 // ---------- timezones ----------
@@ -258,6 +260,8 @@ export function toCreatePayload(values, timeZone = values.timezone || browserTim
   for (const [key, value] of Object.entries(optional)) if (value != null) payload[key] = value
   payload.noOneLeftBehind = Boolean(values.noOneLeftBehind)
   if (values.communityId && values.hostedByCommunity) payload.hostedByCommunity = true
+  // T80 (D-065): same weekday and time, every week or every other week
+  if (values.repeat) payload.repeat = { frequency: values.repeat }
   // T95 (D-076): chosen for this event, kept when the setting changes; otherwise the server takes the setting
   if (values.visibilityCustom) {
     payload.visibility = values.visibility
@@ -268,7 +272,7 @@ export function toCreatePayload(values, timeZone = values.timezone || browserTim
 
 // The community and who signs it are chosen once, when creating it. Who sees it is not sent: it is the setting of the
 // community or of the organizer (T94, D-075)
-const KEPT_OUT_OF_PATCH = ['communityId', 'hostedByCommunity', 'customVisibility']
+const KEPT_OUT_OF_PATCH = ['communityId', 'hostedByCommunity', 'customVisibility', 'repeat']
 
 /**
  * Body of PATCH /api/events/{id}: only what changed. A field she emptied goes out as an explicit null, which the

@@ -239,3 +239,17 @@ export function formatDuration(minutes) {
   if (rest === 0) return hours === 1 ? 'una hora' : `unas ${hours} h`
   return `${hours} h ${String(rest).padStart(2, '0')}`
 }
+
+// T80: the day of a series (java.time.DayOfWeek), once a week and every other week
+const SERIES_DAYS = {
+  MONDAY: ['lunes', 'lunes'], TUESDAY: ['martes', 'martes'], WEDNESDAY: ['miércoles', 'miércoles'],
+  THURSDAY: ['jueves', 'jueves'], FRIDAY: ['viernes', 'viernes'], SATURDAY: ['sábado', 'sábados'], SUNDAY: ['domingo', 'domingos'],
+}
+
+/** «Se repite cada martes» / «Se repite cada dos sábados» (T80); null when it does not repeat (any more). */
+export function formatRepeat(series) {
+  if (!series?.active) return null
+  const day = SERIES_DAYS[series.dayOfWeek]
+  if (!day) return 'Se repite'
+  return series.frequency === 'BIWEEKLY' ? `Se repite cada dos ${day[1]}` : `Se repite cada ${day[0]}`
+}

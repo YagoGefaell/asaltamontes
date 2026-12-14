@@ -96,6 +96,20 @@ describe('EventForm', () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ level: 'ALL', terrain: 'MIXED', distanceKm: '5' }))
   })
 
+  it('creating, chooses in «Cuándo» whether it repeats; editing, it is not offered (T80)', async () => {
+    const onSubmit = await renderForm({ initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
+    await goToStep(2)
+    expect(screen.getByRole('button', { name: 'No' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Cada dos semanas' }))
+    expect(screen.getByRole('button', { name: 'Cada dos semanas' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ repeat: 'BIWEEKLY' }))
+    cleanup()
+    await renderForm({ mode: 'edit', initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
+    await goToStep(2)
+    expect(screen.queryByRole('group', { name: 'Se repite' })).toBeNull()
+  })
+
   it('explains each type in one line (Q-7) and picks the duration with chips, or another one', async () => {
     const onSubmit = await renderForm({ initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
     expect(screen.getByText('Cualquiera puede apuntarse')).toBeInTheDocument()

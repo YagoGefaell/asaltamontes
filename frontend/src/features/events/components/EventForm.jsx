@@ -34,6 +34,8 @@ const STEP_LABELS = STEPS.map((s) => s.label)
 
 // T94: who sees it, in one short line (the setting is explained where it is changed)
 const WHO_SEES = { PUBLIC: 'todas', FOLLOWERS: 'tus seguidoras', FRIENDS: 'tus amigas', COMMUNITY: 'miembros' }
+// T80: how often it repeats (only when creating it)
+const REPEAT_CHIPS = { '': 'No', WEEKLY: 'Cada semana', BIWEEKLY: 'Cada dos semanas' }
 // T95: choosing it for one event
 const VISIBILITY_CHIPS = { PUBLIC: 'Todas', FOLLOWERS: 'Seguidoras', FRIENDS: 'Amigas', COMMUNITY: 'Miembros' }
 
@@ -355,6 +357,20 @@ export default function EventForm({
             <FormError message={errors.startsAt} />
             {whenHint && <p className="event-form__hint">{whenHint}</p>}
           </div>
+
+          {/* T80 (D-065): a series is chosen once, when it is created */}
+          {mode === 'create' && (
+            <fieldset className="event-form__group" data-field="repeat">
+              <legend>Se repite</legend>
+              <div className="event-form__chips" role="group" aria-label="Se repite">
+                {Object.entries(REPEAT_CHIPS).map(([value, label]) => (
+                  <Chip key={value || 'no'} selected={(values.repeat || '') === value} onClick={() => set({ repeat: value })}>
+                    {label}
+                  </Chip>
+                ))}
+              </div>
+            </fieldset>
+          )}
 
           <fieldset className="event-form__group" data-field="durationMin">
             <legend>Duración aproximada</legend>

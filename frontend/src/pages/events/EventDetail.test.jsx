@@ -10,6 +10,9 @@ vi.mock('../../features/events/hooks/useEventAttendance.js', () => ({
 vi.mock('../../features/events/services/events.service.js', () => ({
   getEventAttendeesRequest: vi.fn(),
   cancelEventRequest: vi.fn(),
+  cancelSeriesRequest: vi.fn(),
+  joinSeriesRequest: vi.fn(),
+  leaveSeriesRequest: vi.fn(),
   publishEventRequest: vi.fn(),
   getEventChatRequest: vi.fn(),
   getEventCalendarRequest: vi.fn(),
@@ -21,7 +24,9 @@ vi.mock('../../features/events/components/EventMap.jsx', () => ({ default: () =>
 
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
-import { cancelEventRequest, getEventAttendeesRequest, publishEventRequest } from '../../features/events/services/events.service.js'
+import {
+  cancelEventRequest, cancelSeriesRequest, getEventAttendeesRequest, joinSeriesRequest, leaveSeriesRequest, publishEventRequest,
+} from '../../features/events/services/events.service.js'
 import EventDetail from './EventDetail.jsx'
 
 const event = {
@@ -260,6 +265,60 @@ describe('EventDetail (T29m)', () => {
       renderPage(overrides)
       expect(screen.queryByRole('button', { name: 'Cancelar quedada' })).not.toBeInTheDocument()
       expect(screen.queryByRole('menuitem', { name: 'Cancelar quedada' })).not.toBeInTheDocument()
+      await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+    })
+  })
+
+  describe('series (T80b)', () => {
+    const series = { id: 's-1', frequency: 'WEEKLY', dayOfWeek: 'TUESDAY', time: '19:00:00', active: true, member: false, edited: false }
+    const occurrence = { status: 'SCHEDULED', series }
+
+    it('says it repeats and joins all of them, leaving «Voy» for this one', async () => {
+      const joined = { ...event, ...occurrence, myStatus: 'GOING', series: { ...series, member: true } }
+      joinSeriesRequest.mockResolvedValue(joined)
+      renderPage(occurrence)
+      expect(screen.getByText('Se repite cada martes')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Voy' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Apuntarme a todas' }))
+      await waitFor(() => expect(joinSeriesRequest).toHaveBeenCalledWith('e-1'))
+      await waitFor(() => expect(setEvent).toHaveBeenCalledWith(joined))
+    })
+
+    it('a member reads «Vas a todas» and can leave the series', async () => {
+      leaveSeriesRequest.mockResolvedValue({ ...event, ...occurrence })
+      renderPage({ ...occurrence, myStatus: 'GOING', series: { ...series, member: true } })
+      expect(screen.getByText('Se repite cada martes · Vas a todas')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Apuntarme a todas' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Salir de la serie' }))
+      await waitFor(() => expect(leaveSeriesRequest).toHaveBeenCalledWith('e-1'))
+    })
+
+    it('says nothing once the series ended, nor offers it to the organizer', async () => {
+      renderPage({ ...occurrence, series: { ...series, active: false } })
+      expect(screen.queryByText(/Se repite/)).not.toBeInTheDocument()
+      cleanup()
+      renderPage({ ...occurrence, organizerUsername: 'ana' })
+      expect(screen.getByText('Se repite cada martes')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Apuntarme a todas' })).not.toBeInTheDocument()
+      await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+    })
+
+    it('the organizer cancels the whole series from the ⋯ menu after confirming', async () => {
+      const cancelled = { ...event, ...occurrence, organizerUsername: 'ana', canEdit: true, status: 'CANCELLED', series: { ...series, active: false } }
+      cancelSeriesRequest.mockResolvedValue(cancelled)
+      renderPage({ ...occurrence, organizerUsername: 'ana', canEdit: true })
+      fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Cancelar la serie' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar la serie' }))
+      await waitFor(() => expect(cancelSeriesRequest).toHaveBeenCalledWith('e-1', ''))
+      expect(cancelEventRequest).not.toHaveBeenCalled()
+      await waitFor(() => expect(setEvent).toHaveBeenCalledWith(cancelled))
+    })
+
+    it('a single event has no series to cancel', async () => {
+      renderPage({ organizerUsername: 'ana', canEdit: true, status: 'SCHEDULED' })
+      fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+      expect(screen.queryByRole('menuitem', { name: 'Cancelar la serie' })).not.toBeInTheDocument()
       await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
     })
   })

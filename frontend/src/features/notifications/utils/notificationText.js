@@ -10,7 +10,7 @@ export const NOTIFICATION_TYPE_LABELS = {
   EVENT_UPDATED: 'Cambian la hora o el lugar de una quedada en la que estoy',
   EVENT_CANCELLED: 'Se cancela una quedada en la que estoy',
   WAITLIST_PROMOTED: 'Consigo plaza desde la lista de espera',
-  EVENT_REMINDER: 'Recordatorio de una quedada en la que estoy (24 h y 2 h antes)',
+  EVENT_REMINDER: 'Recordatorios de quedadas (24 h y 2 h antes)',
   EVENT_DID_YOU_GO: 'Me preguntan si fui a una quedada en la que estaba',
   COMMUNITY_EVENT_PUBLISHED: 'Una comunidad mía publica una quedada',
   ADDED_TO_GROUP: 'Me añaden a un grupo',

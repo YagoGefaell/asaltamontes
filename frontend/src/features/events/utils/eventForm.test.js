@@ -100,6 +100,13 @@ describe('payloads', () => {
     })
   })
 
+  it('sends how often it repeats only when it does, and never when editing (T80)', () => {
+    expect(toCreatePayload({ ...valid, repeat: 'WEEKLY' }, ZONE)).toMatchObject({ repeat: { frequency: 'WEEKLY' } })
+    expect(toCreatePayload({ ...valid, repeat: '' }, ZONE)).not.toHaveProperty('repeat')
+    const original = formFromEvent({ title: 'Rodaje', type: 'MEETUP', startsAt: '2026-11-02T08:30:00Z', timezone: ZONE })
+    expect(toUpdatePayload({ ...original, repeat: 'BIWEEKLY' }, original, ZONE)).toEqual({})
+  })
+
   it('sends who sees it only when she chose it for this event (T95, D-076)', () => {
     expect(toCreatePayload({ ...valid, visibility: 'PUBLIC', visibilityCustom: true }, ZONE))
       .toMatchObject({ visibility: 'PUBLIC', customVisibility: true })
