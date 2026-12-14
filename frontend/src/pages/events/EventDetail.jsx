@@ -465,9 +465,10 @@ export default function EventDetail() {
 
         <section className="event-detail__section">
           <div className="event-detail__section-head">
-            <h2 className="event-detail__section-title">
-              {event.capacity != null ? `Van ${event.attendeeCount} de ${event.capacity}` : `Van ${event.attendeeCount}`}
-            </h2>
+            {/* Without a capacity the count is already in «Ver todas (N)» */}
+            {event.capacity != null && (
+              <h2 className="event-detail__section-title">{`Van ${event.attendeeCount} de ${event.capacity}`}</h2>
+            )}
             {event.attendedCount != null ? (
               <span className="event-detail__muted">{event.attendedCount === 1 ? '1 fue' : `${event.attendedCount} fueron`}</span>
             ) : (

@@ -29,7 +29,6 @@ import { zoneLabel } from '../utils/timeZones.js'
 import { useCityCenter, useHomeArea } from '../hooks/useHomeArea.js'
 import PlaceAutocomplete from './PlaceAutocomplete.jsx'
 import SimilarEventNotice from './SimilarEventNotice.jsx'
-import TimeZoneSelect from './TimeZoneSelect.jsx'
 import './EventForm.css'
 
 const STEP_LABELS = STEPS.map((s) => s.label)
@@ -598,12 +597,6 @@ export default function EventForm({
                 as="textarea" rows={4} label="Descripción" aria-label="Descripción" maxLength={DESCRIPTION_MAX}
                 placeholder="Material, qué esperar…" {...field('description')}
               />
-            </div>
-            <div data-field="timezone" className="event-form__group">
-              <TimeZoneSelect value={timeZone} onChange={(zone) => set({ timezone: zone })} error={errors.timezone} />
-              <p className="event-form__hint">
-                La hora pertenece al lugar de la quedada: elige su zona si no es la de tu dispositivo.
-              </p>
             </div>
           </section>
         </>
