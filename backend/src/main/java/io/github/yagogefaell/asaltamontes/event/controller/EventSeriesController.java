@@ -57,8 +57,9 @@ public class EventSeriesController {
     }
 
     /**
-     * PATCH of the series (D-020): the fields of an event but its date, plus {@code time} ("19:30", local to the series)
-     * and {@code endsOn} (a date, or null for no end).
+     * PATCH of the series (D-020): the fields of an event but its date, plus {@code time} ("19:30", local to the series),
+     * {@code endsOn} (a date, or null for no end) and {@code host} (T80b: the username of its organizer or of a member of
+     * the series, or null for none; set in the occurrences to come where she is going).
      */
     @PatchMapping
     public ResponseEntity<EventDetailsDto> updateSeries(
@@ -72,8 +73,13 @@ public class EventSeriesController {
         JsonNode time = fields.remove("time");
         boolean hasEndsOn = fields.has("endsOn");
         JsonNode endsOn = fields.remove("endsOn");
+        boolean hasHost = fields.has("host");
+        JsonNode host = fields.remove("host");
+        if (host != null && !host.isNull() && !host.isTextual()) {
+            throw new BadRequestException("La anfitriona se indica con su nombre de usuaria");
+        }
         SeriesChanges changes = new SeriesChanges(updateEventReader.read(fields), parseTime(time), hasEndsOn,
-                parseDate(endsOn));
+                parseDate(endsOn), hasHost, host == null || host.isNull() ? null : host.asText());
         return ResponseEntity.ok(seriesService.update(eventId, changes, currentUser));
     }
 

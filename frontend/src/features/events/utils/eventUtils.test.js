@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { directionsUrl, formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatViewerDateTime, hasStarted, isFull, isMine } from './eventFormat.js'
+import { directionsUrl, formatDateBadge, formatDistance, formatEventDateTime, formatPlaces, formatRepeat, formatViewerDateTime, hasStarted, isFull, isMine } from './eventFormat.js'
+
+describe('formatRepeat (T80)', () => {
+  it('says the day and how often, only while it repeats', () => {
+    expect(formatRepeat({ active: true, frequency: 'WEEKLY', dayOfWeek: 'TUESDAY' })).toBe('Se repite cada martes')
+    expect(formatRepeat({ active: true, frequency: 'BIWEEKLY', dayOfWeek: 'SATURDAY' })).toBe('Se repite cada dos sábados')
+    expect(formatRepeat({ active: false, frequency: 'WEEKLY', dayOfWeek: 'TUESDAY' })).toBeNull()
+    expect(formatRepeat(null)).toBeNull()
+  })
+})
 
 describe('formatting', () => {
   it('formats the date in Spanish in the event zone', () => {

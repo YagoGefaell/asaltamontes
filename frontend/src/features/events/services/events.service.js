@@ -239,6 +239,36 @@ export async function cancelEventRequest(eventId, reason) {
   }
 }
 
+// -------- SERIES (T80) --------
+// From any occurrence of a series; each returns that occurrence (series.member says whether she goes to all).
+// «Apuntarme a todas»: every occurrence still to start (or its waitlist when full) and the ones to come
+export async function joinSeriesRequest(eventId) {
+  try {
+    return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/series/join`, {})
+  } catch (error) {
+    throw new Error(error.message || 'No se ha podido apuntarte a todas')
+  }
+}
+
+// Out of the series and of every occurrence still to start; 204 (null) when a block hides the event
+export async function leaveSeriesRequest(eventId) {
+  try {
+    return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/series/leave`, {})
+  } catch (error) {
+    throw new Error(error.message || 'No se ha podido salir de la serie')
+  }
+}
+
+// Organizer or community staff: no more occurrences, and the ones still to start are cancelled
+export async function cancelSeriesRequest(eventId, reason) {
+  try {
+    const trimmed = reason?.trim()
+    return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/series/cancel`, trimmed ? { reason: trimmed } : {})
+  } catch (error) {
+    throw new Error(error.message || 'No se ha podido cancelar la serie')
+  }
+}
+
 // -------- PUBLISH (T57b) --------
 // Publishes a draft. Without meeting point, distance, level or terrain the backend answers 422 and its message says
 // what is missing («Falta: punto en el mapa, terreno»).

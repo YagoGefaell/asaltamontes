@@ -164,7 +164,8 @@ function CreateEvent() {
   const keepDraft = async () => {
     if (done.current || submitting || !canKeepDraft(values)) return
     done.current = true
-    await createEventRequest({ ...toCreatePayload(values), publish: false })
+    // A series is published when it is created (T80a): the draft is a single one
+    await createEventRequest({ ...toCreatePayload(values), repeat: undefined, publish: false })
   }
 
   return (

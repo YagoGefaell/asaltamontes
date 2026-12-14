@@ -4,9 +4,12 @@ import { FaRegMap } from 'react-icons/fa'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
 import { useEventAttendance } from '../../features/events/hooks/useEventAttendance.js'
-import { cancelEventRequest, getEventAttendeesRequest, getEventRequest, publishEventRequest } from '../../features/events/services/events.service.js'
+import {
+  cancelEventRequest, cancelSeriesRequest, getEventAttendeesRequest, getEventRequest, publishEventRequest,
+} from '../../features/events/services/events.service.js'
 import EventActionBar from '../../features/events/components/EventActionBar.jsx'
 import DidYouGoCard from '../../features/events/components/DidYouGoCard.jsx'
+import SeriesRow from '../../features/events/components/SeriesRow.jsx'
 import WhoWentList from '../../features/events/components/WhoWentList.jsx'
 import { EventIcon, LevelBars } from '../../features/events/components/EventIcons.jsx'
 import AddToCalendarButton from '../../features/events/components/AddToCalendarButton.jsx'
@@ -147,7 +150,8 @@ export default function EventDetail() {
   }, [location.state, location.pathname, navigate])
   const [attendError, setAttendError] = useState('')
   const [actionError, setActionError] = useState('')
-  const [confirmingCancel, setConfirmingCancel] = useState(false)
+  // What «Cancelar» confirms: 'event' or (T80b) 'series'
+  const [confirmingCancel, setConfirmingCancel] = useState(null)
   const [cancelReason, setCancelReason] = useState('')
   const [cancelling, setCancelling] = useState(false)
   const [publishing, setPublishing] = useState(false)
@@ -190,17 +194,20 @@ export default function EventDetail() {
 
   const canEditEvent = event.canEdit && event.status !== 'CANCELLED'
   const canCancel = event.canEdit && event.status !== 'CANCELLED' && event.status !== 'FINISHED'
+  // T80b: the whole series, from any of its occurrences, while it goes on
+  const canCancelSeries = event.canEdit && Boolean(event.series?.active)
+  const cancellingSeries = confirmingCancel === 'series'
   const closeCancel = () => {
     if (cancelling) return
-    setConfirmingCancel(false)
+    setConfirmingCancel(null)
     setCancelError('')
   }
   const confirmCancel = async () => {
     setCancelling(true)
     setCancelError('')
     try {
-      setEvent(await cancelEventRequest(event.id, cancelReason))
-      setConfirmingCancel(false)
+      setEvent(await (cancellingSeries ? cancelSeriesRequest : cancelEventRequest)(event.id, cancelReason))
+      setConfirmingCancel(null)
       setCancelReason('')
     } catch (err) {
       setCancelError(err.message)
@@ -236,7 +243,7 @@ export default function EventDetail() {
         backLabel="Volver a las quedadas"
         actions={(
           <>
-            {canEditEvent || canCancel || isOrganizer ? (
+            {canEditEvent || canCancel || canCancelSeries || isOrganizer ? (
               <OverflowMenu menuLabel="Quedada">
                 {canEditEvent && (
                   <PopoverMenuItem onClick={() => navigate(`/events/${event.id}/edit`)}>Editar quedada</PopoverMenuItem>
@@ -249,7 +256,10 @@ export default function EventDetail() {
                   <PopoverMenuItem onClick={() => navigate(reportPath('EVENT', event.id))}>Denunciar quedada</PopoverMenuItem>
                 )}
                 {canCancel && (
-                  <PopoverMenuItem danger onClick={() => setConfirmingCancel(true)}>Cancelar quedada</PopoverMenuItem>
+                  <PopoverMenuItem danger onClick={() => setConfirmingCancel('event')}>Cancelar quedada</PopoverMenuItem>
+                )}
+                {canCancelSeries && (
+                  <PopoverMenuItem danger onClick={() => setConfirmingCancel('series')}>Cancelar la serie</PopoverMenuItem>
                 )}
               </OverflowMenu>
             ) : (
@@ -320,6 +330,8 @@ export default function EventDetail() {
           {event.visibility === 'FRIENDS' && <span className="event-detail__organizer-label">Solo amigas</span>}
           {event.visibility === 'FOLLOWERS' && <span className="event-detail__organizer-label">Solo seguidoras</span>}
         </p>
+        {/* T80b (D-065): «Se repite cada martes» and «Apuntarme a todas» */}
+        <SeriesRow event={event} isOrganizer={isOrganizer} onChange={setEvent} onGone={() => navigate('/events')} onError={setActionError} />
         {/* T79b (D-063): once it is over, those who were going say whether they went */}
         <DidYouGoCard event={event} onAnswered={setEvent} />
         {!event.hostedByCommunity && event.communityName && (
@@ -413,10 +425,12 @@ export default function EventDetail() {
       />
 
       <ConfirmSheet
-        open={confirmingCancel}
-        title="Cancelar quedada"
-        message="Se avisará a las apuntadas y se cerrará el chat de la quedada. No se puede deshacer."
-        confirmLabel="Cancelar quedada"
+        open={Boolean(confirmingCancel)}
+        title={cancellingSeries ? 'Cancelar la serie' : 'Cancelar quedada'}
+        message={cancellingSeries
+          ? 'No habrá más quedadas de la serie y se cancelarán las que faltan. Se avisará a las apuntadas. No se puede deshacer.'
+          : 'Se avisará a las apuntadas y se cerrará el chat de la quedada. No se puede deshacer.'}
+        confirmLabel={cancellingSeries ? 'Cancelar la serie' : 'Cancelar quedada'}
         cancelLabel="Volver"
         destructive
         loading={cancelling}
