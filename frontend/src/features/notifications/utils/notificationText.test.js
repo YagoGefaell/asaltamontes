@@ -67,6 +67,17 @@ describe('notificationText', () => {
     expect(NOTIFICATION_TYPE_LABELS.EVENT_DID_YOU_GO).toBeTruthy()
   })
 
+  it('a newcomer and a host who left (T87a): open the event', () => {
+    const first = { type: 'EVENT_FIRST_TIMER', actor: { username: 'ana', fullName: 'Ana' },
+      target: { type: 'EVENT', ref: 'e-1' }, payload: { title: 'Trail' } }
+    expect(notificationText(first).text).toBe('Ana viene por primera vez a «Trail»')
+    expect(notificationText({ ...first, actorCount: 2, recentActors: [{ username: 'ana', fullName: 'Ana' }, { username: 'bea', fullName: 'Bea' }] }).text)
+      .toMatch(/vienen por primera vez a «Trail»$/)
+    expect(notificationDestination(first)).toEqual({ to: '/events/e-1', state: { origin: 'NOTIFICATION' } })
+    expect(notificationText({ type: 'EVENT_HOST_LEFT', payload: { title: 'Trail' } }).text)
+      .toBe('La anfitriona de «Trail» se ha desapuntado')
+  })
+
   it('her community published an event (T59d, V-3): opens the event', () => {
     const n = { type: 'COMMUNITY_EVENT_PUBLISHED', target: { type: 'EVENT', ref: 'e-1' },
       payload: { title: 'Escaleras', communityName: 'Asaltamontes Vigo', startsAt: '2026-12-02T18:30:00Z', timeZone: 'Europe/Madrid' } }

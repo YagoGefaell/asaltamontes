@@ -79,7 +79,7 @@ public class NotificationService {
     static final String RECENT_ACTORS = "recentActorIds";
     private static final int RECENT_KEPT = 3;
 
-    /** The predicate and the list of types are those of {@code uk_notifications_group_unread} (V34, V45). */
+    /** The predicate and the list of types are those of {@code uk_notifications_group_unread} (V34, V45, V62). */
     private static final String GROUP_UPSERT = """
             WITH up AS (
             INSERT INTO notifications (public_id, recipient_id, actor_id, type, target_type, target_ref, payload, created_at, actor_count)
@@ -87,7 +87,8 @@ public class NotificationService {
             FROM unnest(?::uuid[], ?::bigint[]) AS t(public_id, recipient_id)
             ON CONFLICT (recipient_id, type, target_ref)
                 WHERE read_at IS NULL
-                  AND type IN ('EVENT_JOINED', 'POST_COMMENT', 'COMMUNITY_JOIN_REQUEST', 'NEW_FOLLOWER', 'POST_LIKED', 'COMMENT_LIKED')
+                  AND type IN ('EVENT_JOINED', 'POST_COMMENT', 'COMMUNITY_JOIN_REQUEST', 'NEW_FOLLOWER', 'POST_LIKED', 'COMMENT_LIKED',
+                               'EVENT_FIRST_TIMER')
             DO UPDATE SET
                 created_at = EXCLUDED.created_at,
                 actor_id = EXCLUDED.actor_id,

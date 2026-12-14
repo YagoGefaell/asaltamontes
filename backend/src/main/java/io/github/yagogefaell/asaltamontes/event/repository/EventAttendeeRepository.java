@@ -96,9 +96,29 @@ public interface EventAttendeeRepository extends JpaRepository<EventAttendee, Lo
         """)
     int shiftWaitlistAfter(@Param("eventId") Long eventId, @Param("position") int position);
 
+    /**
+     * T87a (D-067.1): she has been to an event before, other than {@code :eventId}: going to one that is published and
+     * already started, unless it was confirmed she did not go. An unconfirmed one counts, so those who went before
+     * «¿Fuiste?» existed (T79) are not taken for newcomers. Correlated on {@code u} (the user) and {@code :eventId}.
+     */
+    String EXPERIENCE = """
+            SELECT 1 FROM EventAttendee px
+            WHERE px.user.id = u.id AND px.event.id <> :eventId
+              AND px.status = io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus.GOING
+              AND px.event.status = io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED
+              AND px.event.startsAt < CURRENT_TIMESTAMP
+              AND (px.attended IS NULL OR px.attended = true)
+            """;
+
+    /** T87a: whether joining {@code eventId} is her first event (see {@link #EXPERIENCE}). */
+    @Query("SELECT CASE WHEN EXISTS (" + EXPERIENCE + ") THEN false ELSE true END FROM UserAccount u WHERE u.id = :userId")
+    boolean isFirstEvent(@Param("userId") Long userId, @Param("eventId") Long eventId);
+
     @Query(value = """
         SELECT new io.github.yagogefaell.asaltamontes.event.dto.EventAttendeeDto(
-            u.username, p.fullName, p.profilePictureUrl, a.status, a.waitlistPosition, a.joinedAt, a.attended
+            u.username, p.fullName, p.profilePictureUrl, a.status, a.waitlistPosition, a.joinedAt, a.attended,
+            CASE WHEN u.id = a.event.organizer.id OR EXISTS (""" + EXPERIENCE + """
+            ) THEN false ELSE true END
         )
         FROM EventAttendee a JOIN a.user u LEFT JOIN u.profile p
         WHERE a.event.id = :eventId AND a.status = :status

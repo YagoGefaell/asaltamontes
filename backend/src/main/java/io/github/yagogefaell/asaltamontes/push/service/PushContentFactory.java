@@ -117,6 +117,15 @@ public class PushContentFactory {
                 urgency = Urgency.HIGH;
                 ttl = REMINDER_TTL;
             }
+            // T87a (D-067.1): to the organizer and the host
+            case EVENT_FIRST_TIMER -> {
+                title = who;
+                body = (plural ? "vienen por primera vez a " : "viene por primera vez a ") + joinedEvent;
+            }
+            case EVENT_HOST_LEFT -> {
+                title = eventTitle;
+                body = "La anfitriona se ha desapuntado: elige otra";
+            }
             case EVENT_DID_YOU_GO -> {
                 title = eventTitle;
                 body = "¿Fuiste? Cuéntanos si estuviste";

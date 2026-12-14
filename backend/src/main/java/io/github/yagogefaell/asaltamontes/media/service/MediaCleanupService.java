@@ -87,6 +87,7 @@ public class MediaCleanupService {
             mediaRepository.detachAvatarsOf(ownerId);
             mediaRepository.detachCoversOf(ownerId);
             mediaRepository.detachGroupImagesOf(ownerId);
+            mediaRepository.detachMeetingPointPhotosOf(ownerId);
             int deleted = 0;
             List<UUID> batch;
             do {

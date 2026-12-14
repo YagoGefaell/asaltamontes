@@ -79,5 +79,17 @@ public record EventDetailsDto(
     // edit it (it would hint at the private setting of the organizer); false for everybody else
     boolean customVisibility,
     // T95: what she may choose when editing it (empty if she cannot edit it)
-    java.util.List<EventVisibility> visibilityChoices
+    java.util.List<EventVisibility> visibilityChoices,
+    // T87a (D-067.1): the host, chosen by the organizer among the people going. Only with a session (this DTO never goes
+    // out without one: the public page is PublicEventDto, D-067.2); null without host or if a block stands in between
+    String hostUsername,
+    String hostFullName,
+    String hostPictureUrl,
+    // T87a «Qué saber»: photo of the meeting point, what to bring, a stop on the way (with an optional note) and where
+    // they regroup
+    String meetingPointPhotoUrl,
+    String whatToBring,
+    boolean hasStop,
+    String stopNote,
+    String regroupPoint
 ) {}
