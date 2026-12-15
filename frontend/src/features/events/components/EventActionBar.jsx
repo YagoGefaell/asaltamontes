@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Button from '../../../shared/forms/Button.jsx'
-import { EventIcon, GoingCheck } from './EventIcons.jsx'
+import { EventIcon } from './EventIcons.jsx'
 import { cheerFor, hasStarted, isFull } from '../utils/eventFormat.js'
 import './EventActionBar.css'
 
@@ -45,7 +45,7 @@ export default function EventActionBar({ event, isOrganizer = false, pending = f
     content = (
       <>
         <Button variant="ghost" onClick={onLeave} disabled={pending} aria-label="Cancelar mi plaza">Cancelar</Button>
-        <span className="event-bar__state event-bar__state--going">Ya vas<GoingCheck /></span>
+        <span className="event-bar__state event-bar__state--going">Ya vas<EventIcon name="check" /></span>
       </>
     )
   } else if (status === 'WAITLIST') {

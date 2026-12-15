@@ -1,5 +1,3 @@
-import './EventIcons.css'
-
 // Line icons of the event card (T58b), drawn for the app like the Q1 mockups (docs/ai/design/q1/icons.svg):
 // distance, terrain, pace and «Nadie se queda atrás». Decorative: the chip text says the same.
 const PATHS = {
@@ -41,18 +39,6 @@ const PATHS = {
   flag: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
 }
 
-
-/**
- * «Ya vas»: the check inside a small filled circle, after the text, like the done steps of «Primeros pasos» (T86a).
- * Decorative: the text already says it.
- */
-export function GoingCheck() {
-  return (
-    <span className="event-check" aria-hidden="true">
-      <EventIcon name="check" className="event-check__icon" />
-    </span>
-  )
-}
 
 export function EventIcon({ name, className = '' }) {
   return (

@@ -7,7 +7,7 @@ import { useEventAttendance } from '../hooks/useEventAttendance.js'
 import {
   EVENT_LEVELS, EVENT_TERRAINS, formatDateBadge, formatDistance, formatPaceRange, formatTime, formatWhen, hasStarted, isFull,
 } from '../utils/eventFormat.js'
-import { EventIcon, GoingCheck, LevelBars } from './EventIcons.jsx'
+import { EventIcon, LevelBars } from './EventIcons.jsx'
 import { originState } from '../utils/eventOrigins.js'
 import './EventCard.css'
 
@@ -118,7 +118,7 @@ function CardAction({ event, onChange, origin }) {
   if (event.myStatus === 'GOING') {
     button = (
       <button type="button" className="event-card__btn event-card__btn--going" onClick={attempt(leave)} disabled={pending} aria-label="Ya vas. Pulsa para salir de la quedada">
-        Ya vas<GoingCheck />
+        Ya vas<EventIcon name="check" />
       </button>
     )
   } else if (event.myStatus === 'WAITLIST') {
