@@ -118,7 +118,7 @@ function CardAction({ event, onChange, origin }) {
   if (event.myStatus === 'GOING') {
     button = (
       <button type="button" className="event-card__btn event-card__btn--going" onClick={attempt(leave)} disabled={pending} aria-label="Ya vas. Pulsa para salir de la quedada">
-        <EventIcon name="check" />Ya vas
+        Ya vas<EventIcon name="check" />
       </button>
     )
   } else if (event.myStatus === 'WAITLIST') {
