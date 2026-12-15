@@ -13,6 +13,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -53,11 +54,13 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
     """)
     Optional<Conversation> findPrivateConversation(@Param("user1") String user1, @Param("user2") String user2);
 
-    // Chat list by cursor over (last_message_at DESC NULLS LAST, id DESC) (T10b). PostgreSQL starts from the
-    // participations of the user (idx_conversation_participants_user) and sorts only her chats: no index on
-    // conversations helps here, and one on last_message_at would slow down every message (EXPLAIN in #44).
-    // Three queries instead of optional parameters, so PostgreSQL always gets typed ones (as in MessageRepository).
-    // Archived chats (T65c) are read from where they belong, not from the list.
+    // Chat list by cursor over (last_message_at DESC, id DESC) (T10b). PostgreSQL starts from the participations of
+    // the user (idx_conversation_participants_user) and sorts only her chats: no index on conversations helps here,
+    // and one on last_message_at would slow down every message (EXPLAIN in #44). Two queries instead of optional
+    // parameters, so PostgreSQL always gets typed ones (as in MessageRepository).
+    // T67: only chats with some message (brief M-2), and only the halves asked for: private chats and groups of users
+    // (privates) and the chats of events still open, until 7 days after the end (events). Archived chats (T65c) are
+    // read from where they belong, not from the list.
     @Query("""
         SELECT new io.github.yagogefaell.asaltamontes.message.dto.ChatSummaryDto(
             c.publicId,
@@ -74,7 +77,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             c.lastMessage,
             lastSender.username,
             c.lastMessageAt,
-            me.mutedUntil
+            me.mutedUntil,
+            c.managedBy
         )
         FROM Conversation c
         JOIN c.participants me ON me.user.username = :username
@@ -84,10 +88,17 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             AND c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.INDIVIDUAL
         LEFT JOIN other.user otherUser
         LEFT JOIN otherUser.profile otherProfile
-        WHERE me.user.username = :username AND c.archivedAt IS NULL
-        ORDER BY c.lastMessageAt DESC NULLS LAST, c.id DESC
+        WHERE me.user.username = :username AND c.archivedAt IS NULL AND c.lastMessageAt IS NOT NULL
+          AND ((:privates = true AND c.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.NONE)
+               OR (:events = true AND c.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.EVENT
+                   AND EXISTS (SELECT 1 FROM Event e WHERE e.id = c.managedRefId
+                               AND ((e.endsAt IS NOT NULL AND e.endsAt >= :endedSince)
+                                    OR (e.endsAt IS NULL AND e.startsAt >= :startedSince)))))
+        ORDER BY c.lastMessageAt DESC, c.id DESC
     """)
-    List<ChatSummaryDto> findChatsForUser(@Param("username") String username, Limit limit);
+    List<ChatSummaryDto> findChatsForUser(@Param("username") String username, @Param("events") boolean events,
+                                          @Param("privates") boolean privates, @Param("endedSince") Instant endedSince,
+                                          @Param("startedSince") Instant startedSince, Limit limit);
 
     @Query("""
         SELECT new io.github.yagogefaell.asaltamontes.message.dto.ChatSummaryDto(
@@ -105,7 +116,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             c.lastMessage,
             lastSender.username,
             c.lastMessageAt,
-            me.mutedUntil
+            me.mutedUntil,
+            c.managedBy
         )
         FROM Conversation c
         JOIN c.participants me ON me.user.username = :username
@@ -115,48 +127,20 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             AND c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.INDIVIDUAL
         LEFT JOIN other.user otherUser
         LEFT JOIN otherUser.profile otherProfile
-        WHERE me.user.username = :username AND c.archivedAt IS NULL
-          AND (c.lastMessageAt < :beforeAt
-               OR (c.lastMessageAt = :beforeAt AND c.id < :beforeId)
-               OR c.lastMessageAt IS NULL)
-        ORDER BY c.lastMessageAt DESC NULLS LAST, c.id DESC
+        WHERE me.user.username = :username AND c.archivedAt IS NULL AND c.lastMessageAt IS NOT NULL
+          AND ((:privates = true AND c.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.NONE)
+               OR (:events = true AND c.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.EVENT
+                   AND EXISTS (SELECT 1 FROM Event e WHERE e.id = c.managedRefId
+                               AND ((e.endsAt IS NOT NULL AND e.endsAt >= :endedSince)
+                                    OR (e.endsAt IS NULL AND e.startsAt >= :startedSince)))))
+          AND (c.lastMessageAt < :beforeAt OR (c.lastMessageAt = :beforeAt AND c.id < :beforeId))
+        ORDER BY c.lastMessageAt DESC, c.id DESC
     """)
-    List<ChatSummaryDto> findChatsForUserBefore(@Param("username") String username, @Param("beforeAt") LocalDateTime beforeAt,
-                                                @Param("beforeId") Long beforeId, Limit limit);
-
-    @Query("""
-        SELECT new io.github.yagogefaell.asaltamontes.message.dto.ChatSummaryDto(
-            c.publicId,
-            CASE 
-                WHEN c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.GROUP THEN c.groupName 
-                ELSE otherUser.username 
-            END,
-            CASE 
-                WHEN c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.GROUP THEN c.groupImage 
-                ELSE otherProfile.profilePictureUrl 
-            END,
-            c.type,
-            me.unreadCount,
-            c.lastMessage,
-            lastSender.username,
-            c.lastMessageAt,
-            me.mutedUntil
-        )
-        FROM Conversation c
-        JOIN c.participants me ON me.user.username = :username
-        LEFT JOIN c.lastSender lastSender
-        LEFT JOIN c.participants other ON other.conversation.id = c.id
-            AND other.user.username != :username
-            AND c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.INDIVIDUAL
-        LEFT JOIN other.user otherUser
-        LEFT JOIN otherUser.profile otherProfile
-        WHERE me.user.username = :username AND c.archivedAt IS NULL
-          AND c.lastMessageAt IS NULL AND c.id < :beforeId
-        ORDER BY c.lastMessageAt DESC NULLS LAST, c.id DESC
-    """)
-    // The cursor is already among the chats without messages (they go last)
-    List<ChatSummaryDto> findChatsWithoutMessagesForUserBefore(@Param("username") String username, @Param("beforeId") Long beforeId,
-                                                               Limit limit);
+    List<ChatSummaryDto> findChatsForUserBefore(@Param("username") String username, @Param("events") boolean events,
+                                                @Param("privates") boolean privates, @Param("endedSince") Instant endedSince,
+                                                @Param("startedSince") Instant startedSince,
+                                                @Param("beforeAt") LocalDateTime beforeAt, @Param("beforeId") Long beforeId,
+                                                Limit limit);
 
     // One statement, and never overwritten by a message sent earlier that commits later
     @Modifying

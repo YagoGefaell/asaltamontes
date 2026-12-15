@@ -17,6 +17,7 @@ import io.github.yagogefaell.asaltamontes.message.domain.Message;
 import io.github.yagogefaell.asaltamontes.message.domain.MessageType;
 import io.github.yagogefaell.asaltamontes.message.domain.ParticipantRole;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatPageDto;
+import io.github.yagogefaell.asaltamontes.message.dto.InboxFilter;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatResponseDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatMuteDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatSummaryDto;
@@ -547,9 +548,12 @@ public class MessageService {
         return savedConv;
     }
 
-    /** A page of the chat list (T10b): the {@code limit} chats after the cursor, most recent first. */
+    /**
+     * A page of the chat list (T10b): the {@code limit} chats after the cursor, most recent first. {@code filter} keeps
+     * one half of the list (T67); without it, both.
+     */
     @Transactional(readOnly = true)
-    public ChatPageDto getUserConversations(String username, String beforeToken, int limit) {
+    public ChatPageDto getUserConversations(String username, InboxFilter filter, String beforeToken, int limit) {
         OpaqueCursor cursor = OpaqueCursor.decode(beforeToken, OpaqueCursor.CHAT);
         // The cursor chat has to be one of hers. Its order value is only a keyset position in her own list
         // (it may differ from the chat's current last_message_at if a message arrived meanwhile), so it is not
@@ -559,27 +563,40 @@ public class MessageService {
                         .orElseThrow(() -> new BadRequestException("Cursor no válido"));
         LocalDateTime beforeAt = cursor == null ? null : cursor.order();
 
+        Instant now = Instant.now();
+        EventChatService.LiveWindow live = EventChatService.LiveWindow.at(now);
+        boolean events = filter != InboxFilter.PRIVATE;
+        boolean privates = filter != InboxFilter.EVENTS;
         int pageSize = Math.clamp(limit, 1, MAX_CHAT_PAGE);
         // One extra row tells whether there is another page
         Limit fetch = Limit.of(pageSize + 1);
         List<ChatSummaryDto> rows;
         if (beforeId == null) {
-            rows = conversationRepository.findChatsForUser(username, fetch);
+            rows = conversationRepository.findChatsForUser(username, events, privates, live.endedSince(),
+                    live.startedSince(), fetch);
         } else if (beforeAt != null) {
-            rows = conversationRepository.findChatsForUserBefore(username, beforeAt, beforeId, fetch);
+            rows = conversationRepository.findChatsForUserBefore(username, events, privates, live.endedSince(),
+                    live.startedSince(), beforeAt, beforeId, fetch);
         } else {
-            rows = conversationRepository.findChatsWithoutMessagesForUserBefore(username, beforeId, fetch);
+            // A cursor among the chats without messages (before T67 they went last): none are listed any more
+            rows = List.of();
         }
 
         boolean hasMore = rows.size() > pageSize;
         List<ChatSummaryDto> page = List.copyOf(rows.subList(0, Math.min(pageSize, rows.size())));
         ChatSummaryDto last = hasMore ? page.get(page.size() - 1) : null;
 
+        Object[] unread = participantRepository.countUnreadChatsByInbox(username, now, live.endedSince(),
+                live.startedSince()).getFirst();
+        long unreadEvents = ((Number) unread[0]).longValue();
+        long unreadPrivate = ((Number) unread[1]).longValue();
         return new ChatPageDto(
             page,
             hasMore,
             last != null ? OpaqueCursor.encode(OpaqueCursor.CHAT, last.lastMessageAt(), last.conversationId()) : null,
-            participantRepository.countUnreadChats(username, Instant.now())
+            unreadEvents + unreadPrivate,
+            unreadEvents,
+            unreadPrivate
         );
     }
 }

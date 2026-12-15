@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.RestController;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatMuteDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatPageDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatResponseDto;
+import io.github.yagogefaell.asaltamontes.message.dto.InboxFilter;
 import io.github.yagogefaell.asaltamontes.message.dto.CreateGroupDto;
 import io.github.yagogefaell.asaltamontes.message.dto.PrivateRequestDto;
 import io.github.yagogefaell.asaltamontes.message.dto.MessagePageDto;
@@ -98,10 +99,11 @@ public class ConversationController {
     @GetMapping
     public ResponseEntity<ChatPageDto> getMyConversations(
             @AuthenticationPrincipal UserDetails currentUser,
+            @RequestParam(required = false) InboxFilter filter,
             @RequestParam(required = false) String before,
             @RequestParam(defaultValue = "30") int limit) {
 
-        ChatPageDto page = messageService.getUserConversations(currentUser.getUsername(), before, limit);
+        ChatPageDto page = messageService.getUserConversations(currentUser.getUsername(), filter, before, limit);
         return ResponseEntity.ok(page);
     }
 

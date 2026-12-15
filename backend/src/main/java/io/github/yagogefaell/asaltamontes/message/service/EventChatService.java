@@ -58,6 +58,18 @@ public class EventChatService {
 
     private static final String NOT_FOUND = "Chat no encontrado";
 
+    /**
+     * The event chats still open at a moment, as query bounds (T67): events that ended at or after {@code endedSince},
+     * or, without an end, that started at or after {@code startedSince}. Same rule as {@link #readOnlyReason}.
+     */
+    public record LiveWindow(Instant endedSince, Instant startedSince) {
+
+        public static LiveWindow at(Instant now) {
+            Instant endedSince = now.minus(ARCHIVE_AFTER);
+            return new LiveWindow(endedSince, endedSince.minus(EventService.DEFAULT_DURATION));
+        }
+    }
+
     private final ConversationRepository conversationRepository;
     private final ConversationParticipantRepository participantRepository;
     private final MessageRepository messageRepository;

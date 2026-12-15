@@ -54,6 +54,8 @@ class EventChatIT extends AbstractIntegrationTest {
         join(waiting, event).andExpect(status().isOk()).andExpect(jsonPath("$.myStatus").value("WAITLIST"));
 
         UUID chat = chatOf(organizer, event);
+        // T67: listed from its first message
+        messageService.processIncomingMessage(chat, organizer.getId(), "bienvenidas");
 
         mockMvc.perform(get("/api/conversations").with(auth.bearer(organizer)))
                 .andExpect(jsonPath("$.items[0].conversationId").value(chat.toString()));

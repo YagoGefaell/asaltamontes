@@ -9,11 +9,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import io.github.yagogefaell.asaltamontes.message.service.MessageService;
 
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 
 class ConversationControllerIT extends AbstractIntegrationTest {
+
+    @Autowired
+    private MessageService messageService;
 
     @Test
     void getMyConversations_listsOnlyConversationsWhereUserParticipates() throws Exception {
@@ -21,6 +27,7 @@ class ConversationControllerIT extends AbstractIntegrationTest {
         UserAccount bea = testData.createUser();
         UserAccount outsider = testData.createUser();
         UUID conversationId = testData.createPrivateConversation(ana, bea);
+        messageService.processIncomingMessage(conversationId, ana.getId(), "hola");
 
         mockMvc.perform(get("/api/conversations").with(auth.bearer(bea)))
                 .andExpect(status().isOk())

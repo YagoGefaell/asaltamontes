@@ -110,22 +110,42 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
     """)
     int resetUnread(@Param("conversationId") Long conversationId, @Param("userId") Long userId);
 
-    // Badge of the navigation bar: chats with something unread, including those not loaded yet (T10b). Muted ones
-    // do not count (T55c, D-049), nor archived ones (T65c); `now` comes from Java, the same clock that set the mute
+    // Badge of the navigation bar, split by half of the list (T67): chats with something unread, including those not
+    // loaded yet (T10b). Only chats the list shows: not muted ones (T55c, D-049; `now` comes from Java, the same clock
+    // that set the mute), not archived ones (T65c), not the chats of events over for more than 7 days. Empty chats
+    // never have anything unread. Row: [events, privates]
     @Query("""
-        SELECT COUNT(p) FROM ConversationParticipant p WHERE p.user.username = :username AND p.unreadCount > 0
+        SELECT COALESCE(SUM(CASE WHEN c.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.EVENT THEN 1 ELSE 0 END), 0),
+               COALESCE(SUM(CASE WHEN c.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.NONE THEN 1 ELSE 0 END), 0)
+        FROM ConversationParticipant p JOIN p.conversation c
+        WHERE p.user.username = :username AND p.unreadCount > 0
           AND (p.mutedUntil IS NULL OR p.mutedUntil <= :now)
-          AND p.conversation.archivedAt IS NULL
+          AND c.archivedAt IS NULL
+          AND (c.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.NONE
+               OR (c.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.EVENT
+                   AND EXISTS (SELECT 1 FROM Event e WHERE e.id = c.managedRefId
+                               AND ((e.endsAt IS NOT NULL AND e.endsAt >= :endedSince)
+                                    OR (e.endsAt IS NULL AND e.startsAt >= :startedSince)))))
     """)
-    long countUnreadChats(@Param("username") String username, @Param("now") java.time.Instant now);
+    List<Object[]> countUnreadChatsByInbox(@Param("username") String username, @Param("now") java.time.Instant now,
+                                           @Param("endedSince") java.time.Instant endedSince,
+                                           @Param("startedSince") java.time.Instant startedSince);
 
-    // Same count by id, for the badge of the app icon (T49b); muted ones left out too
+    // Same total by id, for the badge of the app icon (T49b): the same chats left out
     @Query("""
-        SELECT COUNT(p) FROM ConversationParticipant p WHERE p.user.id = :userId AND p.unreadCount > 0
+        SELECT COUNT(p) FROM ConversationParticipant p JOIN p.conversation c
+        WHERE p.user.id = :userId AND p.unreadCount > 0
           AND (p.mutedUntil IS NULL OR p.mutedUntil <= :now)
-          AND p.conversation.archivedAt IS NULL
+          AND c.archivedAt IS NULL
+          AND (c.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.NONE
+               OR (c.managedBy = io.github.yagogefaell.asaltamontes.message.domain.ManagedBy.EVENT
+                   AND EXISTS (SELECT 1 FROM Event e WHERE e.id = c.managedRefId
+                               AND ((e.endsAt IS NOT NULL AND e.endsAt >= :endedSince)
+                                    OR (e.endsAt IS NULL AND e.startsAt >= :startedSince)))))
     """)
-    long countUnreadChatsByUserId(@Param("userId") Long userId, @Param("now") java.time.Instant now);
+    long countUnreadChatsByUserId(@Param("userId") Long userId, @Param("now") java.time.Instant now,
+                                  @Param("endedSince") java.time.Instant endedSince,
+                                  @Param("startedSince") java.time.Instant startedSince);
 
     // T55c: one statement; 0 rows = she is not in that chat
     @Modifying

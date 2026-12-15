@@ -1,10 +1,13 @@
 package io.github.yagogefaell.asaltamontes.push.service;
 
+import java.time.Instant;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import io.github.yagogefaell.asaltamontes.message.repository.ConversationParticipantRepository;
+import io.github.yagogefaell.asaltamontes.message.service.EventChatService;
 import io.github.yagogefaell.asaltamontes.notification.repository.NotificationRepository;
 
 /**
@@ -27,7 +30,10 @@ public class PendingCounter {
     /** Null if it cannot be counted: the push goes out anyway and the icon keeps its number. */
     public Integer forUser(Long userId) {
         try {
-            long total = notifications.countUnread(userId) + participants.countUnreadChatsByUserId(userId, java.time.Instant.now());
+            Instant now = Instant.now();
+            EventChatService.LiveWindow live = EventChatService.LiveWindow.at(now);
+            long total = notifications.countUnread(userId)
+                    + participants.countUnreadChatsByUserId(userId, now, live.endedSince(), live.startedSince());
             return (int) Math.min(total, Integer.MAX_VALUE);
         } catch (RuntimeException e) {
             log.warn("Could not count the pending items for the badge ({})", e.getClass().getSimpleName());

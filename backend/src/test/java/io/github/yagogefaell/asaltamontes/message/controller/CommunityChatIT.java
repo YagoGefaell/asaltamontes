@@ -70,8 +70,7 @@ class CommunityChatIT extends AbstractIntegrationTest {
         jdbc.update("UPDATE conversation_participants SET unread_count = 3 WHERE conversation_id = "
                 + "(SELECT id FROM conversations WHERE public_id = ?)", chat);
         UUID group = testData.createGroup(owner, member);
-        jdbc.update("UPDATE conversation_participants SET unread_count = 1 WHERE conversation_id = "
-                + "(SELECT id FROM conversations WHERE public_id = ?)", group);
+        messageService.processIncomingMessage(group, owner.getId(), "hola");
 
         assertThat(chatOf(member, community)).isEqualTo(chat);
         mockMvc.perform(get("/api/conversations/" + chat + "/messages").with(auth.bearer(member)))
