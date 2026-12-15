@@ -230,6 +230,13 @@ export function cheerFor(iso, timeZone, locale, now = Date.now()) {
   return `¡Te esperamos el ${formatIn(date, timeZone, { day: 'numeric', month: 'long' }, locale)}!`
 }
 
+/** «Mañana» or «Hoy» for the card that comes back to the feed the day before (T59c), at the event's zone; else null. */
+export function soonLabel(iso, timeZone, now = Date.now()) {
+  const days = daysBetween(new Date(now), new Date(iso), timeZone)
+  if (days === 1) return 'Mañana'
+  return days === 0 ? 'Hoy' : null
+}
+
 /** Estimated duration for the detail (T62b): «unos 50 min», «una hora», «unas 2 h», «1 h 30». */
 export function formatDuration(minutes) {
   if (!Number.isFinite(minutes) || minutes <= 0) return null

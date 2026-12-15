@@ -1,5 +1,5 @@
 import "./Home.css";
-import { Fragment, useCallback, useContext, useEffect, useState } from "react";
+import { Fragment, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { FiBell, FiMessageCircle, FiSearch } from "react-icons/fi";
 import PageHeader from "../../shared/ui/PageHeader";
@@ -21,6 +21,7 @@ import { useNotifications } from "../../features/notifications/hooks/useNotifica
 import LoadMore from "../../shared/ui/LoadMore";
 import PushPermissionCard from "../../features/push/PushPermissionCard";
 import UpcomingNearStrip from "../../features/events/components/UpcomingNearStrip";
+import FeedEventCard from "../../features/events/components/FeedEventCard";
 import PendingAttendanceCards from "../../features/events/components/PendingAttendanceCards";
 import { useUpcomingNear } from "../../features/events/hooks/useUpcomingNear";
 import { storage } from "../../utils/helpers.js";
@@ -92,8 +93,9 @@ function SuggestedUsers({ items }) {
   );
 }
 
-// Home is the feed of posts (T22c) with rows interleaved (T29ax, see suggestionRows.js): «Próximas cerca de ti» (T59b),
-// users and communities. With an empty feed, the empty state offers the upcoming events and one row to start following.
+// Home is the feed of posts (T22c) and of the events of her communities and the people she follows (T59c), with rows
+// interleaved (T29ax, see suggestionRows.js): «Próximas cerca de ti» (T59b), users and communities. With an empty feed,
+// the upcoming events and one row to start following.
 const Home = () => {
   const { totalUnreadCount } = useContext(ConversationsContext);
   const { unreadCount: unreadNotifications } = useNotifications();
@@ -109,12 +111,18 @@ const Home = () => {
   const fetchRecommended = useCallback((cursor) => getRecommendedCommunitiesRequest({ cursor, limit: SUGGESTED_COMMUNITIES }), []);
   const suggested = useCursorList(fetchRecommended);
 
-  const { items: posts, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(getFeedRequest);
+  const { items: feed, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(getFeedRequest);
   const hasPeople = !people.loading && people.items.length > 0;
   const hasCommunities = !suggested.loading && suggested.items.length > 0;
   // T59b: «Próximas cerca de ti» takes its turn among the rows; without events, only the «Usar mi ubicación» line if she has no zone
   const upcoming = useUpcomingNear();
   const hasUpcoming = !upcoming.loading && !upcoming.error && (upcoming.events.length > 0 || !upcoming.hasZone);
+  // T59c: an event already in the strip is not shown again where it was published; only its «Mañana» card may repeat it
+  const entries = useMemo(() => {
+    if (!hasUpcoming || upcoming.events.length === 0) return feed;
+    const inStrip = new Set(upcoming.events.map((event) => event.id));
+    return feed.filter((entry) => !(entry.feedEvent?.kind === 'PUBLISHED' && inStrip.has(entry.feedEvent.event.id)));
+  }, [feed, hasUpcoming, upcoming.events]);
 
   const available = { events: hasUpcoming, users: hasPeople, communities: hasCommunities };
   const renderRow = (kind) => {
@@ -164,12 +172,16 @@ const Home = () => {
         </div>
       )}
       {/* T86b (D-053.2): no empty state on Home; an empty feed just shows the rows below */}
-      {!loading && !error && posts.length === 0 && hasUpcoming && renderRow('events')}
-      {!loading && !error && posts.length === 0 && renderRow(emptyFeedRow)}
-      {!loading && !error && posts.map((post, index) => (
-        <Fragment key={post.id}>
-          <PostCard post={post} onDeleted={(deleted) => removeItem((item) => item.id === deleted.id)} />
-          {renderRow(suggestionRowAfter(index, posts.length, available))}
+      {!loading && !error && entries.length === 0 && hasUpcoming && renderRow('events')}
+      {!loading && !error && entries.length === 0 && renderRow(emptyFeedRow)}
+      {!loading && !error && entries.map((entry, index) => (
+        <Fragment key={entry.id}>
+          {entry.feedEvent ? (
+            <FeedEventCard card={entry.feedEvent} />
+          ) : (
+            <PostCard post={entry} onDeleted={(deleted) => removeItem((item) => item.id === deleted.id)} />
+          )}
+          {renderRow(suggestionRowAfter(index, entries.length, available))}
         </Fragment>
       ))}
       {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="home-more" />}

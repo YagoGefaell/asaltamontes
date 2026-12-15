@@ -1,0 +1,16 @@
+/* T59c: an event card between the posts of Home, on the same side margins as the rows of the feed */
+.feed-event {
+  padding: var(--space-3) var(--space-4);
+}
+
+/* «Mañana»: the label of time (DESIGN.md, --time), small, above the card */
+.feed-event__label {
+  display: inline-block;
+  margin-bottom: var(--space-2);
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: var(--time);
+  color: var(--on-time);
+  font-size: 12px;
+  font-weight: 700;
+}
