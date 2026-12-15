@@ -1,11 +1,21 @@
 # T97 — Perfil desplazable por secciones
 
-- **Estado:** pendiente
+- **Estado:** T97a en revisión · T97b pendiente
 - **Fase:** B · **Área:** perfil · **Prioridad:** media · **Tipo:** reajuste
 - **Propuesta:** brief P-1 a P-3 (perfil de corredora) · **Decisión:** D-079 (sustituye a D-072.1, P-2 y P-3), D-072.2–3, D-053.5
 - **Depende de:** T90 (API y pantallas de quedadas asistidas, #445)
 - **Rama sugerida:** `feat/T97-scrollable-profile`
-- **Tamaño:** L (dividir: T97a secciones de quedadas y comunidades; T97b publicaciones y pantallas «Ver todas»)
+- **Tamaño:** L, en dos PRs (ver «División»)
+
+## División
+- **T97a** (rama `feat/T97a-scrollable-profile`):
+  - maqueta `docs/ai/design/t97/perfil.html`;
+  - perfil sin pestañas, con las secciones Quedadas y Comunidades;
+  - sus pantallas «Ver todas»: `/me/events`, `/users/:username/events`, `/me/communities` y `/users/:username/communities`;
+  - las publicaciones pasan, tal cual, a la última sección (sin pestañas no hay otro sitio). Los borradores, en `/me/events`, con una línea «N borradores ›» en la sección.
+- **T97b:**
+  - publicaciones: que carguen al acercarse con el scroll (hoy cargan al abrir el perfil) y, si Yago lo confirma, en cuadrícula;
+  - al volver de un «Ver todas» o de una quedada, misma altura del scroll (T53d).
 
 ## Objetivo
 Hoy el perfil se ve como un Instagram: pestañas Publicaciones · Quedadas · Comunidades. Con D-079 pasa a ser un perfil de corredora: al hacer scroll se van viendo resúmenes de su actividad. Cada sección tiene un botón para ver el detalle, como los perfiles de Duolingo (la referencia es la estructura, no el aspecto). Las publicaciones pasan a una sección más, al final.

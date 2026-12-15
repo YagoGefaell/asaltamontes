@@ -20,3 +20,9 @@ Maquetas estáticas para validar el aspecto de la Fase Q1 antes de programarla (
 | `11-comunidad.html` | Ficha de comunidad sin pestañas: cabecera breve y una sola lista con próximas quedadas y muro | C-1, V-4, D-053.5 |
 | `12-estados-vacios.html` | Estados vacíos de solo texto | D-053.2 |
 | `13-vista-previa-whatsapp.html` | La imagen `og:image` de 1200×630 | V-5 |
+
+## Otras maquetas
+
+| Archivo | Qué enseña | Decisión |
+|---|---|---|
+| [`../t97/perfil.html`](../t97/perfil.html) (`?yo`, `?ajena`, `?privada`) | Perfil desplazable por secciones: Quedadas (asistidas y las que organiza), Comunidades y Publicaciones | D-079, T97 |

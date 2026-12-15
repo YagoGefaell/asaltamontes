@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T97 · Perfil desplazable</title>
+<!-- Reutiliza el sistema de la Fase Q1 (q1.css, q1.js e icons.svg) -->
+<base href="../q1/">
+<link rel="stylesheet" href="q1.css">
+<style>
+  .ph { display: flex; gap: var(--s6); align-items: center; }
+  .stats { flex: 1; display: flex; justify-content: space-around; text-align: center; }
+  .stats b { display: block; font-size: var(--fs-body); }
+  .stats span { font-size: var(--fs-small); color: var(--text-muted); }
+  .name { margin-top: var(--s3); font-weight: var(--fw-semibold); }
+  .bio { font-size: var(--fs-small); margin-top: 2px; }
+  .acts { display: flex; gap: var(--s2); margin-top: var(--s4); }
+  .acts .btn { flex: 1; min-height: 36px; font-size: var(--fs-small); }
+  .sec { margin-top: var(--s6); }
+  .sec__head { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--s2) 0 var(--s4); min-height: var(--touch); }
+  .sec__title { font-size: var(--fs-body); font-weight: var(--fw-bold); }
+  .more { font-size: var(--fs-small); font-weight: var(--fw-semibold); color: var(--action-text); text-decoration: none; padding: 0 var(--s2); min-height: var(--touch); display: inline-flex; align-items: center; }
+  .count-row { display: flex; align-items: center; gap: var(--s3); margin: 0 var(--s4); padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none; min-height: 56px; }
+  .count-row b { font-size: var(--fs-title); line-height: 1; }
+  .count-row span { flex: 1; font-size: var(--fs-small); color: var(--text-muted); }
+  .sub { display: flex; align-items: center; justify-content: space-between; padding: var(--s4) var(--s2) 0 var(--s4); }
+  .sub p { font-size: var(--fs-small); color: var(--text-muted); }
+  .drafts { display: flex; align-items: center; justify-content: space-between; margin: var(--s2) var(--s4) 0; font-size: var(--fs-small); color: var(--text-muted); text-decoration: none; min-height: var(--touch); }
+  .crow { display: flex; gap: var(--s3); overflow-x: auto; padding: 0 var(--s4); scrollbar-width: none; }
+  .ctile { width: 76px; flex: none; text-align: center; color: var(--text); text-decoration: none; }
+  .ctile .av { width: 64px; height: 64px; font-size: var(--fs-body); margin: 0 auto; box-shadow: none; }
+  .ctile p { margin-top: var(--s1); font-size: var(--fs-caption); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .locked { text-align: center; padding: var(--s8) var(--s4); color: var(--text-muted); font-size: var(--fs-small); }
+  .locked b { display: block; color: var(--text); font-size: var(--fs-body); margin: var(--s2) 0 var(--s1); }
+  .note { padding: var(--s2) var(--s4); font-size: var(--fs-small); color: var(--text-muted); }
+  .note a { color: var(--action-text); font-weight: var(--fw-semibold); text-decoration: none; }
+  .brand { background: var(--brand-turquoise); }
+  .c1 { background: #8E6C8A; } .c2 { background: #5B7F3A; } .c3 { background: #B5651D; } .c4 { background: #3A6EA5; }
+</style>
+</head>
+<body>
+<!--
+  D-079 (T97): perfil desplazable por secciones, sin pestañas. Variantes:
+    (sin parámetro) perfil de una amiga · ?ajena perfil público de alguien que no es amiga · ?yo el propio · ?privada privado sin aprobación
+  Orden: cabecera (Seguidoras · Siguiendo, públicos) → Quedadas (asistidas + las que organiza) → Comunidades → Publicaciones.
+-->
+<main class="screen" id="profile"></main>
+<script src="q1.js"></script>
+<script>
+  const v = location.search.slice(1) || 'amiga'
+  const own = v === 'yo'
+  const friend = v === 'amiga' || own
+  const locked = v === 'privada'
+  const user = own ? { u: 'lucia_trail', n: 'Lucía Pereira', bio: 'Corro por el Galiñeiro los findes. Siempre con frontal.' }
+                   : { u: 'irene.monte', n: 'Irene Costas', bio: 'Trail y montaña. Organizo rodajes suaves por Samil.' }
+
+  const header = `
+  <header class="topbar">
+    ${own ? '' : `<button class="icon-btn" aria-label="Atrás">${I('back', 'ico ico--l')}</button>`}
+    <h1 class="topbar__title topbar__title--detail">${user.u}</h1>
+    <button class="icon-btn" aria-label="${own ? 'Ajustes' : 'Más opciones'}">${I(own ? 'more' : 'more', 'ico ico--l')}</button>
+  </header>
+  <section class="pad">
+    <div class="ph">
+      <span class="av av--xl c1">${user.n.split(' ').map((w) => w[0]).join('')}</span>
+      <div class="stats"><a><b>${locked ? 212 : 128}</b><span>Seguidoras</span></a><a><b>${locked ? 180 : 96}</b><span>Siguiendo</span></a></div>
+    </div>
+    <p class="name">${user.n}${locked ? ` <svg class="ico ico--s muted" aria-label="Perfil privado"><use href="icons.svg#lock"/></svg>` : ''}</p>
+    <p class="bio">${user.bio}</p>
+    <div class="acts">${own ? '<a class="btn btn--secondary">Editar perfil</a>'
+      : locked ? '<a class="btn btn--primary">Seguir</a><a class="btn btn--secondary">Mensaje</a>'
+      : `<a class="btn btn--secondary">Siguiendo</a><a class="btn btn--secondary">Mensaje</a>`}</div>
+  </section>`
+
+  const attended = friend
+    ? `<a class="count-row" href="#"><b>14</b><span>${own ? 'quedadas a las que has ido' : 'quedadas a las que ha ido'}</span>${I('chev')}</a>`
+    : `<div class="count-row"><b>14</b><span>quedadas a las que ha ido</span></div>`
+
+  const quedadas = `
+  <section class="sec" aria-label="Quedadas">
+    <div class="sec__head"><h2 class="sec__title">Quedadas</h2></div>
+    ${attended}
+    ${own ? `<a class="drafts" href="#"><span>2 borradores</span>${I('chev')}</a>` : ''}
+    <div class="sub"><p>${own ? 'Organizas' : 'Organiza'}</p><a class="more" href="#">Ver todas</a></div>
+    <div class="pad stack" style="margin-top:var(--s2)">${card({ ...EV.playa, host: own ? 'Lucía' : 'Irene', my: own ? 'ORG' : undefined })}${card({ ...EV.marzo, community: undefined, host: own ? 'Lucía' : 'Irene', my: own ? 'ORG' : undefined })}</div>
+  </section>`
+
+  const comms = [['Asaltamontes Vigo', 'brand', 'AV'], ['Trail Galiñeiro', 'c2', 'TG'], ['Corredoras do Morrazo', 'c3', 'CM'], ['Rodaxe Samil', 'c4', 'RS'], ['Montaña Baixo Miño', 'c2', 'MB']]
+  const comunidades = `
+  <section class="sec" aria-label="Comunidades">
+    <div class="sec__head"><h2 class="sec__title">Comunidades</h2><a class="more" href="#">Ver todas</a></div>
+    <div class="crow">${comms.map(([n, c, i]) => `<a class="ctile" href="#"><span class="av ${c}">${i}</span><p>${n}</p></a>`).join('')}</div>
+  </section>`
+
+  const publicaciones = `
+  <section class="sec" aria-label="Publicaciones">
+    <div class="sec__head"><h2 class="sec__title">Publicaciones</h2></div>
+    <article class="post" style="padding-top:0">
+      <div class="post__head"><span class="av av--lg c1">${user.n[0]}</span><div><p class="semibold">${user.u}</p><p class="small muted">hace 2 días</p></div></div>
+      <p class="post__body">Primera vez subiendo al Galiñeiro con niebla. Qué pasada.</p>
+    </article>
+  </section>`
+
+  document.getElementById("profile").innerHTML = header + (locked
+    ? `<div class="locked">${I('lock', 'ico ico--l')}<b>Este perfil es privado</b>Pide seguir a esta usuaria y, cuando te acepte, verás sus quedadas y comunidades.</div>`
+    : quedadas + comunidades + publicaciones)
+  document.body.insertAdjacentHTML('beforeend', navBar(own ? 'me' : ''))
+</script>
+</body>
+</html>
