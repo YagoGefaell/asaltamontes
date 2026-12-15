@@ -343,6 +343,13 @@
   text-decoration: none;
 }
 
+/* issue 469: «· Organizas», in the brand colour, right after who hosts it */
+.event-detail__organizes {
+  color: var(--primary);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* T77: her name with the ✓, inline after «Quedada de» */
 .event-detail__by-user {
   display: inline-flex;
