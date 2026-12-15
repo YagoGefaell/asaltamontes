@@ -29,6 +29,13 @@ export function monthRange({ year, month }) {
   }
 }
 
+/** The 'YYYY-MM-DD' key `days` after another (calendar days, so a change of hour does not move it). */
+export function shiftDayKey(key, days) {
+  const [y, m, d] = key.split('-').map(Number)
+  const date = new Date(Date.UTC(y, m - 1, d + days))
+  return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`
+}
+
 export const monthPrefix = ({ year, month }) => `${year}-${pad(month + 1)}-`
 
 /** Weeks (Monday to Sunday) of a month: arrays of 7 cells `{ key, day, inMonth }`. */

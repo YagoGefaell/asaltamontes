@@ -2,18 +2,3 @@
 .feed-event {
   padding: var(--space-3) var(--space-4);
 }
-
-/* «Es mañana»: a quiet context line above the card, like the meta of a post (the card already gives the time in orange) */
-.feed-event__context {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-.feed-event__context .event-icon {
-  width: 14px;
-  height: 14px;
-}

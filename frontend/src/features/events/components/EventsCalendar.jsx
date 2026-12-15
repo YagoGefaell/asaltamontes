@@ -9,7 +9,7 @@ import EmptyState from '../../../shared/ui/EmptyState.jsx'
 import EmptyNote from '../../../shared/ui/EmptyNote.jsx'
 import Skeleton from '../../../shared/ui/Skeleton.jsx'
 import {
-  bucketByDay, buildMonthGrid, currentMonth, defaultDay, madridDayKey, monthLabel, monthPrefix, shiftMonth,
+  bucketByDay, buildMonthGrid, currentMonth, defaultDay, madridDayKey, monthLabel, monthPrefix, shiftDayKey, shiftMonth,
 } from '../utils/calendar.js'
 import './EventsCalendar.css'
 
@@ -20,6 +20,17 @@ const SWIPE_PX = 50
 function dayTitle(key) {
   const [y, m, d] = key.split('-').map(Number)
   return new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
+}
+
+/** The title over the cards of the chosen day, with «Hoy» or «Mañana» in front (Yago, PR 463: «Es mañana» goes here, not in the feed). */
+function DayTitle({ dayKey, today }) {
+  const soon = dayKey === today ? 'Hoy' : dayKey === shiftDayKey(today, 1) ? 'Mañana' : null
+  return (
+    <h3 className="events-calendar__day-title">
+      {soon && <span className="events-calendar__soon">{soon} · </span>}
+      {dayTitle(dayKey)}
+    </h3>
+  )
 }
 
 /** T86b: an empty day says so and, if it has not gone by, links to creating one; an empty month asks for the first. */
@@ -114,7 +125,7 @@ export default function EventsCalendar({ now }) {
       )}
 
       <div className="events-calendar__events">
-        <h3 className="events-calendar__day-title">{dayTitle(selected)}</h3>
+        <DayTitle dayKey={selected} today={today} />
         {loading && <Skeleton height="104px" />}
         {!loading && error && <EmptyState title="No se han podido cargar las quedadas" description={error} />}
         {!loading && !error && dayEvents.length === 0 && <DayEmpty monthEmpty={events.length === 0} past={selected < today} />}
