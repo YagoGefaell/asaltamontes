@@ -49,7 +49,7 @@ Principios, por orden:
   - Proporción orientativa: 85 % neutros, 10 % turquesa, ~4 % naranja, ~1 % amarillo. Si una pantalla parece "toda turquesa", sobra color (p. ej. avatares de iniciales grandes y botones rellenos repetidos).
   - Texto sobre `--primary` → `--on-primary`. Modo oscuro por `prefers-color-scheme`: todo con tokens y se revisa en la captura oscura.
   - **Modo oscuro negro** (Yago, 2026-11-06, T29ap): fondo `#000`, superficies elevadas (hojas, menús, tarjetas, campos) apenas por encima (`#0d0d0d`–`#121212`) y bordes discretos (`#1f1f1f`–`#262626`). **Listas de contenido sin divisorias** (feed, personas, comunidades): separadas solo por espacio; las listas de ajustes y filas con fondo propio sí van agrupadas en cajas.
-- **Tipografía**: Inter / system-ui. Escala de `tokens.css` (`--text-xs` … `--text-2xl`). Títulos de pantalla `--text-xl` o `--text-2xl` en negrita; cuerpo `--text-base`; metadatos `--text-sm` en `--text-muted`. Nada de MAYÚSCULAS en botones o etiquetas (hoy "GUARDAR CAMBIOS", "PRINCIPIANTE": a corregir).
+- **Tipografía**: Inter / system-ui. Escala de 4 tamaños de `tokens.css` (`--text-xs`, `--text-sm`, `--text-base`, `--text-2xl`; §2 bis). Títulos de pantalla `--text-2xl` en negrita; cuerpo `--text-base`; metadatos `--text-sm` en `--text-muted`. Nada de MAYÚSCULAS en botones o etiquetas (hoy "GUARDAR CAMBIOS", "PRINCIPIANTE": a corregir).
 - **Iconos**: los de **cabecera y acciones** (atrás, `+`, campana, chat, filtros, mapa/lista, ⋯, ajustes) son de **trazo fino**, `react-icons/fi` (Feather), todos del mismo set (Yago, T29au, 2026-11-18); `react-icons/fa` queda para la barra inferior y los iconos rellenos de contenido. Ajustes = engranaje (`FiSettings`), igual en el perfil propio y en el de comunidad (Yago, PR 456; sustituye a las tres líneas `FiMenu`). No mezclar con emojis como iconos de interfaz (el feed de `Home` usa 🤍💬📤: a sustituir).
 - **Espaciado y radios**: solo tokens (`--space-*`, `--radius-sm|md|lg|pill`). Margen lateral de página `--space-4` (16 px).
 
@@ -71,7 +71,10 @@ Principios, por orden:
 | Peligro | `--danger` | `#C62828` | Cancelada, borrar. Único color de estado además de los anteriores |
 
 ### Texto: 4 tamaños (UX-14)
-24 px (título de pantalla, número del día) · 16 px (cuerpo, título de tarjeta, botones, campos; nunca menos en un campo, por iOS) · 14 px (metadatos, chips) · 12 px (bloque de fecha y etiquetas pequeñas). Pesos 400, 600 y 700. Se retiran `--text-lg` y `--text-xl`.
+24 px (título de pantalla, número del día) · 16 px (cuerpo, título de tarjeta, botones, campos; nunca menos en un campo, por iOS) · 14 px (metadatos, chips) · 12 px (bloque de fecha y etiquetas pequeñas). Pesos 400, 600 y 700. `--text-lg` y `--text-xl` ya no existen (T70a).
+- Tokens: `--text-2xl` (24) · `--text-base` (16) · `--text-sm` (14) · `--text-xs` (12). Ningún `font-size` en px, rem o em suelto: `npm run lint` lo comprueba (`scripts/check-type-scale.mjs`).
+- Los **iconos** (svg a `1em`, glifos como ‹ › ×) no son texto: `--icon-md` (20 px, el normal) y `--icon-lg` (36 px, el hueco de la foto en `ImageUploader`). Las iniciales del `Avatar` escalan con su tamaño (estilo en línea).
+- Títulos de hoja inferior, de sección y botones: 16 px; contadores grandes (paneles de admin) y nombre de grupo: 24 px.
 - **Títulos de bloque** dentro de una pantalla («Usuarias para seguir», «Próximas cerca de ti», «Comunidades recomendadas» en Inicio; «Quedadas», «Comunidades», «Organizas» en el perfil): discretos, 14 px, peso 400, `--text-muted`; nunca en negrita (Yago, PR 463 y 464). Clase compartida `.section-title` (`shared/ui/SectionTitle.css`).
 
 ### Espacio, radios y sombras

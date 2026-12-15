@@ -176,7 +176,7 @@ body.chat-open .bottom-nav {
   border-radius: 50%;
   line-height: 1;
   padding: 0;
-  font-size: var(--text-lg);
+  font-size: var(--icon-md);
 }
 
 .btn.group-creator-submit {
@@ -196,7 +196,7 @@ body.chat-open .bottom-nav {
   border: 1px solid var(--border-soft);
   background: var(--surface);
   color: var(--text-color);
-  font-size: var(--text-xl);
+  font-size: var(--icon-md);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -230,7 +230,7 @@ body.chat-open .bottom-nav {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   flex-shrink: 0;
 }
 
@@ -304,7 +304,7 @@ body.chat-open .bottom-nav {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--text-xl);
+  font-size: var(--text-base);
   flex-shrink: 0;
 }
 
@@ -473,7 +473,7 @@ body.chat-open .bottom-nav {
   padding: 10px 12px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
-  font-size: 16px;
+  font-size: var(--text-base);
   background: var(--input-bg);
   color: var(--text-color);
   font-family: inherit;
@@ -509,7 +509,7 @@ body.chat-open .bottom-nav {
   justify-content: center;
   background: var(--primary);
   color: var(--on-primary);
-  font-size: 1.1rem;
+  font-size: var(--icon-md);
   cursor: pointer;
 }
 
@@ -533,7 +533,7 @@ body.chat-open .bottom-nav {
   .chat-avatar {
     width: 42px;
     height: 42px;
-    font-size: var(--text-xl);
+    font-size: var(--text-base);
   }
 
   .chat-name {

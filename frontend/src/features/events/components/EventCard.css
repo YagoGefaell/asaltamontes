@@ -370,7 +370,7 @@
 }
 
 .event-card--compact .event-card__day {
-  font-size: var(--text-xl);
+  font-size: var(--text-2xl);
 }
 
 .event-card--compact .event-card__chips {

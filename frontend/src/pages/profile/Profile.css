@@ -55,7 +55,7 @@
 }
 
 .pf-stat__count {
-  font-size: var(--text-xl);
+  font-size: var(--text-base);
   font-weight: 700;
 }
 
@@ -305,7 +305,7 @@
 .pf-lock {
   margin-left: var(--space-1);
   color: var(--text-muted);
-  font-size: 0.85em;
+  font-size: var(--text-sm);
   vertical-align: baseline;
 }
 

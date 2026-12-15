@@ -19,7 +19,7 @@
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: var(--text-xl);
+  font-size: var(--text-2xl);
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -44,7 +44,7 @@
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-color);
-  font-size: var(--text-xl);
+  font-size: var(--icon-md);
   cursor: pointer;
 }
 
@@ -75,7 +75,7 @@
   border: 0;
   background: transparent;
   color: var(--text-color);
-  font-size: var(--text-xl);
+  font-size: var(--icon-md);
   cursor: pointer;
 }
 

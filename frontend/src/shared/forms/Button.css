@@ -2,7 +2,7 @@
   min-height: var(--touch-min);
   padding: var(--space-4);
   border-radius: var(--radius-md);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   font-weight: bold;
   cursor: pointer;
   transition: opacity 0.2s, background-color 0.2s;
@@ -18,7 +18,7 @@
 
 .btn.medium {
   padding: var(--space-4);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   border-radius: var(--radius-md);
 }
 

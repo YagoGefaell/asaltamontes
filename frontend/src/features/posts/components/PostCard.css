@@ -157,7 +157,7 @@
 }
 
 .post-card__action svg {
-  font-size: var(--text-xl);
+  font-size: var(--icon-md);
 }
 
 .post-card__action--liked {
