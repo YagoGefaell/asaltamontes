@@ -81,7 +81,7 @@
 }
 
 .load-more-btn {
-  background: var(--primary);
+  background: var(--action);
   color: var(--on-primary);
   border: none;
   padding: 0.75rem 2rem;
@@ -95,7 +95,7 @@
 
 @media (hover: hover) {
   .load-more-btn:hover:not(:disabled) {
-    background: var(--primary-light);
+    background: var(--action-pressed);
     transform: translateY(-1px);
   }
 }

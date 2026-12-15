@@ -3,9 +3,9 @@
   border-radius: var(--radius-sm);
   background: linear-gradient(
     90deg,
-    var(--background-alt) 25%,
-    var(--border-soft) 50%,
-    var(--background-alt) 75%
+    var(--skeleton-base) 25%,
+    var(--skeleton-shine) 50%,
+    var(--skeleton-base) 75%
   );
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;

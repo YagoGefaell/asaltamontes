@@ -10,8 +10,8 @@
 .empty-note__action {
   /* Taller tap area without moving the line */
   display: inline-block;
-  padding: var(--space-3) 0;
-  margin: calc(-1 * var(--space-3)) 0;
+  padding: calc((var(--touch-min) - 1lh) / 2) 0;
+  margin: calc((1lh - var(--touch-min)) / 2) 0;
   border: 0;
   background: none;
   font: inherit;

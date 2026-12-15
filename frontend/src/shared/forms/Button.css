@@ -24,7 +24,7 @@
 
 /* Variantes */
 .btn.primary {
-  background-color: var(--primary);
+  background-color: var(--action);
   color: var(--on-primary);
 }
 
@@ -35,7 +35,7 @@
 }
 
 .btn.danger {
-  background-color: var(--error);
+  background-color: var(--danger-fill);
   color: var(--on-error);
 }
 

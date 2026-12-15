@@ -44,7 +44,7 @@
 
 /* Botón principal */
 .btn-primary {
-  background-color: var(--primary);
+  background-color: var(--action);
   color: var(--on-primary);
   border: none;
   padding: 1rem;
@@ -57,7 +57,7 @@
 
 @media (hover: hover) {
   .btn-primary:hover {
-    background-color: var(--primary-light);
+    background-color: var(--action-pressed);
   }
 }
 

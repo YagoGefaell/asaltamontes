@@ -24,3 +24,12 @@ Que toda la app use los tokens y la escala del sistema de diseño de T58a, no so
 
 ## Tests requeridos
 - `/ui-review` en cada PR; los tests de lint de tokens existentes.
+
+## Resultado de T70d (auditoría de accesibilidad, 2026-12-15)
+**Hecho** (PR `fix/T70d-a11y-audit`). Se midió en el navegador (390 px, claro y oscuro) cada control y cada texto visible de Inicio, Quedadas (lista, ficha, crear), Comunidades (lista, perfil, crear), Buscar, Perfil, Notificaciones, Solicitudes, Mensajes, Ajustes y Publicar.
+- **Contraste AA (4,5:1).** Fallaban en claro el texto en turquesa (`#178B9F` sobre blanco 4,0:1), el texto blanco sobre turquesa en claro y en oscuro (4,0:1; con el degradado a `--primary-light`, 2,6:1), `--text-soft` (4,0:1 sobre `--background-alt`), `--error` como texto («Cerrar sesión», 3,7:1) y el pulsado oscuro (`--pressed-color` y `--action-pressed`) con texto blanco. Arreglado: `--primary` en claro pasa a `#137A8C` (= `--action`); todo relleno con texto blanco usa `--action` (botones, chips, avatares de iniciales, burbujas y contadores del chat); `--text-soft` `#6b6b6b`; `--error` `#d32f2f`; botón de borrar en `--danger-fill`; pulsados oscuros en `#0F6574`. `src/styles/contrast.test.js` comprueba los pares de tokens en los dos modos y que ningún bloque CSS ponga texto blanco sobre `--primary`.
+- **Tamaño de letra del sistema.** Todo el texto va en `rem` (tras T70a), sin tamaño fijo en `html` ni bloqueo de zoom: a 125 % no hay desbordes horizontales. Las iniciales del avatar escalan con el avatar (a propósito).
+- **Iconos sin texto.** Todos los botones y enlaces de icono tienen `aria-label`; los pines del mapa ganan `alt`.
+- **Zonas táctiles de 44 px.** Arreglados: «Seguir» y «Unirme» (32 px de alto, ahora con una banda invisible de 44 px), «Cambiar» del formulario de quedada, el enlace de los estados vacíos y los botones + y − del mapa. Se aceptan: los chips (40 px de alto por diseño, DESIGN §4) y el nombre de la autora en una publicación (lleva al mismo perfil que el avatar de 44 px que tiene al lado).
+- **Esqueletos en oscuro**: tokens `--skeleton-base`/`--skeleton-shine` (en oscuro `#1f1f1f`/`#333`), visibles sobre el negro.
+- **Registrado:** BUG-171 (fila de persona y título del chat como `div` clicables, sin teclado), BUG-172 (pines del mapa de 25 × 41 px).

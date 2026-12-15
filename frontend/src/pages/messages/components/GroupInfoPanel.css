@@ -191,7 +191,7 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--action);
   color: var(--on-primary);
 }
 

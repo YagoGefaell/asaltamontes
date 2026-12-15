@@ -86,7 +86,7 @@
     --overlay: rgba(0, 0, 0, 0.65);
     --track-off: #555;
     --highlight: #facc15;
-    --action-pressed: #1A93A8;
+    --action-pressed: #0F6574;  /* T70d: #1A93A8 con texto blanco daba 3,9:1 */
     --action-soft: #0B3A43;
     --action-text: #5CC8D9;
     --time-soft: #3A2604;

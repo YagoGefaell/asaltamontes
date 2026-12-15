@@ -41,7 +41,7 @@
 
 /* Botón */
 .login-btn {
-  background-color: var(--primary);
+  background-color: var(--action);
   color: var(--on-primary);
   padding: 1rem;
   border: none;

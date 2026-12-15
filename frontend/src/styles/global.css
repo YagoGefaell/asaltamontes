@@ -7,13 +7,13 @@
 
   --text-color: #222;
   --text-muted: #555;
-  --text-soft: #777;
+  --text-soft: #6b6b6b;      /* T70d: #777 daba 4,0:1 sobre --background-alt (AA pide 4,5) */
 
   --border-color: #ddd;
   --border-soft: #e6e6e6;
   --shadow-color: rgba(0, 0, 0, 0.08);
 
-  --primary: #178B9F;
+  --primary: #137A8C;        /* T70d: = --action. #178B9F (marca) da 4,0:1 como texto sobre blanco */
   --primary-light: #2cb2c7;
   --primary-soft: #e5f4f6;
   
@@ -37,8 +37,13 @@
   --success-bg: #e8f5e9;
   --warning: var(--secondary);
   --warning-bg: var(--secondary-soft);
-  --error: #f44336;
+  --error: #d32f2f;          /* T70d: #f44336 daba 3,7:1 como texto («Cerrar sesión») */
   --error-bg: #ffebee;
+  --danger-fill: #C62828;    /* T70d: relleno de los botones de borrar, texto blanco 5,6:1 en los dos modos */
+
+  /* T70d: esqueletos de carga; en oscuro, visibles sobre el negro */
+  --skeleton-base: #f2f2f2;
+  --skeleton-shine: #e6e6e6;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -66,7 +71,7 @@
     --on-accent: #222;
     --on-secondary: #222;
 
-    --pressed-color: #2cb2c7;
+    --pressed-color: #0F6574;  /* T70d: #2cb2c7 con texto blanco daba 2,6:1 */
     --hover-color: #1a1a1a;
     --disabled-bg: #262626;
     --disabled-text: #777;
@@ -81,6 +86,9 @@
     --warning-bg: var(--secondary-soft);
     --error: #ef5350;
     --error-bg: #2a1b1b;
+
+    --skeleton-base: #1f1f1f;
+    --skeleton-shine: #333;
   }
 }
 
