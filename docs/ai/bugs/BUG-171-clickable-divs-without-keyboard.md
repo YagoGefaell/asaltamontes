@@ -1,6 +1,6 @@
 # BUG-171 — La fila de persona (`UserCard`) y el título del chat son `div` clicables: no se llega con teclado ni lector de pantalla
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-171-keyboard-reachable-rows`)
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/users · frontend/messages
