@@ -15,6 +15,7 @@ import { communityPath } from "../../features/communities/utils/communityPath.js
 import { useCursorList } from "../../features/communities/hooks/useCursorList";
 import { getUserPostsRequest } from "../../features/posts/services/posts.service";
 import PostCard from "../../features/posts/components/PostCard";
+import { useLoadMoreOnView } from "../../shared/hooks/useLoadMoreOnView";
 
 // What she organizes goes in a horizontal row of compact cards (Yago, PR 464); «Ver todas» when more than one
 export const PROFILE_EVENTS_PREVIEW = 10;
@@ -185,8 +186,28 @@ export function ProfileCommunitiesSection({ username, isOwn }) {
   );
 }
 
-/** «Publicaciones», last (D-079.5): her publications as a list that loads more at the end, as before. */
+/**
+ * «Publicaciones», last (D-079.5). They are asked for only when the section comes near on the scroll (T97b): most visits
+ * never get that far. Without IntersectionObserver, at once.
+ */
 export function ProfilePostsSection({ username, isOwn }) {
+  const [near, setNear] = useState(() => typeof IntersectionObserver === "undefined");
+  const sentinelRef = useLoadMoreOnView(() => setNear(true), !near);
+
+  if (!near) {
+    return (
+      <div ref={sentinelRef} data-testid="posts-pending">
+        <Section title="Publicaciones" busy>
+          <Rows count={1} height="220px" testId="posts-skeleton" />
+        </Section>
+      </div>
+    );
+  }
+  return <ProfilePosts username={username} isOwn={isOwn} />;
+}
+
+/** Her publications as a list that loads more at the end, as before. */
+function ProfilePosts({ username, isOwn }) {
   const fetchPage = useCallback((before) => getUserPostsRequest(username, before), [username]);
   const { items, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(fetchPage);
 

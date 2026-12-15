@@ -19,6 +19,7 @@ import { blockUserRequest, unblockUserRequest } from "../../features/users/servi
 import { getPrivateConversationRequest } from "../../features/messages/services/messages.service";
 import { useChatMute } from "../../features/messages/hooks/useChatMute";
 import ProfileFirstSteps from "../../features/users/components/ProfileFirstSteps";
+import useScrollRestore from "../../shared/hooks/useScrollRestore";
 
 function Profile({ 
   userData = null, 
@@ -38,6 +39,8 @@ function Profile({
   // T55c (D-049): the private chat with her, to mute it from the «…» (only when there is one)
   const [privateChat, setPrivateChat] = useState(null);
   const { mute, unmute, error: muteError } = useChatMute();
+  // T97b: coming back from a «Ver todas», a quedada or a post, at the same height
+  useScrollRestore();
 
   // Use props data if provided, otherwise use context data
   const profileData = userData || userProfile;

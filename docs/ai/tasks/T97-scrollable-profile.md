@@ -1,6 +1,6 @@
 # T97 — Perfil desplazable por secciones
 
-- **Estado:** T97a en revisión · T97b pendiente
+- **Estado:** hecho (T97a #464, T97b). La cuadrícula de publicaciones queda a la espera de que Yago la confirme
 - **Fase:** B · **Área:** perfil · **Prioridad:** media · **Tipo:** reajuste
 - **Propuesta:** brief P-1 a P-3 (perfil de corredora) · **Decisión:** D-079 (sustituye a D-072.1, P-2 y P-3), D-072.2–3, D-053.5
 - **Depende de:** T90 (API y pantallas de quedadas asistidas, #445)
@@ -16,6 +16,7 @@
 - **T97b:**
   - publicaciones: que carguen al acercarse con el scroll (hoy cargan al abrir el perfil) y, si Yago lo confirma, en cuadrícula;
   - al volver de un «Ver todas» o de una quedada, misma altura del scroll (T53d).
+  - **Hecho así:** la sección Publicaciones enseña su esqueleto y no pide nada hasta quedar a unos 400 px de la pantalla (`useLoadMoreOnView`, el mismo umbral que «Cargar más»); sin `IntersectionObserver`, carga al abrir. La altura se guarda por entrada del historial (`useScrollRestore`, en `sessionStorage`, como T53d) y, al volver con «atrás», se repone mientras la página crece hasta llegar, hasta que ella toque la pantalla o pasen 3 s. Una visita nueva al perfil empieza arriba. La cuadrícula no se ha hecho: sigue la lista, hasta que Yago la confirme.
 
 ## Objetivo
 Hoy el perfil se ve como un Instagram: pestañas Publicaciones · Quedadas · Comunidades. Con D-079 pasa a ser un perfil de corredora: al hacer scroll se van viendo resúmenes de su actividad. Cada sección tiene un botón para ver el detalle, como los perfiles de Duolingo (la referencia es la estructura, no el aspecto). Las publicaciones pasan a una sección más, al final.
