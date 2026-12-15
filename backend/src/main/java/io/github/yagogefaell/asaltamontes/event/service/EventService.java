@@ -199,8 +199,6 @@ public class EventService {
         event.setStatus(draft ? EventStatus.DRAFT : EventStatus.SCHEDULED);
         if (!draft) {
             requireComplete(event);
-        }
-        if (!draft) {
             // T78 (D-062): the fourth open one waits; she can still keep it as a draft
             openEventsLimit.check(organizer.getId(), community, hosted, organizer.getId());
         }

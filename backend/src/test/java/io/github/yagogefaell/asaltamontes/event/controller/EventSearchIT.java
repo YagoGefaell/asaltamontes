@@ -62,6 +62,8 @@ class EventSearchIT extends AbstractIntegrationTest {
         create(ana, ev("trail-largo", city, 2, Map.of("type", "RACE", "distanceKm", 42)));
         create(ana, ev("sin-distancia", city, 3, Map.of("type", "MEETUP")));
         create(ana, ev("otra-ciudad", "Lugo", 0, Map.of("type", "TRAINING")));
+        // Published before T57b, without distance (it is required to publish since then)
+        jdbcTemplate.update("UPDATE events SET distance_km = NULL WHERE title = ?", t(city, "sin-distancia"));
 
         // city, case-insensitive, soonest first
         titles(ana, "city", city.toUpperCase()).andExpect(jsonPath("$.content[*].title")
@@ -125,6 +127,8 @@ class EventSearchIT extends AbstractIntegrationTest {
         create(ana, ev("dentro", tag, 0, Map.of("latitude", 42.2, "longitude", -8.7)));
         create(ana, ev("fuera", tag, 1, Map.of("latitude", 40.4, "longitude", -3.7)));
         create(ana, ev("sin-coordenadas", tag, 2, Map.of()));
+        // Published before T57b, without a point (it is required to publish since then)
+        jdbcTemplate.update("UPDATE events SET latitude = NULL, longitude = NULL WHERE title = ?", t(tag, "sin-coordenadas"));
 
         mockMvc.perform(get("/api/events").with(auth.bearer(ana)).param("city", tag)
                         .param("minLat", "42").param("maxLat", "43").param("minLng", "-9").param("maxLng", "-8"))
