@@ -201,6 +201,20 @@ describe('Register with invitations (T25b)', () => {
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(from))
   })
 
+  it('«Iniciar sesión» carries the event on to the login page (T60c)', async () => {
+    getRegistrationModeRequest.mockResolvedValue('OPEN')
+    const from = '/events/01a18240-696f-77af-af2f-ba9d6b6e5e6b'
+    function State() {
+      return <p data-testid="state">{useLocation().state?.from ?? ''}</p>
+    }
+    render(<MemoryRouter initialEntries={[{ pathname: '/register', state: { from } }]}><Register /><Where /><State /></MemoryRouter>)
+    await waitFor(() => expect(getRegistrationModeRequest).toHaveBeenCalled())
+    fireEvent.click(screen.getByText('Iniciar sesión'))
+
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/login$/))
+    expect(screen.getByTestId('state')).toHaveTextContent(from)
+  })
+
   it('a return address that is not an event of the app goes to Home (T60b)', async () => {
     getRegistrationModeRequest.mockResolvedValue('OPEN')
     register.mockResolvedValue()
