@@ -98,6 +98,13 @@ describe('BlockedUsers', () => {
     unblockUserRequest.mockReset()
   })
 
+  it('loads with the shape of the rows, not an empty page (T70c)', () => {
+    getBlockedUsersRequest.mockReturnValue(new Promise(() => {}))
+    renderIn(<BlockedUsers />)
+    expect(screen.getByRole('status', { name: 'Cargando usuarias bloqueadas' })).toBeTruthy()
+    expect(screen.queryByText('No has bloqueado a nadie.')).toBeNull()
+  })
+
   it('says when nobody is blocked', async () => {
     getBlockedUsersRequest.mockResolvedValue({ content: [], last: true })
     renderIn(<BlockedUsers />)

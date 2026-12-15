@@ -3,7 +3,7 @@ import UserCard from "../../shared/ui/UserCard";
 import PageHeader from "../../shared/ui/PageHeader";
 import SearchField from "../../shared/ui/SearchField";
 import { useAuth } from "../../features/auth/hooks/useAuth";
-import Loading from "../../shared/components/Loading";
+import RowsSkeleton from "../../shared/ui/RowsSkeleton";
 import "./FollowersFollowing.css";
 import LoadMore from "../../shared/ui/LoadMore";
 import useBack from "../../shared/hooks/useBack";
@@ -100,11 +100,7 @@ function FollowListPage({
       </div>
 
       <div className={`${type}-results`}>
-        {loading && (
-          <div className={`${type}-loading`}>
-            <Loading />
-          </div>
-        )}
+        {loading && <RowsSkeleton count={6} action="end" label="Cargando la lista" />}
         
         {error && (
           <p className={`${type}-error`}>{error}</p>
@@ -142,12 +138,7 @@ function FollowListPage({
             )}
           </>
         )}
-        
-        {loadingMore && (
-          <div className="loading-more">
-            <Loading />
-          </div>
-        )}
+
       </div>
     </div>
   );

@@ -54,4 +54,11 @@ describe('FollowRequests screen (T40b)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     await waitFor(() => expect(screen.getByText('Ana Ruiz quiere seguirte')).toBeTruthy())
   })
+
+  it('loads with the shape of the rows, not «Cargando…» (T70c)', async () => {
+    getFollowRequestsRequest.mockReturnValue(new Promise(() => {}))
+    renderPage()
+    expect(screen.getByRole('status', { name: 'Cargando solicitudes' })).toBeTruthy()
+    expect(screen.queryByText(/Cargando/)).toBeNull()
+  })
 })

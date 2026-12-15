@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getBlockedUsersRequest, unblockUserRequest } from "../../features/users/services/users.service";
 import Avatar from "../../shared/ui/Avatar";
 import FormError from "../../shared/forms/FormError";
+import RowsSkeleton from "../../shared/ui/RowsSkeleton";
 
 /** Ajustes → Privacidad → Usuarias bloqueadas. */
 export default function BlockedUsers() {
@@ -44,6 +45,9 @@ export default function BlockedUsers() {
   return (
     <div className="privacy-settings">
       <FormError message={error} />
+      {loading && blocked.length === 0 && (
+        <RowsSkeleton count={3} avatar={32} lines={1} action="end" flush label="Cargando usuarias bloqueadas" />
+      )}
       {!loading && blocked.length === 0 && <p className="privacy-hint">No has bloqueado a nadie.</p>}
       <ul className="blocked-list">
         {blocked.map((user) => (
