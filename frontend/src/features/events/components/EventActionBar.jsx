@@ -10,10 +10,9 @@ const CHEER_MS = 2600
  * The action of the event, fixed at the bottom within reach of the thumb (UX-18, A-4): «Voy» and «Puede que sí»;
  * full, «Lista de espera»; in, «Ya vas · Cancelar». Tapping «Voy» turns the bar into «¡Te esperamos el domingo!» for a
  * moment (UX-12), with no pop-up; the bounce goes with reduced motion (CSS). Nothing for the organizer, a draft, a
- * cancelled or finished event, or once it started for someone who is not in. `highlightLeave` (T80c, from the 24 h
- * reminder of a series) brings «Cancelar» / «Salir» forward: it leaves only this one, as «Esta semana no puedo» would.
+ * cancelled or finished event, or once it started for someone who is not in.
  */
-export default function EventActionBar({ event, isOrganizer = false, pending = false, highlightLeave = false, onJoin, onMaybe, onLeave }) {
+export default function EventActionBar({ event, isOrganizer = false, pending = false, onJoin, onMaybe, onLeave }) {
   // The cheer only for the «Voy» she just tapped, and only while she has a place (the waitlist is no confirmation)
   const [joinedAt, setJoinedAt] = useState(null)
   const timer = useRef(null)
@@ -34,23 +33,19 @@ export default function EventActionBar({ event, isOrganizer = false, pending = f
     onJoin()
   }
 
-  const leaveProps = highlightLeave
-    ? { variant: 'outline', className: 'event-bar__leave event-bar__leave--asked' }
-    : { variant: 'ghost', className: 'event-bar__leave' }
-
   let content
   if (cheer) {
     content = (
       <p className="event-bar__cheer" role="status">
-        {cheerFor(event.startsAt, event.timezone)}
         <EventIcon name="check" />
+        {cheerFor(event.startsAt, event.timezone)}
       </p>
     )
   } else if (status === 'GOING') {
     content = (
       <>
-        <span className="event-bar__state event-bar__state--going">Ya vas<EventIcon name="check" /></span>
-        <Button {...leaveProps} onClick={onLeave} disabled={pending} aria-label="Cancelar mi plaza">Cancelar</Button>
+        <span className="event-bar__state event-bar__state--going"><EventIcon name="check" />Ya vas</span>
+        <Button variant="ghost" onClick={onLeave} disabled={pending} aria-label="Cancelar mi plaza">Cancelar</Button>
       </>
     )
   } else if (status === 'WAITLIST') {
@@ -58,7 +53,7 @@ export default function EventActionBar({ event, isOrganizer = false, pending = f
     content = (
       <>
         <span className="event-bar__state">En espera{position}</span>
-        <Button {...leaveProps} onClick={onLeave} disabled={pending} aria-label="Salir de la lista de espera">Salir</Button>
+        <Button variant="ghost" onClick={onLeave} disabled={pending} aria-label="Salir de la lista de espera">Salir</Button>
       </>
     )
   } else if (hasStarted(event)) {
@@ -75,7 +70,7 @@ export default function EventActionBar({ event, isOrganizer = false, pending = f
           disabled={pending}
           aria-pressed={maybe}
         >
-          Puede que sí{maybe && <EventIcon name="check" />}
+          {maybe && <EventIcon name="check" />}Puede que sí
         </Button>
         <Button onClick={join} disabled={pending} className="event-bar__main">
           {isFull(event) ? 'Lista de espera' : 'Voy'}

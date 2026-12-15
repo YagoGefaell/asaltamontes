@@ -12,9 +12,9 @@ const IN_IT = ['GOING', 'WAITLIST', 'MAYBE']
  * T80b (D-065): «Se repite cada martes» on an occurrence of a series. «Apuntarme a todas» puts her in every one still to
  * start and the next ones; «Voy» in the bar is «solo a esta». Once in, «Vas a todas» and «Salir de la serie». Nothing for
  * a series that ended or was cancelled; the organizer only reads it (she goes to all).
- * T80c: `week` comes from the 24 h reminder. 'skip' (its «Esta semana no puedo» button) leaves this one at once, only if
- * the notification marked it; otherwise «Cancelar» of the bar is the way, highlighted by the page (no second button for
- * the same POST /leave). While «¿Sigues en la serie?» waits for her answer, «Sí» / «Salir» replace «Salir de la serie».
+ * T80c: `week` comes from the 24 h reminder: 'ask' (tapped) shows «Esta semana no puedo» at hand; 'skip' (its button)
+ * leaves this one at once, only if the notification marked it (a pasted link just shows the button). While «¿Sigues en
+ * la serie?» waits for her answer, «Sí» / «Salir» replace «Salir de la serie».
  * `onChange(event)` gets the occurrence as the server returns it; `onGone()` when a block hides it from her (204).
  */
 export default function SeriesRow({ event, isOrganizer = false, week = null, onChange, onGone, onError }) {
@@ -82,6 +82,11 @@ export default function SeriesRow({ event, isOrganizer = false, week = null, onC
             </Button>
           </div>
         </section>
+      )}
+      {canSkip && (week === 'ask' || week === 'skip') && (
+        <Button variant="secondary" className="series-skip" onClick={skipWeek} disabled={busy} loading={pending === 'skip'}>
+          Esta semana no puedo
+        </Button>
       )}
     </>
   )

@@ -23,7 +23,7 @@ Crear costumbre: «Martes 19:00, Samil, 6:30 min/km» avisa cada semana sin que 
 - Ficha: «Se repite cada martes» y «Apuntarme a todas» / «Solo a esta».
 - Ajustes: interruptor de recordatorios.
 ### T80c — Contra apuntadas fantasma
-- Recordatorio de 24 h con acción **«Esta semana no puedo»** (cancela esa ocurrencia). En Safari de iPhone no hay acciones en las notificaciones: el toque abre la ocurrencia con «Cancelar» de la barra destacado.
+- Recordatorio de 24 h con acción **«Esta semana no puedo»** (cancela esa ocurrencia). En Safari de iPhone no hay acciones en las notificaciones: el toque abre la ocurrencia con ese botón destacado.
 - Con **3 ocurrencias seguidas** sin asistencia confirmada (T79), notificación «¿Sigues en [serie]?» (Sí / Salir); sin respuesta en 7 días, sale de las futuras sin penalización. Valores en la configuración.
 
 ## Criterios de aceptación
@@ -53,7 +53,7 @@ Crear costumbre: «Martes 19:00, Samil, 6:30 min/km» avisa cada semana sin que 
 
 ## Cómo quedó T80c (interpretaciones, se confirman en la PR)
 - «Esta semana no puedo» es salir de esa ocurrencia (`POST /api/events/{id}/leave`): libera la plaza y sigue en la serie. Solo en el recordatorio de 24 h de una ocurrencia y no para su organizadora (no puede salir); el de 2 h no lo lleva. El payload lleva `skipWeek: true`.
-- Botón en la notificación (Chrome/Android/escritorio): el service worker no tiene la sesión, así que el botón abre `/events/{id}?week=skip` y la ficha la saca al cargar. Para que un enlace pegado con `?week=skip` no saque a nadie, la ficha pregunta al service worker si esa ruta la acaba de abrir el botón (lo recuerda en memoria, un solo uso, 2 min; el worker de push no usa caché, T26b); si no, no hace nada. Sin botones (Safari de iPhone) y desde la lista de avisos, el toque abre `?week=ask`. Con `?week=ask|skip` la ficha no añade un botón propio (sería el mismo `POST /leave` que «Cancelar»): destaca «Cancelar» / «Salir» de la barra (revisión de Yago en la PR #462).
+- Botón en la notificación (Chrome/Android/escritorio): el service worker no tiene la sesión, así que el botón abre `/events/{id}?week=skip` y la ficha la saca al cargar. Para que un enlace pegado con `?week=skip` no saque a nadie, la ficha pregunta al service worker si esa ruta la acaba de abrir el botón (lo recuerda en memoria, un solo uso, 2 min; el worker de push no usa caché, T26b); si no, solo se destaca el botón. Sin botones (Safari de iPhone) y desde la lista de avisos, el toque abre `?week=ask`: «Esta semana no puedo» destacado bajo «Se repite…».
 - «Seguidas» = sus 3 últimas ocurrencias en las que estaba en «Voy» (las que dejó con «Esta semana no puedo» no cuentan ni cortan), todas sin «Sí, fui» (sin contestar o «No pude ir»). Cada una cuenta 2 días después de celebrarse (para que conteste «¿Fuiste?»). Solo cuentan las posteriores a apuntarse a la serie y a su último «Sí».
 - La pregunta la hace la tarea diaria de series; una sola vez por pregunta, y solo si quedan ocurrencias por delante (si no, no hay plaza que liberar). La notificación `EVENT_SERIES_STILL_IN` abre la próxima ocurrencia, donde «¿Sigues en la serie?» (Sí / Salir) sustituye a «Salir de la serie». No tiene interruptor en Ajustes.
 - Sin respuesta en 7 días: sale de la serie y de las ocurrencias por venir como si saliera ella, sin aviso a ella (no hay penalizaciones en la app que evitar).

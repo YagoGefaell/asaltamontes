@@ -89,22 +89,4 @@ describe('cheerFor', () => {
     )
     expect(container).toBeEmptyDOMElement()
   })
-
-  it('the check of «Ya vas» goes after the text', () => {
-    render(<EventActionBar event={{ ...base, myStatus: 'GOING' }} {...handlers()} />)
-    const state = screen.getByText('Ya vas')
-    expect(state.lastElementChild?.tagName.toLowerCase()).toBe('svg')
-    expect(state.firstChild.nodeType).toBe(Node.TEXT_NODE)
-  })
-
-  it('from the reminder of a series (T80c), «Cancelar» stands out and still leaves only this one', () => {
-    const h = handlers()
-    const { rerender } = render(<EventActionBar event={{ ...base, myStatus: 'GOING' }} {...h} />)
-    expect(screen.getByRole('button', { name: 'Cancelar mi plaza' })).not.toHaveClass('event-bar__leave--asked')
-    rerender(<EventActionBar event={{ ...base, myStatus: 'GOING' }} highlightLeave {...h} />)
-    const cancel = screen.getByRole('button', { name: 'Cancelar mi plaza' })
-    expect(cancel).toHaveClass('event-bar__leave--asked')
-    fireEvent.click(cancel)
-    expect(h.onLeave).toHaveBeenCalled()
-  })
 })
