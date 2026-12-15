@@ -51,7 +51,7 @@ describe('Login from the public page of an event (T60c)', () => {
 
   it('«Crear cuenta» carries the event on to the registration form', () => {
     open({ from: FROM })
-    fireEvent.click(screen.getByText('Crear cuenta'))
+    fireEvent.click(screen.getByRole('link', { name: 'Crear cuenta' }))
     expect(screen.getByTestId('where')).toHaveTextContent(`/register ${FROM}`)
   })
 })

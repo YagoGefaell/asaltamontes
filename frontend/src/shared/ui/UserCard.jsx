@@ -1,6 +1,6 @@
 // UserCard.jsx
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React from "react";
+import { Link } from "react-router-dom";
 import FollowUserButton from "../components/FollowUserButton";
 import Button from "../forms/Button";
 import Avatar from "./Avatar";
@@ -22,29 +22,7 @@ const UserCard = ({
   onChatClick = null,
   chatLoading = false
 }) => {
-  const [pressed, setPressed] = useState(false);
-  const navigate = useNavigate();
   const avatarUrl = formatters.avatar(profilePictureUrl, fullName, username);
-
-  const handleCardClick = (e) => {
-    const target = e.target;
-    if (target.closest('button') || target.closest('.user-card-action')) {
-      return;
-    }
-    
-    navigate(`/users/${username}`);
-  };
-
-  const handlePressStart = (e) => {
-    if (e.target.closest('button') || e.target.closest('.user-card-action')) {
-      return;
-    }
-    setPressed(true);
-  };
-
-  const handlePressEnd = () => {
-    setPressed(false);
-  };
 
   const handleChatClick = (e) => {
     e.stopPropagation();
@@ -54,18 +32,18 @@ const UserCard = ({
   };
 
   return (
-    <div
-      className={`user-card ${pressed ? "pressed" : ""}`}
-      onClick={handleCardClick}
-      onMouseDown={handlePressStart}
-      onMouseUp={handlePressEnd}
-      onMouseLeave={handlePressEnd}
-    >
-      <Avatar src={avatarUrl} name={fullName || username} className="user-avatar" />
-      <div className="user-info">
-        <UserName name={fullName || username} verified={verified} className="user-name" />
-        <span className="user-username">@{username}</span>
-      </div>
+    // BUG-171: the profile is a real link (keyboard and screen reader); its ::after stretches it over the whole
+    // row, and the follow/chat action sits above it, so the row keeps opening the profile when tapped anywhere
+    <div className="user-card">
+      <Link to={`/users/${encodeURIComponent(username)}`} className="user-card__link">
+        <span className="user-card__avatar" aria-hidden="true">
+          <Avatar src={avatarUrl} name={fullName || username} className="user-avatar" />
+        </span>
+        <span className="user-info">
+          <UserName name={fullName || username} verified={verified} className="user-name" />
+          <span className="user-username">@{username}</span>
+        </span>
+      </Link>
       {showFollowButton && (
         <div className="user-card-action">
           <FollowUserButton

@@ -1,4 +1,4 @@
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { keepReturnTo, returnTo } from "../../features/auth/returnTo.js";
 import RegisterForm from "../../features/auth/components/RegisterForm.jsx";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
@@ -129,10 +129,6 @@ const PasswordRegister = ({ googleExpired, routerState }) => {
     }
   };
 
-  const handleLoginRedirect = async () => {
-    navigate("/login", { state: keepReturnTo(routerState) });
-  };
-
   return (
     <div className="register-container has-legal-footer">
       <h2 className="register-title">Crear Cuenta</h2>
@@ -187,12 +183,7 @@ const PasswordRegister = ({ googleExpired, routerState }) => {
       {googleError && <p className="register-google-error" role="alert">{googleError}</p>}
       <p className="register-login">
         ¿Ya tienes cuenta?{" "}
-        <span
-          style={{ cursor: "pointer", color: "var(--primary)" }}
-          onClick={handleLoginRedirect}
-        >
-          Iniciar sesión
-        </span>
+        <Link to="/login" state={keepReturnTo(routerState)}>Iniciar sesión</Link>
       </p>
       <CookieNotice />
       <LegalLinks />
