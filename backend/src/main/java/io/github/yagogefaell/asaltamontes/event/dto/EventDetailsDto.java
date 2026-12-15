@@ -93,5 +93,7 @@ public record EventDetailsDto(
     String stopNote,
     String regroupPoint,
     // T80a (D-065): the series it belongs to («Se repite cada martes»), or null
-    EventSeriesDto series
+    EventSeriesDto series,
+    // T84 (D-066.6): its tags of the active list, in the order of the chips
+    java.util.List<TagDto> tags
 ) {}

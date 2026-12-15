@@ -8,7 +8,8 @@ import java.util.UUID;
  * who signs it, which belong to the series. Stored as JSON in {@code event_series.template}; editing the series changes it.
  * T80b: also «Qué saber» and the host of T87a (missing in the templates stored before: null / false). The photo and the
  * host are not copied by {@link #applyTo}: the photo may have been deleted since, and the host has to be going.
- * {@code hostId} is internal (never leaves the API; the data export leaves it out).
+ * {@code hostId} is internal (never leaves the API; the data export leaves it out). T84: the slugs of its tags (missing
+ * before: none); like the photo, not copied by {@link #applyTo} (a tag may have been deactivated since).
  */
 public record SeriesTemplate(
     String title,
@@ -37,7 +38,8 @@ public record SeriesTemplate(
     boolean hasStop,
     String stopNote,
     String regroupPoint,
-    Long hostId
+    Long hostId,
+    java.util.List<String> tags
 ) {
 
     /** The fields of an event as they are now. */
@@ -48,7 +50,8 @@ public record SeriesTemplate(
                 event.getPaceMaxSPerKm(), event.isNoOneLeftBehind(), event.getRouteUrl(), event.getExternalUrl(),
                 event.getVisibility(), event.isVisibilityCustom(), event.getMeetingPointPhotoMediaId(),
                 event.getMeetingPointPhotoUrl(), event.getWhatToBring(), event.isHasStop(), event.getStopNote(),
-                event.getRegroupPoint(), event.getHost() == null ? null : event.getHost().getId());
+                event.getRegroupPoint(), event.getHost() == null ? null : event.getHost().getId(),
+                event.getTags().stream().sorted(java.util.Comparator.comparingInt(Tag::getPosition)).map(Tag::getSlug).toList());
     }
 
     /** The same template with another host (null: none). */
@@ -56,7 +59,7 @@ public record SeriesTemplate(
         return new SeriesTemplate(title, description, type, durationMin, meetingPointName, latitude, longitude, city,
                 distanceKm, elevationGainM, capacity, level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, routeUrl,
                 externalUrl, visibility, visibilityCustom, meetingPointPhotoMediaId, meetingPointPhotoUrl, whatToBring, hasStop,
-                stopNote, regroupPoint, newHostId);
+                stopNote, regroupPoint, newHostId, tags);
     }
 
     /**

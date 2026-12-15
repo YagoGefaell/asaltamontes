@@ -25,6 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 import io.github.yagogefaell.asaltamontes.analytics.domain.EventOrigin;
 import io.github.yagogefaell.asaltamontes.analytics.domain.ShareChannel;
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
+import io.github.yagogefaell.asaltamontes.event.domain.EventLevel;
+import io.github.yagogefaell.asaltamontes.event.domain.EventTerrain;
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
 import io.github.yagogefaell.asaltamontes.event.dto.AttendanceDto;
 import io.github.yagogefaell.asaltamontes.event.dto.CancelEventDto;
@@ -86,9 +88,16 @@ public class EventController {
             @RequestParam(required = false) String attending,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String followedBy,
+            // T84: what kind of event (see EventFilter.Traits)
+            @RequestParam(required = false) EventLevel level,
+            @RequestParam(required = false) EventTerrain terrain,
+            @RequestParam(required = false) Integer pace,
+            @RequestParam(required = false) String tag,
+            @RequestParam(required = false) EventFilter.TimeOfDay timeOfDay,
             @PageableDefault(size = 20) Pageable pageable) {
         EventFilter filter = EventFilter.of(from, to, type, communityId, city, minDistance, maxDistance,
-                minLat, maxLat, minLng, maxLng, organizer, attending, q, followedBy);
+                minLat, maxLat, minLng, maxLng, organizer, attending, q, followedBy)
+                .withTraits(EventFilter.Traits.of(level, terrain, pace, tag, timeOfDay));
         return ResponseEntity.ok(eventService.search(currentUser, filter, pageable));
     }
 

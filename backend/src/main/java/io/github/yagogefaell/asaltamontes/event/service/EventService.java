@@ -47,12 +47,14 @@ import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.EventSeries;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
 import io.github.yagogefaell.asaltamontes.event.domain.SeriesTemplate;
+import io.github.yagogefaell.asaltamontes.event.domain.Tag;
 import io.github.yagogefaell.asaltamontes.event.dto.CreateEventDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventAttendeeDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventDetailsDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventFilter;
 import io.github.yagogefaell.asaltamontes.event.dto.EventSeriesDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventSummaryDto;
+import io.github.yagogefaell.asaltamontes.event.dto.TagDto;
 import io.github.yagogefaell.asaltamontes.event.dto.UpdateEventDto;
 import io.github.yagogefaell.asaltamontes.event.repository.EventAttendeeRepository;
 import io.github.yagogefaell.asaltamontes.event.repository.EventRepository;
@@ -83,6 +85,10 @@ public class EventService {
     private static final int MAX_PAGE = 50;
     private static final int Q_MIN = 2;
     private static final int Q_MAX = 80;
+    /** T84: the pace of the filter, the same bounds as the pace of an event (seconds per km). */
+    private static final int PACE_MIN = 120;
+    private static final int PACE_MAX = 1200;
+    private static final int TAG_MAX = 40;
     private static final int MAX_DURATION_MIN = 10080;
     /** T79a (D-063.2): how long after the celebration who went can still be marked. */
     static final Duration ATTENDANCE_WINDOW = Duration.ofDays(7);
@@ -105,6 +111,7 @@ public class EventService {
     private final MediaReferenceService mediaReferences;
     private final MediaCleanupService mediaCleanup;
     private final MediaRepository mediaRepository;
+    private final TagService tagService;
 
     /** Creates the event; the organizer is its first attendee (GOING). */
     @Transactional
@@ -175,6 +182,8 @@ public class EventService {
         event.setHasStop(Boolean.TRUE.equals(request.hasStop()));
         event.setStopNote(event.isHasStop() ? blankToNull(request.stopNote()) : null);
         event.setRegroupPoint(blankToNull(request.regroupPoint()));
+        // T84 (D-066.6): only the active list, at most 3
+        event.setTags(tagService.resolve(request.tags()));
         if (request.meetingPointPhotoMediaId() != null) {
             MediaReferenceService.Linked photo = mediaReferences.link(request.meetingPointPhotoMediaId(), null,
                     MediaPurpose.EVENT_IMAGE, organizer.getId(), null);
@@ -410,7 +419,7 @@ public class EventService {
         EventFilter inCommunity = new EventFilter(filter.from(), filter.to(), filter.type(), communityId,
                 filter.city(), filter.minDistance(), filter.maxDistance(), filter.minLat(), filter.maxLat(),
                 filter.minLng(), filter.maxLng(), filter.organizerMe(), filter.attendingMe(), filter.q(),
-                filter.followedByMe(), filter.organizerKey());
+                filter.followedByMe(), filter.organizerKey(), filter.traits());
         return search(user, inCommunity, pageable);
     }
 
@@ -436,7 +445,16 @@ public class EventService {
         if (f.minDistance() != null && f.maxDistance() != null && f.maxDistance().compareTo(f.minDistance()) < 0) {
             throw new BadRequestException("La distancia máxima no puede ser menor que la mínima");
         }
-        Double[] box = {f.minLat(), f.maxLat(), f.minLng(), f.maxLng()};
+        if (f.traits() != null) {
+            Integer pace = f.traits().paceSPerKm();
+            if (pace != null && (pace < PACE_MIN || pace > PACE_MAX)) {
+                throw new BadRequestException("Ritmo no válido");
+            }
+            if (f.traits().tag() != null && f.traits().tag().length() > TAG_MAX) {
+                throw new BadRequestException("Etiqueta no válida");
+            }
+        }
+                Double[] box = {f.minLat(), f.maxLat(), f.minLng(), f.maxLng()};
         long given = Arrays.stream(box).filter(Objects::nonNull).count();
         if (given == 0) {
             return;
@@ -567,6 +585,11 @@ public class EventService {
         if (changes.has("stopNote")) event.setStopNote(blankToNull(changes.stopNote()));
         if (!event.isHasStop()) event.setStopNote(null);
         if (changes.has("regroupPoint")) event.setRegroupPoint(blankToNull(changes.regroupPoint()));
+        if (changes.has("tags")) {
+            // T84: replaced as a whole (a deactivated one she no longer sees goes away)
+            event.getTags().clear();
+            event.getTags().addAll(tagService.resolve(changes.tags()));
+        }
         java.util.UUID previousPhoto = event.getMeetingPointPhotoMediaId();
         boolean photoChanges = changes.has("meetingPointPhotoMediaId")
                 && !Objects.equals(previousPhoto, changes.meetingPointPhotoMediaId());
@@ -1137,6 +1160,7 @@ public class EventService {
         SeriesTemplate template = series.getTemplate();
         Event event = new Event();
         template.applyTo(event);
+        event.setTags(tagService.resolveStillActive(template.tags()));
         Instant startsAt = series.startOf(index);
         event.setStartsAt(startsAt);
         event.setEndsAt(template.durationMin() == null ? null : startsAt.plus(Duration.ofMinutes(template.durationMin())));
@@ -1864,8 +1888,19 @@ public class EventService {
             event.isHasStop(),
             event.isHasStop() ? event.getStopNote() : null,
             event.getRegroupPoint(),
-            seriesOf(event, user)
+            seriesOf(event, user),
+            tagsOf(event)
         );
+    }
+
+    /** T84: the active ones, in the order of the chips (a deactivated tag is no longer shown). */
+    static List<TagDto> tagsOf(Event event) {
+        return event.getTags().stream()
+                .filter(Tag::isActive)
+                .sorted(java.util.Comparator.comparingInt(Tag::getPosition)
+                        .thenComparing(Tag::getName))
+                .map(t -> new TagDto(t.getSlug(), t.getName()))
+                .toList();
     }
 
     private EventSeriesDto seriesOf(Event event, UserAccount user) {

@@ -44,7 +44,9 @@ public record EventSummaryDto(
     Integer paceMinSPerKm,
     Integer paceMaxSPerKm,
     boolean noOneLeftBehind,
-    boolean hostedByCommunity
+    boolean hostedByCommunity,
+    // T84: its tags of the active list, in the order of the chips
+    List<TagDto> tags
 ) {
 
     /** Without preview: the projection of the listing query, which adds it afterwards in one extra query. */
@@ -56,20 +58,28 @@ public record EventSummaryDto(
             boolean hostedByCommunity) {
         this(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm, elevationGainM, capacity,
                 attendeeCount, communitySlug, communityName, communityVerified, organizerUsername, organizerVerified, imageUrl, latitude, longitude,
-                List.of(), inProgress, null, level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, hostedByCommunity);
+                List.of(), inProgress, null, level, terrain, paceMinSPerKm, paceMaxSPerKm, noOneLeftBehind, hostedByCommunity,
+                List.of());
     }
 
     public EventSummaryDto withAttendeePreview(List<EventAttendeePreviewDto> preview) {
         return new EventSummaryDto(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm,
                 elevationGainM, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
                 organizerVerified, imageUrl, latitude, longitude, preview, inProgress, myStatus, level, terrain, paceMinSPerKm, paceMaxSPerKm,
-                noOneLeftBehind, hostedByCommunity);
+                noOneLeftBehind, hostedByCommunity, tags);
     }
 
     public EventSummaryDto withMyStatus(String status) {
         return new EventSummaryDto(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm,
                 elevationGainM, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
                 organizerVerified, imageUrl, latitude, longitude, attendeePreview, inProgress, status, level, terrain, paceMinSPerKm, paceMaxSPerKm,
-                noOneLeftBehind, hostedByCommunity);
+                noOneLeftBehind, hostedByCommunity, tags);
+    }
+
+    public EventSummaryDto withTags(List<TagDto> eventTags) {
+        return new EventSummaryDto(id, title, type, startsAt, timezone, meetingPointName, city, distanceKm,
+                elevationGainM, capacity, attendeeCount, communitySlug, communityName, communityVerified, organizerUsername,
+                organizerVerified, imageUrl, latitude, longitude, attendeePreview, inProgress, myStatus, level, terrain, paceMinSPerKm, paceMaxSPerKm,
+                noOneLeftBehind, hostedByCommunity, eventTags);
     }
 }
