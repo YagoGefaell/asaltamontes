@@ -1,6 +1,6 @@
 # BUG-170 — Con dos o más quedadas en «Próximas cerca de ti», la página de Inicio se desplaza en horizontal
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** probable
 - **Área:** frontend/events
@@ -18,3 +18,6 @@ Con dos o más quedadas próximas en la zona de la usuaria, abrir `/home` a 390 
 
 ## Arreglo propuesto
 `position: relative` en `.event-card` (lo arregla en todas las filas que usen la tarjeta) o, como mínimo, en `.upcoming-strip`. Comprobarlo con dos o más tarjetas en la fila.
+
+## Resolución (2026-12-15)
+La causa ya no está en `main`: #463 (T59c, `a893bcac`) quitó `.event-card__sr` de la tarjeta. Medido con Playwright en `/home` a 390 px (claro y oscuro) con cuatro tarjetas en la franja (una «En curso»): `scrollWidth` = 390 antes y después. Como protección, `.upcoming-strip` lleva `position: relative`, igual que `.pf-events` del perfil: si la tarjeta vuelve a tener texto oculto posicionado, se queda dentro de la fila.

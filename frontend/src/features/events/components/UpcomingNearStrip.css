@@ -8,6 +8,8 @@
 }
 
 .upcoming-strip {
+  /* Keeps anything positioned absolutely inside the cards within the row, or the page scrolls sideways (BUG-170) */
+  position: relative;
   display: flex;
   gap: var(--space-3);
   margin: 0;
