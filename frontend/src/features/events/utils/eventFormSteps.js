@@ -13,7 +13,7 @@ const FIELD_STEP = {
   title: 0, communityId: 0, type: 0,
   startsAt: 1, endsAt: 1, durationMin: 1, meetingPoint: 1, meetingPointName: 1, city: 1, location: 1,
   distanceKm: 2, level: 2, terrain: 2, pace: 2, capacity: 2, elevationGainM: 2, routeUrl: 2, externalUrl: 2,
-  description: 2, timezone: 2, whatToBring: 2, stopNote: 2, regroupPoint: 2, meetingPointPhotoMediaId: 2,
+  description: 2, timezone: 2, whatToBring: 2, stopNote: 2, regroupPoint: 2, meetingPointPhotoMediaId: 2, tags: 2,
 }
 
 export const stepOf = (field) => FIELD_STEP[field] ?? 0

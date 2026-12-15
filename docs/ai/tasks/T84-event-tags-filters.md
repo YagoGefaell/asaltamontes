@@ -1,6 +1,6 @@
 # T84 — Etiquetas de quedada y filtros de búsqueda
 
-- **Estado:** en curso (T84a hecha en PR; falta T84b)
+- **Estado:** en curso (T84a hecha; T84b en PR; faltan T84c y T84d)
 - **Fase:** B · **Área:** recomendación, quedadas · **Prioridad:** alta · **Tipo:** feature
 - **Propuesta:** P14 · **Decisión:** D-066.6, T4
 - **Depende de:** T64a (formulario guiado)
@@ -12,7 +12,9 @@
 | Sub | Qué | Estado |
 |---|---|---|
 | **T84a** | Backend: migración, lista de etiquetas, panel (API), etiquetas al crear/editar (también series), en tarjeta y ficha, filtros de `GET /api/events` | hecho (PR) |
-| **T84b** | Frontend: chips en el paso «Cómo» al crear/editar, etiquetas en tarjeta y ficha, fila de filtros en la búsqueda de quedadas, pantalla del panel | pendiente (depende de T84a) |
+| **T84b** | Frontend: chips en el paso «Cómo» al crear/editar, etiquetas en tarjeta y ficha | hecho (PR) |
+| **T84c** | Frontend: fila de filtros en la búsqueda de quedadas (nivel, terreno, ritmo, horario, etiqueta) | pendiente |
+| **T84d** | Frontend: pantalla del panel de etiquetas (lista, añadir, renombrar, desactivar) | pendiente |
 
 ## Alcance
 - Migración: `tags` (`slug`, nombre, orden, activa) con la semilla de D-066.6 (principiantes, intervalos, cuestas, largas, trail técnico, asfalto, con café, de noche, con carrito, fin de semana) y `event_tags` (máximo 3 por quedada).
@@ -33,11 +35,11 @@
   - `GET /api/events`: `level` (ese nivel + `ALL` + sin nivel; `level=ALL` solo las de todos los niveles), `terrain`, `pace` (s/km, 120–1200: sin ritmo sale siempre; con rango, si cae dentro; un extremo abierto no limita), `tag` (slug activo), `timeOfDay` (`MORNING` 05–13:59, `AFTERNOON` 14–19:59, `EVENING` 20–04:59, hora local de la quedada). Se combinan entre sí y con los demás filtros; la visibilidad va siempre en la consulta.
 - **Índices medidos** (PG 17, 400 000 quedadas, 64 000 por venir, 500 000 filas en `event_tags`): página con todos los filtros ~11–19 ms; recuento con etiqueta + horario 44 ms (13,6 ms sin filtros nuevos). Los filtros nuevos se evalúan sobre las filas de la ventana de fechas, que ya acotan `idx_events_starts_at`/`idx_events_ends_at`; la etiqueta usa la PK de `event_tags`. No hace falta índice para nivel, terreno, ritmo ni horario.
 
-## T84b — frontend (pendiente)
-- Crear/editar: chips de etiquetas en el paso «Cómo» (máximo 3, de `GET /api/event-tags`).
-- Tarjeta y ficha: las etiquetas (`tags`).
-- Búsqueda de quedadas (barra superior): fila de chips nivel, terreno, ritmo, horario y etiqueta → parámetros de T84a. Calendario y mapa sin cambios (D-047.2).
-- Panel: pantalla de etiquetas (lista, añadir, renombrar, desactivar).
+## T84b–d — frontend
+Dividido en tres PRs para que cada una se revise en poco tiempo.
+- **T84b (hecho):** crear/editar: chips de etiquetas en el paso «Cómo», en «Más detalles · opcional» (máximo 3, de `GET /api/event-tags`; con tres elegidas, el resto se desactiva). El PATCH manda la lista entera solo si cambia (`[]` las quita). Tarjeta completa: una línea discreta «Cuestas · Con café» bajo los chips (la compacta no las lleva). Ficha: una fila deslizable de chips bajo los datos.
+- **T84c:** búsqueda de quedadas (barra superior): fila de chips nivel, terreno, ritmo, horario y etiqueta → parámetros de T84a. Calendario y mapa sin cambios (D-047.2).
+- **T84d:** panel: pantalla de etiquetas (lista, añadir, renombrar, desactivar).
 - Tests de componentes y `/ui-review` a 390 px claro y oscuro.
 
 ## Criterios de aceptación

@@ -61,7 +61,11 @@ export const EMPTY_FORM = {
   hasStop: false,
   stopNote: '',
   regroupPoint: '',
+  // T84 (D-066.6): slugs of the chosen tags, at most EVENT_TAGS_MAX
+  tags: [],
 }
+
+export const EVENT_TAGS_MAX = 3
 
 // ---------- timezones ----------
 
@@ -145,6 +149,7 @@ export function formFromEvent(event) {
     hasStop: Boolean(event.hasStop),
     stopNote: event.stopNote ?? '',
     regroupPoint: event.regroupPoint ?? '',
+    tags: (event.tags ?? []).map((tag) => tag.slug),
   }
 }
 
@@ -286,6 +291,7 @@ export function toCreatePayload(values, timeZone = values.timezone || browserTim
     whatToBring: orNull(values.whatToBring),
     regroupPoint: orNull(values.regroupPoint),
     stopNote: values.hasStop ? orNull(values.stopNote) : null,
+    tags: values.tags?.length ? [...values.tags] : null,
   }
   for (const [key, value] of Object.entries(optional)) if (value != null) payload[key] = value
   payload.noOneLeftBehind = Boolean(values.noOneLeftBehind)
@@ -317,6 +323,11 @@ export function toUpdatePayload(values, original, timeZone = values.timezone || 
   const payload = {}
   for (const key of new Set([...Object.keys(full), ...Object.keys(before)])) {
     if (KEPT_OUT_OF_PATCH.includes(key)) continue
+    // T84: the list replaces the old one whole; an empty one takes them all away
+    if (key === 'tags') {
+      if (String(full.tags ?? []) !== String(before.tags ?? [])) payload.tags = full.tags ?? []
+      continue
+    }
     if (full[key] !== before[key]) payload[key] = full[key] ?? null
   }
   // T87: the photo it had comes as a URL, not an id; taking it away is an explicit null

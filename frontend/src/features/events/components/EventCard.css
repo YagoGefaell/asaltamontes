@@ -132,6 +132,17 @@
   scrollbar-width: none;
 }
 
+/* T84: the tags, one line under the chips */
+.event-card__tags {
+  grid-column: 2;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .event-chip {
   display: inline-flex;
   align-items: center;
@@ -379,7 +390,8 @@
 
 /* Narrow phones: the chips take the whole width under the date block instead of one per line */
 @media (max-width: 380px) {
-  .event-card__chips {
+  .event-card__chips,
+  .event-card__tags {
     grid-column: 1 / -1;
   }
 }

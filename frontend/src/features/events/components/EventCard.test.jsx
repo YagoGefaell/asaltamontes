@@ -66,6 +66,14 @@ describe('EventCard (T58b, UX-1)', () => {
     expect(screen.queryByText('Nadie se queda atrás')).not.toBeInTheDocument()
   })
 
+  it('shows its tags in one line, only in the full card (T84)', () => {
+    const tags = [{ slug: 'cuestas', name: 'Cuestas' }, { slug: 'con-cafe', name: 'Con café' }]
+    card({ tags })
+    expect(screen.getByText('Cuestas · Con café')).toBeInTheDocument()
+    card({ tags, title: 'Compacta' }, { variant: 'compact' })
+    expect(screen.getAllByText('Cuestas · Con café')).toHaveLength(1)
+  })
+
   it('the compact card leaves the elevation out of the distance so both chips fit (T59b)', () => {
     card({ distanceKm: 11, elevationGainM: 500 }, { variant: 'compact' })
     expect(screen.getByText('11 km')).toBeInTheDocument()

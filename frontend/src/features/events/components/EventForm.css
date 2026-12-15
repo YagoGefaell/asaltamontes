@@ -98,6 +98,13 @@
   min-height: var(--touch-min);
 }
 
+/* T84: the tags left once three are chosen */
+.event-form__chips .chip:disabled {
+  color: var(--text-muted);
+  border-style: dashed;
+  cursor: default;
+}
+
 .event-form__types {
   display: flex;
   flex-direction: column;

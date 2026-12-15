@@ -398,6 +398,25 @@
   color: var(--action-text);
 }
 
+/* T84: the tags of the event */
+.event-detail__tags {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.event-detail__tags .event-chip {
+  flex: none;
+}
+
+.event-detail__tags::-webkit-scrollbar {
+  display: none;
+}
+
 .event-nobody {
   display: grid;
   gap: var(--space-3);

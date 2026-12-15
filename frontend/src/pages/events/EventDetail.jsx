@@ -428,6 +428,12 @@ export default function EventDetail() {
             ))}
           </ul>
         )}
+        {/* T84: its tags, one row that slides sideways (never a second line) */}
+        {event.tags?.length > 0 && (
+          <ul className="event-detail__tags" aria-label="Etiquetas">
+            {event.tags.map((tag) => <li key={tag.slug} className="event-chip">{tag.name}</li>)}
+          </ul>
+        )}
         {/* T87: «Bienvenidas principiantes» and «Nadie se queda atrás» highlighted together, for whoever is unsure whether
             she fits */}
         {(event.level === 'BEGINNER' || event.noOneLeftBehind) && (

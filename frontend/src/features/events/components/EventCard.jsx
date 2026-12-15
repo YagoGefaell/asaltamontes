@@ -64,6 +64,13 @@ function Chips({ event, compact }) {
   return <div className={`event-card__chips${compact ? ' event-card__chips--scroll' : ''}`}>{shown}</div>
 }
 
+/** T84: its tags in one quiet line, only in the full card (the compact one keeps two chips). */
+function Tags({ event }) {
+  const names = (event.tags ?? []).map((tag) => tag.name)
+  if (names.length === 0) return null
+  return <p className="event-card__tags">{names.join(' · ')}</p>
+}
+
 /**
  * Who goes (UX-4): faces and «Lucía y 5 más van · 6 de 12»; without a session only «6 de 12 van», no faces or names
  * (D-052.4). Without a place limit, no «de N».
@@ -205,6 +212,7 @@ export default function EventCard({ event: given, onChange, grouped = false, dra
           <Organizer event={event} />
         </div>
         <Chips event={event} compact={compact} />
+        {!compact && <Tags event={event} />}
       </Main>
       <div className="event-card__foot">
         <Who event={event} anon={anon} draft={draft} />

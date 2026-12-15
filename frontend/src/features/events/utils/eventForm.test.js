@@ -201,3 +201,21 @@ describe('«Qué saber» (T87)', () => {
     expect(check({ whatToBring: 'a'.repeat(300) }).whatToBring).toBeUndefined()
   })
 })
+
+describe('tags (T84)', () => {
+  const event = { title: 'Rodaje', type: 'MEETUP', startsAt: '2999-11-02T08:30:00Z', timezone: ZONE,
+    tags: [{ slug: 'cuestas', name: 'Cuestas' }, { slug: 'con-cafe', name: 'Con café' }] }
+
+  it('create sends the chosen slugs, and nothing without them', () => {
+    expect(toCreatePayload({ ...valid, tags: ['cuestas'] }, ZONE).tags).toEqual(['cuestas'])
+    expect(toCreatePayload(valid, ZONE)).not.toHaveProperty('tags')
+  })
+
+  it('edit sends the whole list only when it changed, and an empty one to take them all away', () => {
+    const original = formFromEvent(event)
+    expect(original.tags).toEqual(['cuestas', 'con-cafe'])
+    expect(toUpdatePayload({ ...original, tags: [...original.tags] }, original, ZONE)).toEqual({})
+    expect(toUpdatePayload({ ...original, tags: ['cuestas'] }, original, ZONE)).toEqual({ tags: ['cuestas'] })
+    expect(toUpdatePayload({ ...original, tags: [] }, original, ZONE)).toEqual({ tags: [] })
+  })
+})

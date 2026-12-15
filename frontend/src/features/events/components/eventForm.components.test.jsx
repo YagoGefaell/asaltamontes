@@ -25,6 +25,13 @@ vi.mock('./LocationPicker.jsx', () => ({
 vi.mock('../services/places.service.js', () => ({ searchPlaces: vi.fn(), locateCity: vi.fn() }))
 // T78: nothing near by default; the case of the notice sets one
 vi.mock('../services/events.service.js', () => ({ getSimilarEventsRequest: vi.fn(() => Promise.resolve([])) }))
+// T84: four active tags
+vi.mock('../services/eventTags.service.js', () => ({
+  getEventTagsRequest: vi.fn(() => Promise.resolve([
+    { slug: 'cuestas', name: 'Cuestas' }, { slug: 'con-cafe', name: 'Con café' },
+    { slug: 'de-noche', name: 'De noche' }, { slug: 'largas', name: 'Largas' },
+  ])),
+}))
 vi.mock('./EventCard.jsx', () => ({ default: ({ event }) => <article data-testid="card">{event.title}</article> }))
 // A saved zone (T59a): the map opens on it (never on the whole country, T64a)
 const ZONE = { city: 'Madrid', latitude: 40.42, longitude: -3.7 }
@@ -134,6 +141,18 @@ describe('EventForm', () => {
     expect(screen.getByLabelText('Desnivel')).toBeVisible()
     expect(screen.getByLabelText('Ruta')).toBeVisible()
     expect(document.querySelector('details')).toBeNull()
+  })
+
+  it('chooses up to three tags with chips in «Cómo» (T84)', async () => {
+    const onSubmit = await renderForm({ initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
+    await goToStep(3)
+    const group = (await screen.findByText('Etiquetas')).closest('fieldset')
+    for (const name of ['Cuestas', 'Con café', 'De noche']) fireEvent.click(within(group).getByRole('button', { name }))
+    expect(within(group).getByRole('button', { name: 'Largas' })).toBeDisabled()
+    fireEvent.click(within(group).getByRole('button', { name: 'Con café' }))
+    expect(within(group).getByRole('button', { name: 'Largas' })).toBeEnabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ tags: ['cuestas', 'de-noche'] }))
   })
 
   it('has «Qué saber» in the optional section: photo of the point, what to bring, stop and regroup (T87)', async () => {

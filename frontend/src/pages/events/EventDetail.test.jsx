@@ -123,6 +123,13 @@ describe('EventDetail (T29m)', () => {
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 
+  it('shows the tags of the event in one row (T84)', async () => {
+    renderPage({ tags: [{ slug: 'cuestas', name: 'Cuestas' }, { slug: 'de-noche', name: 'De noche' }] })
+    const tags = screen.getByRole('list', { name: 'Etiquetas' })
+    expect(within(tags).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Cuestas', 'De noche'])
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
   it('says what a runner needs at a glance: distance, level, terrain, pace and «Nadie se queda atrás» (A-1)', async () => {
     renderPage({
       level: 'BEGINNER', terrain: 'ROAD', distanceKm: 7, paceMinSPerKm: 420, paceMaxSPerKm: 450, noOneLeftBehind: true,

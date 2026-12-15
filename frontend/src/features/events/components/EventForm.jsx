@@ -19,7 +19,7 @@ import {
   EVENT_LEVELS, EVENT_TERRAINS, EVENT_TYPES, EVENT_TYPE_HINTS, formatPace,
 } from '../utils/eventFormat.js'
 import {
-  CITY_MAX, DESCRIPTION_MAX, DURATION_CHOICES, LINK_MAX, MEETING_POINT_MAX, PACE_CHOICES, REGROUP_POINT_MAX, STOP_NOTE_MAX,
+  CITY_MAX, DESCRIPTION_MAX, DURATION_CHOICES, EVENT_TAGS_MAX, LINK_MAX, MEETING_POINT_MAX, PACE_CHOICES, REGROUP_POINT_MAX, STOP_NOTE_MAX,
   TITLE_MAX, WHAT_TO_BRING_MAX, browserTimeZone, missingToPublish, roundCoordinate, validateEventForm, zonedLocalToIso,
 } from '../utils/eventForm.js'
 import {
@@ -27,6 +27,7 @@ import {
 } from '../utils/eventFormSteps.js'
 import { zoneLabel } from '../utils/timeZones.js'
 import { useCityCenter, useHomeArea } from '../hooks/useHomeArea.js'
+import { useEventTags } from '../hooks/useEventTags.js'
 import PlaceAutocomplete from './PlaceAutocomplete.jsx'
 import SimilarEventNotice from './SimilarEventNotice.jsx'
 import './EventForm.css'
@@ -117,6 +118,8 @@ export default function EventForm({
   const [locateError, setLocateError] = useState(null)
   // T87: the photo of the meeting point is sent once it is uploaded
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
+  // T84: the active tags (D-066.6), up to EVENT_TAGS_MAX
+  const tagList = useEventTags()
   const errors = submitted ? { ...serverErrors, ...validateEventForm(values, { timeZone, original }) } : serverErrors
   const set = (patch) => onChange({ ...values, ...patch })
   const field = (name) => ({
@@ -539,6 +542,23 @@ export default function EventForm({
           {/* Q-2: the optional fields in a visible section, never folded away */}
           <section className="event-form__secondary" aria-labelledby="event-form-more">
             <h2 id="event-form-more" className="event-form__secondary-title">Más detalles <span>· opcional</span></h2>
+            {tagList.length > 0 && (
+              <fieldset className="event-form__group" data-field="tags">
+                <legend>Etiquetas <span className="event-form__optional">· hasta {EVENT_TAGS_MAX}</span></legend>
+                <div className="event-form__chips">
+                  {tagList.map((tag) => {
+                    const chosen = (values.tags ?? []).includes(tag.slug)
+                    return (
+                      <Chip key={tag.slug} selected={chosen} disabled={!chosen && (values.tags ?? []).length >= EVENT_TAGS_MAX}
+                        onClick={() => set({ tags: chosen ? values.tags.filter((slug) => slug !== tag.slug) : [...(values.tags ?? []), tag.slug] })}>
+                        {tag.name}
+                      </Chip>
+                    )
+                  })}
+                </div>
+                <FormError message={errors.tags} />
+              </fieldset>
+            )}
             <div data-field="elevationGainM">
               <Input type="number" inputMode="numeric" step="1" min="0" label="Desnivel (m+)" aria-label="Desnivel" {...field('elevationGainM')} />
             </div>
