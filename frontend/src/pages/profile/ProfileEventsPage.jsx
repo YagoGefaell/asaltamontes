@@ -1,0 +1,82 @@
+import "./Profile.css";
+import { useEffect, useMemo, useState } from "react";
+import { useParams } from "react-router-dom";
+import { useAuth } from "../../features/auth/hooks/useAuth";
+import { useUserProfile } from "../../features/users/hooks/useUserProfile";
+import { useSearchSection } from "../../features/search/hooks/useSearchSection";
+import { getMyDraftsRequest, getUserEventsRequest } from "../../features/events/services/events.service";
+import EventCard from "../../features/events/components/EventCard";
+import { EVENT_ORIGINS } from "../../features/events/utils/eventOrigins.js";
+import PageHeader from "../../shared/ui/PageHeader";
+import EmptyNote from "../../shared/ui/EmptyNote";
+import LoadMore from "../../shared/ui/LoadMore";
+import useBack from "../../shared/hooks/useBack";
+import { ErrorBox, Rows } from "./ProfileSections";
+
+/** Her drafts (T57c), first on her own list: only she sees them. A failure just leaves them out. */
+function OwnDrafts() {
+  const [drafts, setDrafts] = useState([]);
+  useEffect(() => {
+    let active = true;
+    getMyDraftsRequest({ size: 20 })
+      .then((result) => active && setDrafts(result.items))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (drafts.length === 0) return null;
+  return (
+    <section className="pf-drafts" aria-label="Borradores">
+      {drafts.map((event) => (
+        <div className="pf-item" key={event.id}>
+          <EventCard event={event} draft />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/**
+ * «Ver todas» of the «Quedadas» section (D-079, T97): the upcoming events she organizes and the viewer can see (D-023),
+ * hers (/me/events, with her drafts first) or someone else's (/users/:username/events).
+ */
+function ProfileEventsPage() {
+  const { username: param } = useParams();
+  const { currentUser } = useAuth();
+  const { userProfile } = useUserProfile() ?? {};
+  const isOwn = !param;
+  const username = param ?? currentUser?.username ?? userProfile?.username ?? null;
+  const goBack = useBack(isOwn ? "/me" : `/users/${param}`);
+  const from = useMemo(() => new Date().toISOString(), []);
+
+  const { items, loading, loadingMore, hasMore, error, loadMore, retry } = useSearchSection(
+    (page) => getUserEventsRequest(username, { page, from }),
+    `organized:${username}`,
+    Boolean(username),
+  );
+
+  return (
+    <div className="profile-page">
+      <PageHeader title={isOwn ? "Quedadas que organizas" : "Quedadas que organiza"} onBack={goBack} />
+      <div className="pf-panel" aria-busy={loading || undefined}>
+        {isOwn && <OwnDrafts />}
+        {loading && <Rows height="104px" />}
+        {!loading && error && <ErrorBox message={error} onRetry={retry} />}
+        {!loading && !error && items.length === 0 && (
+          isOwn
+            ? <EmptyNote text="No organizas ninguna quedada." actionLabel="Organiza una" to="/events/new" />
+            : <EmptyNote text="No hay quedadas a la vista." />
+        )}
+        {!loading && !error && items.map((event) => (
+          <div className="pf-item" key={event.id}>
+            <EventCard event={event} origin={EVENT_ORIGINS.PROFILE} />
+          </div>
+        ))}
+        {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
+      </div>
+    </div>
+  );
+}
+
+export default ProfileEventsPage;

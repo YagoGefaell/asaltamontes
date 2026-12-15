@@ -14,8 +14,8 @@ import useBack from "../../shared/hooks/useBack";
 
 /**
  * T90 (D-072): the events she went to (confirmed attendance), the most recent first. Her own (/me/attended) or a
- * friend's (/users/:username/attended); the server refuses anyone else. Nothing links here yet: the scrollable
- * profile will (D-079, T97).
+ * friend's (/users/:username/attended); the server refuses anyone else. Opened from the «Quedadas» section of the
+ * profile (D-079, T97).
  */
 function AttendedEvents() {
   const { username: param } = useParams();

@@ -21,11 +21,14 @@ vi.mock('../../features/users/components/ProfileFollowButton', () => ({
   default: ({ isPrivate, isFollowRequested }) => <button>{isFollowRequested ? 'Solicitado' : isPrivate ? 'Solicitar' : 'Seguir'}</button>,
 }))
 vi.mock('../../features/users/components/ProfileFirstSteps', () => ({ default: () => <div>primeros-pasos</div> }))
-vi.mock('./ProfileTabs', () => ({
-  ProfilePosts: () => <div>tab-publicaciones</div>,
-  ProfileEvents: () => <div>tab-eventos</div>,
-  ProfileCommunities: () => <div>tab-comunidades</div>,
-}))
+vi.mock('../../features/events/services/events.service', () => ({ getUserEventsRequest: vi.fn(), getMyDraftsRequest: vi.fn() }))
+vi.mock('../../features/communities/services/communities.service', () => ({ getMyCommunitiesRequest: vi.fn(), getUserCommunitiesRequest: vi.fn() }))
+vi.mock('../../features/posts/services/posts.service', () => ({ getUserPostsRequest: vi.fn() }))
+vi.mock('../../features/events/components/EventCard', () => ({ default: ({ event }) => <article>{event.title}</article> }))
+vi.mock('../../features/posts/components/PostCard', () => ({ default: ({ post }) => <article>{post.text}</article> }))
+import { getMyDraftsRequest, getUserEventsRequest } from '../../features/events/services/events.service'
+import { getMyCommunitiesRequest, getUserCommunitiesRequest } from '../../features/communities/services/communities.service'
+import { getUserPostsRequest } from '../../features/posts/services/posts.service'
 
 const data = {
   username: 'ana',
@@ -39,10 +42,23 @@ const data = {
 
 const renderProfile = (props) => render(<MemoryRouter><Profile {...props} /></MemoryRouter>)
 
-beforeEach(() => navigate.mockClear())
+const empty = { items: [], hasMore: false, page: 0 }
+const withContent = () => {
+  getUserEventsRequest.mockResolvedValue({ items: [{ id: 'e1', title: 'Rodaje del martes' }], hasMore: false, page: 0 })
+  getUserCommunitiesRequest.mockResolvedValue({ items: [{ id: 'c1', slug: 'cabras', name: 'Cabras' }], hasMore: false })
+  getMyCommunitiesRequest.mockResolvedValue({ items: [{ id: 'c1', slug: 'cabras', name: 'Cabras' }], hasMore: false })
+  getUserPostsRequest.mockResolvedValue({ items: [{ id: 'p1', text: 'Niebla' }], nextBefore: null })
+}
+const sectionTitles = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+
+beforeEach(() => {
+  navigate.mockClear()
+  getMyDraftsRequest.mockResolvedValue(empty)
+  withContent()
+})
 
 describe('Profile (own)', () => {
-  it('shows the Instagram-style header, no filler text and the content tabs', () => {
+  it('shows the header, no filler text and the sections in order, without tabs (D-079)', async () => {
     renderProfile({ userData: data, isOwnProfile: true })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('ana')
     expect(screen.queryByText('@ana')).toBeNull()
@@ -54,11 +70,28 @@ describe('Profile (own)', () => {
     expect(screen.getByRole('button', { name: 'Editar perfil' })).toBeTruthy()
     // T86a: «Primeros pasos» lives on her own profile
     expect(screen.getByText('primeros-pasos')).toBeTruthy()
-    expect(screen.getByText('tab-publicaciones')).toBeTruthy()
-    fireEvent.click(screen.getByRole('tab', { name: 'Quedadas' }))
-    expect(screen.getByText('tab-eventos')).toBeTruthy()
-    fireEvent.click(screen.getByRole('tab', { name: 'Comunidades' }))
-    expect(screen.getByText('tab-comunidades')).toBeTruthy()
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(await screen.findByText('Niebla')).toBeTruthy()
+    await screen.findByText('Rodaje del martes')
+    expect(sectionTitles()).toEqual(['Quedadas', 'Comunidades', 'Publicaciones'])
+    // Her own communities, all of them
+    expect(getMyCommunitiesRequest).toHaveBeenCalled()
+  })
+
+  it('shows the empty sections of her own profile, each with one line', async () => {
+    getUserEventsRequest.mockResolvedValue(empty)
+    getMyCommunitiesRequest.mockResolvedValue(empty)
+    getUserPostsRequest.mockResolvedValue({ items: [], nextBefore: null })
+    renderProfile({ userData: { ...data, attendedCount: 0 }, isOwnProfile: true })
+    expect(await screen.findByText(/Aún no has publicado nada/)).toBeTruthy()
+    expect(await screen.findByText(/Aún no estás en ninguna comunidad/)).toBeTruthy()
+    expect(screen.getByText(/Aún no has ido a ninguna quedada/)).toBeTruthy()
+    expect(sectionTitles()).toEqual(['Quedadas', 'Comunidades', 'Publicaciones'])
+  })
+
+  it('links her number of attended events to her list', () => {
+    renderProfile({ userData: { ...data, attendedCount: 4 }, isOwnProfile: true })
+    expect(screen.getByRole('link', { name: /4\s*quedadas a las que has ido/ })).toHaveAttribute('href', '/me/attended')
   })
 
   it('uses the counters of the session and links them to the lists', () => {
@@ -79,25 +112,52 @@ describe('Profile (own)', () => {
 })
 
 describe('Profile (someone else)', () => {
-  it('offers follow and message, and shows the tabs of what she organizes and her public communities', () => {
+  it('offers follow and message, and shows her sections without tabs', async () => {
     renderProfile({ userData: data, isOwnProfile: false, onBack: vi.fn() })
     expect(screen.getByRole('button', { name: 'Seguir' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Mensaje' })).toBeTruthy()
     expect(screen.queryByText('primeros-pasos')).toBeNull()
-    expect(screen.getByRole('tablist')).toBeTruthy()
-    expect(screen.getByText('tab-publicaciones')).toBeTruthy()
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(await screen.findByText('Niebla')).toBeTruthy()
+    await screen.findByText('Cabras')
+    expect(sectionTitles()).toEqual(['Quedadas', 'Comunidades', 'Publicaciones'])
+    expect(getUserCommunitiesRequest).toHaveBeenCalledWith('ana', expect.anything())
+    expect(getMyCommunitiesRequest).not.toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'Nueva publicación' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Ver seguidoras' }))
     expect(navigate).toHaveBeenCalledWith('/users/ana/followers')
   })
 
-  it('shows a private profile as locked: lock, request button, no tabs and no lists', () => {
+  it('shows the number of attended events to anyone, and the link to the list only to a friend (D-072)', async () => {
+    renderProfile({ userData: { ...data, attendedCount: 9, canViewAttended: false }, isOwnProfile: false, onBack: vi.fn() })
+    expect(screen.getByText('quedadas a las que ha ido')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /a las que ha ido/ })).toBeNull()
+    await screen.findByText('Niebla')
+  })
+
+  it('links the attended events of a friend', async () => {
+    renderProfile({ userData: { ...data, attendedCount: 9, canViewAttended: true }, isOwnProfile: false, onBack: vi.fn() })
+    expect(screen.getByRole('link', { name: /9\s*quedadas a las que ha ido/ })).toHaveAttribute('href', '/users/ana/attended')
+    await screen.findByText('Niebla')
+  })
+
+  it('hides the empty sections of someone else, with no filler', async () => {
+    getUserEventsRequest.mockResolvedValue(empty)
+    getUserCommunitiesRequest.mockResolvedValue(empty)
+    renderProfile({ userData: { ...data, attendedCount: 0 }, isOwnProfile: false, onBack: vi.fn() })
+    await screen.findByText('Niebla')
+    await waitFor(() => expect(sectionTitles()).toEqual(['Publicaciones']))
+    expect(screen.queryByText(/Aún no/)).toBeNull()
+  })
+
+  it('shows a private profile as locked: lock, request button, no sections and no lists', () => {
     renderProfile({ userData: { ...data, isPublicProfile: false, canViewContent: false }, isOwnProfile: false, onBack: vi.fn() })
     expect(screen.getByLabelText('Perfil privado')).toBeTruthy()
     expect(screen.getByText('Este perfil es privado')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Solicitar' })).toBeTruthy()
-    expect(screen.queryByRole('tablist')).toBeNull()
-    expect(screen.queryByText('tab-eventos')).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
+    expect(getUserEventsRequest).not.toHaveBeenCalled()
+    expect(getUserPostsRequest).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Ver seguidoras' }).disabled).toBe(true)
     // The header stays: name and counters
     expect(screen.getByText('Ana Pérez')).toBeTruthy()
@@ -109,10 +169,10 @@ describe('Profile (someone else)', () => {
     expect(screen.getByRole('button', { name: 'Solicitado' })).toBeTruthy()
   })
 
-  it('keeps the lock icon but opens the tabs for an approved follower', () => {
+  it('keeps the lock icon but shows the sections to an approved follower', async () => {
     renderProfile({ userData: { ...data, isPublicProfile: false, canViewContent: true, isFollowing: true }, isOwnProfile: false, onBack: vi.fn() })
     expect(screen.getByLabelText('Perfil privado')).toBeTruthy()
-    expect(screen.getByText('tab-publicaciones')).toBeTruthy()
+    expect(await screen.findByText('Niebla')).toBeTruthy()
     expect(screen.queryByText('Este perfil es privado')).toBeNull()
   })
 

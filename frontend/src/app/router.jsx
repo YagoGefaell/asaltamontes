@@ -40,6 +40,8 @@ import PublicEvent from "../pages/events/PublicEvent.jsx";
 import Access from "../pages/access/Access.jsx";
 import Profile from "../pages/profile/Profile.jsx";
 import AttendedEvents from "../pages/profile/AttendedEvents.jsx";
+import ProfileEventsPage from "../pages/profile/ProfileEventsPage.jsx";
+import ProfileCommunitiesPage from "../pages/profile/ProfileCommunitiesPage.jsx";
 import UserProfile from "../pages/profile/UserProfile.jsx";
 import Followers from "../pages/profile/Followers.jsx";
 import Following from "../pages/profile/Following.jsx";
@@ -141,8 +143,12 @@ export function AppRouter() {
           <Route path="home" element={<Home />} />
           <Route path="me" element={<Profile />} />
           <Route path="me/attended" element={<AttendedEvents />} />
+          <Route path="me/events" element={<ProfileEventsPage />} />
+          <Route path="me/communities" element={<ProfileCommunitiesPage />} />
           <Route path="users/:username" element={<UserProfile />} />
           <Route path="users/:username/attended" element={<AttendedEvents />} />
+          <Route path="users/:username/events" element={<ProfileEventsPage />} />
+          <Route path="users/:username/communities" element={<ProfileCommunitiesPage />} />
           <Route path="search" element={<Search />} />
           <Route path="messages" element={<Messages />} />
           <Route path="notifications" element={<Notifications />} />
