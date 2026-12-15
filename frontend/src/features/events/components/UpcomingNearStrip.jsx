@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import EventCard from './EventCard.jsx'
 import { EVENT_ORIGINS } from '../utils/eventOrigins.js'
 import { canLocate, useLocateZone } from '../hooks/useLocateZone.js'
+import '../../../shared/ui/SectionTitle.css'
 import './UpcomingNearStrip.css'
 
 /**
@@ -17,7 +18,7 @@ export default function UpcomingNearStrip({ events = [], hasZone = true, reload 
     <div className="upcoming">
       {events.length > 0 && (
         <section aria-labelledby="upcoming-title">
-          <h2 id="upcoming-title" className="upcoming__title">Próximas cerca de ti</h2>
+          <h2 id="upcoming-title" className="section-title upcoming__title">Próximas cerca de ti</h2>
           <ul className="upcoming-strip">
             {events.map((event) => (
               <li key={event.id} className="upcoming-strip__item">

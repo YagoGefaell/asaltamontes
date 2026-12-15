@@ -1,4 +1,5 @@
 import "./Home.css";
+import "../../shared/ui/SectionTitle.css";
 import { Fragment, useCallback, useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FiBell, FiMessageCircle, FiSearch } from "react-icons/fi";
@@ -46,7 +47,7 @@ const SUGGESTION_AVATAR = 64;
 function Section({ title, children }) {
   return (
     <section className="home-section" aria-label={title}>
-      <h2 className="home-section__title">{title}</h2>
+      <h2 className="section-title home-section__title">{title}</h2>
       {children}
     </section>
   );

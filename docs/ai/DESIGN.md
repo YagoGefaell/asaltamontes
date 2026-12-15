@@ -72,6 +72,7 @@ Principios, por orden:
 
 ### Texto: 4 tamaños (UX-14)
 24 px (título de pantalla, número del día) · 16 px (cuerpo, título de tarjeta, botones, campos; nunca menos en un campo, por iOS) · 14 px (metadatos, chips) · 12 px (bloque de fecha y etiquetas pequeñas). Pesos 400, 600 y 700. Se retiran `--text-lg` y `--text-xl`.
+- **Títulos de bloque** dentro de una pantalla («Usuarias para seguir», «Próximas cerca de ti», «Comunidades recomendadas» en Inicio; «Quedadas», «Comunidades», «Organizas» en el perfil): discretos, 14 px, peso 400, `--text-muted`; nunca en negrita (Yago, PR 463 y 464). Clase compartida `.section-title` (`shared/ui/SectionTitle.css`).
 
 ### Espacio, radios y sombras
 Múltiplos de 4; margen lateral 16 px. Radios: 8 (campos), 14 (tarjetas y bloque de fecha), 22 (hojas), píldora (chips y botones). Sombra **solo en lo que flota**: tarjetas de la franja de Inicio, hojas inferiores y barra de acción.
