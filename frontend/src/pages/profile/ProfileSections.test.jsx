@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProfileCommunitiesSection, ProfileEventsSection, ProfilePostsSection } from './ProfileSections.jsx'
 import { getMyDraftsRequest, getUserEventsRequest } from '../../features/events/services/events.service'
 import { getMyCommunitiesRequest, getUserCommunitiesRequest } from '../../features/communities/services/communities.service'
@@ -146,5 +146,39 @@ describe('ProfilePostsSection', () => {
     getUserPostsRequest.mockResolvedValue({ items: [], nextBefore: null })
     renderIn(<ProfilePostsSection username="yo" isOwn />)
     expect(await screen.findByRole('link', { name: 'Publica algo' })).toHaveAttribute('href', '/posts/new')
+  })
+
+  describe('when IntersectionObserver exists (T97b)', () => {
+    let observers
+    beforeEach(() => {
+      observers = []
+      vi.stubGlobal('IntersectionObserver', class {
+        constructor(callback) {
+          this.callback = callback
+          observers.push(this)
+        }
+        observe() {}
+        disconnect() {}
+      })
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('asks for the publications only when the section comes near on the scroll', async () => {
+      getUserPostsRequest.mockResolvedValue({ items: [{ id: 'p1', text: 'Niebla' }], nextBefore: null })
+      renderIn(<ProfilePostsSection username="bea" isOwn={false} />)
+      expect(screen.getByTestId('posts-skeleton')).toBeTruthy()
+      expect(getUserPostsRequest).not.toHaveBeenCalled()
+
+      act(() => observers[0].callback([{ isIntersecting: true }]))
+      expect(await screen.findByText('Niebla')).toBeTruthy()
+      expect(getUserPostsRequest).toHaveBeenCalledTimes(1)
+      expect(getUserPostsRequest).toHaveBeenCalledWith('bea', null)
+    })
+
+    it('does not ask while the section stays far away', () => {
+      renderIn(<ProfilePostsSection username="bea" isOwn={false} />)
+      act(() => observers[0].callback([{ isIntersecting: false }]))
+      expect(getUserPostsRequest).not.toHaveBeenCalled()
+    })
   })
 })
