@@ -116,6 +116,11 @@ describe('copyValues (T64b)', () => {
     expect(copyValues(event, { communities: captain }).startsAt).toBe('T19:30')
   })
 
+  it('keeps «Qué saber» but not the photo of the point, which belongs to that event (T87)', () => {
+    const values = copyValues({ ...event, meetingPointPhotoUrl: 'https://cdn/p.jpg', whatToBring: 'Agua' }, { communities: captain })
+    expect(values).toMatchObject({ meetingPointPhotoUrl: '', meetingPointPhotoMediaId: null, whatToBring: 'Agua' })
+  })
+
   it('an old event without a duration carries its length over', () => {
     expect(copyValues({ ...event, durationMin: null }, { communities: captain }).durationMin).toBe('45')
   })

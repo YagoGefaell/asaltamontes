@@ -13,7 +13,7 @@ const FIELD_STEP = {
   title: 0, communityId: 0, type: 0,
   startsAt: 1, endsAt: 1, durationMin: 1, meetingPoint: 1, meetingPointName: 1, city: 1, location: 1,
   distanceKm: 2, level: 2, terrain: 2, pace: 2, capacity: 2, elevationGainM: 2, routeUrl: 2, externalUrl: 2,
-  description: 2, timezone: 2,
+  description: 2, timezone: 2, whatToBring: 2, stopNote: 2, regroupPoint: 2, meetingPointPhotoMediaId: 2,
 }
 
 export const stepOf = (field) => FIELD_STEP[field] ?? 0
@@ -128,6 +128,8 @@ export function copyValues(event, { communities = [] } = {}) {
   const values = formFromEvent(event)
   values.startsAt = joinLocal('', splitLocal(values.startsAt)[1])
   values.endsAt = ''
+  // T87: the photo of the meeting point belongs to that event (the API takes an upload of hers, not a URL)
+  values.meetingPointPhotoUrl = ''
   // An old event without a duration had an end: its length carries over as the duration
   if (!values.durationMin && event.startsAt && event.endsAt) {
     const minutes = Math.round((Date.parse(event.endsAt) - Date.parse(event.startsAt)) / 60000)
