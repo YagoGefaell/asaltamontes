@@ -175,7 +175,7 @@ class EventFriendsOnlyIT extends AbstractIntegrationTest {
         Map<String, Object> body = friendsOnly(testData.uniqueName("Con comunidad"));
         body.put("communityId", community.getPublicId());
 
-        mockMvc.perform(post("/api/events").with(auth.bearer(org)).contentType(MediaType.APPLICATION_JSON).content(json(body)))
+        mockMvc.perform(post("/api/events").with(auth.bearer(org)).contentType(MediaType.APPLICATION_JSON).content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(body))))
                 .andExpect(status().isBadRequest());
     }
 
@@ -270,7 +270,7 @@ class EventFriendsOnlyIT extends AbstractIntegrationTest {
 
     private UUID create(UserAccount user, Map<String, Object> body) throws Exception {
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(user))
-                        .contentType(MediaType.APPLICATION_JSON).content(json(body)))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(body))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(objectMapper.readTree(response).get("id").asText());
     }

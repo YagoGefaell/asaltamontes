@@ -114,8 +114,8 @@ class ProfileAttendedIT extends AbstractIntegrationTest {
     /** She went ({@code attended}: true, false or null without answering) to an event of {@code org} {@code daysAgo} days ago. */
     private UUID went(UserAccount user, UserAccount org, String title, int daysAgo, Boolean attended) throws Exception {
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(org)).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("title", title, "type", "MEETUP", "timezone", "Europe/Madrid",
-                                "startsAt", Instant.now().plus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).toString()))))
+                        .content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(Map.of("title", title, "type", "MEETUP", "timezone", "Europe/Madrid",
+                                "startsAt", Instant.now().plus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).toString())))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         UUID id = UUID.fromString(objectMapper.readTree(response).get("id").asText());
         mockMvc.perform(post("/api/events/" + id + "/join").with(auth.bearer(user))).andExpect(status().isOk());

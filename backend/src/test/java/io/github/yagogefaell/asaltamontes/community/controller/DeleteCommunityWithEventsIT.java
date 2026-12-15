@@ -129,7 +129,7 @@ class DeleteCommunityWithEventsIT extends AbstractIntegrationTest {
         body.put("startsAt", Instant.now().plus(Duration.ofDays(2)).truncatedTo(ChronoUnit.SECONDS).toString());
         body.putAll(extra);
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(user))
-                        .contentType(MediaType.APPLICATION_JSON).content(json(body)))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(body))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(objectMapper.readTree(response).get("id").asText());
     }

@@ -239,10 +239,10 @@ class RateLimitIT extends AbstractIntegrationTest {
     void writingInAnEventChat_isLimitedPerUser() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();
-        java.util.UUID event = eventService.create(new io.github.yagogefaell.asaltamontes.event.dto.CreateEventDto(
+        java.util.UUID event = eventService.create(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(new io.github.yagogefaell.asaltamontes.event.dto.CreateEventDto(
                 testData.uniqueName("Quedada"), null, io.github.yagogefaell.asaltamontes.event.domain.EventType.MEETUP,
                 java.time.Instant.now().plus(3, java.time.temporal.ChronoUnit.DAYS), null, "Europe/Madrid", "Parking", null, null,
-                "Vigo", null, null, null, io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.PUBLIC, null), ana).id();
+                "Vigo", null, null, null, io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.PUBLIC, null)), ana).id();
         mockMvc.perform(post("/api/events/{id}/join", event).with(auth.bearer(bea))).andExpect(status().isOk());
         String body = mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .get("/api/events/{id}/chat", event).with(auth.bearer(ana)))

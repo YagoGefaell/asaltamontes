@@ -14,7 +14,10 @@ import org.junit.jupiter.api.Test;
 
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 
-/** V47 (T57b, D-052.8) over a database with data: future events without a real meeting point go back to draft. */
+/**
+ * V47 (T57b, D-052.8) over a database with data: future events without a real meeting point go back to draft. V65
+ * (BUG-151) does it again for the ones published since without one.
+ */
 class EventDraftsMigrationIT extends AbstractIntegrationTest {
 
     @Test
@@ -61,6 +64,44 @@ class EventDraftsMigrationIT extends AbstractIntegrationTest {
             assertThatThrownBy(() -> statement.executeUpdate("UPDATE events SET status = 'FINISHED' WHERE id = 3"))
                     .isInstanceOf(SQLException.class);
         }
+    }
+
+    @Test
+    void v65_movesAgainTheFutureOnesPublishedWithoutMeetingPoint() throws Exception {
+        String url = freshDatabase("migration_event_drafts_again");
+        Flyway.configure().dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword()).target("64").load().migrate();
+
+        try (Connection connection = DriverManager.getConnection(url, POSTGRES.getUsername(), POSTGRES.getPassword());
+             Statement statement = connection.createStatement()) {
+            statement.executeUpdate("""
+                    INSERT INTO users (id, username, email, role, is_verified, created_at) VALUES
+                        (1, 'ana', 'a@test.local', 'USER', true, now())
+                    """);
+            statement.executeUpdate("""
+                    INSERT INTO events (id, public_id, title, type, status, starts_at, timezone, meeting_point_name, latitude, longitude, visibility, organizer_id, created_at) VALUES
+                        (1, '30000000-0000-7000-8000-000000000011', 'Sin punto', 'MEETUP', 'SCHEDULED', now() + interval '3 days', 'Europe/Madrid', 'Coruxo',    NULL, NULL, 'PUBLIC', 1, now()),
+                        (2, '30000000-0000-7000-8000-000000000012', 'Con punto', 'MEETUP', 'SCHEDULED', now() + interval '3 days', 'Europe/Madrid', 'Coruxo',    42.2, -8.7, 'PUBLIC', 1, now()),
+                        (3, '30000000-0000-7000-8000-000000000013', 'Pasada',    'MEETUP', 'SCHEDULED', now() - interval '3 days', 'Europe/Madrid', NULL,        NULL, NULL, 'PUBLIC', 1, now()),
+                        (4, '30000000-0000-7000-8000-000000000014', 'Borrador',  'MEETUP', 'DRAFT',     now() + interval '3 days', 'Europe/Madrid', NULL,        NULL, NULL, 'PUBLIC', 1, now())
+                    """);
+
+            Flyway.configure().dataSource(url, POSTGRES.getUsername(), POSTGRES.getPassword()).load().migrate();
+
+            assertThat(single(statement, "SELECT string_agg(status, ',' ORDER BY id) FROM events"))
+                    .isEqualTo("DRAFT,SCHEDULED,SCHEDULED,DRAFT");
+            assertThat(single(statement, """
+                    SELECT string_agg(recipient_id || ':' || target_ref, ',') FROM notifications WHERE type = 'EVENT_MOVED_TO_DRAFT'
+                    """)).isEqualTo("1:30000000-0000-7000-8000-000000000011");
+        }
+    }
+
+    private static String freshDatabase(String name) throws SQLException {
+        try (Connection admin = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+             Statement statement = admin.createStatement()) {
+            statement.executeUpdate("DROP DATABASE IF EXISTS " + name);
+            statement.executeUpdate("CREATE DATABASE " + name);
+        }
+        return POSTGRES.getJdbcUrl().replaceFirst("/[^/?]+(\\?|$)", "/" + name + "$1");
     }
 
     private static String single(Statement statement, String sql) throws Exception {

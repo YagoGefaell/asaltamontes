@@ -53,9 +53,9 @@ class InactiveAccountsInListsIT extends AbstractIntegrationTest {
 
         // Relations while everybody is still active
         Community community = testData.createCommunity(ana);
-        UUID eventId = eventService.create(new CreateEventDto(testData.uniqueName("Quedada"), null, EventType.MEETUP,
+        UUID eventId = eventService.create(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(new CreateEventDto(testData.uniqueName("Quedada"), null, EventType.MEETUP,
                 Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", "Parking", null, null, "Vigo", null, null,
-                20, EventVisibility.PUBLIC, null), ana).id();
+                20, EventVisibility.PUBLIC, null)), ana).id();
         mockMvc.perform(post("/api/users/follow/" + friend.getUsername()).with(auth.bearer(ana))).andExpect(status().isOk());
         for (UserAccount u : all) {
             mockMvc.perform(post("/api/communities/" + community.getPublicId() + "/join").with(auth.bearer(u)))

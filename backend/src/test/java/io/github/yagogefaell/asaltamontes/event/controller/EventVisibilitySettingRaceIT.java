@@ -32,8 +32,8 @@ class EventVisibilitySettingRaceIT extends AbstractIntegrationTest {
     void anEditLoadedBeforeTheSettingChanged_failsInsteadOfWritingTheOldVisibilityBack() throws Exception {
         UserAccount ana = testData.createUser();
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(ana)).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("title", testData.uniqueName("Carrera"), "type", "MEETUP", "timezone", "Europe/Madrid",
-                                "startsAt", Instant.now().plus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).toString()))))
+                        .content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(Map.of("title", testData.uniqueName("Carrera"), "type", "MEETUP", "timezone", "Europe/Madrid",
+                                "startsAt", Instant.now().plus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).toString())))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         UUID id = UUID.fromString(objectMapper.readTree(response).get("id").asText());
         Long internalId = jdbc.queryForObject("SELECT id FROM events WHERE public_id = ?", Long.class, id);

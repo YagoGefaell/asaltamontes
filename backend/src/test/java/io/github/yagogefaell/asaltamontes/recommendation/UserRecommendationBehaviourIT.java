@@ -47,8 +47,8 @@ class UserRecommendationBehaviourIT extends AbstractIntegrationTest {
                 fan.getId(), runningMate.getId(), liked.getId(), stranger.getId());
 
         follow(fan, me);
-        UUID event = eventService.create(new CreateEventDto(testData.uniqueName("Quedada"), null, EventType.MEETUP,
-                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", "Parking", null, null, "Vigo", null, null, null, EventVisibility.PUBLIC, null), runningMate).id();
+        UUID event = eventService.create(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(new CreateEventDto(testData.uniqueName("Quedada"), null, EventType.MEETUP,
+                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", "Parking", null, null, "Vigo", null, null, null, EventVisibility.PUBLIC, null)), runningMate).id();
         mockMvc.perform(post("/api/events/" + event + "/join").with(auth.bearer(me))).andExpect(status().is2xxSuccessful());
         String post = createPost(liked, null);
         mockMvc.perform(put("/api/posts/" + post + "/like").with(auth.bearer(me))).andExpect(status().isOk());
@@ -105,8 +105,8 @@ class UserRecommendationBehaviourIT extends AbstractIntegrationTest {
                 .with(auth.bearer(owner)).contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"MODERATOR\"}"))
                 .andExpect(status().isNoContent());
         // A members-only quedada she organizes; then she leaves the club (she stays as organizer and GOING)
-        UUID event = eventService.create(new CreateEventDto(testData.uniqueName("Solo socias"), null, EventType.MEETUP,
-                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, null, EventVisibility.COMMUNITY, club.getPublicId()), me).id();
+        UUID event = eventService.create(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(new CreateEventDto(testData.uniqueName("Solo socias"), null, EventType.MEETUP,
+                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, null, EventVisibility.COMMUNITY, club.getPublicId())), me).id();
         mockMvc.perform(post("/api/events/" + event + "/join").with(auth.bearer(bea))).andExpect(status().is2xxSuccessful());
         mockMvc.perform(post("/api/communities/" + club.getPublicId() + "/leave").with(auth.bearer(me))).andExpect(status().is2xxSuccessful());
 
@@ -123,8 +123,8 @@ class UserRecommendationBehaviourIT extends AbstractIntegrationTest {
         jdbc.update("UPDATE user_profiles SET followers_count = 0, city = NULL WHERE user_id IN (?, ?, ?)", me.getId(), owner.getId(), bea.getId());
         Community club = testData.createCommunity(owner);
         communityService.joinCommunity(club.getPublicId(), me);
-        UUID event = eventService.create(new CreateEventDto(testData.uniqueName("Abierta"), null, EventType.MEETUP,
-                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, null, EventVisibility.PUBLIC, club.getPublicId()), owner).id();
+        UUID event = eventService.create(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(new CreateEventDto(testData.uniqueName("Abierta"), null, EventType.MEETUP,
+                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, null, EventVisibility.PUBLIC, club.getPublicId())), owner).id();
         mockMvc.perform(post("/api/events/" + event + "/join").with(auth.bearer(me))).andExpect(status().is2xxSuccessful());
         mockMvc.perform(post("/api/events/" + event + "/join").with(auth.bearer(bea))).andExpect(status().is2xxSuccessful());
         // Already held: her attendance stays after the expulsion

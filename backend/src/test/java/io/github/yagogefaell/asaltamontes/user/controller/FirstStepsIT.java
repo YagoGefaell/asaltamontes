@@ -133,7 +133,7 @@ class FirstStepsIT extends AbstractIntegrationTest {
         body.put("terrain", "MIXED");
         body.put("publish", true);
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(organiser))
-                        .contentType(MediaType.APPLICATION_JSON).content(json(body)))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(body))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(objectMapper.readTree(response).get("id").asText());
     }

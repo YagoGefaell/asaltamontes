@@ -187,7 +187,7 @@ class AccountVerificationIT extends AbstractIntegrationTest {
         event.put("startsAt", Instant.now().plus(7, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).toString());
         event.put("meetingPointName", "Castrelos");
         String eventId = body(mockMvc.perform(post("/api/events").with(auth.bearer(official)).contentType(MediaType.APPLICATION_JSON)
-                .content(json(event))).andExpect(status().isCreated())).get("id").asText();
+                .content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(event)))).andExpect(status().isCreated())).get("id").asText();
         mockMvc.perform(get("/api/events/" + eventId).with(auth.bearer(viewer)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.organizerVerified").value(true));
         JsonNode listed = body(mockMvc.perform(get("/api/users/" + official.getUsername() + "/events").with(auth.bearer(viewer)))

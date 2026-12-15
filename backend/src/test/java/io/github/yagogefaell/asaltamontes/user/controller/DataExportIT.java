@@ -74,9 +74,9 @@ class DataExportIT extends AbstractIntegrationTest {
         UserAccount org = testData.createUser();
         UserAccount ana = testData.createUser();
         String event = objectMapper.readTree(mockMvc.perform(post("/api/events").with(auth.bearer(org))
-                .contentType(MediaType.APPLICATION_JSON).content(json(Map.of("title", "Rodaje", "type", "MEETUP",
+                .contentType(MediaType.APPLICATION_JSON).content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(Map.of("title", "Rodaje", "type", "MEETUP",
                         "timezone", "Europe/Madrid", "startsAt", java.time.Instant.now().plus(java.time.Duration.ofDays(2))
-                                .truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString()))))
+                                .truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString())))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asText();
         mockMvc.perform(post("/api/events/" + event + "/join").with(auth.bearer(ana))).andExpect(status().isOk());
         jdbc.update("""

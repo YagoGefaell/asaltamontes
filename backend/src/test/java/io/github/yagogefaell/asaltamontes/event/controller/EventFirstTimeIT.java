@@ -235,7 +235,7 @@ class EventFirstTimeIT extends AbstractIntegrationTest {
         UserAccount org = testData.createUser();
         UUID someoneElses = upload(testData.createUser());
         mockMvc.perform(post("/api/events").with(auth.bearer(org)).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(eventBody(Map.of("meetingPointPhotoMediaId", someoneElses.toString())))))
+                        .content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(eventBody(Map.of("meetingPointPhotoMediaId", someoneElses.toString()))))))
                 .andExpect(status().isNotFound());
     }
 
@@ -251,7 +251,7 @@ class EventFirstTimeIT extends AbstractIntegrationTest {
 
     private UUID newEvent(UserAccount organizer, Map<String, Object> extra) throws Exception {
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(organizer))
-                        .contentType(MediaType.APPLICATION_JSON).content(json(eventBody(extra))))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(eventBody(extra)))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(objectMapper.readTree(response).get("id").asText());
     }

@@ -88,6 +88,43 @@ public class TestDataFactory {
         return java.util.Map.of("name", "Pueblo de pruebas", "country", "ES", "latitude", 0.0, "longitude", 0.0);
     }
 
+    /**
+     * BUG-151: a body for {@code POST /api/events} with what publishing needs (Q-4) where the given one says nothing: a
+     * point in the South Atlantic, away from the searches and zones of the tests, a meeting point name, a distance, a
+     * level and a terrain. Keys present, also with null, are kept.
+     */
+    public static java.util.Map<String, Object> publishable(java.util.Map<String, Object> body) {
+        java.util.Map<String, Object> complete = new java.util.LinkedHashMap<>(body);
+        PUBLISHABLE.forEach((key, value) -> {
+            if (!complete.containsKey(key)) {
+                complete.put(key, value);
+            }
+        });
+        return complete;
+    }
+
+    /** {@link #publishable(java.util.Map)} for an event created through the service: fills what is null. */
+    public static io.github.yagogefaell.asaltamontes.event.dto.CreateEventDto publishable(
+            io.github.yagogefaell.asaltamontes.event.dto.CreateEventDto d) {
+        boolean noPoint = d.latitude() == null && d.longitude() == null;
+        return new io.github.yagogefaell.asaltamontes.event.dto.CreateEventDto(d.title(), d.description(), d.type(),
+                d.startsAt(), d.endsAt(), d.timezone(),
+                d.meetingPointName() == null ? (String) PUBLISHABLE.get("meetingPointName") : d.meetingPointName(),
+                noPoint ? (Double) PUBLISHABLE.get("latitude") : d.latitude(),
+                noPoint ? (Double) PUBLISHABLE.get("longitude") : d.longitude(), d.city(),
+                d.distanceKm() == null ? new java.math.BigDecimal("8") : d.distanceKm(), d.elevationGainM(), d.capacity(),
+                d.visibility(), d.communityId(),
+                d.level() == null ? io.github.yagogefaell.asaltamontes.event.domain.EventLevel.ALL : d.level(),
+                d.terrain() == null ? io.github.yagogefaell.asaltamontes.event.domain.EventTerrain.TRAIL : d.terrain(),
+                d.paceMinSPerKm(), d.paceMaxSPerKm(), d.noOneLeftBehind(), d.durationMin(), d.routeUrl(), d.externalUrl(),
+                d.hostedByCommunity(), d.publish(), d.customVisibility(), d.meetingPointPhotoMediaId(), d.whatToBring(),
+                d.hasStop(), d.stopNote(), d.regroupPoint(), d.repeat());
+    }
+
+    private static final java.util.Map<String, Object> PUBLISHABLE = java.util.Map.of(
+            "latitude", -45.0, "longitude", -30.0, "meetingPointName", "Parking", "distanceKm", 8,
+            "level", "ALL", "terrain", "TRAIL");
+
     /** A manual group: {@code creator} (its admin) and the given members. */
     public UUID createGroup(UserAccount creator, UserAccount... members) {
         return messageService.createGroupConversation(creator.getUsername(), uniqueName("group"), null, null,

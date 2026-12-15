@@ -199,7 +199,7 @@ class PrivateProfileIT extends AbstractIntegrationTest {
         Community community = testData.createCommunity(secret);
         String tag = testData.uniqueName("priv");
         mockMvc.perform(post("/api/events").with(auth.bearer(secret)).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(event(tag)))).andExpect(status().isCreated());
+                        .content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(event(tag))))).andExpect(status().isCreated());
         String postId = objectMapper.readTree(mockMvc.perform(post("/api/posts").with(auth.bearer(secret))
                         .contentType(MediaType.APPLICATION_JSON).content(json(Map.of("body", "Solo para ellas"))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asText();

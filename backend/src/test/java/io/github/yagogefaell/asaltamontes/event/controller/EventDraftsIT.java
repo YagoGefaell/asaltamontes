@@ -100,7 +100,7 @@ class EventDraftsIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void createAndPublish_needsEverything_butWithoutPublishItBehavesAsBefore() throws Exception {
+    void createAndPublish_needsEverything() throws Exception {
         UserAccount ana = testData.createUser();
         create(ana, body("Incompleta", Map.of("publish", true)))
                 .andExpect(status().isUnprocessableEntity())
@@ -108,10 +108,34 @@ class EventDraftsIT extends AbstractIntegrationTest {
         create(ana, body("Completa", complete(Map.of("publish", true))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("SCHEDULED"));
-        // The form of the current app does not send publish yet: published as until now
-        create(ana, body("Como antes", Map.of()))
+    }
+
+    @Test
+    void withoutPublish_itNeedsEverythingToo_soTheMapCountsEveryPublishedEvent() throws Exception {
+        // BUG-151: two in the same place, one without a point on the map. Absent publish used to publish it with nothing
+        // required, and the map (by coordinates) left it out while the list counted it
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        String city = testData.uniqueName("Coruxo");
+        String withoutPoint = testData.uniqueName("Sin punto");
+        String withPoint = testData.uniqueName("Con punto");
+        create(ana, body(withoutPoint, Map.of("city", city)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.missing").value(contains("meetingPoint", "distanceKm", "level", "terrain")));
+        create(ana, body(withoutPoint, Map.of("city", city, "publish", false)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("DRAFT"));
+        create(ana, body(withPoint, complete(Map.of("city", city))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("SCHEDULED"));
+
+        // The list of the city and the map of the zone show the same ones: the published one
+        mockMvc.perform(get("/api/events").param("city", city).with(auth.bearer(bea)))
+                .andExpect(jsonPath("$.content[*].title").value(contains(withPoint)));
+        mockMvc.perform(get("/api/events").param("city", city)
+                        .param("minLat", "42").param("maxLat", "43").param("minLng", "-9").param("maxLng", "-8")
+                        .with(auth.bearer(bea)))
+                .andExpect(jsonPath("$.content[*].title").value(contains(withPoint)));
     }
 
     @Test
@@ -124,7 +148,8 @@ class EventDraftsIT extends AbstractIntegrationTest {
         update(ana, id, Map.of("meetingPointName", "por definir")).andExpect(status().isUnprocessableEntity());
 
         // Published before T57a/T57b, without terrain: other changes still go through
-        UUID old = idOf(create(ana, body("De antes", Map.of())));
+        UUID old = idOf(create(ana, body("De antes", complete(Map.of()))));
+        jdbcTemplate.update("UPDATE events SET terrain = NULL, distance_km = NULL WHERE public_id = ?", old);
         update(ana, old, Map.of("title", "De antes, retocada")).andExpect(status().isOk());
     }
 
