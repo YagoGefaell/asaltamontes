@@ -1296,7 +1296,7 @@
     "/api/conversations": {
       "get": {
         "summary": "Get one page of the authenticated user's conversations (cursor)",
-        "description": "Most recent first: by lastMessageAt DESC (chats without messages last), then id DESC. For the next page, call again with before = nextBefore (opaque token). unreadChats counts every chat with unread messages, not only this page (navigation badge). T55c: each item has mute {muted, forever, mutedUntil}; muted chats are left out of unreadChats. GET /api/conversations/private/{username} answers {conversationId, mute} too.",
+        "description": "Most recent first: by lastMessageAt DESC, then id DESC. T67: chats without messages are not listed (they appear with their first message), nor the chats of events over for more than 7 days. For the next page, call again with before = nextBefore (opaque token) and the same filter. unreadChats counts every listed chat with unread messages, not only this page (navigation badge, app icon); unreadEventChats and unreadPrivateChats split it by half of the list, whatever the filter. Each item says its half in inbox (EVENTS or PRIVATE). T55c: each item has mute {muted, forever, mutedUntil}; muted chats are left out of unreadChats. GET /api/conversations/private/{username} answers {conversationId, mute} too.",
         "tags": ["Messages"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -1306,6 +1306,13 @@
             "required": false,
             "schema": { "type": "string" },
             "description": "Opaque token: the nextBefore of the previous page. It must name a chat of the caller; anything else (malformed, tampered, another list's token, someone else's chat): 400"
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "enum": ["EVENTS", "PRIVATE"] },
+            "description": "T67: EVENTS = chats of events until 7 days after the end; PRIVATE = private chats and groups of users. Without it, both. Any other value: 400"
           },
           {
             "name": "limit",
@@ -1326,7 +1333,9 @@
                     "items": { "type": "array", "items": { "$ref": "#/components/schemas/ChatSummary" } },
                     "hasMore": { "type": "boolean" },
                     "nextBefore": { "type": "string", "nullable": true, "description": "Opaque token for the next page" },
-                    "unreadChats": { "type": "integer", "format": "int64" }
+                    "unreadChats": { "type": "integer", "format": "int64" },
+                    "unreadEventChats": { "type": "integer", "format": "int64" },
+                    "unreadPrivateChats": { "type": "integer", "format": "int64" }
                   }
                 }
               }
@@ -4048,7 +4057,8 @@
           "conversationId": { "type": "string", "format": "uuid", "example": "0192f3a4-7c00-7000-8000-000000000001" },
           "contactUsername": { "type": "string", "example": "runner123" },
           "unreadCount": { "type": "integer", "example": 3 },
-          "lastMessageAt": { "type": "string", "format": "date-time", "example": "2026-03-24T10:15:30" }
+          "lastMessageAt": { "type": "string", "format": "date-time", "example": "2026-03-24T10:15:30" },
+          "inbox": { "type": "string", "enum": ["EVENTS", "PRIVATE"], "description": "T67: the half of the list where it goes (the chat of an event, or a private chat or group of users)" }
         }
       },
       "MessageDto": {
