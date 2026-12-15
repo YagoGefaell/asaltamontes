@@ -59,7 +59,7 @@ beforeEach(() => {
 
 describe('Profile (own)', () => {
   it('shows the header, no filler text and the sections in order, without tabs (D-079)', async () => {
-    renderProfile({ userData: data, isOwnProfile: true })
+    renderProfile({ userData: { ...data, attendedCount: 2 }, isOwnProfile: true })
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('ana')
     expect(screen.queryByText('@ana')).toBeNull()
     expect(screen.getByText('Ana Pérez')).toBeTruthy()
@@ -86,7 +86,8 @@ describe('Profile (own)', () => {
     expect(await screen.findByText(/Aún no has publicado nada/)).toBeTruthy()
     expect(await screen.findByText(/Aún no estás en ninguna comunidad/)).toBeTruthy()
     expect(screen.getByText(/Aún no has ido a ninguna quedada/)).toBeTruthy()
-    expect(sectionTitles()).toEqual(['Quedadas', 'Comunidades', 'Publicaciones'])
+    // Before her first quedada, no «Quedadas» title: just the line to find one (Yago, PR 464)
+    expect(sectionTitles()).toEqual(['Comunidades', 'Publicaciones'])
   })
 
   it('links her number of attended events to her list', () => {

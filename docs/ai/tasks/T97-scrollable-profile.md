@@ -49,6 +49,7 @@ Hoy el perfil se ve como un Instagram: pestañas Publicaciones · Quedadas · Co
 - **Sección vacía:**
   - en un perfil ajeno, no se muestra;
   - en el propio, `EmptyNote` con un enlace solo cuando haya una acción clara (p. ej. «Busca una»).
+  - Quedadas en el propio perfil, sin ninguna asistida: sin el título «Quedadas», solo la línea «Aún no has ido a ninguna quedada. Busca una». Los borradores y «Organizas» siguen saliendo si los hay (Yago, PR #464).
 - **Perfil privado sin aprobación:** solo la cabecera, como hoy (D-025).
 - **Pantallas de detalle «Ver todas»:** reutilizan `EventCard`, `LoadMore` y `EmptyNote`, como `AttendedEvents.jsx`.
 - **Rutas:** `/me/...` y `/users/:username/...`, con `useBack` (T71).

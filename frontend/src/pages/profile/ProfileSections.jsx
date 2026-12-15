@@ -42,14 +42,19 @@ export function ErrorBox({ message, onRetry }) {
   );
 }
 
-/** One section of the scrollable profile (D-079): short title and, if there is more, «Ver todas» to its screen. */
-function Section({ title, seeAllTo, busy, children }) {
+/**
+ * One section of the scrollable profile (D-079): short title and, if there is more, «Ver todas» to its screen.
+ * `hideTitle` drops the visible head (the section keeps its accessible name).
+ */
+function Section({ title, seeAllTo, busy, hideTitle = false, children }) {
   return (
     <section className="pf-section" aria-label={title} aria-busy={busy || undefined}>
-      <div className="pf-section__head">
-        <h2 className="pf-section__title">{title}</h2>
-        {seeAllTo && <Link className="pf-section__more" to={seeAllTo} aria-label={`Ver todas: ${title}`}>Ver todas</Link>}
-      </div>
+      {!hideTitle && (
+        <div className="pf-section__head">
+          <h2 className="pf-section__title">{title}</h2>
+          {seeAllTo && <Link className="pf-section__more" to={seeAllTo} aria-label={`Ver todas: ${title}`}>Ver todas</Link>}
+        </div>
+      )}
       {children}
     </section>
   );
@@ -95,8 +100,9 @@ export function ProfileEventsSection({ username, isOwn, attendedCount = 0, canVi
     ? (attended === 1 ? "quedada a la que has ido" : "quedadas a las que has ido")
     : (attended === 1 ? "quedada a la que ha ido" : "quedadas a las que ha ido");
 
+  // Her own profile before her first quedada: no «Quedadas» title, just the line to find one (Yago, PR 464)
   return (
-    <Section title="Quedadas" busy={loading}>
+    <Section title="Quedadas" busy={loading} hideTitle={isOwn && attended === 0}>
       {attended > 0 && (canViewAttended || isOwn ? (
         <Link className="pf-count" to={`${base}/attended`}>
           <span className="pf-count__number">{attended}</span>

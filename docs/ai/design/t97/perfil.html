@@ -43,14 +43,15 @@
 <body>
 <!--
   D-079 (T97): perfil desplazable por secciones, sin pestañas. Variantes:
-    (sin parámetro) perfil de una amiga · ?ajena perfil público de alguien que no es amiga · ?yo el propio · ?privada privado sin aprobación
+    (sin parámetro) perfil de una amiga · ?ajena perfil público de alguien que no es amiga · ?yo el propio · ?nueva el propio sin quedadas asistidas (sin título «Quedadas») · ?privada privado sin aprobación
   Orden: cabecera (Seguidoras · Siguiendo, públicos) → Quedadas (asistidas + las que organiza) → Comunidades → Publicaciones.
 -->
 <main class="screen" id="profile"></main>
 <script src="q1.js"></script>
 <script>
   const v = location.search.slice(1) || 'amiga'
-  const own = v === 'yo'
+  const fresh = v === 'nueva'
+  const own = v === 'yo' || fresh
   const friend = v === 'amiga' || own
   const locked = v === 'privada'
   const user = own ? { u: 'lucia_trail', n: 'Lucía Pereira', bio: 'Corro por el Galiñeiro los findes. Siempre con frontal.' }
@@ -74,13 +75,15 @@
       : `<a class="btn btn--secondary">Siguiendo</a><a class="btn btn--secondary">Mensaje</a>`}</div>
   </section>`
 
-  const attended = friend
+  const attended = fresh
+    ? `<p class="empty" style="text-align:left;padding:var(--s2) var(--s4)">Aún no has ido a ninguna quedada. <a href="#">Busca una</a></p>`
+    : friend
     ? `<a class="count-row" href="#"><b>14</b><span>${own ? 'quedadas a las que has ido' : 'quedadas a las que ha ido'}</span>${I('chev')}</a>`
     : `<div class="count-row"><b>14</b><span>quedadas a las que ha ido</span></div>`
 
   const quedadas = `
   <section class="sec" aria-label="Quedadas">
-    <div class="sec__head"><h2 class="sec__title">Quedadas</h2></div>
+    ${fresh ? '' : '<div class="sec__head"><h2 class="sec__title">Quedadas</h2></div>'}
     ${attended}
     ${own ? `<a class="drafts" href="#"><span>2 borradores</span>${I('chev')}</a>` : ''}
     <div class="sub"><p>${own ? 'Organizas' : 'Organiza'}</p><a class="more" href="#">Ver todas</a></div>

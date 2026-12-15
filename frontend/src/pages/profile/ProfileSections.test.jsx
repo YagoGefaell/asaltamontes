@@ -70,6 +70,20 @@ describe('ProfileEventsSection (D-079.3)', () => {
     expect(await screen.findByRole('link', { name: /2 borradores/ })).toHaveAttribute('href', '/me/events')
   })
 
+  it('on her own profile, before her first quedada: no «Quedadas» title, but «Organizas» if she organizes', async () => {
+    getUserEventsRequest.mockResolvedValue(page([{ id: 'a', title: 'Mi rodaje' }]))
+    renderIn(<ProfileEventsSection username="yo" isOwn attendedCount={0} canViewAttended />)
+    expect(await screen.findByText('Mi rodaje')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Quedadas' })).toBeNull()
+    expect(screen.getByText('Aún no has ido a ninguna quedada.')).toBeTruthy()
+    expect(screen.getByText('Organizas')).toBeTruthy()
+  })
+
+  it('keeps the «Quedadas» title once she has been to one', () => {
+    renderIn(<ProfileEventsSection username="yo" isOwn attendedCount={1} canViewAttended />)
+    expect(screen.getByRole('heading', { name: 'Quedadas' })).toBeTruthy()
+  })
+
   it('on her own profile the count opens /me/attended', () => {
     renderIn(<ProfileEventsSection username="yo" isOwn attendedCount={3} canViewAttended />)
     expect(screen.getByRole('link', { name: /3\s*quedadas a las que has ido/ })).toHaveAttribute('href', '/me/attended')
