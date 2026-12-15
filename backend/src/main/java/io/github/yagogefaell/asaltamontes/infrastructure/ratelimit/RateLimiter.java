@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.springframework.stereotype.Component;
 
@@ -15,8 +16,11 @@ import org.springframework.stereotype.Component;
 public class RateLimiter {
 
     private static final int CLEANUP_THRESHOLD = 10_000;
+    /** Minimum time between two sweeps, so live windows above the threshold do not cost O(n) per request. */
+    private static final long CLEANUP_INTERVAL_MILLIS = Duration.ofSeconds(30).toMillis();
 
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
+    private final AtomicLong nextCleanupAt = new AtomicLong(Long.MIN_VALUE);
     private final Clock clock;
 
     public RateLimiter() {
@@ -34,9 +38,7 @@ public class RateLimiter {
      */
     public long tryAcquire(String key, int limit, Duration period) {
         long now = clock.millis();
-        if (windows.size() > CLEANUP_THRESHOLD) {
-            windows.values().removeIf(window -> window.endsAt() <= now);
-        }
+        cleanUpExpired(now);
 
         Window window = windows.compute(key, (k, current) ->
                 current == null || current.endsAt() <= now
@@ -47,6 +49,22 @@ public class RateLimiter {
             return 0;
         }
         return Math.max(1, (window.endsAt() - now + 999) / 1000);
+    }
+
+    /** Drops expired windows above the threshold, at most once per interval and by a single thread. */
+    private void cleanUpExpired(long now) {
+        if (windows.size() <= CLEANUP_THRESHOLD) {
+            return;
+        }
+        long scheduled = nextCleanupAt.get();
+        if (now < scheduled || !nextCleanupAt.compareAndSet(scheduled, now + CLEANUP_INTERVAL_MILLIS)) {
+            return;
+        }
+        windows.values().removeIf(window -> window.endsAt() <= now);
+    }
+
+    int trackedKeys() {
+        return windows.size();
     }
 
     private record Window(long endsAt, int count) { }

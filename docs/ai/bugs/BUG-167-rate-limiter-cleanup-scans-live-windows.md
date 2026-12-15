@@ -1,6 +1,6 @@
 # BUG-167 — El limpiador del RateLimiter recorre todo el mapa en cada petición cuando hay más de 10 000 ventanas vivas
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** backend/infrastructure
