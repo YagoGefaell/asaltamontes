@@ -46,18 +46,17 @@ Que una usuaria vea las quedadas próximas sin buscarlas y que la organizadora n
 - La tarjeta de notificaciones no sale la primera vez que se abre Inicio (`asaltamontes.homeSeen` en este dispositivo).
 
 ### T59c — Tarjetas de quedada en el feed y «Mañana»
+> **2026-12-15 (D-082):** sin tarjetas de quedada en el feed; queda «Mañana» en la pestaña Quedadas y «● En curso». Ver «Cómo quedó».
 - El feed intercala la tarjeta de una quedada publicada por una de sus comunidades o por alguien a quien sigue (V-2), en orden cronológico de publicación. El día antes vuelve a aparecer con la etiqueta «Mañana».
 - Mismas reglas de visibilidad que la franja; una quedada no sale dos veces seguidas (si está en la franja, el feed la puede repetir solo como «Mañana»).
 - Cursor opaco que mezcla publicaciones y quedadas sin romper la paginación existente.
 - **Absorbe la parte de Inicio de T90** (P10, D-074.4): «Mis próximas» (si tiene) y «Quedadas esta semana» como bloque principal, con «Ver todas», y el feed debajo con el título «Lo que ha pasado». Criterio: lo primero en Inicio son las quedadas de la semana.
 
-#### Cómo quedó T59c (V65)
-- **Sin «Quedadas esta semana» arriba de Inicio ni «Lo que ha pasado»**: Yago decidió en la PR 405 la franja intercalada (T59b), y esa sigue siendo la entrada a las quedadas de la semana. Aquí solo van las tarjetas del feed y «Mañana».
-- `events.published_at` (V65): se pone al crear una quedada ya publicada o al publicar un borrador (no al escribirlo). Las ya publicadas toman su `created_at`. Índices parciales por comunidad y por organizadora.
-- `GET /api/feed` añade `events: [{event, at, kind}]` sin tocar `items` ni el cursor: cada página trae las tarjetas del tramo de tiempo que cubren sus publicaciones (desde su última publicación, incluida, hasta el cursor con el que se pidió; la primera sin tope arriba y la última sin tope abajo), así que cada tarjeta sale en una sola página. Como mucho 10 por página.
-- Entran las quedadas publicadas y **aún no terminadas** de sus comunidades (sin expulsión) y de quien sigue, con las reglas de visibilidad de siempre (privadas de comunidad, «Solo amigas», bloqueos, cuentas en borrado). Una quedada pasada no sale: no hay nada a lo que apuntarse.
-- `kind: TOMORROW`: a las 00:00 del día antes (en la zona de la quedada) vuelve, hasta que empieza, sin nada encima: la tarjeta ya dice «Mañana 9:30». «Es mañana» va en la pestaña Quedadas, delante del título del día («Mañana · martes, 16 de diciembre»; «Hoy · …» el mismo día) (Yago, PR 463). Solo si se publicó antes de ese momento; si no, su propia tarjeta ya lo dice.
-- La app mezcla por `at` (`mergeFeedPage`) y pinta `FeedEventCard` (la tarjeta completa de T58b). Si la quedada está en la franja, la tarjeta de publicación no se repite; la de «Mañana», sí.
+#### Cómo quedó T59c (sin tarjetas en el feed, D-082)
+- **Sin tarjetas de quedada en el feed** (Yago, PR 463, 2026-12-15): en Inicio, las quedadas solo van en horizontal, en la franja de recomendadas (T59b). No hay tarjetas verticales intercaladas entre publicaciones, ni al publicarse ni el día antes. `GET /api/feed` queda como estaba y no hay migración.
+- **Sin «Quedadas esta semana» arriba de Inicio ni «Lo que ha pasado»**: Yago decidió en la PR 405 la franja intercalada (T59b), y esa sigue siendo la entrada a las quedadas de la semana.
+- **«Mañana»** va en la pestaña Quedadas, delante del título del día («Mañana · martes, 16 de diciembre»; «Hoy · …» el mismo día), en el texto naranja del tiempo (Yago, PR 463).
+- **En curso:** el bloque de fecha ya no se vuelve turquesa con «Ahora»; el cuándo empieza por un punto turquesa y «En curso» («● En curso · desde las 10:00»), y en la ficha «● En curso · termina a las 12:00» (`LiveLabel`, Yago, PR 463).
 
 ### T59d — Aviso a las miembros cuando su comunidad publica una quedada (V-3)
 > **2026-12-02 (D-060.5):** el aviso pasa a saltar con las quedadas que publica una **capitana** en cualquier comunidad, firmadas o no, porque solo las oficiales podrán firmar. Lo cambia T75.
@@ -73,7 +72,7 @@ Que una usuaria vea las quedadas próximas sin buscarlas y que la organizadora n
 - [ ] Inicio empieza con la franja, ordenada por fecha; con menos de 3 en 7 días amplía a 14 días y más radio (V-1).
 - [ ] La zona guardada es el centro de la ciudad; el GPS solo se pide al pulsar el botón, y sus coordenadas exactas no llegan al servidor.
 - [ ] Al unirse a una comunidad, sus quedadas aparecen en la franja (C-3).
-- [x] Una quedada recién publicada sale en el feed de miembros y seguidoras como tarjeta, y el día antes con «Mañana» (V-2).
+- [x] ~~Una quedada recién publicada sale en el feed de miembros y seguidoras como tarjeta~~ (sin tarjetas en el feed, D-082); el día antes, «Mañana» en la pestaña Quedadas (V-2).
 - [ ] Las miembros reciben el aviso V-3 respetando su preferencia.
 - [ ] Sin quedadas cerca, Inicio no muestra ningún estado vacío: la franja desaparece (D-053.2).
 

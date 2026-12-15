@@ -17,9 +17,6 @@ vi.mock('../../features/posts/components/PostCard', () => ({ default: ({ post })
 vi.mock('../../shared/components/FollowUserButton', () => ({ default: () => <button>Seguir</button> }))
 vi.mock('../../shared/components/CommunityJoinButton', () => ({ default: () => <button>Unirse</button> }))
 vi.mock('../../shared/components/CommunityRequestButton', () => ({ default: () => <button>Solicitar</button> }))
-vi.mock('../../features/events/components/FeedEventCard', () => ({
-  default: ({ card }) => <article data-testid="feed-event">{`${card.kind} ${card.event.id}`}</article>,
-}))
 vi.mock('../../features/events/components/UpcomingNearStrip', () => ({ default: () => <section data-testid="upcoming" /> }))
 const upcoming = { events: [], hasZone: true, loading: false, error: null, reload: () => {} }
 vi.mock('../../features/events/hooks/useUpcomingNear', () => ({ useUpcomingNear: () => upcoming }))
@@ -56,39 +53,6 @@ describe('Home (T59b)', () => {
     const strip = screen.getByTestId('upcoming')
     expect(posts[2].compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(strip.compareDocumentPosition(posts[3]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  })
-
-  it('T59c: shows the event cards among the posts, in the order of the feed', async () => {
-    getFeedRequest.mockResolvedValue({
-      items: [
-        { id: 'p1', body: 'Post 1' },
-        { id: 'event:e1:PUBLISHED', feedEvent: { event: { id: 'e1' }, kind: 'PUBLISHED' } },
-        { id: 'p2', body: 'Post 2' },
-      ],
-      nextBefore: null,
-    })
-    renderHome()
-    const card = await screen.findByTestId('feed-event')
-    const posts = screen.getAllByTestId('post')
-    expect(card.textContent).toBe('PUBLISHED e1')
-    expect(posts[0].compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(card.compareDocumentPosition(posts[1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  })
-
-  it('T59c: an event in the strip does not come again where it was published, only as «Mañana»', async () => {
-    upcoming.events = [{ id: 'e1' }]
-    getFeedRequest.mockResolvedValue({
-      items: [
-        { id: 'event:e1:TOMORROW', feedEvent: { event: { id: 'e1' }, kind: 'TOMORROW' } },
-        { id: 'p1', body: 'Post 1' },
-        { id: 'event:e1:PUBLISHED', feedEvent: { event: { id: 'e1' }, kind: 'PUBLISHED' } },
-        { id: 'event:e2:PUBLISHED', feedEvent: { event: { id: 'e2' }, kind: 'PUBLISHED' } },
-      ],
-      nextBefore: null,
-    })
-    renderHome()
-    await screen.findByTestId('upcoming')
-    expect(screen.getAllByTestId('feed-event').map((card) => card.textContent)).toEqual(['TOMORROW e1', 'PUBLISHED e2'])
   })
 
   it('with an empty feed, still shows the events near her', async () => {

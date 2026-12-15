@@ -48,32 +48,10 @@ export const getUserPostsRequest = (username, before = null, limit = 10) =>
   call(() => apiClient.get(`/api/users/${encodeURIComponent(username)}/posts?${cursorQuery('before', before, limit)}`), 'No se han podido cargar las publicaciones')
     .then(toPage)
 
-/** Key of an event card of the feed: the same event can come twice, published and «Mañana». */
-export const feedEventKey = (card) => `event:${card.event.id}:${card.kind}`
-
-/**
- * T59c: the event cards (`events`, each with its `at`) go among the posts, newest first. The server sends the cards of
- * the span of time the page of posts covers, so a page is merged on its own. A card is `{ id, feedEvent }`.
- */
-export function mergeFeedPage(response) {
-  const page = toPage(response)
-  const cards = (Array.isArray(response?.events) ? response.events : [])
-    .filter((card) => card?.event?.id)
-    .map((card) => ({ id: feedEventKey(card), feedEvent: card }))
-  if (cards.length === 0) return page
-  const items = []
-  let next = 0
-  for (const post of page.items) {
-    while (next < cards.length && Date.parse(cards[next].feedEvent.at) >= Date.parse(post.createdAt)) items.push(cards[next++])
-    items.push(post)
-  }
-  return { ...page, items: [...items, ...cards.slice(next)] }
-}
-
-/** Home: posts of her communities and of the people she follows, newest first, with the cards of their events (T59c). */
+/** Home: posts of her communities and of the people she follows, newest first. */
 export const getFeedRequest = (before = null, limit = 10) =>
   call(() => apiClient.get(`/api/feed?${cursorQuery('before', before, limit)}`), 'No se ha podido cargar el inicio')
-    .then(mergeFeedPage)
+    .then(toPage)
 
 /** Search grid: posts with a photo to discover what she does not follow. */
 export const getExplorePostsRequest = (before = null, limit = 21) =>

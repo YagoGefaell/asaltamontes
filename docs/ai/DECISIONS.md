@@ -694,3 +694,10 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   - Cambiar la ciudad como texto suelto por la API (sin `place`) borra el centro y el país; la zona se queda.
 - **Pendiente de Yago:** si una comunidad verificada que cambia de lugar conserva el sello (hoy lo conserva).
 - **Consecuencias:** rehace T82 (#454): V60 sin `zone_requests` y con `latitude`, `longitude` y `country` en `communities`; `GET /api/places/communities`; desaparecen `GET /api/zones`, `GET /api/zones/{slug}/communities`, `POST /api/zones/requests` y `/api/admin/zone-requests`.
+
+## D-082 · Sin tarjetas de quedada en el feed de Inicio: basta la franja horizontal (2026-12-15)
+- **Contexto:** Yago, al revisar #463 (T59c) con el feed de Inicio delante: «¿Por qué en el feed hay dos quedadas en vertical? Solo quiero scroll horizontal. […] Con las quedadas recomendadas sirve.» Modifica V-2 del brief (tarjeta en el feed al publicarse y el día antes) y lo que T59c absorbía de T90 para Inicio.
+- **Decisión (Yago):**
+  1. En el feed de Inicio **no hay tarjetas de quedada verticales** intercaladas entre publicaciones, ni al publicarse ni el día antes («Mañana»). Las quedadas solo salen en la franja horizontal de recomendadas (T59b).
+  2. «Es mañana» va en la pestaña Quedadas, delante del título del día («Mañana · martes, 16 de diciembre»).
+- **Consecuencias:** `GET /api/feed` no cambia (sin `events`) y no existe `events.published_at` (la V65 de la PR se retira). Si más adelante se quiere avisar de una quedada nueva en Inicio, se hace dentro de la franja, no en el feed.

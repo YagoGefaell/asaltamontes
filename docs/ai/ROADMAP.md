@@ -30,7 +30,7 @@
 | T60c | [Registro desde el enlace](tasks/T60-public-event-link.md) — **toca la autenticación: OK de Yago a la spec antes de programar** (D-012) | T60b | — | — |
 | T62a | [«Puede que sí»](tasks/T62-event-detail-and-attending.md) | T57b | T60a | — |
 | T62b | [Ficha de quedada](tasks/T62-event-detail-and-attending.md) | T58b, T62a | T59c | — |
-| T59c | [Tarjetas de quedada en el feed y «Mañana»](tasks/T59-home-upcoming-and-feed-cards.md) | T59a | T62b | — |
+| T59c | [«Mañana» en Quedadas y «En curso» (sin tarjetas en el feed, D-082)](tasks/T59-home-upcoming-and-feed-cards.md) | T59a | T62b | — |
 | T59d | [Aviso V-3 a las miembros](tasks/T59-home-upcoming-and-feed-cards.md) | T57b | T59c | — |
 | T69a | [Eventos de producto](tasks/T69-product-analytics.md) (`security-reviewer`) | T57b, T62a | T69b | — |
 | T69b | [Política de privacidad](tasks/T69-product-analytics.md) (docs, la valida Yago) | — | T69a | — |
@@ -65,7 +65,7 @@
 | 1 | [T98 Enlace de invitación](tasks/T98-invite-link.md) | — | T77 | S. La única forma de entrar hasta el 8M (D-080.8) |
 | 2 | [T77 ✓ de la cuenta de la asociación](tasks/T77-official-account-badge.md) | T75 (hecha) | T98 | `security-reviewer`. Las comunidades de zona las crea cada coordinadora y se verifican con T33 (D-080.7) |
 | 3 | [T82 Zonas de comunidad](tasks/T82-community-zones.md) | — | T59c | Las zonas de arranque las da la dirección |
-| 4 | [T59c Inicio «Quedadas esta semana» y tarjetas en el feed](tasks/T59-home-upcoming-and-feed-cards.md) | T59a (hecha) | T82 | Lo primero que ve cada invitada |
+| 4 | [T59c «Mañana» en Quedadas y «En curso» (sin tarjetas en el feed, D-082)](tasks/T59-home-upcoming-and-feed-cards.md) | T59a (hecha) | T82 | Lo primero que ve cada invitada |
 | 5 | [T65a/b Ficha de comunidad y muro](tasks/T65-community-page-and-wall.md) | T75, T58b | T80 | `security-reviewer` en T65b. Lo que preparan las coordinadoras |
 | 6 | [T80a/b/c Series](tasks/T80-recurring-events.md) | T79, T64a | T65 | La quedada semanal de cada zona |
 | 7 | [T68 Denunciar en todas partes](tasks/T68-report-everywhere.md) | T62b | T87 | Seguridad antes de abrir |
@@ -133,7 +133,7 @@ Arreglos de lo que encuentren las coordinadoras, primero. Si hay hueco, en este 
 |---|---|---|---|---|
 | 10 | [T69a Eventos de producto](tasks/T69-product-analytics.md) → T69c Métricas (absorbe T81) | T57b, T62a / T69a, T79a, T76 | T86 | `security-reviewer`; T69b (privacidad) cuando toque |
 | 11 | [T86 Primeros pasos y estados vacíos](tasks/T86-first-steps-empty-states.md) (absorbe T70b) | T59b (hecha) | T69 | D-069 |
-| 12 | [T59c Tarjetas en el feed e Inicio «Quedadas esta semana»](tasks/T59-home-upcoming-and-feed-cards.md) | T59a (hecha) | T78 | Absorbe la parte de Inicio de T90 |
+| 12 | [T59c «Mañana» en Quedadas y «En curso» (sin tarjetas en el feed, D-082)](tasks/T59-home-upcoming-and-feed-cards.md) | T59a (hecha) | T78 | Absorbe la parte de Inicio de T90 |
 | 13 | [T78 Límite de abiertas y aviso de duplicado](tasks/T78-open-events-limit.md) | T75 | T59c | D-062 |
 | 14 | [T80a/b/c Series](tasks/T80-recurring-events.md) | T79, T64a | T90 | D-065; botón en la ficha en iPhone |
 | 15 | [T90 Perfil: quedadas asistidas (API y pantallas)](tasks/T90-home-this-week.md) | T79 | T80 | `security-reviewer`; D-072.2–3. Seguidoras públicas y sin enlace en el perfil (D-079): lo enlaza T97 |

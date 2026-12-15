@@ -77,7 +77,7 @@ Principios, por orden:
 Múltiplos de 4; margen lateral 16 px. Radios: 8 (campos), 14 (tarjetas y bloque de fecha), 22 (hojas), píldora (chips y botones). Sombra **solo en lo que flota**: tarjetas de la franja de Inicio, hojas inferiores y barra de acción.
 
 ### Tarjeta de quedada (UX-1 a UX-4)
-- **Una sola**, en dos tamaños: completa (listas, feed, comunidad, perfil) y compacta (franja de Inicio, 272 px, dos chips).
+- **Una sola**, en dos tamaños: completa (listas, comunidad, perfil) y compacta (franja de Inicio, 272 px, dos chips). En el feed de Inicio no hay tarjetas de quedada verticales: solo la franja (D-082).
 - **Bloque de fecha** naranja: mes en mayúsculas arriba, día grande y día de la semana en minúsculas abajo, como una hoja de calendario («DIC / 2 / mar»). Así «mar» (martes) no se confunde con marzo. Con año si no es el actual. En curso, el bloque sigue igual y el cuándo empieza por un **punto turquesa de 8 px y «En curso»** en texto turquesa («● En curso · desde las 10:00»), sin bloque relleno, píldora ni animación (Yago, PR 463). Lo mismo en la ficha («● En curso · termina a las 12:00»).
 - Al lado: **cuándo** en naranja y en lenguaje natural («Mañana 19:30 · Castrelos»), **título** (2 líneas como mucho) y **quién organiza** («Quedada de Asaltamontes Vigo ✓» / «Quedada de Irene»).
 - **Chips**: distancia · nivel · terreno · ritmo, siempre con icono y texto. Nivel con tres barras (1, 2, 3 rellenas; «Todos», las tres en contorno) y fondo de acción suave; terreno con su icono (asfalto, pista, trail, mixto); «Nadie se queda atrás» en amarillo suave.

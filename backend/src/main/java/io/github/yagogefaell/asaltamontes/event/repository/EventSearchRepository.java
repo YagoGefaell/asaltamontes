@@ -47,21 +47,6 @@ public interface EventSearchRepository {
      */
     Page<EventSummaryDto> pastOfCommunity(Long userId, UUID communityId, Instant now, Pageable pageable);
 
-    /**
-     * T59c (V-2): published events of her home feed, not over at {@code now}: of a community she is in (not banned) or
-     * organized by someone she follows, that she may see (the rules of {@link #search}). With {@code publishedFrom}
-     * (inclusive) and {@code publishedBefore} (exclusive) only the ones published in that span; with {@code startsBefore}
-     * only the ones not started yet that start before it. The most recently published first, at most {@code limit}.
-     */
-    List<FeedCandidate> inFeed(Long userId, Instant now, Instant publishedFrom, Instant publishedBefore, Instant startsBefore,
-            int limit);
-
-    /** The summaries (with the faces of who goes and her status) of these events, in no particular order. */
-    List<EventSummaryDto> summaries(List<Long> ids, Long userId);
-
-    /** An event of her home feed before it becomes a card: {@code id} is internal and never leaves the server. */
-    record FeedCandidate(Long id, UUID publicId, Instant publishedAt, Instant startsAt, String timezone) {}
-
     /** A circle on the map: the centre of her zone and how far to look from it. */
     record Around(double latitude, double longitude, double radiusKm) {}
 }

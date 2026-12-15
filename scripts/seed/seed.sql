@@ -298,10 +298,6 @@ FROM lt_u u WHERE u.rn = :pool + 1;
 INSERT INTO event_attendees (event_id, user_id, status, joined_at)
 SELECT e.id, e.organizer_id, 'GOING', now() FROM events e WHERE e.public_id = :'popular_event_id'::uuid;
 
--- T59c: published when created, as the application does
-UPDATE events SET published_at = created_at
-WHERE published_at IS NULL AND status <> 'DRAFT' AND organizer_id IN (SELECT id FROM lt_u);
-
 UPDATE events e SET attendee_count = a.n
 FROM (SELECT event_id, count(*) FILTER (WHERE status = 'GOING') AS n FROM event_attendees GROUP BY event_id) a
 WHERE a.event_id = e.id AND e.organizer_id IN (SELECT id FROM lt_u);
