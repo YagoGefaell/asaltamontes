@@ -29,7 +29,7 @@ describe('EventChatButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Chat de la quedada' }))
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith('/messages', {
-      state: { selectedConversation: { conversationId: 'chat-1', type: 'GROUP', displayName: 'Trail nocturno', displayImage: null } },
+      state: { selectedConversation: { conversationId: 'chat-1', type: 'GROUP', inbox: 'EVENTS', displayName: 'Trail nocturno', displayImage: null } },
     }))
     expect(getEventChatRequest).toHaveBeenCalledWith('e-1')
   })

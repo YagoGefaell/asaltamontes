@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countUnreadChats, mergeChatPages, unreadChatsElsewhere } from './mergeChats.js'
+import { chatsOfInbox, countUnreadChats, inboxOf, mergeChatPages, unreadChatsElsewhere, unreadElsewhereByInbox } from './mergeChats.js'
 
 const chat = (id, extra = {}) => ({ id, name: `chat ${id}`, unreadCount: 0, ...extra })
 
@@ -36,5 +36,25 @@ describe('unread chats', () => {
     expect(countUnreadChats(loaded)).toBe(2)
     expect(unreadChatsElsewhere(5, loaded)).toBe(3)
     expect(unreadChatsElsewhere(1, loaded)).toBe(0)
+  })
+})
+
+describe('halves of the list (T67)', () => {
+  const at = '2026-12-01T10:00:00'
+  const chats = [
+    { id: 'e1', inbox: 'EVENTS', lastMessageAt: at, unreadCount: 1 },
+    { id: 'e2', inbox: 'EVENTS', lastMessageAt: null, unreadCount: 0 },
+    { id: 'p1', inbox: 'PRIVATE', lastMessageAt: at, unreadCount: 2 },
+    { id: 'local', lastMessageAt: at, unreadCount: 0 },
+  ]
+
+  it('a chat without inbox is a private one, and an empty chat is in no half', () => {
+    expect(inboxOf({})).toBe('PRIVATE')
+    expect(chatsOfInbox(chats, 'EVENTS').map((c) => c.id)).toEqual(['e1'])
+    expect(chatsOfInbox(chats, 'PRIVATE').map((c) => c.id)).toEqual(['p1', 'local'])
+  })
+
+  it('counts per half the unread chats that are not loaded', () => {
+    expect(unreadElsewhereByInbox({ unreadEventChats: 4, unreadPrivateChats: 1 }, chats)).toEqual({ EVENTS: 3, PRIVATE: 0 })
   })
 })

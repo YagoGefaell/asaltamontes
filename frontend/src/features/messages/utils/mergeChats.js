@@ -24,3 +24,24 @@ export function countUnreadChats(chats = []) {
 export function unreadChatsElsewhere(serverUnreadChats, loadedChats) {
   return Math.max(0, (serverUnreadChats || 0) - countUnreadChats(loadedChats))
 }
+
+/** The two halves of the chat list (T67): chats of open events and private ones (with the groups of users). */
+export const INBOXES = ['EVENTS', 'PRIVATE']
+
+/** The half where a chat goes; a chat the server did not classify (built locally) is a private one. */
+export function inboxOf(chat) {
+  return chat?.inbox === 'EVENTS' ? 'EVENTS' : 'PRIVATE'
+}
+
+/** Chats of a half that the list shows: never an empty one (brief M-2), it appears with its first message. */
+export function chatsOfInbox(chats = [], inbox) {
+  return chats.filter((chat) => inboxOf(chat) === inbox && Boolean(chat.lastMessageAt))
+}
+
+/** Per half, the unread chats that are not loaded yet, from the counts of a page of the server. */
+export function unreadElsewhereByInbox(page, loadedChats = []) {
+  return {
+    EVENTS: unreadChatsElsewhere(page?.unreadEventChats, loadedChats.filter((chat) => inboxOf(chat) === 'EVENTS')),
+    PRIVATE: unreadChatsElsewhere(page?.unreadPrivateChats, loadedChats.filter((chat) => inboxOf(chat) === 'PRIVATE')),
+  }
+}

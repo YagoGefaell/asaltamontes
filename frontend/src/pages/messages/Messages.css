@@ -261,6 +261,24 @@ body.chat-open .bottom-nav {
   color: var(--text-muted);
 }
 
+/* T67: unread chats of each tab of the list («Quedadas · Privados»), like the count of a chat row */
+.inbox-tab-count {
+  display: inline-block;
+  min-width: 20px;
+  height: 20px;
+  margin-left: var(--space-2);
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  background: var(--action);
+  color: var(--on-primary);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  vertical-align: middle;
+}
+
 .contacts-list {
   display: flex;
   flex-direction: column;

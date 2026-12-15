@@ -20,6 +20,7 @@ export default function EventChatButton({ event, onError }) {
           selectedConversation: {
             conversationId: chat.conversationId,
             type: 'GROUP',
+            inbox: 'EVENTS',
             displayName: event.title,
             displayImage: event.imageUrl || null,
           },

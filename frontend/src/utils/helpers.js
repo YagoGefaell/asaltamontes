@@ -35,8 +35,8 @@ export const formatters = {
 // Without this, the "asaltamontes" match below wiped the cookie notice decision on every reload (BUG-95).
 const DEVICE_KEYS = ['asaltamontes.cookieNoticeSeen', 'asaltamontes.pushCardDismissed']
 // Data of a user that should survive a reload but not a logout, by key prefix (one key per user, BUG-96)
-// (T42d: the id of this browser's push device is hers too: Ajustes marks it in her list)
-const USER_DATA_PREFIXES = ['asaltamontes.recentSearches.', 'asaltamontes.pushDeviceId']
+// (T42d: the id of this browser's push device is hers too: Ajustes marks it in her list; T67: her last tab of Mensajes)
+const USER_DATA_PREFIXES = ['asaltamontes.recentSearches.', 'asaltamontes.pushDeviceId', 'asaltamontes.inboxFilter.']
 
 export const storage = {
   set: (key, value) => {

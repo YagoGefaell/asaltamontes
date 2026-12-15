@@ -3,7 +3,8 @@ import "./Tabs.css";
 
 /**
  * Pestañas de texto deslizables (patrón ARIA tablist). Controlado:
- * `tabs` = [{ id, label }], `value` = id activo, `onChange(id)`.
+ * `tabs` = [{ id, label, ariaLabel? }], `value` = id activo, `onChange(id)`. `ariaLabel`, si la etiqueta lleva algo
+ * más que texto (un contador).
  * Flechas izquierda/derecha, Inicio y Fin mueven la selección.
  */
 export default function Tabs({ tabs, value, onChange, label, idPrefix = "tab", className = "" }) {
@@ -39,6 +40,7 @@ export default function Tabs({ tabs, value, onChange, label, idPrefix = "tab", c
             role="tab"
             id={`${idPrefix}-${tab.id}`}
             aria-selected={selected}
+            aria-label={tab.ariaLabel}
             aria-controls={`${idPrefix}-panel-${tab.id}`}
             tabIndex={selected ? 0 : -1}
             className={`tabs__tab${selected ? " tabs__tab--active" : ""}`}

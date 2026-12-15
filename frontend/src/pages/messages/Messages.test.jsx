@@ -79,7 +79,7 @@ describe('Messages (BUG-052)', () => {
   })
 
   describe('opened by a push notification (T42c)', () => {
-    const chat = { id: 'c1', type: 'GROUP', name: 'Trail Vigo', avatar: 'T', unreadCount: 0 }
+    const chat = { id: 'c1', type: 'GROUP', name: 'Trail Vigo', avatar: 'T', unreadCount: 0, lastMessageAt: '2026-12-01T10:00:00', inbox: 'EVENTS' }
 
     function renderLink(search, chats) {
       window.HTMLElement.prototype.scrollIntoView = vi.fn()
@@ -276,7 +276,7 @@ describe('Messages (BUG-052)', () => {
   })
 
   describe('leaving a chat (T29v)', () => {
-    const chat = { id: 'c1', type: 'GROUP', name: 'Trail Vigo', avatar: 'T', unreadCount: 0 }
+    const chat = { id: 'c1', type: 'GROUP', name: 'Trail Vigo', avatar: 'T', unreadCount: 0, lastMessageAt: '2026-12-01T10:00:00', inbox: 'EVENTS' }
 
     function renderFrom(entries, index) {
       window.HTMLElement.prototype.scrollIntoView = vi.fn()

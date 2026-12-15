@@ -13,6 +13,8 @@ import GroupCreatorPanel from "./components/GroupCreatorPanel";
 import GroupInfoPanel from "./components/GroupInfoPanel";
 
 import { ConversationsContext } from "../../features/messages/hooks/conversations.context";
+import useInboxFilter from "../../features/messages/hooks/useInboxFilter";
+import { chatsOfInbox } from "../../features/messages/utils/mergeChats";
 import useBack from "../../shared/hooks/useBack";
 import { canGoBackInApp, goBackInApp } from "../../shared/hooks/canGoBackInApp";
 import { reportPath } from "../../features/reports/utils/reportPath";
@@ -54,6 +56,7 @@ const Messages = () => {
     loadingChats, 
     chatsPaging,
     loadMoreChats,
+    unreadByInbox,
     errorChats,
     chatError,
     clearChatError,
@@ -61,6 +64,9 @@ const Messages = () => {
     clearRemovedChat,
     markMessageDeleted
   } = useContext(ConversationsContext);
+
+  // T67: «Quedadas · Privados», the last one she chose
+  const [inbox, setInbox] = useInboxFilter(currentUser?.username);
 
   const [selectedChat, setSelectedChat] = useState(() => {
     const selectedConversation = location.state?.selectedConversation;
@@ -507,14 +513,17 @@ const Messages = () => {
         <ConversationsPane
           loadingChats={loadingChats}
           errorChats={errorChats}
-          chats={chats}
+          chats={chatsOfInbox(chats, inbox)}
+          inbox={inbox}
+          onInboxChange={setInbox}
+          unreadByInbox={unreadByInbox}
           onEnterChat={handleEnterChat}
           onCreateGroup={openGroupCreator}
           onBack={goBack}
           creatingGroup={creatingGroup}
-          hasMoreChats={chatsPaging.hasMore}
-          loadingMoreChats={chatsPaging.loading}
-          onLoadMoreChats={loadMoreChats}
+          hasMoreChats={Boolean(chatsPaging[inbox]?.hasMore)}
+          loadingMoreChats={Boolean(chatsPaging[inbox]?.loading)}
+          onLoadMoreChats={() => loadMoreChats(inbox)}
           onAvatarError={(chatId) => {
             setChats((prevChats) => prevChats.map((existingChat) => (
               String(existingChat.id) === String(chatId)

@@ -7,6 +7,21 @@ import EmptyNote from "../../../shared/ui/EmptyNote";
 import Button from "../../../shared/forms/Button";
 import { formatters } from "../../../utils/helpers";
 import LoadMore from "../../../shared/ui/LoadMore";
+import Tabs from "../../../shared/ui/Tabs";
+
+const INBOX_LABELS = { EVENTS: "Quedadas", PRIVATE: "Privados" };
+
+// T67: each tab says how many of its chats have something unread
+const inboxTab = (id, unread) => ({
+  id,
+  label: unread > 0 ? (
+    <>
+      {INBOX_LABELS[id]}
+      <span className="inbox-tab-count" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>
+    </>
+  ) : INBOX_LABELS[id],
+  ariaLabel: unread > 0 ? `${INBOX_LABELS[id]}, ${unread} sin leer` : undefined,
+});
 
 /**
  * One chat of the list. A muted chat (T55c, D-049; muted from the group info or the profile) shows a crossed bell and
@@ -68,6 +83,9 @@ const ConversationsPane = ({
   loadingChats,
   errorChats,
   chats,
+  inbox = "EVENTS",
+  onInboxChange,
+  unreadByInbox = { EVENTS: 0, PRIVATE: 0 },
   onEnterChat,
   onAvatarError,
   formatMessageTime,
@@ -90,7 +108,20 @@ const ConversationsPane = ({
         }
       />
 
-      <div className="contacts-list">
+      <Tabs
+        tabs={[inboxTab("EVENTS", unreadByInbox.EVENTS), inboxTab("PRIVATE", unreadByInbox.PRIVATE)]}
+        value={inbox}
+        onChange={onInboxChange}
+        label="Tipo de conversación"
+        idPrefix="inbox-tab"
+      />
+
+      <div
+        className="contacts-list"
+        role="tabpanel"
+        id={`inbox-tab-panel-${inbox}`}
+        aria-labelledby={`inbox-tab-${inbox}`}
+      >
         {loadingChats && (
           <div role="status" aria-label="Cargando conversaciones" className="contacts-skeleton">
             {[0, 1, 2, 3].map((i) => (
@@ -106,8 +137,9 @@ const ConversationsPane = ({
           <EmptyState title="No se pudieron cargar las conversaciones." description={errorChats} />
         )}
 
-        {!loadingChats && !errorChats && chats.length === 0 && (
-          <EmptyNote text="Aún no tienes conversaciones." actionLabel="Crea un grupo" onAction={onCreateGroup} />
+        {!loadingChats && !errorChats && chats.length === 0 && (inbox === "EVENTS"
+          ? <EmptyNote text="No tienes chats de quedadas activas." actionLabel="Busca una quedada" to="/events" />
+          : <EmptyNote text="Aún no tienes conversaciones." actionLabel="Crea un grupo" onAction={onCreateGroup} />
         )}
 
         {!loadingChats && !errorChats && chats.map((chat) => {

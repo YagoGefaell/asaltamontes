@@ -1,9 +1,11 @@
 import { apiClient } from "../../../lib/api-client.js";
 
 // One page of the chat list, most recent first (T10b). Without a cursor, the first page.
-// `before` is the opaque nextBefore token of the previous page (T30c).
-export async function getMyConversationsRequest({ before = null } = {}) {
+// `before` is the opaque nextBefore token of the previous page (T30c). `filter`: "EVENTS" or "PRIVATE" (T67);
+// the unread counts of both halves come with any page.
+export async function getMyConversationsRequest({ before = null, filter = null } = {}) {
   const params = new URLSearchParams();
+  if (filter != null) params.set("filter", filter);
   if (before != null) params.set("before", before);
   const query = params.toString() ? `?${params}` : "";
   try {
@@ -13,6 +15,8 @@ export async function getMyConversationsRequest({ before = null } = {}) {
       hasMore: Boolean(page?.hasMore),
       nextBefore: page?.nextBefore ?? null,
       unreadChats: Number(page?.unreadChats) || 0,
+      unreadEventChats: Number(page?.unreadEventChats) || 0,
+      unreadPrivateChats: Number(page?.unreadPrivateChats) || 0,
     };
   } catch (error) {
     throw new Error(error.message || "Error obteniendo conversaciones");

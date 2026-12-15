@@ -13,11 +13,20 @@ import {
 } from "../services/messages.service.js";
 import { mergeMessages } from "../utils/mergeMessages.js";
 import { setPresenceChat } from "../utils/presence.js";
-import { countUnreadChats, mergeChatPages, unreadChatsElsewhere } from "../utils/mergeChats.js";
+import { INBOXES, countUnreadChats, inboxOf, mergeChatPages, unreadElsewhereByInbox } from "../utils/mergeChats.js";
 import { isMuted } from "../utils/chatMute.js";
 import { dismissMessageBanner, showMessageBanner } from "../utils/messageBanner.js";
 
-const INITIAL_CHATS_PAGING = { hasMore: false, nextBefore: null, loading: false, pages: 0 };
+const INITIAL_INBOX_PAGING = { hasMore: false, nextBefore: null, loading: false, pages: 0 };
+// T67: each half of the list ("EVENTS", "PRIVATE") pages on its own
+const INITIAL_CHATS_PAGING = { EVENTS: INITIAL_INBOX_PAGING, PRIVATE: INITIAL_INBOX_PAGING };
+const NOTHING_ELSEWHERE = { EVENTS: 0, PRIVATE: 0 };
+
+// The first page of both halves, so that the list, the counters and a chat opened from a push find their chats
+const fetchFirstPages = async () => {
+  const [events, privates] = await Promise.all(INBOXES.map((filter) => getMyConversationsRequest({ filter })));
+  return { EVENTS: events, PRIVATE: privates };
+};
 
 export const ConversationsProvider = ({ children }) => {
   const { websocketClient, websocketConnected, isAuthenticated: signedIn, appDataPaused, sendMessage, currentUser } = useAuth();
@@ -42,9 +51,9 @@ export const ConversationsProvider = ({ children }) => {
   useEffect(() => { setPresenceChat(activeChatId); }, [activeChatId]);
   useEffect(() => () => setPresenceChat(null), []);
 
-  // Chat list by pages (T10b): cursor of the next page, and unread chats that are not loaded yet
+  // Chat list by pages (T10b), per half (T67): cursor of the next page, and unread chats that are not loaded yet
   const [chatsPaging, setChatsPaging] = useState(INITIAL_CHATS_PAGING);
-  const [unreadElsewhere, setUnreadElsewhere] = useState(0);
+  const [unreadElsewhere, setUnreadElsewhere] = useState(NOTHING_ELSEWHERE);
   const chatsRef = useRef(chats);
   useEffect(() => {
     chatsRef.current = chats;
@@ -136,6 +145,8 @@ export const ConversationsProvider = ({ children }) => {
       lastMessageAt: conversation?.lastMessageAt || null,
       // T55c: muted for her (null when the server did not say, e.g. a chat created over the WebSocket)
       mute: conversation?.mute ?? null,
+      // T67: the half of the list where it goes
+      inbox: inboxOf(conversation),
     };
   }, [buildLastMessagePreview]);
 
@@ -189,9 +200,10 @@ export const ConversationsProvider = ({ children }) => {
         );
 
         if (exists) {
+          // The list knows when its last message was (T67: without it, the chat would leave the list)
           return prevChats.map((existingChat) => (
             String(existingChat.id) === String(mappedExistingChat.id)
-              ? { ...existingChat, ...mappedExistingChat }
+              ? { ...existingChat, ...mappedExistingChat, lastMessageAt: mappedExistingChat.lastMessageAt || existingChat.lastMessageAt }
               : existingChat
           ));
         }
@@ -240,47 +252,64 @@ export const ConversationsProvider = ({ children }) => {
   }, [buildLastMessagePreview]);
 
   /**
-   * Puts a page of the chat list in place. mode: "replace" (first load), "fresh" (the first page again, on top
-   * of what is loaded) or "older" (the next page). Returns the resulting list (best estimate, for callers).
+   * Puts pages of the chat list in place: `pages` = { EVENTS?, PRIVATE? }, one page per half (T67). mode: "replace"
+   * (first load), "fresh" (the first pages again, on top of what is loaded) or "older" (the next page of a half).
+   * Returns the resulting list (best estimate, for callers).
    */
-  const applyChatPage = useCallback((page, mode) => {
-    const mapped = page.items.map((conversation) => mapConversationToChat(conversation));
+  const applyChatPages = useCallback((pages, mode) => {
+    const entries = INBOXES.filter((inbox) => pages[inbox]).map((inbox) => [inbox, pages[inbox]]);
+    if (entries.length === 0) return chatsRef.current;
+    // A chat is in one half only; the check keeps one copy even if a page said otherwise
+    const seen = new Set();
+    const mapped = entries
+      .flatMap(([, page]) => page.items.map((conversation) => mapConversationToChat(conversation)))
+      .filter((chat) => !seen.has(String(chat.id)) && seen.add(String(chat.id)));
     const merge = (current) => (mode === "replace"
       ? mapped
       : mergeChatPages(current, mapped, { fresh: mode === "fresh" }));
 
     const estimated = merge(chatsRef.current);
+    // Two calls before a render must not lose each other's chats in the estimate
+    chatsRef.current = estimated;
     setChats(merge);
-    setUnreadElsewhere(unreadChatsElsewhere(page.unreadChats, estimated));
+    // Every page brings the unread counts of both halves
+    setUnreadElsewhere(unreadElsewhereByInbox(entries[entries.length - 1][1], estimated));
     setChatsPaging((prev) => {
-      // A fresh first page does not move the cursor once older pages are loaded
-      if (mode === "fresh" && prev.pages > 1) return { ...prev, loading: false };
-      return {
-        hasMore: page.hasMore,
-        nextBefore: page.nextBefore,
-        loading: false,
-        pages: mode === "older" ? prev.pages + 1 : 1,
-      };
+      const next = { ...prev };
+      for (const [inbox, page] of entries) {
+        const current = prev[inbox];
+        // A fresh first page does not move the cursor once older pages are loaded
+        next[inbox] = mode === "fresh" && current.pages > 1
+          ? { ...current, loading: false }
+          : {
+              hasMore: page.hasMore,
+              nextBefore: page.nextBefore,
+              loading: false,
+              pages: mode === "older" ? current.pages + 1 : 1,
+            };
+      }
+      return next;
     });
     return estimated;
   }, [mapConversationToChat]);
 
   const refreshChats = useCallback(async () => {
-    const page = await getMyConversationsRequest();
-    return applyChatPage(page, "fresh");
-  }, [applyChatPage]);
+    const pages = await fetchFirstPages();
+    return applyChatPages(pages, "fresh");
+  }, [applyChatPages]);
 
-  const loadMoreChats = useCallback(async () => {
-    if (!chatsPaging.hasMore || chatsPaging.loading) return;
+  const loadMoreChats = useCallback(async (inbox) => {
+    const paging = chatsPaging[inbox];
+    if (!paging?.hasMore || paging.loading) return;
 
-    setChatsPaging((prev) => ({ ...prev, loading: true }));
+    setChatsPaging((prev) => ({ ...prev, [inbox]: { ...prev[inbox], loading: true } }));
     try {
-      const page = await getMyConversationsRequest({ before: chatsPaging.nextBefore });
-      applyChatPage(page, "older");
+      const page = await getMyConversationsRequest({ filter: inbox, before: paging.nextBefore });
+      applyChatPages({ [inbox]: page }, "older");
     } catch {
-      setChatsPaging((prev) => ({ ...prev, loading: false }));
+      setChatsPaging((prev) => ({ ...prev, [inbox]: { ...prev[inbox], loading: false } }));
     }
-  }, [chatsPaging, applyChatPage]);
+  }, [chatsPaging, applyChatPages]);
 
   const createGroupConversation = useCallback(async ({ groupName, groupMediaId = null, users = [] }) => {
     const normalizedUsers = Array.isArray(users)
@@ -302,7 +331,7 @@ export const ConversationsProvider = ({ children }) => {
       throw new Error("No se pudo crear el grupo");
     }
 
-    // The new group has no messages yet: it may not be in the first page, so it is looked up there or built below
+    // The new group has no messages yet: it is not in the list until its first one (T67), so it is built below
     // The group already exists server-side: a failed refresh must not make the creation look failed (BUG-056)
     let mappedChats = [];
     try {
@@ -390,7 +419,7 @@ export const ConversationsProvider = ({ children }) => {
     if (!isAuthenticated) {
       setChats([]);
       setChatsPaging(INITIAL_CHATS_PAGING);
-      setUnreadElsewhere(0);
+      setUnreadElsewhere(NOTHING_ELSEWHERE);
       setChatMessages({});
       setHistoryPaging({});
       setHistoryError({});
@@ -409,9 +438,9 @@ export const ConversationsProvider = ({ children }) => {
       setErrorChats(null);
 
       try {
-        const page = await getMyConversationsRequest();
+        const pages = await fetchFirstPages();
         if (!mounted) return;
-        applyChatPage(page, "replace");
+        applyChatPages(pages, "replace");
       } catch (error) {
         if (!mounted) return;
         setErrorChats(error.message || "Error cargando conversaciones");
@@ -427,12 +456,12 @@ export const ConversationsProvider = ({ children }) => {
     return () => {
       mounted = false;
     };
-  }, [isAuthenticated, applyChatPage]);
+  }, [isAuthenticated, applyChatPages]);
 
   // Latest values for the reconnection catch-up, which must not restart when they change
   const catchUpStateRef = useRef({});
   useEffect(() => {
-    catchUpStateRef.current = { chatMessages, activeChatId, markConversationAsRead, applyChatPage };
+    catchUpStateRef.current = { chatMessages, activeChatId, markConversationAsRead, applyChatPages };
   });
   const wasConnectedRef = useRef(false);
 
@@ -452,12 +481,12 @@ export const ConversationsProvider = ({ children }) => {
     let cancelled = false;
 
     const catchUp = async () => {
-      const { chatMessages: cached, applyChatPage: applyPage } = catchUpStateRef.current;
+      const { chatMessages: cached, applyChatPages: applyPages } = catchUpStateRef.current;
 
       try {
-        const page = await getMyConversationsRequest();
+        const pages = await fetchFirstPages();
         if (cancelled) return;
-        applyPage(page, "fresh");
+        applyPages(pages, "fresh");
       } catch {
         // The list stays as it was; new messages keep arriving by WebSocket
       }
@@ -673,7 +702,12 @@ export const ConversationsProvider = ({ children }) => {
     handleMessageDeleted
   );
 
-  const totalUnreadCount = countUnreadChats(chats) + unreadElsewhere;
+  // T67: what each half of the list has unread (its tab), and both together (navigation badge, app icon)
+  const unreadByInbox = {
+    EVENTS: countUnreadChats(chats.filter((chat) => inboxOf(chat) === "EVENTS")) + unreadElsewhere.EVENTS,
+    PRIVATE: countUnreadChats(chats.filter((chat) => inboxOf(chat) === "PRIVATE")) + unreadElsewhere.PRIVATE,
+  };
+  const totalUnreadCount = unreadByInbox.EVENTS + unreadByInbox.PRIVATE;
 
   return (
     <ConversationsContext.Provider 
@@ -696,6 +730,7 @@ export const ConversationsProvider = ({ children }) => {
         activeChatId,
         setActiveChatId,
         totalUnreadCount,
+        unreadByInbox,
         chatError,
         clearChatError,
         removedChat,

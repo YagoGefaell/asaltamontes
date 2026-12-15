@@ -210,18 +210,49 @@ describe('ConversationsProvider chat list cursor (T30c)', () => {
   beforeEach(() => vi.clearAllMocks())
 
   it('asks for the next page of chats with the opaque nextBefore token it was given', async () => {
-    const chat = (id) => ({ conversationId: id, displayName: 'x', type: 'INDIVIDUAL', unreadCount: 0, lastMessageAt: null })
-    getMyConversationsRequest
-      .mockResolvedValueOnce({ items: [chat('a')], hasMore: true, nextBefore: 'tok_page2', unreadChats: 0 })
-      .mockResolvedValueOnce({ items: [chat('b')], hasMore: false, nextBefore: null, unreadChats: 0 })
+    const chat = (id, inbox) => ({ conversationId: id, displayName: 'x', type: 'GROUP', unreadCount: 0, lastMessageAt: '2026-12-01T10:00:00', inbox })
+    getMyConversationsRequest.mockImplementation(({ filter, before } = {}) => Promise.resolve(
+      filter === 'EVENTS' && !before
+        ? { items: [chat('a', 'EVENTS')], hasMore: true, nextBefore: 'tok_page2', unreadChats: 0 }
+        : { items: before ? [chat('b', 'EVENTS')] : [chat('p', 'PRIVATE')], hasMore: false, nextBefore: null, unreadChats: 0 },
+    ))
     const ctx = renderProvider()
-    await waitFor(() => expect(ctx.current?.chatsPaging?.nextBefore).toBe('tok_page2'))
+    await waitFor(() => expect(ctx.current?.chatsPaging?.EVENTS?.nextBefore).toBe('tok_page2'))
+    expect(ctx.current.chatsPaging.PRIVATE.hasMore).toBe(false)
 
     await act(async () => {
-      await ctx.current.loadMoreChats()
+      await ctx.current.loadMoreChats('EVENTS')
     })
 
-    expect(getMyConversationsRequest).toHaveBeenLastCalledWith({ before: 'tok_page2' })
+    expect(getMyConversationsRequest).toHaveBeenLastCalledWith({ filter: 'EVENTS', before: 'tok_page2' })
+    expect(ctx.current.chats.map((c) => [c.id, c.inbox])).toEqual([['a', 'EVENTS'], ['p', 'PRIVATE'], ['b', 'EVENTS']])
+    getMyConversationsRequest.mockReset()
+    getMyConversationsRequest.mockResolvedValue({ items: [], hasMore: false })
+  })
+})
+
+describe('ConversationsProvider halves of the list (T67)', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('loads the first page of both halves and counts the unread chats of each, loaded or not', async () => {
+    getMyConversationsRequest.mockImplementation(({ filter } = {}) => Promise.resolve(filter === 'EVENTS'
+      ? { items: [{ conversationId: 'e1', displayName: 'Rodaje', type: 'GROUP', unreadCount: 2, lastMessageAt: '2026-12-01T10:00:00', inbox: 'EVENTS' }],
+          hasMore: true, nextBefore: 'tok', unreadChats: 5, unreadEventChats: 3, unreadPrivateChats: 2 }
+      : { items: [{ conversationId: 'p1', displayName: 'bea', type: 'INDIVIDUAL', unreadCount: 1, lastMessageAt: '2026-12-01T09:00:00', inbox: 'PRIVATE' }],
+          hasMore: false, nextBefore: null, unreadChats: 5, unreadEventChats: 3, unreadPrivateChats: 2 }))
+    const ctx = renderProvider()
+
+    await waitFor(() => expect(ctx.current.chats).toHaveLength(2))
+    expect(getMyConversationsRequest).toHaveBeenCalledWith({ filter: 'EVENTS' })
+    expect(getMyConversationsRequest).toHaveBeenCalledWith({ filter: 'PRIVATE' })
+    expect(ctx.current.unreadByInbox).toEqual({ EVENTS: 3, PRIVATE: 2 })
+    expect(ctx.current.totalUnreadCount).toBe(5)
+
+    // A new message in a loaded chat of one half moves only its counter
+    act(() => listener.onMessage?.({ id: 'm9', conversationId: 'p1', content: 'hola', senderUsername: 'bea', sentAt: '2026-12-01T11:00:00' }))
+    expect(ctx.current.unreadByInbox).toEqual({ EVENTS: 3, PRIVATE: 2 })
+    getMyConversationsRequest.mockReset()
+    getMyConversationsRequest.mockResolvedValue({ items: [], hasMore: false })
   })
 })
 
