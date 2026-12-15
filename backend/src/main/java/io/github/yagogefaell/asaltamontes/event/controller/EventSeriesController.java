@@ -56,6 +56,14 @@ public class EventSeriesController {
         return details == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(details);
     }
 
+    /** T80c: «Sí» to «¿Sigues en la serie?». 409 when she is no longer in it. «Salir» is {@code /leave}. */
+    @PostMapping("/stay")
+    public ResponseEntity<EventDetailsDto> staySeries(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable UUID eventId) {
+        return ResponseEntity.ok(seriesService.stay(eventId, currentUser));
+    }
+
     /**
      * PATCH of the series (D-020): the fields of an event but its date, plus {@code time} ("19:30", local to the series),
      * {@code endsOn} (a date, or null for no end) and {@code host} (T80b: the username of its organizer or of a member of

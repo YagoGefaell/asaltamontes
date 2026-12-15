@@ -28,6 +28,7 @@ import io.github.yagogefaell.asaltamontes.event.service.EventHostLeft;
 import io.github.yagogefaell.asaltamontes.event.service.FirstTimerJoined;
 import io.github.yagogefaell.asaltamontes.event.service.EventNotificationSource;
 import io.github.yagogefaell.asaltamontes.event.service.EventReminder;
+import io.github.yagogefaell.asaltamontes.event.service.SeriesStillInAsked;
 import io.github.yagogefaell.asaltamontes.event.service.EventSeriesCancelled;
 import io.github.yagogefaell.asaltamontes.event.service.EventSeriesUpdated;
 import io.github.yagogefaell.asaltamontes.event.service.EventNotificationSource.EventInfo;
@@ -242,9 +243,33 @@ public class NotificationListener {
         safely("EVENT_REMINDER", () -> eventSource.find(event.eventId()).ifPresent(info -> {
             Map<String, Object> payload = eventPayload(info);
             payload.put("hoursBefore", event.hoursBefore());
-            deliver(new NewNotification(NotificationType.EVENT_REMINDER, null, NotificationTargetType.EVENT,
-                    info.publicId().toString(), payload), eventSource.attendeeUserIds(event.eventId(), reminderAudience(event.hoursBefore())));
+            List<Long> recipients = eventSource.attendeeUserIds(event.eventId(), reminderAudience(event.hoursBefore()));
+            // T80c (D-065.4a): the one of the day before of an occurrence offers «Esta semana no puedo», except to its
+            // organizer, who cannot leave it
+            if (event.hoursBefore() >= 24 && info.inSeries()) {
+                Map<String, Object> skippable = new LinkedHashMap<>(payload);
+                skippable.put("skipWeek", true);
+                Collection<Long> others = recipients.stream().filter(id -> !id.equals(info.organizerId())).toList();
+                if (!others.isEmpty()) {
+                    deliver(new NewNotification(NotificationType.EVENT_REMINDER, null, NotificationTargetType.EVENT,
+                            info.publicId().toString(), skippable), others);
+                }
+                recipients = recipients.contains(info.organizerId()) ? List.of(info.organizerId()) : List.of();
+            }
+            if (!recipients.isEmpty()) {
+                deliver(new NewNotification(NotificationType.EVENT_REMINDER, null, NotificationTargetType.EVENT,
+                        info.publicId().toString(), payload), recipients);
+            }
         }));
+    }
+
+    /** T80c (D-065.4b): «¿Sigues en la serie?», to her only; it opens the next occurrence, where she answers. */
+    @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onSeriesStillInAsked(SeriesStillInAsked event) {
+        safely("EVENT_SERIES_STILL_IN", () -> eventSource.find(event.eventId()).ifPresent(info ->
+                deliver(new NewNotification(NotificationType.EVENT_SERIES_STILL_IN, null, NotificationTargetType.EVENT,
+                        info.publicId().toString(), eventPayload(info)), List.of(event.userId()))));
     }
 
     /** T79a (D-063): the event is over; those going are asked «¿Fuiste?». Not «Puede que sí», nor the waitlist. */

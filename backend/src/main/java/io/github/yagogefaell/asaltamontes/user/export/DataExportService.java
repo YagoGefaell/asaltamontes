@@ -93,7 +93,7 @@ public class DataExportService {
                     FROM event_attendees ea JOIN events e ON e.id = ea.event_id
                     WHERE ea.user_id = ? AND ea.id > ? ORDER BY ea.id LIMIT ?"""),
             // T80a: her recurring events (the template is what every new occurrence is made from, without the internal id of
-            // its host, T80b) and the ones she joined
+            // its host, T80b) and the ones she joined (T80c: with when she was asked «¿Sigues?» and her last «Sí»)
             new Section("eventSeriesOrganized", """
                     SELECT s.id AS k, s.public_id AS id, s.frequency, s.first_date AS "firstDate", s.local_time AS "localTime",
                            s.timezone, s.ends_on AS "endsOn", (s.template - 'hostId')::text AS template, s.created_at AS "createdAt",
@@ -101,7 +101,8 @@ public class DataExportService {
                     FROM event_series s
                     WHERE s.organizer_id = ? AND s.id > ? ORDER BY s.id LIMIT ?"""),
             new Section("eventSeriesJoined", """
-                    SELECT sm.series_id AS k, s.public_id AS "seriesId", sm.joined_at AS "joinedAt"
+                    SELECT sm.series_id AS k, s.public_id AS "seriesId", sm.joined_at AS "joinedAt",
+                           sm.still_in_asked_at AS "stillInAskedAt", sm.still_in_answered_at AS "stillInAnsweredAt"
                     FROM event_series_members sm JOIN event_series s ON s.id = sm.series_id
                     WHERE sm.user_id = ? AND sm.series_id > ? ORDER BY sm.series_id LIMIT ?"""),
             new Section("communities", """

@@ -241,22 +241,81 @@ public class EventSeriesService {
             throw new ConflictException("La organizadora no puede salir de su serie; si no se va a hacer, cancélala");
         }
         lockSeries(series);
-        seriesRepository.removeMember(series.getId(), user.getId());
-        if (user.getId().equals(series.getTemplate().hostId())) {
-            // T80b: no longer the host of the ones to come; coming back does not make her host again by itself
-            series.setTemplate(series.getTemplate().withHostId(null));
-            seriesRepository.saveAndFlush(series);
-        }
-        for (Long occurrenceId : seriesRepository.findUpcomingOccurrenceIds(series.getId(), Instant.now())) {
-            Event occurrence = eventService.lockOccurrence(occurrenceId);
-            if (occurrence != null) {
-                eventService.leaveOccurrence(occurrence, user.getId());
-            }
-        }
+        leaveSeries(series, user.getId(), Instant.now());
         if (eventService.isBlockedFromEvent(event, user)) {
             return null;
         }
         return eventService.details(event, user);
+    }
+
+    /**
+     * T80c (D-065.4b): «Sí» to «¿Sigues en la serie?». She stays, and only the occurrences after now count towards the next
+     * question. Idempotent; 409 when she is no longer in the series (she was taken out for not answering, or left).
+     */
+    @Transactional
+    public EventDetailsDto stay(UUID eventPublicId, UserAccount user) {
+        Event event = eventService.findVisible(eventPublicId, user);
+        EventSeries series = requireSeries(event);
+        lockSeries(series);
+        if (seriesRepository.answerStillIn(series.getId(), user.getId(), Instant.now()) == 0
+                && !seriesRepository.isMember(series.getId(), user.getId())) {
+            throw new ConflictException("Ya no estás en esta serie");
+        }
+        return eventService.details(event, user);
+    }
+
+    /**
+     * T80c: asks a member «¿Sigues en la serie?» (the daily job found her occurrences without confirming). The question
+     * points at the next occurrence; without one there is no place to free, so nobody is asked. Once per question: the
+     * claim only takes a member who has none pending. Returns whether she was asked.
+     */
+    @Transactional
+    public boolean askStillIn(Long seriesId, Long userId, Instant now) {
+        seriesRepository.lockById(seriesId);
+        EventSeries series = seriesRepository.findById(seriesId).orElse(null);
+        if (series == null) {
+            return false;
+        }
+        entityManager.refresh(series);
+        List<Long> upcoming = seriesRepository.findUpcomingOccurrenceIds(seriesId, now);
+        if (!series.isActive() || upcoming.isEmpty() || seriesRepository.claimStillIn(seriesId, userId, now) == 0) {
+            return false;
+        }
+        eventPublisher.publishEvent(new SeriesStillInAsked(upcoming.get(0), userId));
+        return true;
+    }
+
+    /**
+     * T80c: she did not answer «¿Sigues en la serie?» in time, so she leaves it and the occurrences still to start, without
+     * any penalty (as if she had left herself, without notices to her). Checked again under the series lock: an answer or a
+     * leave that committed meanwhile wins. Returns whether she was taken out.
+     */
+    @Transactional
+    public boolean dropUnanswered(Long seriesId, Long userId, Instant askedBefore, Instant now) {
+        seriesRepository.lockById(seriesId);
+        EventSeries series = seriesRepository.findById(seriesId).orElse(null);
+        if (series == null || !seriesRepository.isStillInUnansweredSince(seriesId, userId, askedBefore)) {
+            return false;
+        }
+        entityManager.refresh(series);
+        leaveSeries(series, userId, now);
+        return true;
+    }
+
+    /** Out of the series and of its occurrences still to start (the one under way stays). The caller holds the series lock. */
+    private void leaveSeries(EventSeries series, Long userId, Instant now) {
+        seriesRepository.removeMember(series.getId(), userId);
+        if (userId.equals(series.getTemplate().hostId())) {
+            // T80b: no longer the host of the ones to come; coming back does not make her host again by itself
+            series.setTemplate(series.getTemplate().withHostId(null));
+            seriesRepository.saveAndFlush(series);
+        }
+        for (Long occurrenceId : seriesRepository.findUpcomingOccurrenceIds(series.getId(), now)) {
+            Event occurrence = eventService.lockOccurrence(occurrenceId);
+            if (occurrence != null) {
+                eventService.leaveOccurrence(occurrence, userId);
+            }
+        }
     }
 
     /**

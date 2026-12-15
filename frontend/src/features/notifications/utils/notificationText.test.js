@@ -67,6 +67,18 @@ describe('notificationText', () => {
     expect(NOTIFICATION_TYPE_LABELS.EVENT_DID_YOU_GO).toBeTruthy()
   })
 
+  it('«¿Sigues en la serie?» and the reminder of an occurrence open it with «Esta semana no puedo» at hand (T80c)', () => {
+    const target = { type: 'EVENT', ref: 'e-1' }
+    expect(notificationText({ type: 'EVENT_SERIES_STILL_IN', payload: { title: 'Martes' } }))
+      .toEqual({ text: '¿Sigues en «Martes»?', detail: '' })
+    expect(notificationDestination({ type: 'EVENT_SERIES_STILL_IN', target, payload: {} }).to).toBe('/events/e-1')
+    expect(notificationDestination({ type: 'EVENT_REMINDER', target, payload: { hoursBefore: 24, skipWeek: true } }).to)
+      .toBe('/events/e-1?week=ask')
+    expect(notificationDestination({ type: 'EVENT_REMINDER', target, payload: { hoursBefore: 24 } }).to).toBe('/events/e-1')
+    // Not a switch of its own in the settings
+    expect(NOTIFICATION_TYPE_LABELS.EVENT_SERIES_STILL_IN).toBeUndefined()
+  })
+
   it('a newcomer and a host who left (T87a): open the event', () => {
     const first = { type: 'EVENT_FIRST_TIMER', actor: { username: 'ana', fullName: 'Ana' },
       target: { type: 'EVENT', ref: 'e-1' }, payload: { title: 'Trail' } }

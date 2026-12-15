@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { FaRegMap } from 'react-icons/fa'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
@@ -200,6 +200,9 @@ export default function EventDetail() {
   const goBack = useBack('/events')
   const { currentUser } = useAuth()
   const location = useLocation()
+  // T80c: from the 24 h reminder of an occurrence ('ask' tapped, 'skip' its «Esta semana no puedo» button)
+  const [searchParams] = useSearchParams()
+  const week = searchParams.get('week')
   // T69a: where she came from (the link's router state), measured on the first load and with her «Voy»; OTHER without one
   const [origin] = useState(() => location.state?.origin || EVENT_ORIGINS.OTHER)
   const { event, setEvent, loading, error, refetch } = useEvent(id, { origin })
@@ -394,7 +397,7 @@ export default function EventDetail() {
           {event.visibility === 'FOLLOWERS' && <span className="event-detail__organizer-label">Solo seguidoras</span>}
         </p>
         {/* T80b (D-065): «Se repite cada martes» and «Apuntarme a todas» */}
-        <SeriesRow event={event} isOrganizer={isOrganizer} onChange={setEvent} onGone={() => navigate('/events')} onError={setActionError} />
+        <SeriesRow event={event} isOrganizer={isOrganizer} week={week} onChange={setEvent} onGone={() => navigate('/events')} onError={setActionError} />
         {/* T87 (D-067.1): the host, so a newcomer knows whom to look for. Never on the public page (D-067.2) */}
         {event.hostUsername && (
           <p className="event-detail__host">
@@ -466,10 +469,7 @@ export default function EventDetail() {
 
         <section className="event-detail__section">
           <div className="event-detail__section-head">
-            {/* Without a capacity the count is already in «Ver todas (N)» */}
-            {event.capacity != null && (
-              <h2 className="event-detail__section-title">{`Van ${event.attendeeCount} de ${event.capacity}`}</h2>
-            )}
+            {/* No «Van X de Y» (Yago, T80c review): the avatars and «Ver todas (N)» say who goes */}
             {event.attendedCount != null ? (
               <span className="event-detail__muted">{event.attendedCount === 1 ? '1 fue' : `${event.attendedCount} fueron`}</span>
             ) : (
