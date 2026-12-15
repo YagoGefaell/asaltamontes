@@ -17,7 +17,7 @@
   .acts .btn { flex: 1; min-height: 36px; font-size: var(--fs-small); }
   .sec { margin-top: var(--s6); }
   .sec__head { display: flex; align-items: center; justify-content: space-between; padding: 0 var(--s2) 0 var(--s4); min-height: var(--touch); }
-  .sec__title { font-size: var(--fs-body); font-weight: var(--fw-bold); }
+  .sec__title { font-size: var(--fs-small); font-weight: var(--fw-regular, 400); color: var(--text-muted); }
   .more { font-size: var(--fs-small); font-weight: var(--fw-semibold); color: var(--action-text); text-decoration: none; padding: 0 var(--s2); min-height: var(--touch); display: inline-flex; align-items: center; }
   .count-row { display: flex; align-items: center; gap: var(--s3); margin: 0 var(--s4); padding: var(--s3) var(--s4); border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none; min-height: 56px; }
   .count-row b { font-size: var(--fs-title); line-height: 1; }
@@ -25,6 +25,9 @@
   .sub { display: flex; align-items: center; justify-content: space-between; padding: var(--s4) var(--s2) 0 var(--s4); }
   .sub p { font-size: var(--fs-small); color: var(--text-muted); }
   .drafts { display: flex; align-items: center; justify-content: space-between; margin: var(--s2) var(--s4) 0; font-size: var(--fs-small); color: var(--text-muted); text-decoration: none; min-height: var(--touch); }
+  .erow { display: flex; gap: var(--s3); overflow-x: auto; padding: var(--s2) var(--s4) var(--s3); scrollbar-width: none; scroll-snap-type: x mandatory; }
+  .erow__item { flex: none; width: 272px; display: flex; scroll-snap-align: start; }
+  .erow__item > * { flex: 1; }
   .crow { display: flex; gap: var(--s3); overflow-x: auto; padding: 0 var(--s4); scrollbar-width: none; }
   .ctile { width: 76px; flex: none; text-align: center; color: var(--text); text-decoration: none; }
   .ctile .av { width: 64px; height: 64px; font-size: var(--fs-body); margin: 0 auto; box-shadow: none; }
@@ -81,7 +84,7 @@
     ${attended}
     ${own ? `<a class="drafts" href="#"><span>2 borradores</span>${I('chev')}</a>` : ''}
     <div class="sub"><p>${own ? 'Organizas' : 'Organiza'}</p><a class="more" href="#">Ver todas</a></div>
-    <div class="pad stack" style="margin-top:var(--s2)">${card({ ...EV.playa, host: own ? 'Lucía' : 'Irene', my: own ? 'ORG' : undefined })}${card({ ...EV.marzo, community: undefined, host: own ? 'Lucía' : 'Irene', my: own ? 'ORG' : undefined })}</div>
+    <div class="erow">${[EV.playa, { ...EV.marzo, community: undefined }].map((e) => `<div class="erow__item">${card({ ...e, host: own ? 'Lucía' : 'Irene', my: own ? 'ORG' : undefined })}</div>`).join('')}</div>
   </section>`
 
   const comms = [['Asaltamontes Vigo', 'brand', 'AV'], ['Trail Galiñeiro', 'c2', 'TG'], ['Corredoras do Morrazo', 'c3', 'CM'], ['Rodaxe Samil', 'c4', 'RS'], ['Montaña Baixo Miño', 'c2', 'MB']]

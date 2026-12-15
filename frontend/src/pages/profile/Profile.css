@@ -135,11 +135,13 @@
   padding: 0 var(--space-2) 0 var(--space-4);
 }
 
-.pf-section__title {
+/* Discreet titles, like «Organizas»: bold ones looked heavy (Yago, PR 464) */
+.pf-section__title,
+.pf-subhead__label {
   margin: 0;
-  font-size: var(--text-base);
-  font-weight: 700;
-  color: var(--text-color);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--text-muted);
 }
 
 .pf-section__more {
@@ -155,12 +157,6 @@
 
 .pf-subhead {
   margin-top: var(--space-2);
-}
-
-.pf-subhead__label {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--text-muted);
 }
 
 .pf-section .empty-note {
@@ -204,6 +200,33 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
   text-decoration: none;
+}
+
+/* What she organizes: a horizontal row of compact cards, like «Próximas cerca de ti» */
+.pf-events {
+  /* Keeps the visually hidden text of the cards (position: absolute) inside the row, or the page scrolls sideways */
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  margin: 0;
+  /* Room for the shadow of the cards (DESIGN §2 bis) */
+  padding: var(--space-1) var(--space-4) var(--space-3);
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--space-4);
+}
+
+.pf-events::-webkit-scrollbar {
+  display: none;
+}
+
+.pf-events__item {
+  /* Stretched to the tallest card: all the same height */
+  display: flex;
+  flex: none;
+  scroll-snap-align: start;
 }
 
 /* Communities: one horizontal row of avatars with the name below, like the highlights of a profile */

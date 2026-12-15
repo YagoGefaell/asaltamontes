@@ -16,8 +16,9 @@ import { useCursorList } from "../../features/communities/hooks/useCursorList";
 import { getUserPostsRequest } from "../../features/posts/services/posts.service";
 import PostCard from "../../features/posts/components/PostCard";
 
-// How many of what she organizes the profile shows before «Ver todas» (D-079: «las 2–3 primeras»)
-export const PROFILE_EVENTS_PREVIEW = 3;
+// What she organizes goes in a horizontal row of compact cards (Yago, PR 464); «Ver todas» when more than one
+export const PROFILE_EVENTS_PREVIEW = 10;
+const EVENTS_ON_SCREEN = 1;
 // Communities asked for the horizontal row; «Ver todas» when there are more than fit on a phone
 const COMMUNITIES_ROW_SIZE = 10;
 const COMMUNITIES_ON_SCREEN = 4;
@@ -123,17 +124,19 @@ export function ProfileEventsSection({ username, isOwn, attendedCount = 0, canVi
         <>
           <div className="pf-subhead">
             <p className="pf-subhead__label">{isOwn ? "Organizas" : "Organiza"}</p>
-            {hasMore && (
+            {(hasMore || items.length > EVENTS_ON_SCREEN) && (
               <Link className="pf-section__more" to={`${base}/events`} aria-label={isOwn ? "Ver todas las que organizas" : "Ver todas las que organiza"}>
                 Ver todas
               </Link>
             )}
           </div>
-          {items.map((event) => (
-            <div className="pf-item" key={event.id}>
-              <EventCard event={event} origin={EVENT_ORIGINS.PROFILE} />
-            </div>
-          ))}
+          <ul className="pf-events" aria-label={isOwn ? "Quedadas que organizas" : "Quedadas que organiza"}>
+            {items.map((event) => (
+              <li className="pf-events__item" key={event.id}>
+                <EventCard event={event} variant="compact" origin={EVENT_ORIGINS.PROFILE} />
+              </li>
+            ))}
+          </ul>
         </>
       )}
     </Section>

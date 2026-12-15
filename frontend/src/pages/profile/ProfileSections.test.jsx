@@ -9,7 +9,7 @@ import { getUserPostsRequest } from '../../features/posts/services/posts.service
 vi.mock('../../features/events/services/events.service', () => ({ getUserEventsRequest: vi.fn(), getMyDraftsRequest: vi.fn() }))
 vi.mock('../../features/communities/services/communities.service', () => ({ getMyCommunitiesRequest: vi.fn(), getUserCommunitiesRequest: vi.fn() }))
 vi.mock('../../features/posts/services/posts.service', () => ({ getUserPostsRequest: vi.fn() }))
-vi.mock('../../features/events/components/EventCard', () => ({ default: ({ event }) => <article>{event.title}</article> }))
+vi.mock('../../features/events/components/EventCard', () => ({ default: ({ event, variant }) => <article data-variant={variant}>{event.title}</article> }))
 vi.mock('../../features/posts/components/PostCard', () => ({ default: ({ post }) => <article>{post.text}</article> }))
 
 const page = (items, hasMore = false) => ({ items, hasMore, page: 0 })
@@ -29,7 +29,7 @@ describe('ProfileEventsSection (D-079.3)', () => {
     expect(link).toHaveAttribute('href', '/users/bea/attended')
     expect(await screen.findByText('Rodaje de Bea')).toBeTruthy()
     expect(screen.getByText('Organiza')).toBeTruthy()
-    expect(getUserEventsRequest).toHaveBeenCalledWith('bea', expect.objectContaining({ page: 0, size: 3 }))
+    expect(getUserEventsRequest).toHaveBeenCalledWith('bea', expect.objectContaining({ page: 0, size: 10 }))
     expect(getMyDraftsRequest).not.toHaveBeenCalled()
   })
 
@@ -44,6 +44,18 @@ describe('ProfileEventsSection (D-079.3)', () => {
     getUserEventsRequest.mockResolvedValue(page([{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }, { id: 'c', title: 'C' }], true))
     renderIn(<ProfileEventsSection username="bea" isOwn={false} attendedCount={0} />)
     expect(await screen.findByRole('link', { name: 'Ver todas las que organiza' })).toHaveAttribute('href', '/users/bea/events')
+  })
+
+  it('shows what she organizes as a horizontal row of compact cards, «Ver todas» only with more than one', async () => {
+    getUserEventsRequest.mockResolvedValue(page([{ id: 'a', title: 'A' }]))
+    const { unmount } = renderIn(<ProfileEventsSection username="bea" isOwn={false} attendedCount={0} />)
+    const row = await screen.findByRole('list', { name: 'Quedadas que organiza' })
+    expect(row.querySelector('article')).toHaveAttribute('data-variant', 'compact')
+    expect(screen.queryByRole('link', { name: 'Ver todas las que organiza' })).toBeNull()
+    unmount()
+    getUserEventsRequest.mockResolvedValue(page([{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }]))
+    renderIn(<ProfileEventsSection username="bea" isOwn={false} attendedCount={0} />)
+    expect(await screen.findByRole('link', { name: 'Ver todas las que organiza' })).toBeTruthy()
   })
 
   it('is not shown on someone else\'s profile when there is nothing', async () => {
