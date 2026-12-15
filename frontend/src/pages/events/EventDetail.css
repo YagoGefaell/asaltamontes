@@ -109,10 +109,11 @@
 
 .event-detail__stack-avatar {
   border: 2px solid var(--background);
+  box-sizing: content-box;
 }
 
 .event-detail__stack-avatar + .event-detail__stack-avatar {
-  margin-left: -12px;
+  margin-left: -10px;
 }
 
 

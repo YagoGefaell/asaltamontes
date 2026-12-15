@@ -151,7 +151,7 @@ function Attendees({ event, count, refreshKey, canChooseHost, onHostChanged }) {
       <div className="event-detail__stack-row">
         <span className="event-detail__stack" aria-hidden="true">
           {people.slice(0, ATTENDEES_PREVIEW).map((person) => (
-            <Avatar key={person.username} src={person.profilePictureUrl} name={person.fullName || person.username} size="md" className="event-detail__stack-avatar" />
+            <Avatar key={person.username} src={person.profilePictureUrl} name={person.fullName || person.username} size={28} className="event-detail__stack-avatar" />
           ))}
         </span>
         <Button variant="ghost" onClick={() => setExpanded(true)} aria-label={`Ver todas las asistentes (${count})`}>Ver todas ({count})</Button>
