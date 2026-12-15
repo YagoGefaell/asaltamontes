@@ -405,3 +405,9 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* «Ya vas» on the card: its circle a little smaller, to the pill's text */
+.event-card__btn .event-check {
+  width: 18px;
+  height: 18px;
+}

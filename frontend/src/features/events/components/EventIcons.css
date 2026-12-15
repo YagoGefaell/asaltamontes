@@ -1,0 +1,19 @@
+/* «Ya vas» (T80c review): the check in a small filled circle, like the done steps of «Primeros pasos» */
+.event-check {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--action);
+  color: var(--on-action);
+}
+
+/* Above the sizes each place gives its icons (card button, bar) */
+span.event-check > svg.event-check__icon {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.75;
+}

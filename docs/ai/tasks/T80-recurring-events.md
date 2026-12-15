@@ -57,6 +57,7 @@ Crear costumbre: «Martes 19:00, Samil, 6:30 min/km» avisa cada semana sin que 
 - «Seguidas» = sus 3 últimas ocurrencias en las que estaba en «Voy» (las que dejó con «Esta semana no puedo» no cuentan ni cortan), todas sin «Sí, fui» (sin contestar o «No pude ir»). Cada una cuenta 2 días después de celebrarse (para que conteste «¿Fuiste?»). Solo cuentan las posteriores a apuntarse a la serie y a su último «Sí».
 - La pregunta la hace la tarea diaria de series; una sola vez por pregunta, y solo si quedan ocurrencias por delante (si no, no hay plaza que liberar). La notificación `EVENT_SERIES_STILL_IN` abre la próxima ocurrencia, donde «¿Sigues en la serie?» (Sí / Salir) sustituye a «Salir de la serie». No tiene interruptor en Ajustes.
 - Sin respuesta en 7 días: sale de la serie y de las ocurrencias por venir como si saliera ella, sin aviso a ella (no hay penalizaciones en la app que evitar).
+- Revisión de Yago (15-12): se queda «Esta semana no puedo» en la ficha (con `?week=ask|skip`) y «Cancelar» de la barra no cambia. La barra con plaza es «Cancelar · Ya vas»: «Cancelar» a la izquierda y «Ya vas» a la derecha, con el check en un círculo relleno después del texto (igual en la tarjeta de la lista). La ficha ya no dice «Van X de Y»: bastan los avatares y «Ver todas (N)».
 - Valores en `application.properties`: `asaltamontes.events.series.still-in.occurrences=3`, `.settle=P2D`, `.answer-window=P7D`.
 
 ## Tests requeridos

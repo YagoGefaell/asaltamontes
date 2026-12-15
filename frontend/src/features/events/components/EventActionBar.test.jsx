@@ -25,7 +25,7 @@ describe('EventActionBar (T62b)', () => {
     expect(screen.getByRole('button', { name: 'Lista de espera' })).toBeInTheDocument()
   })
 
-  it('«Voy» turns into the confirmation in the bar, then «Ya vas · Cancelar» (UX-12, no pop-up)', () => {
+  it('«Voy» turns into the confirmation in the bar, then «Cancelar · Ya vas» (UX-12, no pop-up)', () => {
     const h = handlers()
     const { rerender } = render(<EventActionBar event={base} {...h} />)
     fireEvent.click(screen.getByRole('button', { name: 'Voy' }))
@@ -33,8 +33,12 @@ describe('EventActionBar (T62b)', () => {
     expect(screen.getByRole('status')).toHaveTextContent(cheerFor(future, 'Europe/Madrid'))
     expect(screen.queryByRole('dialog')).toBeNull()
     act(() => vi.advanceTimersByTime(3000))
-    expect(screen.getByText('Ya vas')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar mi plaza' }))
+    const state = screen.getByText('Ya vas')
+    const cancel = screen.getByRole('button', { name: 'Cancelar mi plaza' })
+    // «Cancelar» on the left, «Ya vas» on the right with its check in a circle after the text (Yago, T80c review)
+    expect(cancel.compareDocumentPosition(state) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(state.lastElementChild).toHaveClass('event-check')
+    fireEvent.click(cancel)
     expect(h.onLeave).toHaveBeenCalled()
   })
 
