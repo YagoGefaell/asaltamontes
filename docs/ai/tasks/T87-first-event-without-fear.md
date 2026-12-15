@@ -1,6 +1,6 @@
 # T87 — Primera quedada sin miedo: anfitriona, «primera vez» y ficha práctica
 
-- **Estado:** en curso (T87a hecha; T87b pendiente)
+- **Estado:** hecho (T87a y T87b)
 - **Fase:** B · **Área:** quedadas, onboarding · **Prioridad:** alta · **Tipo:** feature
 - **Propuesta:** P3 (brief A-7) · **Decisión:** D-067.1
 - **Depende de:** T79 (saber si es su primera asistencia), T62b (ficha)

@@ -15,7 +15,10 @@ const GROUPS = [
   { title: "Personas", types: ["NEW_FOLLOWER", "FOLLOW_REQUEST", "FOLLOW_REQUEST_APPROVED"] },
   {
     title: "Quedadas",
-    types: ["COMMUNITY_EVENT_PUBLISHED", "EVENT_JOINED", "EVENT_UPDATED", "EVENT_CANCELLED", "WAITLIST_PROMOTED", "EVENT_REMINDER", "EVENT_DID_YOU_GO"],
+    types: [
+      "COMMUNITY_EVENT_PUBLISHED", "EVENT_JOINED", "EVENT_FIRST_TIMER", "EVENT_HOST_LEFT", "EVENT_UPDATED", "EVENT_CANCELLED",
+      "WAITLIST_PROMOTED", "EVENT_REMINDER", "EVENT_DID_YOU_GO",
+    ],
   },
   { title: "Chats y grupos", types: ["ADDED_TO_GROUP"], chat: true },
   { title: "Publicaciones", types: ["POST_COMMENT", "POST_LIKED", "COMMENT_LIKED"] },

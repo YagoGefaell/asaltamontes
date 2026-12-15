@@ -13,12 +13,14 @@ import Skeleton from '../../../shared/ui/Skeleton.jsx'
 import { Chip } from '../../../shared/ui/Chip.jsx'
 import NumberStepper from '../../../shared/ui/NumberStepper.jsx'
 import ToggleSwitch from '../../../shared/ui/ToggleSwitch.jsx'
+import ImageUploader from '../../../shared/ui/ImageUploader.jsx'
+import { MEDIA_PURPOSE } from '../../media/services/media.service.js'
 import {
   EVENT_LEVELS, EVENT_TERRAINS, EVENT_TYPES, EVENT_TYPE_HINTS, formatPace,
 } from '../utils/eventFormat.js'
 import {
-  CITY_MAX, DESCRIPTION_MAX, DURATION_CHOICES, LINK_MAX, MEETING_POINT_MAX, PACE_CHOICES, TITLE_MAX, browserTimeZone,
-  missingToPublish, roundCoordinate, validateEventForm, zonedLocalToIso,
+  CITY_MAX, DESCRIPTION_MAX, DURATION_CHOICES, LINK_MAX, MEETING_POINT_MAX, PACE_CHOICES, REGROUP_POINT_MAX, STOP_NOTE_MAX,
+  TITLE_MAX, WHAT_TO_BRING_MAX, browserTimeZone, missingToPublish, roundCoordinate, validateEventForm, zonedLocalToIso,
 } from '../utils/eventForm.js'
 import {
   STEPS, firstStepWith, joinLocal, lastPlaceOf, nextSameSlot, splitLocal, stepOf, suggestedPaces,
@@ -27,7 +29,6 @@ import { zoneLabel } from '../utils/timeZones.js'
 import { useCityCenter, useHomeArea } from '../hooks/useHomeArea.js'
 import PlaceAutocomplete from './PlaceAutocomplete.jsx'
 import SimilarEventNotice from './SimilarEventNotice.jsx'
-import TimeZoneSelect from './TimeZoneSelect.jsx'
 import './EventForm.css'
 
 const STEP_LABELS = STEPS.map((s) => s.label)
@@ -114,6 +115,8 @@ export default function EventForm({
   const [mapView, setMapView] = useState(null)
   const [locating, setLocating] = useState(false)
   const [locateError, setLocateError] = useState(null)
+  // T87: the photo of the meeting point is sent once it is uploaded
+  const [uploadingPhoto, setUploadingPhoto] = useState(false)
   const errors = submitted ? { ...serverErrors, ...validateEventForm(values, { timeZone, original }) } : serverErrors
   const set = (patch) => onChange({ ...values, ...patch })
   const field = (name) => ({
@@ -162,6 +165,7 @@ export default function EventForm({
       next()
       return
     }
+    if (uploadingPhoto) return
     setSubmitted(true)
     const invalid = Object.keys(validateEventForm(values, { timeZone, original }))
     if (invalid.length > 0) {
@@ -546,17 +550,53 @@ export default function EventForm({
                 <Input type="url" inputMode="url" label="Enlace de inscripción" aria-label="Enlace de inscripción" maxLength={LINK_MAX} placeholder="https://…" {...field('externalUrl')} />
               </div>
             )}
+            {/* T87 (D-067.1): «Qué saber», for whoever comes for the first time */}
+            <fieldset className="event-form__group" data-field="meetingPointPhotoMediaId">
+              <legend>Foto del punto de encuentro</legend>
+              <ImageUploader
+                value={values.meetingPointPhotoUrl}
+                onChange={(url, mediaId) => set({ meetingPointPhotoUrl: url || '', meetingPointPhotoMediaId: mediaId || null })}
+                onUploadingChange={setUploadingPhoto}
+                purpose={MEDIA_PURPOSE.EVENT_IMAGE}
+                shape="wide"
+                label="Foto del punto de encuentro"
+                chooseLabel="Añadir foto del punto"
+                changeLabel="Cambiar foto"
+                disabled={submitting}
+              />
+              <FormError message={errors.meetingPointPhotoMediaId} />
+            </fieldset>
+            <div data-field="whatToBring">
+              <Input
+                as="textarea" rows={2} label="Qué llevar" aria-label="Qué llevar" maxLength={WHAT_TO_BRING_MAX}
+                placeholder="Ej.: agua, frontal y chubasquero" {...field('whatToBring')}
+              />
+            </div>
+            <div className="event-form__group" data-field="stopNote">
+              <div className="event-form__switch">
+                <div>
+                  <p className="event-form__switch-title">Hay parada</p>
+                </div>
+                <ToggleSwitch
+                  as="span" ariaLabel="Hay parada" checked={Boolean(values.hasStop)}
+                  onChange={(e) => set({ hasStop: e.target.checked })}
+                />
+              </div>
+              {values.hasStop && (
+                <Input label="Qué parada" aria-label="Qué parada" maxLength={STOP_NOTE_MAX} placeholder="Ej.: café al final" {...field('stopNote')} />
+              )}
+            </div>
+            <div data-field="regroupPoint">
+              <Input
+                label="Dónde se reagrupa" aria-label="Dónde se reagrupa" maxLength={REGROUP_POINT_MAX}
+                placeholder="Ej.: en cada cruce y en la fuente" {...field('regroupPoint')}
+              />
+            </div>
             <div data-field="description">
               <Input
                 as="textarea" rows={4} label="Descripción" aria-label="Descripción" maxLength={DESCRIPTION_MAX}
                 placeholder="Material, qué esperar…" {...field('description')}
               />
-            </div>
-            <div data-field="timezone" className="event-form__group">
-              <TimeZoneSelect value={timeZone} onChange={(zone) => set({ timezone: zone })} error={errors.timezone} />
-              <p className="event-form__hint">
-                La hora pertenece al lugar de la quedada: elige su zona si no es la de tu dispositivo.
-              </p>
             </div>
           </section>
         </>
@@ -572,7 +612,7 @@ export default function EventForm({
         {/* Different keys: if React reused the «Siguiente» button as the submit one, the browser would submit the form
             with the same tap that opens the last step */}
         {submitHere ? (
-          <Button key="submit" type="submit" loading={submitting}>{submitLabel ?? (mode === 'edit' ? 'Guardar cambios' : 'Publicar')}</Button>
+          <Button key="submit" type="submit" loading={submitting} disabled={uploadingPhoto}>{submitLabel ?? (mode === 'edit' ? 'Guardar cambios' : 'Publicar')}</Button>
         ) : (
           <Button key="next" type="button" onClick={next}>Siguiente</Button>
         )}

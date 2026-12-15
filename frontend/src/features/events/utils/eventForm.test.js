@@ -88,7 +88,7 @@ describe('payloads', () => {
   it('create sends the instant, the zone and only the fields she filled', () => {
     expect(toCreatePayload(valid, ZONE)).toEqual({
       title: 'Rodaje', type: 'MEETUP', startsAt: '2026-11-02T08:30:00.000Z', timezone: ZONE,
-      noOneLeftBehind: false,
+      noOneLeftBehind: false, hasStop: false,
     })
     const full = toCreatePayload({
       ...valid, title: ' Rodaje ', description: 'Suave', endsAt: '2026-11-02T11:30', latitude: 40.1, longitude: -3.7,
@@ -167,5 +167,37 @@ describe('payloads', () => {
     // A zone change counts as a change of start: it must be in the future
     expect(validateEventForm({ ...original, timezone: 'America/Bogota' }, { now: new Date('2027-01-01T00:00:00Z'), original }).startsAt)
       .toBeDefined()
+  })
+})
+
+describe('«Qué saber» (T87)', () => {
+  const event = {
+    title: 'Rodaje', type: 'MEETUP', startsAt: '2026-11-02T08:30:00Z', timezone: ZONE, visibility: 'PUBLIC',
+    meetingPointPhotoUrl: 'https://cdn/p.jpg', whatToBring: 'Agua', hasStop: true, stopNote: 'Café', regroupPoint: 'Fuente',
+  }
+
+  it('create sends what she filled, and the note of the stop only with a stop', () => {
+    expect(toCreatePayload({
+      ...valid, meetingPointPhotoMediaId: 'm-1', whatToBring: ' Agua ', hasStop: true, stopNote: 'Café', regroupPoint: 'Fuente',
+    }, ZONE)).toMatchObject({ meetingPointPhotoMediaId: 'm-1', whatToBring: 'Agua', hasStop: true, stopNote: 'Café', regroupPoint: 'Fuente' })
+    expect(toCreatePayload({ ...valid, hasStop: false, stopNote: 'Café' }, ZONE)).not.toHaveProperty('stopNote')
+  })
+
+  it('edit sends a new photo, takes the old one away with null and clears what she emptied', () => {
+    const original = formFromEvent(event)
+    expect(original).toMatchObject({ meetingPointPhotoUrl: 'https://cdn/p.jpg', meetingPointPhotoMediaId: null, hasStop: true })
+    expect(toUpdatePayload(original, original, ZONE)).toEqual({})
+    expect(toUpdatePayload({ ...original, meetingPointPhotoUrl: 'blob:x', meetingPointPhotoMediaId: 'm-2' }, original, ZONE))
+      .toEqual({ meetingPointPhotoMediaId: 'm-2' })
+    expect(toUpdatePayload({ ...original, meetingPointPhotoUrl: '' }, original, ZONE)).toEqual({ meetingPointPhotoMediaId: null })
+    expect(toUpdatePayload({ ...original, whatToBring: '', hasStop: false }, original, ZONE))
+      .toEqual({ whatToBring: null, hasStop: false, stopNote: null })
+  })
+
+  it('checks the lengths of the API', () => {
+    expect(check({ whatToBring: 'a'.repeat(301) }).whatToBring).toBeDefined()
+    expect(check({ stopNote: 'a'.repeat(121) }).stopNote).toBeDefined()
+    expect(check({ regroupPoint: 'a'.repeat(201) }).regroupPoint).toBeDefined()
+    expect(check({ whatToBring: 'a'.repeat(300) }).whatToBring).toBeUndefined()
   })
 })

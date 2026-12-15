@@ -136,6 +136,23 @@ describe('EventForm', () => {
     expect(document.querySelector('details')).toBeNull()
   })
 
+  it('has «Qué saber» in the optional section: photo of the point, what to bring, stop and regroup (T87)', async () => {
+    const onSubmit = await renderForm()
+    fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
+    setStart('2999-01-02T09:30')
+    await goToStep(3)
+    expect(screen.getByRole('button', { name: 'Añadir foto del punto' })).toBeVisible()
+    fireEvent.change(screen.getByLabelText('Qué llevar'), { target: { value: 'Agua' } })
+    expect(screen.queryByLabelText('Qué parada')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('Hay parada'))
+    fireEvent.change(screen.getByLabelText('Qué parada'), { target: { value: 'Café al final' } })
+    fireEvent.change(screen.getByLabelText('Dónde se reagrupa'), { target: { value: 'En la fuente' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      whatToBring: 'Agua', hasStop: true, stopNote: 'Café al final', regroupPoint: 'En la fuente',
+    }))
+  })
+
   it('checks the pace range and the links', async () => {
     const onSubmit = await renderForm({ initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30' } })
     await goToStep(3)
@@ -312,23 +329,15 @@ describe('EventForm', () => {
     expect(screen.queryByRole('button', { name: 'Usar mi ubicación' })).toBeNull()
   })
 
-  it('defaults to the device zone and lets her pick another in «Más detalles» with a search box', async () => {
+  it('has no zone field: the event takes the device zone', async () => {
     const onSubmit = await renderForm()
     await goToStep(3)
-    const device = Intl.DateTimeFormat().resolvedOptions().timeZone
-    const select = screen.getByLabelText('Zona horaria')
-    expect(select.value).toBe(device)
-    fireEvent.change(screen.getByLabelText('Buscar zona horaria'), { target: { value: 'tokyo' } })
-    expect(screen.getByRole('option', { name: 'Asia/Tokyo' })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: 'America/Lima' })).not.toBeInTheDocument()
-    fireEvent.change(select, { target: { value: 'Asia/Tokyo' } })
-    await goToStep(2)
-    expect(screen.getByText(/la zona de la quedada/)).toBeInTheDocument()
+    expect(screen.queryByLabelText('Zona horaria')).toBeNull()
     await goToStep(1)
     fireEvent.change(screen.getByLabelText('Título'), { target: { value: 'Rodaje' } })
     setStart('2999-01-02T09:30')
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ timezone: 'Asia/Tokyo' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }))
   })
 
   it('removes the point', async () => {
