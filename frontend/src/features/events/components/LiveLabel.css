@@ -1,0 +1,16 @@
+/* In progress (Yago, PR 463): a small dot and «En curso» in turquoise text, no filled block nor animation */
+.event-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--action-text);
+  font-weight: 600;
+}
+
+.event-live__dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--action);
+}

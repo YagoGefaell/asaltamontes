@@ -250,14 +250,11 @@
   white-space: nowrap;
 }
 
+/* In progress: the quiet «● En curso» line of the card, no filled banner (Yago, PR 463) */
 .event-detail__live {
   margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--primary);
-  color: var(--on-primary);
   font-size: var(--text-sm);
-  font-weight: 600;
+  color: var(--text-muted);
 }
 
 /* T62b: room for the action bar fixed at the bottom (UX-18) */

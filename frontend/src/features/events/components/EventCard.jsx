@@ -8,6 +8,7 @@ import {
   EVENT_LEVELS, EVENT_TERRAINS, formatDateBadge, formatDistance, formatPaceRange, formatTime, formatWhen, hasStarted, isFull,
 } from '../utils/eventFormat.js'
 import { EventIcon, LevelBars } from './EventIcons.jsx'
+import LiveLabel from './LiveLabel.jsx'
 import { originState } from '../utils/eventOrigins.js'
 import './EventCard.css'
 
@@ -128,7 +129,7 @@ function CardAction({ event, onChange, origin }) {
       </button>
     )
   } else if (hasStarted(event)) {
-    // T56a: started, so no joining (the date block already says «Ahora»)
+    // T56a: started, so no joining (the card already says «En curso»)
     return null
   } else {
     const full = isFull(event)
@@ -164,7 +165,9 @@ export default function EventCard({ event: given, onChange, grouped = false, dra
   const badge = formatDateBadge(event.startsAt, event.timezone)
   const time = formatTime(event.startsAt, event.timezone)
   const place = event.meetingPointName || event.city
-  const when = event.inProgress ? `Ahora · desde las ${time}` : grouped ? null : formatWhen(event.startsAt, event.timezone)
+  const live = event.inProgress
+  // In progress: a quiet «● En curso» in the when line, the block stays the date or time (Yago, PR 463)
+  const when = grouped ? null : live ? `desde las ${time}` : formatWhen(event.startsAt, event.timezone)
   const className = ['event-card', compact && 'event-card--compact', draft && 'event-card--draft', cancelled && 'event-card--cancel']
     .filter(Boolean)
     .join(' ')
@@ -177,10 +180,8 @@ export default function EventCard({ event: given, onChange, grouped = false, dra
   return (
     <article className={className}>
       <Main asLink={asLink} to={`/events/${event.id}`} state={originState(origin)} className="event-card__main">
-        <div className={`event-card__date${event.inProgress ? ' event-card__date--live' : ''}`} aria-hidden="true">
-          {event.inProgress ? (
-            <span className="event-card__live">Ahora</span>
-          ) : grouped ? (
+        <div className="event-card__date" aria-hidden="true">
+          {grouped ? (
             <span className="event-card__time">{time}</span>
           ) : (
             <>
@@ -192,9 +193,9 @@ export default function EventCard({ event: given, onChange, grouped = false, dra
           )}
         </div>
         <div className="event-card__head">
-          {(when || place) && (
+          {(live || when || place) && (
             <p className="event-card__when">
-              {event.inProgress && <span className="event-card__sr">En curso · </span>}
+              {live && <><LiveLabel />{(when || place) && ' · '}</>}
               {when}
               {when && place && ' · '}
               {place && <span className="event-card__place">{place}</span>}

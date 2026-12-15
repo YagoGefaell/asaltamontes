@@ -59,19 +59,6 @@
   font-weight: 700;
 }
 
-.event-card__date--live {
-  background: var(--action);
-  color: var(--on-action);
-  min-height: 56px;
-}
-
-.event-card__live {
-  font-size: var(--text-sm);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 .event-card__time {
   font-size: var(--text-base);
   font-weight: 700;
@@ -395,13 +382,4 @@
   .event-card__chips {
     grid-column: 1 / -1;
   }
-}
-
-.event-card__sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
