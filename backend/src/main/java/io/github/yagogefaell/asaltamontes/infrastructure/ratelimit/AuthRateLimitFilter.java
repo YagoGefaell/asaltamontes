@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UrlPathHelper;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -42,6 +43,8 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final Duration PERIOD = Duration.ofMinutes(1);
     private static final int MAX_LOGIN_BODY_BYTES = 4096;
+    /** Defaults: URL-decodes and strips ;params. Thread-safe once configured. */
+    private static final UrlPathHelper PATHS = new UrlPathHelper();
 
     private final RateLimiter rateLimiter;
     private final RateLimitProperties properties;
@@ -100,8 +103,22 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         filterChain.doFilter(forwarded, response);
     }
 
+    /**
+     * The path as MVC sees it, not the raw URI (BUG-174): percent-decoded, without ;params and with repeated slashes
+     * collapsed, so /auth/%6cogin or /auth/login;x=y count as /auth/login. The trailing slash and the case are dropped
+     * too: matching more variants than MVC routes only makes the limit stricter.
+     */
     private static String pathOf(HttpServletRequest request) {
-        return request.getRequestURI().substring(request.getContextPath().length());
+        String path;
+        try {
+            path = PATHS.getPathWithinApplication(request);
+        } catch (IllegalArgumentException e) {
+            path = request.getRequestURI().substring(request.getContextPath().length()); // Malformed %-escape: MVC rejects it
+        }
+        if (path.length() > 1 && path.endsWith("/")) {
+            path = path.substring(0, path.length() - 1);
+        }
+        return path.toLowerCase(Locale.ROOT);
     }
 
     private String usernameOf(byte[] body) {

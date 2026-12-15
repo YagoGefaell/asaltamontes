@@ -9,7 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.net.URI;
+
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
@@ -113,6 +117,58 @@ class RateLimitIT extends AbstractIntegrationTest {
 
         // Even with the right password: the account is locked for the rest of the minute
         mockMvc.perform(login(user.getUsername().toUpperCase(), TestDataFactory.DEFAULT_PASSWORD).with(from("10.0.1.99")))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void encodedLoginPaths_countAgainstTheSameLimit() throws Exception {
+        // BUG-174: MVC decodes /auth/%6cogin and routes it to the login handler
+        UserAccount user = testData.createUser();
+        mockMvc.perform(login(URI.create("/auth/%6cogin"), user.getUsername(), TestDataFactory.DEFAULT_PASSWORD)
+                .with(from("10.0.5.2"))).andExpect(status().isOk());
+
+        String ip = "10.0.5.1";
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(login(URI.create(i % 2 == 0 ? "/auth/%6cogin" : "/auth/log%69n"),
+                    testData.uniqueName("nobody"), "wrong-password").with(from(ip)))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(login(testData.uniqueName("nobody"), "wrong-password").with(from(ip)))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/auth/%6cogin", "/auth/%6C%6F%67%69%6E", "//auth/login", "/auth//login", "/auth/login/",
+            "/auth/login;jsessionid=abc", "/auth;x=y/login", "/auth/LOGIN", "/Auth/Login"})
+    void loginPathVariants_areRejectedOnceTheIpIsOverTheLimit(String variant) throws Exception {
+        String ip = "10.0.6." + Math.floorMod(variant.hashCode(), 250);
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(login(testData.uniqueName("nobody"), "wrong-password").with(from(ip)))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        // With a host, so that "//auth/login" is a path and not an authority
+        mockMvc.perform(login(URI.create("http://localhost" + variant), testData.uniqueName("nobody"), "wrong-password").with(from(ip)))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void encodedPathsOfTheOtherAuthEndpoints_areLimitedToo() throws Exception {
+        String ip = "10.0.7.1";
+        for (int i = 0; i < 3; i++) {
+            mockMvc.perform(register().with(from(ip))).andExpect(status().isCreated());
+        }
+        mockMvc.perform(post(URI.create("/auth/regist%65r")).contentType(MediaType.APPLICATION_JSON).content("{}").with(from(ip)))
+                .andExpect(status().isTooManyRequests());
+
+        String other = "10.0.7.2";
+        for (int i = 0; i < 3; i++) {
+            mockMvc.perform(post(URI.create("/auth/verify-%65mail")).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"token\":\"nope\"}").with(from(other))).andExpect(status().isBadRequest());
+        }
+        mockMvc.perform(post("/auth/verify-email").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"nope\"}").with(from(other)))
                 .andExpect(status().isTooManyRequests());
     }
 
@@ -325,7 +381,11 @@ class RateLimitIT extends AbstractIntegrationTest {
     }
 
     private MockHttpServletRequestBuilder login(String username, String password) throws Exception {
-        return post("/auth/login").contentType(MediaType.APPLICATION_JSON).content(json(new LoginRequest(username, password)));
+        return login(URI.create("/auth/login"), username, password);
+    }
+
+    private MockHttpServletRequestBuilder login(URI path, String username, String password) throws Exception {
+        return post(path).contentType(MediaType.APPLICATION_JSON).content(json(new LoginRequest(username, password)));
     }
 
     private MockHttpServletRequestBuilder register() throws Exception {
