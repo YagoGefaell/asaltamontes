@@ -1,6 +1,6 @@
 # T84 — Etiquetas de quedada y filtros de búsqueda
 
-- **Estado:** en curso (T84a hecha en PR; falta T84b)
+- **Estado:** T84a hecha (en main); T84b/c/d **descartadas** (2026-12-15: Yago cerró la PR #481 sin mergear, las etiquetas en las quedadas no le gustaron; no retomar sin su dirección). Pendiente decidir qué se hace con el backend de T84a
 - **Fase:** B · **Área:** recomendación, quedadas · **Prioridad:** alta · **Tipo:** feature
 - **Propuesta:** P14 · **Decisión:** D-066.6, T4
 - **Depende de:** T64a (formulario guiado)

@@ -1,6 +1,6 @@
 # T67 — Mensajes: «Quedadas · Privados» y sin conversaciones vacías
 
-- **Estado:** pendiente
+- **Estado:** descartada (2026-12-15: la PR #475 se cerró sin mergear por decisión de Yago; no retomar sin su dirección)
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T65c (chats de comunidad fuera de la bandeja)
 - **Rama sugerida:** `feat/T67-inbox-filter`
