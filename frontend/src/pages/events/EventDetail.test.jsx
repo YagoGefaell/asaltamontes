@@ -117,7 +117,7 @@ describe('EventDetail (T29m)', () => {
   it('shows chat only when she is going, and who goes with the places', async () => {
     renderPage({ myStatus: 'GOING', maybeCount: 2 })
     expect(screen.getByRole('button', { name: 'Chat de la quedada' })).toBeInTheDocument()
-    // No «Van X de Y»: the avatars and «Ver todas (N)» say it (Yago, T80c review)
+    // No «Van X de Y»: the avatars and «Ver todas» say it (Yago, T80c review)
     expect(screen.queryByText(/Van 3/)).not.toBeInTheDocument()
     expect(screen.getByText('2 puede que sí')).toBeInTheDocument()
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
@@ -179,7 +179,8 @@ describe('EventDetail (T29m)', () => {
 
   it('shows the organizer as a label, not as a disabled button', async () => {
     renderPage({ organizerUsername: 'ana', myStatus: 'GOING', canEdit: true }, 'ana')
-    expect(screen.getByText('Eres la organizadora')).toBeInTheDocument()
+    expect(screen.getByText('· Organizas')).toBeInTheDocument()
+    expect(screen.queryByText('Eres la organizadora')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /organizadora/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Voy' })).not.toBeInTheDocument()
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
@@ -204,7 +205,9 @@ describe('EventDetail (T29m)', () => {
 
   it('lists the attendees as stacked avatars with "Ver todas"', async () => {
     renderPage()
-    expect(await screen.findByRole('button', { name: /Ver todas las asistentes/ })).toBeInTheDocument()
+    const button = await screen.findByRole('button', { name: /Ver todas las asistentes/ })
+    // issue 469: the count stays in the aria-label, not on screen
+    expect(button).toHaveTextContent(/^Ver todas$/)
   })
 
   describe('first event without fear (T87, D-067.1)', () => {

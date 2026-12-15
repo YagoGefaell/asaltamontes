@@ -152,10 +152,10 @@ function Attendees({ event, count, refreshKey, canChooseHost, onHostChanged }) {
       <div className="event-detail__stack-row">
         <span className="event-detail__stack" aria-hidden="true">
           {people.slice(0, ATTENDEES_PREVIEW).map((person) => (
-            <Avatar key={person.username} src={person.profilePictureUrl} name={person.fullName || person.username} size={28} className="event-detail__stack-avatar" />
+            <Avatar key={person.username} src={person.profilePictureUrl} name={person.fullName || person.username} size="sm" className="event-detail__stack-avatar" />
           ))}
         </span>
-        <Button variant="ghost" onClick={() => setExpanded(true)} aria-label={`Ver todas las asistentes (${count})`}>Ver todas ({count})</Button>
+        <Button variant="ghost" onClick={() => setExpanded(true)} aria-label={`Ver todas las asistentes (${count})`}>Ver todas</Button>
       </div>
     )
   }
@@ -297,7 +297,9 @@ export default function EventDetail() {
   const viewerTime = formatViewerDateTime(event.startsAt, event.timezone)
   const isOrganizer = Boolean(username) && event.organizerUsername === username
   const badge = formatDateBadge(event.startsAt, event.timezone)
-  const barShown = !isOrganizer && !['DRAFT', 'CANCELLED', 'FINISHED'].includes(event.status)
+  // issue 469: inline after «Quedada de …», instead of a separate «Eres la organizadora» pill
+  const organizes = isOrganizer && <span className="event-detail__organizes"> · Organizas</span>
+  const barShown = !isOrganizer &&!['DRAFT', 'CANCELLED', 'FINISHED'].includes(event.status)
   const facts = eventFacts(event)
   // T87: the organizer (or whoever can edit it) chooses the host while it can still change
   const canChooseHost = event.canEdit && !['CANCELLED', 'FINISHED'].includes(event.status)
@@ -383,11 +385,10 @@ export default function EventDetail() {
         </section>
         <p className="event-detail__by">
           {event.hostedByCommunity && event.communityName ? (
-            <span>Quedada de <Link to={communityPath({ slug: event.communitySlug, name: event.communityName })}><CommunityName name={event.communityName} verified={event.communityVerified} /></Link></span>
+            <span>Quedada de <Link to={communityPath({ slug: event.communitySlug, name: event.communityName })}><CommunityName name={event.communityName} verified={event.communityVerified} /></Link>{organizes}</span>
           ) : (
-            <span>Quedada de <Link to={`/users/${event.organizerUsername}`}><UserName name={event.organizerFullName || event.organizerUsername} verified={event.organizerVerified} className="event-detail__by-user" /></Link></span>
+            <span>Quedada de <Link to={`/users/${event.organizerUsername}`}><UserName name={event.organizerFullName || event.organizerUsername} verified={event.organizerVerified} className="event-detail__by-user" /></Link>{organizes}</span>
           )}
-          {isOrganizer && <span className="event-detail__organizer-label">Eres la organizadora</span>}
           {/* T61 (D-056): who can see it, and so its exact point */}
           {event.visibility === 'COMMUNITY' && event.communityName && (
             <span className="event-detail__organizer-label">Solo miembros de {event.communityName}</span>
@@ -469,7 +470,7 @@ export default function EventDetail() {
 
         <section className="event-detail__section">
           <div className="event-detail__section-head">
-            {/* No «Van X de Y» (Yago, T80c review): the avatars and «Ver todas (N)» say who goes */}
+            {/* No «Van X de Y» (Yago, T80c review): the avatars and «Ver todas» say who goes */}
             {event.attendedCount != null ? (
               <span className="event-detail__muted">{event.attendedCount === 1 ? '1 fue' : `${event.attendedCount} fueron`}</span>
             ) : (
