@@ -16,6 +16,7 @@ import AddToCalendarButton from '../../features/events/components/AddToCalendarB
 import EventChatButton from '../../features/events/components/EventChatButton.jsx'
 import ShareEventButton from '../../features/events/components/ShareEventButton.jsx'
 import PublishedPanel from '../../features/events/components/PublishedPanel.jsx'
+import LiveLabel from '../../features/events/components/LiveLabel.jsx'
 import { EVENT_ORIGINS } from '../../features/events/utils/eventOrigins.js'
 import {
   EVENT_LEVELS, EVENT_TERRAINS, EVENT_TYPES, directionsUrl, formatDateBadge, formatDistance, formatDuration,
@@ -356,7 +357,7 @@ export default function EventDetail() {
 
         {event.inProgress && (
           <p className="event-detail__live" role="status">
-            En curso{event.endsAt ? ` · termina a las ${formatTime(event.endsAt, event.timezone)}` : ''}
+            <LiveLabel />{event.endsAt ? ` · termina a las ${formatTime(event.endsAt, event.timezone)}` : ''}
           </p>
         )}
 

@@ -1,0 +1,8 @@
+/* Title of a block inside a screen («Usuarias para seguir», «Próximas cerca de ti»…): small, regular weight and grey,
+   so the content leads, not the label (Yago, PR 463 and 464; DESIGN §2 bis). The profile's .pf-section__title is the same */
+.section-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--text-muted);
+}

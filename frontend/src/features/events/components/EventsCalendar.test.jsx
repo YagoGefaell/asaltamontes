@@ -7,7 +7,7 @@ vi.mock('../../auth/hooks/useAuth.js', () => ({ useAuth: () => ({ currentUser: {
 
 import EventsCalendar from './EventsCalendar.jsx'
 import { getEventsRequest } from '../services/events.service.js'
-import { bucketByDay, buildMonthGrid, madridDayKey } from '../utils/calendar.js'
+import { bucketByDay, buildMonthGrid, madridDayKey, shiftDayKey } from '../utils/calendar.js'
 
 const ev = (id, startsAt, title = `Quedada ${id}`) => ({ id, title, type: 'MEETUP', startsAt, timezone: 'Europe/Madrid', attendeeCount: 0 })
 const NOW = new Date('2026-11-19T10:00:00Z')
@@ -27,6 +27,12 @@ describe('calendar helpers', () => {
   it('decides the day in Madrid', () => {
     expect(madridDayKey('2026-11-19T23:30:00Z')).toBe('2026-11-20')
     expect(Object.keys(bucketByDay([ev('a', '2026-11-19T23:30:00Z')]))).toEqual(['2026-11-20'])
+  })
+
+  it('moves a day key by calendar days, across months and the change of hour', () => {
+    expect(shiftDayKey('2026-11-30', 1)).toBe('2026-12-01')
+    expect(shiftDayKey('2026-03-28', 1)).toBe('2026-03-29')
+    expect(shiftDayKey('2026-12-31', 1)).toBe('2027-01-01')
   })
 })
 
@@ -65,6 +71,18 @@ describe('EventsCalendar', () => {
     expect(screen.queryByText('Quedada a')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /23 de noviembre/ }))
     expect(screen.getByText(/No hay quedadas este día\./)).toBeInTheDocument()
+  })
+
+  it('says «Hoy» and «Mañana» before the day title, and nothing on other days (Yago, PR 463)', async () => {
+    getEventsRequest.mockResolvedValue({ items: [ev('a', '2026-11-20T08:00:00Z'), ev('c', '2026-11-25T08:00:00Z')], hasMore: false, page: 0 })
+    renderCalendar()
+    await screen.findByText('Quedada a')
+    const title = () => document.querySelector('.events-calendar__day-title').textContent
+    expect(title()).toBe('Mañana · viernes, 20 de noviembre')
+    fireEvent.click(screen.getByRole('button', { name: /19 de noviembre/ }))
+    expect(title()).toBe('Hoy · jueves, 19 de noviembre')
+    fireEvent.click(screen.getByRole('button', { name: /25 de noviembre/ }))
+    expect(title()).toBe('miércoles, 25 de noviembre')
   })
 
   it('an empty day links to creating one, unless it has gone by (T86b)', async () => {
