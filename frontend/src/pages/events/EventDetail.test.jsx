@@ -40,11 +40,11 @@ const event = {
 
 const setEvent = vi.fn()
 
-function renderPage(overrides = {}, username = 'ana') {
+function renderPage(overrides = {}, username = 'ana', path = '/events/e-1') {
   useAuth.mockReturnValue({ currentUser: { username } })
   useEvent.mockReturnValue({ event: { ...event, ...overrides }, setEvent, loading: false, error: null, refetch: vi.fn() })
   return render(
-    <MemoryRouter initialEntries={['/events/e-1']}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes><Route path="events/:id" element={<EventDetail />} /></Routes>
     </MemoryRouter>,
   )
@@ -385,6 +385,13 @@ describe('EventDetail (T29m)', () => {
       expect(screen.queryByRole('button', { name: 'Apuntarme a todas' })).not.toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Salir de la serie' }))
       await waitFor(() => expect(leaveSeriesRequest).toHaveBeenCalledWith('e-1'))
+    })
+
+    it('from the 24 h reminder (T80c) the bar highlights «Cancelar», with no second button for the same', () => {
+      const going = { ...occurrence, myStatus: 'GOING', series: { ...series, member: true } }
+      renderPage(going, 'ana', '/events/e-1?week=ask')
+      expect(screen.getByRole('button', { name: 'Cancelar mi plaza' })).toHaveClass('event-bar__leave--asked')
+      expect(screen.queryByRole('button', { name: 'Esta semana no puedo' })).not.toBeInTheDocument()
     })
 
     it('says nothing once the series ended, nor offers it to the organizer', async () => {

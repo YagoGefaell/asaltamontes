@@ -518,6 +518,7 @@ export default function EventDetail() {
         event={event}
         isOrganizer={isOrganizer}
         pending={pending}
+        highlightLeave={Boolean(event.series) && (week === 'ask' || week === 'skip')}
         onJoin={attend(join)}
         onMaybe={attend(maybe)}
         onLeave={attend(leave)}

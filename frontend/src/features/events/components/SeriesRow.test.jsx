@@ -46,24 +46,19 @@ describe('SeriesRow (T80b, T80c)', () => {
     await waitFor(() => expect(leaveSeriesRequest).toHaveBeenCalledWith('e-1'))
   })
 
-  it('from the reminder, «Esta semana no puedo» at hand leaves only this one', async () => {
-    leaveEventRequest.mockResolvedValue({ ...event, myStatus: 'CANCELLED' })
-    const onChange = vi.fn()
-    const { rerender } = render(<SeriesRow event={event} onChange={onChange} />)
+  it('no second «Esta semana no puedo» button: «Cancelar» of the bar does it', () => {
+    render(<SeriesRow event={event} week="ask" onChange={vi.fn()} />)
     expect(screen.queryByRole('button', { name: 'Esta semana no puedo' })).not.toBeInTheDocument()
-
-    rerender(<SeriesRow event={event} week="ask" onChange={onChange} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Esta semana no puedo' }))
-    await waitFor(() => expect(onChange).toHaveBeenCalled())
-    expect(leaveEventRequest).toHaveBeenCalledWith('e-1')
-    expect(leaveSeriesRequest).not.toHaveBeenCalled()
+    expect(leaveEventRequest).not.toHaveBeenCalled()
   })
 
-  it('not to its organizer, nor once it has started', () => {
-    const { rerender } = render(<SeriesRow event={event} week="ask" isOrganizer onChange={vi.fn()} />)
-    expect(screen.queryByRole('button', { name: 'Esta semana no puedo' })).not.toBeInTheDocument()
-    rerender(<SeriesRow event={{ ...event, startsAt: new Date(Date.now() - 1000).toISOString() }} week="ask" onChange={vi.fn()} />)
-    expect(screen.queryByRole('button', { name: 'Esta semana no puedo' })).not.toBeInTheDocument()
+  it('not to its organizer, nor once it has started', async () => {
+    consumePushAction.mockResolvedValue(true)
+    const { rerender } = render(<SeriesRow event={event} week="skip" isOrganizer onChange={vi.fn()} />)
+    rerender(<SeriesRow event={{ ...event, startsAt: new Date(Date.now() - 1000).toISOString() }} week="skip" onChange={vi.fn()} />)
+    await Promise.resolve()
+    expect(consumePushAction).not.toHaveBeenCalled()
+    expect(leaveEventRequest).not.toHaveBeenCalled()
   })
 
   it('the button of the notification leaves this one at once', async () => {
@@ -74,11 +69,10 @@ describe('SeriesRow (T80b, T80c)', () => {
     expect(consumePushAction).toHaveBeenCalledWith('/events/e-1?week=skip')
   })
 
-  it('a pasted link with week=skip only shows the button', async () => {
+  it('a pasted link with week=skip leaves nothing (the bar highlights «Cancelar»)', async () => {
     consumePushAction.mockResolvedValue(false)
     render(<SeriesRow event={event} week="skip" onChange={vi.fn()} />)
     await waitFor(() => expect(consumePushAction).toHaveBeenCalled())
     expect(leaveEventRequest).not.toHaveBeenCalled()
-    expect(screen.getByRole('button', { name: 'Esta semana no puedo' })).toBeInTheDocument()
   })
 })

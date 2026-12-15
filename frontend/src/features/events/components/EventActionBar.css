@@ -86,3 +86,10 @@
     animation: none;
   }
 }
+
+/* T80c: from the 24 h reminder of a series, «Cancelar» stands out (only this one; the series stays) */
+.btn.event-bar__leave--asked {
+  border-color: var(--action);
+  color: var(--action-text);
+  background: var(--action-soft);
+}
