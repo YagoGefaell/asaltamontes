@@ -1,0 +1,16 @@
+404 http://localhost:5181/api/events/attendance/pending
+[390-light] http://localhost:5181/home Failed to load resource: the server responded with a status of 404 (Not Found)
+404 http://localhost:5181/api/events/attendance/pending
+[390-light] http://localhost:5181/home Failed to load resource: the server responded with a status of 404 (Not Found)
+404 http://localhost:5181/api/users/me/first-steps
+[390-light] http://localhost:5181/me Failed to load resource: the server responded with a status of 404 (Not Found)
+404 http://localhost:5181/api/users/me/first-steps
+[390-light] http://localhost:5181/me Failed to load resource: the server responded with a status of 404 (Not Found)
+404 http://localhost:5181/api/events/attendance/pending
+[390-dark] http://localhost:5181/home Failed to load resource: the server responded with a status of 404 (Not Found)
+404 http://localhost:5181/api/events/attendance/pending
+[390-dark] http://localhost:5181/home Failed to load resource: the server responded with a status of 404 (Not Found)
+404 http://localhost:5181/api/users/me/first-steps
+[390-dark] http://localhost:5181/me Failed to load resource: the server responded with a status of 404 (Not Found)
+404 http://localhost:5181/api/users/me/first-steps
+[390-dark] http://localhost:5181/me Failed to load resource: the server responded with a status of 404 (Not Found)
