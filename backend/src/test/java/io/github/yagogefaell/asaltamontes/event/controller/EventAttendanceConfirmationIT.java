@@ -237,9 +237,9 @@ class EventAttendanceConfirmationIT extends AbstractIntegrationTest {
         UserAccount member = testData.createUser();
         communityService.joinCommunity(community.getPublicId(), member);
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(owner)).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("title", testData.uniqueName("Firmada"), "type", "MEETUP", "timezone", "Europe/Madrid",
+                        .content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(Map.of("title", testData.uniqueName("Firmada"), "type", "MEETUP", "timezone", "Europe/Madrid",
                                 "startsAt", Instant.now().plus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).toString(),
-                                "communityId", community.getPublicId(), "visibility", "PUBLIC", "hostedByCommunity", true))))
+                                "communityId", community.getPublicId(), "visibility", "PUBLIC", "hostedByCommunity", true)))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         UUID id = UUID.fromString(objectMapper.readTree(response).get("id").asText());
         join(member, id).andExpect(status().isOk());
@@ -287,9 +287,9 @@ class EventAttendanceConfirmationIT extends AbstractIntegrationTest {
         jdbc.update("UPDATE users SET role = 'MODERATOR' WHERE id = ?", moderator.getId());
         UserAccount stranger = testData.createUser();
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(org)).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("title", testData.uniqueName("De la comunidad"), "type", "MEETUP", "timezone", "Europe/Madrid",
+                        .content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(Map.of("title", testData.uniqueName("De la comunidad"), "type", "MEETUP", "timezone", "Europe/Madrid",
                                 "startsAt", Instant.now().plus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).toString(),
-                                "communityId", community.getPublicId(), "visibility", "PUBLIC"))))
+                                "communityId", community.getPublicId(), "visibility", "PUBLIC")))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         UUID id = UUID.fromString(objectMapper.readTree(response).get("id").asText());
         join(member, id).andExpect(status().isOk());
@@ -342,7 +342,7 @@ class EventAttendanceConfirmationIT extends AbstractIntegrationTest {
             body.put("capacity", capacity);
         }
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(organizer))
-                        .contentType(MediaType.APPLICATION_JSON).content(json(body)))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(body))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(objectMapper.readTree(response).get("id").asText());
     }

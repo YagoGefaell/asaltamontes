@@ -193,13 +193,12 @@ public class EventService {
         event.setVisibility(chosen);
         event.setVisibilityCustom(chosen != setting);
         event.setCommunity(community);
-        // T57b: false keeps a draft; true needs everything (Q-4); absent is the current app, published as before
+        // T57b: false keeps a draft; true or absent needs everything (Q-4). BUG-151: absent no longer publishes without a
+        // meeting point, or the event is left out of the map
         boolean draft = Boolean.FALSE.equals(request.publish());
         event.setStatus(draft ? EventStatus.DRAFT : EventStatus.SCHEDULED);
-        if (Boolean.TRUE.equals(request.publish())) {
-            requireComplete(event);
-        }
         if (!draft) {
+            requireComplete(event);
             // T78 (D-062): the fourth open one waits; she can still keep it as a draft
             openEventsLimit.check(organizer.getId(), community, hosted, organizer.getId());
         }

@@ -64,9 +64,9 @@ class BlockedInListsIT extends AbstractIntegrationTest {
         UserAccount ana = testData.createUser();
         UserAccount blockedByAna = testData.createUser();
         UserAccount blockerOfAna = testData.createUser();
-        UUID id = eventService.create(new CreateEventDto(testData.uniqueName("Quedada"), null, EventType.MEETUP,
+        UUID id = eventService.create(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(new CreateEventDto(testData.uniqueName("Quedada"), null, EventType.MEETUP,
                 Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", "Parking", null, null, "Vigo", null, null,
-                10, EventVisibility.PUBLIC, null), organizer).id();
+                10, EventVisibility.PUBLIC, null)), organizer).id();
         for (UserAccount u : new UserAccount[] {ana, blockedByAna, blockerOfAna}) {
             mockMvc.perform(post("/api/events/" + id + "/join").with(auth.bearer(u))).andExpect(status().isOk());
         }

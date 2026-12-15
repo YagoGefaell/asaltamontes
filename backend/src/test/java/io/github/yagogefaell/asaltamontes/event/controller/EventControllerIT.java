@@ -116,7 +116,10 @@ class EventControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.detail").value("El evento tiene que empezar en el futuro"));
         create(ana, event("Al revés", Map.of("endsAt", NEXT_WEEK.minus(1, ChronoUnit.HOURS).toString())))
                 .andExpect(status().isBadRequest());
-        create(ana, event("Media coordenada", Map.of("latitude", 42.2))).andExpect(status().isBadRequest());
+        Map<String, Object> halfPoint = new java.util.HashMap<>();
+        halfPoint.put("latitude", 42.2);
+        halfPoint.put("longitude", null);
+        create(ana, event("Media coordenada", halfPoint)).andExpect(status().isBadRequest());
         create(ana, event("Fuera del mapa", Map.of("latitude", 95.0, "longitude", 1.0))).andExpect(status().isBadRequest());
         create(ana, event("Zona rara", Map.of("timezone", "Marte/Olimpo"))).andExpect(status().isBadRequest());
         create(ana, event("Sin plazas", Map.of("capacity", 0))).andExpect(status().isBadRequest());
@@ -390,7 +393,7 @@ class EventControllerIT extends AbstractIntegrationTest {
 
     private ResultActions create(UserAccount user, Map<String, Object> body) throws Exception {
         return mockMvc.perform(post("/api/events").with(auth.bearer(user))
-                .contentType(MediaType.APPLICATION_JSON).content(json(body)));
+                .contentType(MediaType.APPLICATION_JSON).content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(body))));
     }
 
     private ResultActions update(UserAccount user, UUID id, Map<String, Object> body) throws Exception {

@@ -105,8 +105,8 @@ class EventVisibilityOverrideIT extends AbstractIntegrationTest {
         community(owner, community, Map.of("eventVisibility", "COMMUNITY")).andExpect(status().isOk());
 
         mockMvc.perform(post("/api/events").with(auth.bearer(member)).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(event(Map.of("communityId", community.getPublicId(), "visibility", "PUBLIC",
-                                "customVisibility", true)))))
+                        .content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(event(Map.of("communityId", community.getPublicId(), "visibility", "PUBLIC",
+                                "customVisibility", true))))))
                 .andExpect(status().isForbidden());
         UUID opened = create(owner, event(Map.of("communityId", community.getPublicId(), "visibility", "PUBLIC",
                 "customVisibility", true)));
@@ -163,7 +163,7 @@ class EventVisibilityOverrideIT extends AbstractIntegrationTest {
 
     private UUID create(UserAccount user, Map<String, Object> body) throws Exception {
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(user))
-                        .contentType(MediaType.APPLICATION_JSON).content(json(body)))
+                        .contentType(MediaType.APPLICATION_JSON).content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(body))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(objectMapper.readTree(response).get("id").asText());
     }

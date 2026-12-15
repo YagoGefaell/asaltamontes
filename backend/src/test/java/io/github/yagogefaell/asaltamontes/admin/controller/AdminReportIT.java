@@ -376,7 +376,7 @@ class AdminReportIT extends AbstractIntegrationTest {
         body.put("startsAt", Instant.now().plus(7, ChronoUnit.DAYS).toString());
         body.put("meetingPointName", "Parking");
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(organizer)).contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapperJson(body))).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+                .content(objectMapperJson(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(body)))).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return objectMapper.readTree(response).get("id").asText();
     }
 

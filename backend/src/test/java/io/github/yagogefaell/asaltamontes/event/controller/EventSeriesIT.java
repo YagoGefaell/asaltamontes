@@ -516,7 +516,7 @@ class EventSeriesIT extends AbstractIntegrationTest {
     }
 
     private ResultActions create(UserAccount user, Map<String, Object> body) throws Exception {
-        return mockMvc.perform(post("/api/events").with(auth.bearer(user)).contentType(MediaType.APPLICATION_JSON).content(json(body)));
+        return mockMvc.perform(post("/api/events").with(auth.bearer(user)).contentType(MediaType.APPLICATION_JSON).content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(body))));
     }
 
     private ResultActions edit(UserAccount user, String url, Map<String, Object> body) throws Exception {

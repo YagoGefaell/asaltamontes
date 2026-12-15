@@ -60,7 +60,7 @@ Flujo de 3 pasos y vista previa (T64), punto aproximado (T61), «Puede que sí»
 ## Criterios de aceptación
 - [ ] No se puede publicar sin coordenadas, nombre de punto válido, distancia, nivel y terreno; el `422` lista lo que falta (Q-4).
 - [ ] Un borrador no aparece en ningún listado, mapa ni búsqueda de otra usuaria, ni por id (`404`).
-- [ ] El contador del mapa coincide con las quedadas publicadas de la zona (E-7, BUG-151).
+- [x] El contador del mapa coincide con las quedadas publicadas de la zona (E-7, BUG-151).
 - [ ] La migración de nivel convierte los valores según D-052.2 y está probada sobre una BD con datos.
 - [ ] Los tipos se muestran con su nombre y explicación (Q-7).
 - [ ] Crear en nombre de una comunidad sin ser miembro devuelve `403`.

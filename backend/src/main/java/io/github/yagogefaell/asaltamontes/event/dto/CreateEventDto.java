@@ -22,8 +22,7 @@ import jakarta.validation.constraints.Size;
  * time belongs to the place (D-019). T57a: level, terrain, pace (seconds per km), «nadie se queda atrás», duration (endsAt
  * is derived from it; an endsAt alone still works for old clients), route and registration links, and hostedByCommunity
  * (signed by the community: needs communityId and being its staff). T57b: {@code publish} false keeps it as a draft; true
- * publishes it and needs a real meeting point, distance, level and terrain (422 otherwise). Absent: the behaviour before
- * T57b (published, nothing required), for the form of the current app; it goes away with the new form (T64).
+ * publishes it and needs a real meeting point, distance, level and terrain (422 otherwise). Absent: as true (BUG-151).
  */
 public record CreateEventDto(
     @NotBlank(message = "El título es obligatorio")

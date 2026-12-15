@@ -87,8 +87,8 @@ class PendingAttendanceIT extends AbstractIntegrationTest {
 
     private UUID create(UserAccount org, String title) throws Exception {
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(org)).contentType(MediaType.APPLICATION_JSON)
-                        .content(json(Map.of("title", title, "type", "MEETUP", "timezone", "Europe/Madrid",
-                                "startsAt", Instant.now().plus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).toString()))))
+                        .content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(Map.of("title", title, "type", "MEETUP", "timezone", "Europe/Madrid",
+                                "startsAt", Instant.now().plus(3, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).toString())))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(objectMapper.readTree(response).get("id").asText());
     }

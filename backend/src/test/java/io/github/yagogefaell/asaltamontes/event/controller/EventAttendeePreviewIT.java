@@ -169,7 +169,7 @@ class EventAttendeePreviewIT extends AbstractIntegrationTest {
             body.put("capacity", capacity);
         }
         ResultActions r = mockMvc.perform(post("/api/events").with(auth.bearer(user))
-                .contentType(MediaType.APPLICATION_JSON).content(json(body))).andExpect(status().isCreated());
+                .contentType(MediaType.APPLICATION_JSON).content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(body)))).andExpect(status().isCreated());
         return UUID.fromString(objectMapper.readTree(r.andReturn().getResponse().getContentAsString()).get("id").asText());
     }
 

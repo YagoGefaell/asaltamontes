@@ -264,7 +264,7 @@ class ReportIT extends AbstractIntegrationTest {
         body.put("meetingPointName", "Parking");
         body.putAll(overrides);
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(organizer))
-                .contentType(MediaType.APPLICATION_JSON).content(json(body)))
+                .contentType(MediaType.APPLICATION_JSON).content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(body))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         return objectMapper.readTree(response).get("id").asText();
     }

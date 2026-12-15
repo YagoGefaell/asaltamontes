@@ -68,8 +68,8 @@ class CommunityRecommendationBehaviourIT extends AbstractIntegrationTest {
     }
 
     private UUID publicEventOf(Community community, UserAccount owner, EventType type) {
-        return eventService.create(new CreateEventDto(testData.uniqueName("Quedada"), null, type,
-                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, null, EventVisibility.PUBLIC, community.getPublicId()), owner).id();
+        return eventService.create(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(new CreateEventDto(testData.uniqueName("Quedada"), null, type,
+                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", null, null, null, null, null, null, null, EventVisibility.PUBLIC, community.getPublicId())), owner).id();
     }
 
     private int score(UserAccount viewer, Community community) {

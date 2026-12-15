@@ -482,8 +482,8 @@ class AccountDeletionIT extends AbstractIntegrationTest {
     }
 
     private io.github.yagogefaell.asaltamontes.event.dto.EventDetailsDto newEvent(UserAccount organizer, Integer capacity) {
-        return eventService.create(new CreateEventDto(
+        return eventService.create(TestDataFactory.publishable(new CreateEventDto(
                 testData.uniqueName("Quedada"), null, EventType.MEETUP, Instant.now().plus(3, ChronoUnit.DAYS), null,
-                "Europe/Madrid", "Parking", null, null, "Vigo", null, null, capacity, EventVisibility.PUBLIC, null), organizer);
+                "Europe/Madrid", "Parking", null, null, "Vigo", null, null, capacity, EventVisibility.PUBLIC, null)), organizer);
     }
 }
