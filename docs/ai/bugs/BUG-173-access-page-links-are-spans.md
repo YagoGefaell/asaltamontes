@@ -1,6 +1,6 @@
 # BUG-173 — «Crear cuenta» e «Iniciar sesión» son `span` clicables: no se llega con teclado ni lector de pantalla
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-171-keyboard-reachable-rows`)
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/auth

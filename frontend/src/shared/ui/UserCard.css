@@ -1,35 +1,62 @@
 .user-card {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 1rem;
   background: transparent;
   color: var(--text-color);
   padding: 1rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: none;
-  border-radius: 0;
+  transition: background 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
+/* BUG-171: the profile link covers the whole row; the focus ring goes on the row, not on the text */
+.user-card__link {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch-min);
+  color: inherit;
+  text-decoration: none;
+}
+
+.user-card__link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.user-card__link:focus-visible {
+  outline: none;
+}
+
+.user-card:has(.user-card__link:focus-visible) {
+  outline: var(--focus-outline);
+  outline-offset: -2px;
+}
+
+.user-card__avatar {
+  display: flex;
+  flex-shrink: 0;
+}
+
 @media (hover: hover) {
-  .user-card:hover {
+  .user-card:has(.user-card__link:hover) {
     background: var(--hover-color);
   }
-}
 
-.user-card.pressed {
-  background: var(--background-alt);
-  transform: none;
-}
-
-@media (hover: hover) {
-  .user-card:hover .user-avatar {
+  .user-card__link:hover .user-avatar {
     opacity: 0.9;
   }
 }
 
-.user-card.pressed .user-avatar {
+.user-card:has(.user-card__link:active) {
+  background: var(--background-alt);
+}
+
+.user-card__link:active .user-avatar {
   opacity: 0.8;
 }
 
@@ -38,6 +65,7 @@
   flex-direction: column;
   gap: 0.25rem;
   flex: 1;
+  min-width: 0;
 }
 
 .user-card-action {
@@ -70,13 +98,4 @@
   color: var(--text-muted);
   font-weight: 400;
   margin: 0;
-}
-
-/* Mantener colores consistentes en todos los estados */
-.user-card.pressed .user-name {
-  color: var(--text-color);
-}
-
-.user-card.pressed .user-username {
-  color: var(--text-muted);
 }

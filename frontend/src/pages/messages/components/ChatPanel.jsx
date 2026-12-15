@@ -274,11 +274,13 @@ const ChatPane = ({
         onBack={onLeaveChat}
         backLabel="Volver"
       >
-        <div
+        {/* BUG-171: a real button, so the profile or the group info is reachable by keyboard and screen reader */}
+        <button
+          type="button"
           className="chat-title"
           onClick={(event) => (isGroup && onOpenGroupInfo ? onOpenGroupInfo() : onOpenUserProfile(selectedChat, event))}
         >
-          <div className="chat-avatar" aria-hidden="true">
+          <span className="chat-avatar" aria-hidden="true">
             {selectedChat.avatarUrl ? (
               <img
                 src={selectedChat.avatarUrl}
@@ -289,16 +291,16 @@ const ChatPane = ({
             ) : (
               selectedChat.avatar
             )}
-          </div>
-          <div className="chat-title-text">
+          </span>
+          <span className="chat-title-text">
             <span className="chat-name">{selectedChat.name}</span>
             <span className="chat-status">
               {isGroup
                 ? groupSubtitle(groupParticipants?.names, groupParticipants?.count)
                 : `@${selectedChat.name}`}
             </span>
-          </div>
-        </div>
+          </span>
+        </button>
       </PageHeader>
 
       <div

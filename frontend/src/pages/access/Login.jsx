@@ -29,10 +29,6 @@ function Login() {
   // A new email goes to /register, pre-filled from Google (BUG-112)
   const handleGoogleError = (err) => setErrorMessage(err.message);
 
-  const handleRegisterRedirect = () => {
-    navigate("/register", { state: keepReturnTo(state) });
-  };
-
   return (
     <div className="login-container has-legal-footer">
       <h2 className="login-title">Iniciar Sesión</h2>
@@ -54,12 +50,7 @@ function Login() {
 
       <p className="login-register">
         ¿No tienes cuenta?{" "}
-        <span
-          style={{ cursor: "pointer", color: "var(--primary)" }}
-          onClick={handleRegisterRedirect}
-        >
-          Crear cuenta
-        </span>
+        <Link to="/register" state={keepReturnTo(state)}>Crear cuenta</Link>
       </p>
       <CookieNotice />
       <LegalLinks />

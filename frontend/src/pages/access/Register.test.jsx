@@ -209,7 +209,7 @@ describe('Register with invitations (T25b)', () => {
     }
     render(<MemoryRouter initialEntries={[{ pathname: '/register', state: { from } }]}><Register /><Where /><State /></MemoryRouter>)
     await waitFor(() => expect(getRegistrationModeRequest).toHaveBeenCalled())
-    fireEvent.click(screen.getByText('Iniciar sesión'))
+    fireEvent.click(screen.getByRole('link', { name: 'Iniciar sesión' }))
 
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/login$/))
     expect(screen.getByTestId('state')).toHaveTextContent(from)

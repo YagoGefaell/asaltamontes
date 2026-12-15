@@ -216,6 +216,14 @@ body.chat-open .bottom-nav {
   align-items: center;
   gap: 0.6rem;
   min-width: 0;
+  /* BUG-171: it is a <button>; it keeps the look of the header text */
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
 .chat-avatar {

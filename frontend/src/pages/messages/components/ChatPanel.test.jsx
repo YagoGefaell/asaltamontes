@@ -28,6 +28,24 @@ describe('ChatPanel', () => {
     expect(screen.queryByRole('button', { name: 'Más opciones' })).not.toBeInTheDocument()
   })
 
+  it('opens her profile from a title button reachable by keyboard (BUG-171)', () => {
+    const onOpenUserProfile = vi.fn()
+    renderPanel({ onOpenUserProfile })
+
+    fireEvent.click(screen.getByRole('button', { name: /Bea/ }))
+
+    expect(onOpenUserProfile).toHaveBeenCalledWith(expect.objectContaining({ name: 'Bea' }), expect.anything())
+  })
+
+  it('opens the group info from the title button of a group (BUG-171)', () => {
+    const onOpenGroupInfo = vi.fn()
+    renderPanel({ selectedChat: { id: 2, name: 'Grupo Pirineo', type: 'GROUP' }, onOpenGroupInfo })
+
+    fireEvent.click(screen.getByRole('button', { name: /Grupo Pirineo/ }))
+
+    expect(onOpenGroupInfo).toHaveBeenCalled()
+  })
+
   it('limits the input to the backend maximum of 2000 characters', () => {
     renderPanel()
 
