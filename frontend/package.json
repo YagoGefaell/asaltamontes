@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "lint": "eslint . && node scripts/check-colors.mjs",
+    "lint": "eslint . && node scripts/check-colors.mjs && node scripts/check-type-scale.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "preview": "vite preview",

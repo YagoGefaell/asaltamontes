@@ -57,7 +57,7 @@
 }
 
 .admin-tile__value {
-  font-size: var(--text-xl);
+  font-size: var(--text-2xl);
   font-weight: 700;
   overflow-wrap: anywhere;
 }

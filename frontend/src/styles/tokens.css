@@ -4,13 +4,15 @@
  * Regla: ningun color hexadecimal fuera de este archivo y global.css (npm run lint:colors).
  */
 :root {
-  /* Escala tipografica */
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
+  /* Escala tipografica: 4 tamanos como maximo (UX-14, T70a). Nada de tamanos sueltos (npm run lint) */
+  --text-xs: 0.75rem;   /* 12 px: bloque de fecha, etiquetas pequenas */
+  --text-sm: 0.875rem;  /* 14 px: metadatos, chips */
+  --text-base: 1rem;    /* 16 px: cuerpo, titulo de tarjeta, botones, campos */
+  --text-2xl: 1.5rem;   /* 24 px: titulo de pantalla, numero del dia */
+
+  /* Tamano de iconos (svg con 1em y glifos como flechas o la x): no es texto */
+  --icon-md: 1.25rem;
+  --icon-lg: 2.25rem;
 
   /* Espaciado */
   --space-1: 0.25rem;

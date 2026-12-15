@@ -46,7 +46,7 @@
   padding: 1rem;
   border: none;
   border-radius: var(--radius-md);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   font-weight: bold;
   cursor: pointer;
 }

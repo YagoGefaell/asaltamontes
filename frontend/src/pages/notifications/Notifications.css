@@ -152,7 +152,7 @@
 .notif-section__title {
   margin: 0;
   padding: var(--space-4) var(--space-4) var(--space-2);
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   font-weight: 700;
   color: var(--text-color);
 }

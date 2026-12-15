@@ -13,7 +13,7 @@
 
 .events-calendar__head h2 {
   margin: 0;
-  font-size: var(--text-lg);
+  font-size: var(--text-base);
   font-weight: 700;
   color: var(--text-color);
 }
@@ -27,7 +27,7 @@
   border: 0;
   background: transparent;
   color: var(--text-color);
-  font-size: var(--text-xl);
+  font-size: var(--icon-md);
   border-radius: var(--radius-pill);
   cursor: pointer;
 }

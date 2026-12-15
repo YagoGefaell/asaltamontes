@@ -44,6 +44,6 @@
 }
 
 .frr__arrow {
-  font-size: var(--text-xl);
+  font-size: var(--icon-md);
   opacity: 0.6;
 }

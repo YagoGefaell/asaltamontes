@@ -111,7 +111,7 @@
   align-items: center;
   justify-content: center;
   color: var(--text-muted);
-  font-size: calc(var(--text-2xl) * 1.5);
+  font-size: var(--icon-lg);
 }
 
 .image-uploader__tap-badge {

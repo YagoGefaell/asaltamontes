@@ -29,7 +29,7 @@
   border: 0;
   background: none;
   color: var(--text-muted);
-  font-size: 1.25rem;
+  font-size: var(--icon-md);
   cursor: pointer;
 }
 
@@ -81,7 +81,7 @@
   border-color: var(--action);
   background: var(--action);
   color: var(--on-action);
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
 }
 
 .first-steps__chevron {
