@@ -125,7 +125,7 @@
   height: 32px;
   border: 2px solid var(--surface);
   border-radius: 50%;
-  background: var(--primary);
+  background: var(--action);
   color: var(--on-primary);
   font-size: var(--text-sm);
 }

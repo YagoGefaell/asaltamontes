@@ -29,7 +29,7 @@ export default function EventMap({ latitude, longitude, label }) {
   return (
     <MapContainer center={[latitude, longitude]} zoom={14} scrollWheelZoom={false} className="event-map">
       <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_TILES} />
-      <Marker position={[latitude, longitude]} icon={meetingIcon}>
+      <Marker position={[latitude, longitude]} icon={meetingIcon} alt={label || 'Punto de encuentro'}>
         {label && <Popup>{label}</Popup>}
       </Marker>
       <KeepSize />

@@ -118,7 +118,7 @@ body.chat-open .bottom-nav {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: linear-gradient(45deg, var(--primary), var(--primary-light));
+  background: var(--action);
   color: var(--on-primary);
   display: inline-flex;
   align-items: center;
@@ -223,7 +223,7 @@ body.chat-open .bottom-nav {
   height: 38px;
   border-radius: 50%;
   border: 1px solid var(--primary);
-  background: linear-gradient(45deg, var(--primary), var(--primary-light));
+  background: var(--action);
   color: var(--on-primary);
   font-weight: 700;
   box-sizing: border-box;
@@ -297,7 +297,7 @@ body.chat-open .bottom-nav {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: linear-gradient(45deg, var(--primary), var(--primary-light));
+  background: var(--action);
   color: var(--on-primary);
   font-weight: 700;
   box-sizing: border-box;
@@ -337,7 +337,7 @@ body.chat-open .bottom-nav {
   padding: 0 6px;
   box-sizing: border-box;
   border-radius: var(--radius-pill);
-  background: var(--primary);
+  background: var(--action);
   color: var(--on-primary);
   font-size: var(--text-xs);
   font-weight: 700;
@@ -433,7 +433,7 @@ body.chat-open .bottom-nav {
 }
 
 .message.sent {
-  background: linear-gradient(135deg, var(--primary), var(--primary-light));
+  background: var(--action);
   color: var(--on-primary);
   margin-left: auto;
 }
@@ -507,7 +507,7 @@ body.chat-open .bottom-nav {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--primary);
+  background: var(--action);
   color: var(--on-primary);
   font-size: 1.1rem;
   cursor: pointer;
@@ -843,7 +843,7 @@ body.chat-open .bottom-nav {
   min-height: 2.25rem;
   border: none;
   border-radius: 999px;
-  background: var(--primary);
+  background: var(--action);
   color: var(--on-primary);
   font-size: var(--text-sm);
   font-weight: 600;

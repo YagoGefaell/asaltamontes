@@ -9,7 +9,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--primary);
+  background: var(--action);
   color: var(--on-primary);
   font-weight: 700;
   user-select: none;

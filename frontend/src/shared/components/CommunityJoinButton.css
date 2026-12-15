@@ -20,6 +20,7 @@
   transition: transform 0.1s ease, opacity 0.2s ease; /* Quitamos 'all' para que el color cambie instantáneo sin retener el hover */
   font-family: inherit;
   min-width: 120px;
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -29,7 +30,7 @@
    Colores en Estado Normal (Reposo)
    ========================================================================== */
 .community-join-button.not-member {
-  background-color: var(--primary);
+  background-color: var(--action);
   color: var(--on-primary);
 }
 
@@ -81,6 +82,13 @@
 .community-join-button.loading {
   position: relative;
   color: transparent !important;
+}
+
+/* T70d: invisible band so the tap area is 44 px even when the button is shorter (UX-18) */
+.community-join-button::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - var(--touch-min)) / 2)) 0;
 }
 
 /* Spinner animado */

@@ -262,7 +262,9 @@
 }
 
 .event-form__inline-link {
-  padding: 0;
+  /* T70d: 44 px tap area without moving the line (UX-18) */
+  padding: calc((var(--touch-min) - 1lh) / 2) 0;
+  margin: calc((1lh - var(--touch-min)) / 2) 0;
   border: 0;
   background: none;
   color: var(--action-text);

@@ -38,6 +38,7 @@ export default function EventsMapView({ events, onBoundsChange }) {
           key={event.id}
           position={[event.latitude, event.longitude]}
           icon={isMine(event, username) ? myEventIcon : otherEventIcon}
+          alt={event.title}
           // Hers on top when pins overlap (T56b)
           zIndexOffset={isMine(event, username) ? 1000 : 0}
         >

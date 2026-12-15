@@ -35,3 +35,10 @@
 .event-pin--other {
   filter: grayscale(1) opacity(0.75);
 }
+
+/* T70d: Leaflet's +/- buttons are 30 px on touch screens; 44 px like every other target (UX-18) */
+.event-map.leaflet-touch .leaflet-bar a {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  line-height: var(--touch-min);
+}

@@ -68,6 +68,7 @@ export default function LocationPicker({ latitude, longitude, onChange, focus = 
         <Marker
           position={[latitude, longitude]}
           icon={meetingIcon}
+          alt="Punto de encuentro"
           draggable
           eventHandlers={{
             dragend: (e) => {

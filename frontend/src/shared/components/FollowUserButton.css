@@ -20,6 +20,7 @@
   transition: transform 0.1s ease, opacity 0.2s ease; /* Colores instantáneos sin retención de hover */
   font-family: inherit;
   min-width: 120px;
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -29,7 +30,7 @@
    Colores en Estado Normal (Reposo)
    ========================================================================== */
 .follow-user-button.not-following {
-  background-color: var(--primary);
+  background-color: var(--action);
   color: var(--on-primary);
 }
 
@@ -71,8 +72,14 @@
 }
 
 .follow-user-button.loading {
-  position: relative;
   color: transparent !important; /* Oculta el texto de forma segura mientras carga */
+}
+
+/* T70d: the button is 32 px tall to fit the row; this invisible band makes the tap area 44 px (UX-18) */
+.follow-user-button::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - var(--touch-min)) / 2)) 0;
 }
 
 /* Spinner animado */

@@ -34,7 +34,7 @@ Principios, por orden:
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--primary` | `#178B9F` turquesa (montañas) | **Color principal.** Acción principal, enlaces, pestaña activa, foco |
+| `--primary` | `#178B9F` turquesa (montañas); en claro `#137A8C` (= `--action`) para que el texto turquesa pase AA (T70d) | **Color principal.** Acción principal, enlaces, pestaña activa, foco |
 | `--secondary` | `#FFA61A` naranja (cabra) | **Color secundario.** Contadores de no leídos (cabecera de Inicio), bloque de fecha de las tarjetas de quedada. Siempre como fondo con el texto en `--on-secondary` |
 | `--accent` | `#FFDA58` amarillo (sol) | **Tercer color, el de menos uso.** Anillo de "quedada hoy" y destacados puntuales. Nunca texto amarillo sobre blanco (texto encima: `--on-accent`) |
 | `--background` / `--surface` | gris muy claro / blanco | Fondo de página / tarjetas, hojas y barras |
@@ -222,6 +222,9 @@ Inicio · Quedadas · **+** · Comunidades · Perfil, **solo iconos** (con `aria
 - Objetivo táctil ≥ 44×44 px (`--touch-min`), también iconos.
 - Nada que dependa de `hover`. Los estilos `:hover` van dentro de `@media (hover: hover)`: en táctil, una fila **nunca se queda resaltada** al hacer scroll con el dedo encima. Foco visible (`:focus-visible`). Iconos sin texto con `aria-label`.
 - Contraste AA: texto pequeño nunca en `--text-soft` ni sobre `--primary-soft`.
+- Texto blanco solo sobre `--action` (o `--danger-fill` en borrar), nunca sobre `--primary` ni `--primary-light`: `#178B9F` da 4,0:1 (T70d; lo comprueba `src/styles/contrast.test.js` junto con los pares de tokens en claro y oscuro).
+- Un botón que por diseño mide menos de 44 px de alto (filas, enlaces dentro de un texto) amplía su zona sin moverse: `::before` transparente con `inset: min(0px, calc((100% - var(--touch-min)) / 2)) 0` o `padding`/`margin` de `calc((var(--touch-min) - 1lh) / 2)` (T70d).
+- Tamaños de letra siempre en `rem` (tokens), para que respeten el tamaño de letra del sistema; nada en `px` salvo lo que escala con su caja (iniciales del avatar).
 
 ## 5. Componentes disponibles (`frontend/src/shared/`)
 
