@@ -65,8 +65,8 @@ Principios, por orden:
 | Acción | `--action` | `#137A8C` | Botones rellenos («Voy», «Publicar», «Unirme»), pestaña activa. Es un turquesa algo más oscuro que el de la marca porque **`#178B9F` con texto blanco da 4,0:1 y no pasa AA** (UX-20); `#137A8C` da 5,0:1 |
 | Marca | `--brand-turquoise` | `#178B9F` | Iconos, mapa, avatar de la comunidad, todo lo que no lleva texto blanco encima |
 | Acción suave | `--action-soft` / `--action-text` | `#E3F2F4` / `#0F6574` | «Ya vas», chip de nivel, opción elegida en un formulario |
-| Tiempo | `--time` | `#FFA61A` | **Fecha y tiempo**: bloque de fecha, etiqueta «Mañana», contadores de avisos. Texto encima `#222` |
-| Tiempo en texto | `--time-text` | `#8A4B00` (oscuro: `#FFB547`) | «Mañana 19:30», «En 3 días» |
+| Tiempo | `--time` | `#FFA61A` | **Fecha y tiempo**: bloque de fecha, contadores de avisos. Texto encima `#222` |
+| Tiempo en texto | `--time-text` | `#8A4B00` (oscuro: `#FFB547`) | «Mañana 19:30», «En 3 días», «Hoy · » / «Mañana · » delante del título del día en el calendario de Quedadas |
 | Destacado | `--highlight` | `#FFDA58` | Muy poco: «Nadie se queda atrás», «Primera quedada» (siempre en su versión suave) |
 | Peligro | `--danger` | `#C62828` | Cancelada, borrar. Único color de estado además de los anteriores |
 
@@ -78,7 +78,7 @@ Múltiplos de 4; margen lateral 16 px. Radios: 8 (campos), 14 (tarjetas y bloque
 
 ### Tarjeta de quedada (UX-1 a UX-4)
 - **Una sola**, en dos tamaños: completa (listas, feed, comunidad, perfil) y compacta (franja de Inicio, 272 px, dos chips).
-- **Bloque de fecha** naranja: mes en mayúsculas arriba, día grande y día de la semana en minúsculas abajo, como una hoja de calendario («DIC / 2 / mar»). Así «mar» (martes) no se confunde con marzo. Con año si no es el actual. En curso: bloque turquesa «Ahora».
+- **Bloque de fecha** naranja: mes en mayúsculas arriba, día grande y día de la semana en minúsculas abajo, como una hoja de calendario («DIC / 2 / mar»). Así «mar» (martes) no se confunde con marzo. Con año si no es el actual. En curso, el bloque sigue igual y el cuándo empieza por un **punto turquesa de 8 px y «En curso»** en texto turquesa («● En curso · desde las 10:00»), sin bloque relleno, píldora ni animación (Yago, PR 463). Lo mismo en la ficha («● En curso · termina a las 12:00»).
 - Al lado: **cuándo** en naranja y en lenguaje natural («Mañana 19:30 · Castrelos»), **título** (2 líneas como mucho) y **quién organiza** («Quedada de Asaltamontes Vigo ✓» / «Quedada de Irene»).
 - **Chips**: distancia · nivel · terreno · ritmo, siempre con icono y texto. Nivel con tres barras (1, 2, 3 rellenas; «Todos», las tres en contorno) y fondo de acción suave; terreno con su icono (asfalto, pista, trail, mixto); «Nadie se queda atrás» en amarillo suave.
 - **Pie**: caras y «Lucía y 5 más van · 6 de 12» (sin límite de plazas, sin el número); a la derecha, una acción: «Voy» · «Ya vas» · «Puede que sí» · «Lista de espera» · «En espera · 3.ª» · «Organizas» · «Borrador» · «Cancelada».

@@ -144,11 +144,18 @@ describe('EventCard (T58b, UX-1)', () => {
     expect(screen.getByText('Solo la ves tú')).toBeInTheDocument()
   })
 
-  it('in progress the block turns turquoise and says «Ahora»', () => {
+  it('in progress: a quiet «● En curso» in the when line, the block stays the date (Yago, PR 463)', () => {
     const { container } = card({ inProgress: true, startsAt: new Date(Date.now() - 600000).toISOString() })
-    expect(container.querySelector('.event-card__date--live')).toHaveTextContent('Ahora')
-    expect(screen.getByText(/En curso/)).toBeInTheDocument()
+    expect(container.querySelector('.event-card__when')).toHaveTextContent(/^En curso · desde las \d\d:\d\d/)
+    expect(container.querySelector('.event-live__dot')).toBeInTheDocument()
+    expect(container.querySelector('.event-card__date')).not.toHaveTextContent('Ahora')
     expect(screen.queryByRole('button', { name: 'Voy' })).not.toBeInTheDocument()
+  })
+
+  it('in progress in a day section: the block gives the time, so the line does not repeat it', () => {
+    const { container } = card({ inProgress: true, startsAt: new Date(Date.now() - 600000).toISOString() }, { grouped: true })
+    expect(container.querySelector('.event-card__when').textContent).not.toMatch(/desde/)
+    expect(container.querySelector('.event-card__when')).toHaveTextContent(/^En curso/)
   })
 
   it('in a day section the block gives the time instead of the day', () => {
