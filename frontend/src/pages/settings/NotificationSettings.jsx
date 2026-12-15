@@ -10,6 +10,7 @@ import { usePushPermission } from "../../features/push/usePushPermission";
 import { removePushDevice, renewPushDevice, thisPushDeviceId } from "../../features/push/webPush";
 import { SettingsAction, SettingsGroup, SettingsItem, SettingsLink, SettingsToggle } from "../../shared/ui/SettingsRows";
 import FormError from "../../shared/forms/FormError";
+import RowsSkeleton from "../../shared/ui/RowsSkeleton";
 
 const GROUPS = [
   { title: "Personas", types: ["NEW_FOLLOWER", "FOLLOW_REQUEST", "FOLLOW_REQUEST_APPROVED"] },
@@ -134,7 +135,7 @@ export default function NotificationSettings() {
   if (!preferences) {
     return error
       ? <FormError message={error} />
-      : <p className="notification-settings-hint">Cargando…</p>;
+      : <RowsSkeleton count={6} avatar={0} lines={1} action="toggle" flush label="Cargando ajustes" />;
   }
 
   const thisId = thisPushDeviceId();

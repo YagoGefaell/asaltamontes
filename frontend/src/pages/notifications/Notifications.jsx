@@ -12,6 +12,7 @@ import { useFollowRequestsSummary } from "../../features/users/hooks/useFollowRe
 import FollowUserButton from "../../shared/components/FollowUserButton";
 import Avatar from "../../shared/ui/Avatar";
 import EmptyState from "../../shared/ui/EmptyState";
+import RowsSkeleton from "../../shared/ui/RowsSkeleton";
 import { groupByDate } from "../../features/notifications/utils/notificationSections";
 import PageHeader from "../../shared/ui/PageHeader";
 import LoadMore from "../../shared/ui/LoadMore";
@@ -55,6 +56,8 @@ const Notifications = () => {
       )}
 
       <FollowRequestsRow total={requests.total} latest={requests.latest} />
+
+      {!error && loading && all.length === 0 && <RowsSkeleton count={5} avatar={32} label="Cargando notificaciones" />}
 
       {!error && !loading && items.length === 0 && requests.total === 0 && (
         <EmptyState title="No tienes notificaciones" description="Aquí verás quién te sigue y las novedades de tus quedadas y grupos." />

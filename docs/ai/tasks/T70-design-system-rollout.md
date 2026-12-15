@@ -13,7 +13,7 @@ Que toda la app use los tokens y la escala del sistema de diseño de T58a, no so
 ## Alcance
 - **T70a** ✅ Escala tipográfica de 4 tamaños como máximo (UX-14): sustituir los tamaños sueltos. Hecho: cada tamaño suelto o retirado (`--text-lg` 18 → 16; `--text-xl` 20 → 24 en títulos de pantalla y número del día, 16 en el resto; 32 → 24; 10 → 12), iconos con `--icon-md`/`--icon-lg` y `scripts/check-type-scale.mjs` en `npm run lint`.
 - ~~**T70b** Estados vacíos~~ → **pasa a [T86](T86-first-steps-empty-states.md)** (D-074.4).
-- **T70c** Esqueletos con la forma de las tarjetas en todas las listas que aún muestren «Cargando…» (UX-11).
+- **T70c** Esqueletos con la forma de las tarjetas en todas las listas que aún muestren «Cargando…» (UX-11). **Hecho:** `shared/ui/RowsSkeleton` (filas con avatar, líneas y botón o interruptor) en Seguidoras/Siguiendo, Solicitudes de seguimiento, Notificaciones, Usuarias bloqueadas y Ajustes → Notificaciones. Quedan con spinner a pantalla completa, por ser pantallas y no listas, el perfil, el perfil de comunidad y sus ajustes.
 - **T70d** Auditoría de contraste AA, texto que respeta el tamaño de letra del sistema, `aria-label` en iconos y zonas táctiles de 44 px (UX-18, UX-20). Lo que falle, arreglado o registrado como bug.
 - Actualizar `DESIGN.md` según se aplique.
 

@@ -172,4 +172,11 @@ describe('Notifications page', () => {
     fireEvent.click(screen.getByText('Reintentar'))
     expect(actions.refresh).toHaveBeenCalled()
   })
+
+  it('loads with the shape of the rows and no empty state (T70c)', () => {
+    getFollowRequestsRequest.mockReturnValue(new Promise(() => {}))
+    renderPage({ loading: true })
+    expect(screen.getByRole('status', { name: 'Cargando notificaciones' })).toBeTruthy()
+    expect(screen.queryByText('No tienes notificaciones')).toBeNull()
+  })
 })

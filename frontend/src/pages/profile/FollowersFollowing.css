@@ -22,15 +22,6 @@
   padding-bottom: 2rem; /* Espacio adicional al final */
 }
 
-/* Loading */
-.followers-loading,
-.following-loading {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 2rem;
-}
-
 /* Error messages */
 .followers-error,
 .following-error {
@@ -113,12 +104,6 @@
   opacity: 0.6;
   cursor: not-allowed;
   transform: none;
-}
-
-.loading-more {
-  display: flex;
-  justify-content: center;
-  padding: 1rem;
 }
 
 /* Mobile responsive */

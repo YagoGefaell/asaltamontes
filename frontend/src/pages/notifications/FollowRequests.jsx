@@ -4,7 +4,7 @@ import FollowRequestItem from "../../features/users/components/FollowRequestItem
 import EmptyState from "../../shared/ui/EmptyState";
 import PageHeader from "../../shared/ui/PageHeader";
 import LoadMore from "../../shared/ui/LoadMore";
-import Loading from "../../shared/components/Loading";
+import RowsSkeleton from "../../shared/ui/RowsSkeleton";
 import "./FollowRequests.css";
 import useBack from "../../shared/hooks/useBack";
 
@@ -45,7 +45,7 @@ const FollowRequests = () => {
     <div className="follow-requests-page">
       <PageHeader title="Solicitudes de seguimiento" onBack={goBack} />
 
-      {loading && <Loading />}
+      {loading && <RowsSkeleton count={3} avatar={32} action="below" label="Cargando solicitudes" />}
 
       {error && (
         <div className="notif-error" role="alert">

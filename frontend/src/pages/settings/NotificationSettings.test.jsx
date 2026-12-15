@@ -238,4 +238,12 @@ describe('NotificationSettings', () => {
     await screen.findByLabelText('Alguien empieza a seguirme')
     expect(screen.queryByRole('button', { name: 'Volver a registrar este dispositivo' })).not.toBeInTheDocument()
   })
+
+  it('loads with the shape of the settings rows, not «Cargando…» (T70c)', () => {
+    pushState()
+    getNotificationPreferencesRequest.mockReturnValue(new Promise(() => {}))
+    renderPage()
+    expect(screen.getByRole('status', { name: 'Cargando ajustes' })).toBeTruthy()
+    expect(screen.queryByText(/Cargando/)).toBeNull()
+  })
 })

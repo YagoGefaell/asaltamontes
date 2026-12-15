@@ -53,4 +53,15 @@ describe('FollowListPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Borrar búsqueda' }))
     expect(screen.getByText('Ana Pérez')).toBeTruthy()
   })
+
+  it('loads with the shape of the rows, not a spinner (T70c)', async () => {
+    render(
+      <MemoryRouter>
+        <FollowListPage type="followers" title="Seguidoras" fetchFunction={() => new Promise(() => {})}
+          emptyMessage="Sin seguidoras" searchPlaceholder="Buscar en seguidoras..." username="marta" />
+      </MemoryRouter>,
+    )
+    expect(screen.getByRole('status', { name: 'Cargando la lista' })).toBeTruthy()
+    expect(screen.queryByText(/Cargando/)).toBeNull()
+  })
 })
