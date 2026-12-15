@@ -11,7 +11,7 @@ export async function getVerificationRequestsRequest({ before, limit = VERIFICAT
   const page = await apiClient.get(`/api/admin/verification-requests?${params}`)
   return {
     items: Array.isArray(page?.items) ? page.items : [],
-    hasMore: page?.hasMore === true,
+    hasMore: Boolean(page?.nextBefore),
     nextBefore: page?.nextBefore ?? null,
   }
 }

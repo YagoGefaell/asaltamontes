@@ -1,6 +1,6 @@
 # BUG-169 — Denuncias y Verificaciones del panel nunca muestran «Cargar más»
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** probable
 - **Área:** frontend/admin
