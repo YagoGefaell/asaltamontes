@@ -117,7 +117,8 @@ describe('EventDetail (T29m)', () => {
   it('shows chat only when she is going, and who goes with the places', async () => {
     renderPage({ myStatus: 'GOING', maybeCount: 2 })
     expect(screen.getByRole('button', { name: 'Chat de la quedada' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Van 3 de 10' })).toBeInTheDocument()
+    // No «Van X de Y»: the avatars and «Ver todas (N)» say it (Yago, T80c review)
+    expect(screen.queryByText(/Van 3/)).not.toBeInTheDocument()
     expect(screen.getByText('2 puede que sí')).toBeInTheDocument()
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
