@@ -11,7 +11,7 @@ export async function getAdminReportsRequest({ status, type, before, limit = ADM
   const page = await apiClient.get(`/api/admin/reports?${params}`)
   return {
     items: Array.isArray(page?.items) ? page.items : [],
-    hasMore: page?.hasMore === true,
+    hasMore: Boolean(page?.nextBefore),
     nextBefore: page?.nextBefore ?? null,
   }
 }
