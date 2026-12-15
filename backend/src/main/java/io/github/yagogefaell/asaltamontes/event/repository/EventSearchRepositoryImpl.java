@@ -188,7 +188,13 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                     .setParameter("radius", around.radiusKm());
         }
         List<Long> found = ((List<Number>) ids.getResultList()).stream().map(Number::longValue).toList();
-        if (found.isEmpty()) {
+        return summaries(found, userId);
+    }
+
+    /** Soonest first; the caller orders them as it needs. */
+    @Override
+    public List<EventSummaryDto> summaries(List<Long> ids, Long userId) {
+        if (ids.isEmpty()) {
             return List.of();
         }
         CriteriaBuilder cb = entityManager.getCriteriaBuilder();
@@ -196,9 +202,54 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         Root<Event> e = query.from(Event.class);
         Join<Object, Object> community = e.join("community", JoinType.LEFT);
         selectSummary(cb, query, e, community);
-        query.where(e.get("id").in(found));
+        query.where(e.get("id").in(ids));
         query.orderBy(cb.asc(e.get("startsAt")), cb.asc(e.get("id")));
         return withAttendeePreviews(entityManager.createQuery(query).getResultList(), userId);
+    }
+
+    /**
+     * Driven by the source (her communities, the organizers she follows) and the date of publication, both in the partial
+     * indexes of V65; the usual visibility predicates on top.
+     */
+    @Override
+    public List<FeedCandidate> inFeed(Long userId, Instant now, Instant publishedFrom, Instant publishedBefore,
+            Instant startsBefore, int limit) {
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<FeedCandidate> query = cb.createQuery(FeedCandidate.class);
+        Root<Event> e = query.from(Event.class);
+        Join<Object, Object> community = e.join("community", JoinType.LEFT);
+        query.select(cb.construct(FeedCandidate.class, e.get("id"), e.get("publicId"), e.get("publishedAt"), e.get("startsAt"), e.get("timezone")));
+
+        List<Predicate> where = new ArrayList<>();
+        where.add(cb.equal(e.get("status"), EventStatus.SCHEDULED));
+        where.add(cb.isNotNull(e.get("publishedAt")));
+        where.add(endsAtOrAfter(cb, e, now));
+        if (publishedFrom != null) {
+            where.add(cb.greaterThanOrEqualTo(e.get("publishedAt"), publishedFrom));
+        }
+        if (publishedBefore != null) {
+            where.add(cb.lessThan(e.get("publishedAt"), publishedBefore));
+        }
+        if (startsBefore != null) {
+            where.add(cb.greaterThan(e.get("startsAt"), now));
+            where.add(cb.lessThan(e.get("startsAt"), startsBefore));
+        }
+        Subquery<Integer> member = query.subquery(Integer.class);
+        Root<CommunityMember> m = member.from(CommunityMember.class);
+        member.select(cb.literal(1)).where(
+                cb.equal(m.get("community"), e.get("community")),
+                cb.equal(m.get("userAccount").get("id"), userId),
+                cb.notEqual(m.get("status"), MemberStatus.BANNED));
+        Subquery<Integer> followed = query.subquery(Integer.class);
+        Root<UserFollow> follow = followed.from(UserFollow.class);
+        followed.select(cb.literal(1)).where(
+                cb.equal(follow.get("follower").get("id"), userId),
+                cb.equal(follow.get("following"), e.get("organizer")));
+        where.add(cb.or(cb.exists(member), cb.exists(followed)));
+        where.addAll(visibleTo(cb, query, e, community, userId));
+        query.where(where.toArray(Predicate[]::new));
+        query.orderBy(cb.desc(e.get("publishedAt")), cb.desc(e.get("id")));
+        return entityManager.createQuery(query).setMaxResults(limit).getResultList();
     }
 
     /** How many events of the box and the window are looked at before the distance is checked (T78). */

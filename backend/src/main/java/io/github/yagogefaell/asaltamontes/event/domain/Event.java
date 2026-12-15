@@ -191,14 +191,30 @@ public class Event extends PublicIdEntity {
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
+    /** T59c: when it went from draft (or new) to published; null for a draft. Places its card in the home feed. */
+    @Setter(lombok.AccessLevel.NONE)
+    @Column(name = "published_at")
+    private Instant publishedAt;
+
     // Two people editing at once: the second save fails (409) instead of overwriting the first
     @Version
     @Column(nullable = false)
     private long version;
 
+    /** Publishing a draft (T57b) is the moment of publication of the feed (T59c), not when the draft was written. */
+    public void setStatus(EventStatus status) {
+        if (status == EventStatus.SCHEDULED && this.status == EventStatus.DRAFT) {
+            publishedAt = Instant.now();
+        }
+        this.status = status;
+    }
+
     @PrePersist
     protected void onCreate() {
         createdAt = Instant.now();
+        if (status != EventStatus.DRAFT && publishedAt == null) {
+            publishedAt = createdAt;
+        }
     }
 
     @PreUpdate

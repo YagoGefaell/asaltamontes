@@ -19,8 +19,10 @@ import io.github.yagogefaell.asaltamontes.community.dto.CursorPageDto;
 import io.github.yagogefaell.asaltamontes.post.dto.CommentDto;
 import io.github.yagogefaell.asaltamontes.post.dto.CreateCommentDto;
 import io.github.yagogefaell.asaltamontes.post.dto.CreatePostDto;
+import io.github.yagogefaell.asaltamontes.post.dto.FeedPageDto;
 import io.github.yagogefaell.asaltamontes.post.dto.LikeStateDto;
 import io.github.yagogefaell.asaltamontes.post.dto.PostDto;
+import io.github.yagogefaell.asaltamontes.post.service.HomeFeedService;
 import io.github.yagogefaell.asaltamontes.post.service.PostService;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import jakarta.validation.Valid;
@@ -33,6 +35,7 @@ import lombok.RequiredArgsConstructor;
 public class PostController {
 
     private final PostService postService;
+    private final HomeFeedService homeFeedService;
 
     @PostMapping("/posts")
     public ResponseEntity<PostDto> create(@AuthenticationPrincipal UserAccount currentUser, @Valid @RequestBody CreatePostDto dto) {
@@ -51,12 +54,15 @@ public class PostController {
         return ResponseEntity.noContent().build();
     }
 
-    /** Home: posts of her communities and of the people she follows (and hers), newest first. */
+    /**
+     * Home: posts of her communities and of the people she follows (and hers), newest first, and (T59c) the cards of the
+     * events they publish in the same span of time.
+     */
     @GetMapping("/feed")
-    public ResponseEntity<CursorPageDto<PostDto>> feed(@AuthenticationPrincipal UserAccount currentUser,
-                                                       @RequestParam(required = false) String before,
-                                                       @RequestParam(required = false) Integer limit) {
-        return ResponseEntity.ok(postService.feed(currentUser, before, limit));
+    public ResponseEntity<FeedPageDto> feed(@AuthenticationPrincipal UserAccount currentUser,
+                                            @RequestParam(required = false) String before,
+                                            @RequestParam(required = false) Integer limit) {
+        return ResponseEntity.ok(homeFeedService.feed(currentUser, before, limit));
     }
 
     @GetMapping("/communities/{slug}/posts")
