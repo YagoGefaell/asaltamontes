@@ -86,7 +86,7 @@
 ### 3. Durante la fase cerrada (21 feb – 8 mar)
 Arreglos de lo que encuentren las coordinadoras, primero. Si hay hueco, en este orden:
 1. [T76 Coordinadoras](tasks/T76-coordinators-panel.md): que la administración pueda cambiar o retirar capitanas en las comunidades verificadas (D-061.2). `security-reviewer`.
-2. [T60c Registro desde el enlace](tasks/T60-public-event-link.md): volver a la quedada tras registrarse, para la apertura. Sin valor de invitación ni cambios en la autenticación (D-080.8); puede estar casi hecho (`keepReturnTo`).
+2. ~~[T60c Registro desde el enlace](tasks/T60-public-event-link.md)~~ **hecha**: ya lo cubría `keepReturnTo` (T60b); solo tests (D-080.8).
 3. [T69c Métricas](tasks/T69-product-analytics.md): medir la apertura.
 4. [T67 Mensajes «Quedadas · Privados»](tasks/T67-messages-inbox-filter.md).
 5. [T84 Etiquetas y filtros](tasks/T84-event-tags-filters.md).

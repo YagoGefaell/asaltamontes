@@ -1,6 +1,6 @@
 # T60 — Enlace público de quedada con vista previa y registro desde el enlace
 
-- **Estado:** en curso (T60a y T60b hechas; pendientes T60c, registro desde el enlace, y la imagen og generada)
+- **Estado:** en curso (T60a, T60b y T60c hechas; pendiente la imagen og generada)
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T58b (tarjeta). Sin sesión nunca se ve el punto exacto ni su nombre, solo la ciudad (D-056.3, sustituye a la dependencia de T61). T60b depende de T60a; T60c de T60b
 - **Rama sugerida:** `feat/T60a-public-event-og`, `feat/T60b-public-event-page`, `feat/T60c-signup-from-event-link`
@@ -33,6 +33,7 @@ Que una quedada compartida por WhatsApp se vea bien en la vista previa, se abra 
 - Banner discreto con la promesa («Encuentra con quién salir a correr esta semana») y «Ya tengo cuenta».
 
 ### T60c — Registrarse desde el enlace y completar el apuntado
+- **Hecho (2026-12-15):** ya lo cubría `keepReturnTo`/`returnTo` de T60b, sin tocar `AuthService` (D-012, D-080.8). «Voy» y «Ya tengo cuenta» llevan `state.from = /events/{id}`; el registro por email, el de Google (cuenta nueva por `RegisterFromGoogle`, cuenta existente por `PublicOnlyGuard`) y el login vuelven a la quedada, y el paso login ↔ registro conserva el destino. Apuntarse no exige email verificado, así que «Voy» funciona en la ficha nada más entrar. T60c solo añade los tests que faltaban (`Login.test.jsx` y el paso registro → login). Lo de abajo sobre `eventInvite`, apuntado automático y límites por quedada queda sin efecto.
 - El enlace de una quedada **pública** vale como invitación (D-052.3): el registro (email y Google) acepta, en lugar del código, un `eventInvite` que es el `publicId` de una quedada `PUBLIC` publicada y futura. Los de quedadas `PRIVATE` o `COMMUNITY` no valen.
 - Se **extiende** `AuthService` en el sitio, como el código de invitación (D-012): mismo camino, otra fuente de invitación. Se guarda de dónde vino el alta para la medición (`registro_desde_enlace`, T69).
 - Tras verificar el email (o al volver de Google), se completa el apuntado a esa quedada y se abre su ficha. Si se ha llenado, entra en la lista de espera y se le dice.
