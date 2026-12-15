@@ -118,8 +118,26 @@ public record CreateEventDto(
 
     // T80a (D-065): it repeats every week or every two weeks; absent = a single event
     @jakarta.validation.Valid
-    RepeatDto repeat
+    RepeatDto repeat,
+
+    // T84 (D-066.6): slugs of the active list, at most 3; absent or empty = none
+    @Size(max = 3, message = "Como máximo 3 etiquetas")
+    java.util.List<String> tags
 ) {
+
+    /** The fields before T84: no tags. */
+    public CreateEventDto(String title, String description, EventType type, Instant startsAt, Instant endsAt,
+            String timezone, String meetingPointName, Double latitude, Double longitude, String city,
+            BigDecimal distanceKm, Integer elevationGainM, Integer capacity, EventVisibility visibility, UUID communityId,
+            EventLevel level, EventTerrain terrain, Integer paceMinSPerKm, Integer paceMaxSPerKm, Boolean noOneLeftBehind,
+            Integer durationMin, String routeUrl, String externalUrl, Boolean hostedByCommunity, Boolean publish,
+            Boolean customVisibility, UUID meetingPointPhotoMediaId, String whatToBring, Boolean hasStop, String stopNote,
+            String regroupPoint, RepeatDto repeat) {
+        this(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude, longitude, city,
+                distanceKm, elevationGainM, capacity, visibility, communityId, level, terrain, paceMinSPerKm, paceMaxSPerKm,
+                noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity, publish, customVisibility,
+                meetingPointPhotoMediaId, whatToBring, hasStop, stopNote, regroupPoint, repeat, null);
+    }
 
     /** The fields before T80a: a single event. */
     public CreateEventDto(String title, String description, EventType type, Instant startsAt, Instant endsAt,
@@ -132,7 +150,7 @@ public record CreateEventDto(
         this(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude, longitude, city,
                 distanceKm, elevationGainM, capacity, visibility, communityId, level, terrain, paceMinSPerKm, paceMaxSPerKm,
                 noOneLeftBehind, durationMin, routeUrl, externalUrl, hostedByCommunity, publish, customVisibility,
-                meetingPointPhotoMediaId, whatToBring, hasStop, stopNote, regroupPoint, null);
+                meetingPointPhotoMediaId, whatToBring, hasStop, stopNote, regroupPoint, (RepeatDto) null);
     }
 
     /** The fields before T87a: nothing in «Qué saber». */

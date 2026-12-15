@@ -2,6 +2,8 @@ package io.github.yagogefaell.asaltamontes.event.domain;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 import io.github.yagogefaell.asaltamontes.common.identifier.PublicIdEntity;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
@@ -15,6 +17,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
@@ -190,6 +194,12 @@ public class Event extends PublicIdEntity {
 
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
+
+    // T84 (D-066.6): at most 3 of the closed list (checked by the service)
+    @ManyToMany
+    @JoinTable(name = "event_tags", joinColumns = @JoinColumn(name = "event_id"),
+            inverseJoinColumns = @JoinColumn(name = "tag_id"))
+    private Set<Tag> tags = new LinkedHashSet<>();
 
     // Two people editing at once: the second save fails (409) instead of overwriting the first
     @Version

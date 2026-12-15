@@ -68,6 +68,7 @@ public class EventSeriesService {
     private final UserActionLimiter limiter;
     private final ApplicationEventPublisher eventPublisher;
     private final MediaReferenceService mediaReferences;
+    private final TagService tagService;
 
     /**
      * A new event that repeats: the first occurrence is created as any event (same checks, limit of open events, notice to
@@ -353,6 +354,10 @@ public class EventSeriesService {
         if (changes.has("visibility") && changes.visibility() != null) {
             eventService.requireVisibilityChoice(series.getCommunity(), user, changes.visibility());
         }
+        if (changes.has("tags")) {
+            // T84: checked once for the template, as for each occurrence (only the active list, at most 3)
+            tagService.resolve(changes.tags());
+        }
         if (request.hasEndsOn() && request.endsOn() != null && request.endsOn().isBefore(series.getFirstDate())) {
             throw new BadRequestException("La serie no puede terminar antes de la primera quedada");
         }
@@ -515,6 +520,7 @@ public class EventSeriesService {
                 hasStop,
                 !hasStop ? null : c.has("stopNote") ? EventService.blankToNull(c.stopNote()) : t.stopNote(),
                 c.has("regroupPoint") ? EventService.blankToNull(c.regroupPoint()) : t.regroupPoint(),
-                hostId);
+                hostId,
+                c.has("tags") ? List.copyOf(TagService.normalized(c.tags())) : t.tags());
     }
 }

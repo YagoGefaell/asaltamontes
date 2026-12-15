@@ -21,7 +21,10 @@ import io.github.yagogefaell.asaltamontes.event.domain.Event;
 import io.github.yagogefaell.asaltamontes.event.domain.EventAttendee;
 import io.github.yagogefaell.asaltamontes.event.domain.EventSchedule;
 import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
+import io.github.yagogefaell.asaltamontes.event.domain.EventLevel;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
+import io.github.yagogefaell.asaltamontes.event.domain.Tag;
+import io.github.yagogefaell.asaltamontes.event.dto.TagDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventAttendeePreviewDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventFilter;
 import io.github.yagogefaell.asaltamontes.event.dto.EventSummaryDto;
@@ -90,10 +93,10 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         selectSummary(cb, query, e, community);
         query.where(draftsOf(cb, query, e, community, userId).toArray(Predicate[]::new));
         query.orderBy(cb.asc(e.get("startsAt")), cb.asc(e.get("id")));
-        List<EventSummaryDto> content = entityManager.createQuery(query)
+        List<EventSummaryDto> content = withTags(entityManager.createQuery(query)
                 .setFirstResult((int) pageable.getOffset())
                 .setMaxResults(pageable.getPageSize())
-                .getResultList();
+                .getResultList());
         return PageableExecutionUtils.getPage(content, pageable, () -> {
             CriteriaQuery<Long> count = cb.createQuery(Long.class);
             Root<Event> ce = count.from(Event.class);
@@ -398,9 +401,30 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 .getResultList()) {
             mine.put((UUID) r[0], (String) r[1]);
         }
-        return page.stream()
+        return withTags(page.stream()
                 .map(s -> s.withAttendeePreview(byEvent.getOrDefault(s.id(), List.of())).withMyStatus(mine.get(s.id())))
-                .toList();
+                .toList());
+    }
+
+    /** T84: the active tags of each event of the page, in ONE extra query whatever the page size (no N+1). */
+    @SuppressWarnings("unchecked")
+    private List<EventSummaryDto> withTags(List<EventSummaryDto> page) {
+        if (page.isEmpty()) {
+            return page;
+        }
+        Map<UUID, List<TagDto>> byEvent = new HashMap<>();
+        for (Object[] r : (List<Object[]>) entityManager.createNativeQuery("""
+                SELECT e.public_id, t.slug, t.name FROM event_tags et
+                JOIN events e ON e.id = et.event_id
+                JOIN tags t ON t.id = et.tag_id
+                WHERE e.public_id IN (:ids) AND t.active
+                ORDER BY e.public_id, t.position, t.name
+                """)
+                .setParameter("ids", page.stream().map(EventSummaryDto::id).toList())
+                .getResultList()) {
+            byEvent.computeIfAbsent((UUID) r[0], k -> new ArrayList<>()).add(new TagDto((String) r[1], (String) r[2]));
+        }
+        return page.stream().map(s -> s.withTags(byEvent.getOrDefault(s.id(), List.of()))).toList();
     }
 
     /** T72 (D-059): a FRIENDS event is seen by her friends (they follow each other), a FOLLOWERS one by her followers, and any event by whoever is in it (T94). */
@@ -533,6 +557,9 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
         if (f.organizerKey() != null) {
             where.add(cb.equal(e.get("organizer").get("id"), f.organizerKey()));
         }
+        if (f.traits() != null) {
+            traits(cb, query, e, f.traits(), where);
+        }
         if (f.followedByMe()) {
             Subquery<Integer> followed = query.subquery(Integer.class);
             Root<UserFollow> follow = followed.from(UserFollow.class);
@@ -540,6 +567,45 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                     cb.equal(follow.get("follower").get("id"), userId),
                     cb.equal(follow.get("following"), e.get("organizer")));
             where.add(cb.exists(followed));
+        }
+    }
+
+    /** T84: see {@link EventFilter.Traits}. */
+    private static void traits(CriteriaBuilder cb, CriteriaQuery<?> query, Root<Event> e, EventFilter.Traits t,
+            List<Predicate> where) {
+        if (t.level() == EventLevel.ALL) {
+            where.add(cb.or(cb.isNull(e.get("level")), cb.equal(e.get("level"), EventLevel.ALL)));
+        } else if (t.level() != null) {
+            where.add(cb.or(cb.isNull(e.get("level")), e.get("level").in(t.level(), EventLevel.ALL)));
+        }
+        if (t.terrain() != null) {
+            where.add(cb.equal(e.get("terrain"), t.terrain()));
+        }
+        if (t.paceSPerKm() != null) {
+            // Without pace, for every pace (D-066.2); paceMin is the fastest (fewer seconds per km)
+            Expression<Integer> min = e.get("paceMinSPerKm");
+            Expression<Integer> max = e.get("paceMaxSPerKm");
+            where.add(cb.and(
+                    cb.or(cb.isNull(min), cb.lessThanOrEqualTo(min, t.paceSPerKm())),
+                    cb.or(cb.isNull(max), cb.greaterThanOrEqualTo(max, t.paceSPerKm()))));
+        }
+        if (t.tag() != null) {
+            // One EXISTS on the PK of event_tags; an inactive tag filters nothing in (it is not shown either)
+            Subquery<Integer> tagged = query.subquery(Integer.class);
+            Root<Event> te = tagged.correlate(e);
+            Join<Event, Tag> tag = te.join("tags");
+            tagged.select(cb.literal(1)).where(cb.equal(tag.get("slug"), t.tag()), cb.isTrue(tag.get("active")));
+            where.add(cb.exists(tagged));
+        }
+        if (t.timeOfDay() != null) {
+            // Hour of the start in the time zone of the event (timestamptz → local timestamp)
+            Expression<Integer> hour = cb.function("date_part", Double.class, cb.literal("hour"),
+                    cb.function("timezone", java.time.LocalDateTime.class, e.get("timezone"), e.get("startsAt")))
+                    .as(Integer.class);
+            EventFilter.TimeOfDay d = t.timeOfDay();
+            where.add(d.fromHour < d.toHour
+                    ? cb.and(cb.greaterThanOrEqualTo(hour, d.fromHour), cb.lessThan(hour, d.toHour))
+                    : cb.or(cb.greaterThanOrEqualTo(hour, d.fromHour), cb.lessThan(hour, d.toHour)));
         }
     }
 

@@ -102,6 +102,10 @@ public record UpdateEventDto(
     @Size(max = 200, message = "El punto de reagrupamiento no puede superar los 200 caracteres")
     String regroupPoint,
 
+    // T84: slugs of the active list, at most 3; null or empty clears them
+    @Size(max = 3, message = "Como máximo 3 etiquetas")
+    java.util.List<String> tags,
+
     @JsonIgnore
     Set<String> present
 ) {
@@ -113,7 +117,7 @@ public record UpdateEventDto(
         return new UpdateEventDto(title, description, type, startsAt, endsAt, timezone, meetingPointName, latitude,
                 longitude, city, distanceKm, elevationGainM, capacity, level, terrain, paceMinSPerKm, paceMaxSPerKm,
                 noOneLeftBehind, durationMin, routeUrl, externalUrl, visibility, meetingPointPhotoMediaId, whatToBring, hasStop,
-                stopNote, regroupPoint, Set.copyOf(fields));
+                stopNote, regroupPoint, tags, Set.copyOf(fields));
     }
 
     /** T80a: the same changes plus a new start (an edit of the time of a series, for one of its occurrences). */
@@ -123,6 +127,6 @@ public record UpdateEventDto(
         return new UpdateEventDto(title, description, type, start, endsAt, timezone, meetingPointName, latitude,
                 longitude, city, distanceKm, elevationGainM, capacity, level, terrain, paceMinSPerKm, paceMaxSPerKm,
                 noOneLeftBehind, durationMin, routeUrl, externalUrl, visibility, meetingPointPhotoMediaId, whatToBring, hasStop,
-                stopNote, regroupPoint, Set.copyOf(fields));
+                stopNote, regroupPoint, tags, Set.copyOf(fields));
     }
 }
