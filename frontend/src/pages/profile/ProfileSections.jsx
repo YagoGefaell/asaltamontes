@@ -1,0 +1,210 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { FiChevronRight } from "react-icons/fi";
+import EmptyNote from "../../shared/ui/EmptyNote";
+import Skeleton from "../../shared/ui/Skeleton";
+import Avatar from "../../shared/ui/Avatar";
+import Button from "../../shared/forms/Button";
+import LoadMore from "../../shared/ui/LoadMore";
+import EventCard from "../../features/events/components/EventCard";
+import { EVENT_ORIGINS } from "../../features/events/utils/eventOrigins.js";
+import { useSearchSection } from "../../features/search/hooks/useSearchSection";
+import { getMyDraftsRequest, getUserEventsRequest } from "../../features/events/services/events.service";
+import { getMyCommunitiesRequest, getUserCommunitiesRequest } from "../../features/communities/services/communities.service";
+import { communityPath } from "../../features/communities/utils/communityPath.js";
+import { useCursorList } from "../../features/communities/hooks/useCursorList";
+import { getUserPostsRequest } from "../../features/posts/services/posts.service";
+import PostCard from "../../features/posts/components/PostCard";
+
+// What she organizes goes in a horizontal row of compact cards (Yago, PR 464); «Ver todas» when more than one
+export const PROFILE_EVENTS_PREVIEW = 10;
+const EVENTS_ON_SCREEN = 1;
+// Communities asked for the horizontal row; «Ver todas» when there are more than fit on a phone
+const COMMUNITIES_ROW_SIZE = 10;
+const COMMUNITIES_ON_SCREEN = 4;
+
+export function Rows({ count = 2, height, testId = "profile-skeleton" }) {
+  return (
+    <div className="pf-skeletons" data-testid={testId}>
+      {Array.from({ length: count }, (_, i) => (
+        <Skeleton key={i} height={height} />
+      ))}
+    </div>
+  );
+}
+
+export function ErrorBox({ message, onRetry }) {
+  return (
+    <div className="pf-error" role="alert">
+      <p>{message}</p>
+      <Button variant="outline" size="small" onClick={onRetry}>Reintentar</Button>
+    </div>
+  );
+}
+
+/**
+ * One section of the scrollable profile (D-079): short title and, if there is more, «Ver todas» to its screen.
+ * `hideTitle` drops the visible head (the section keeps its accessible name).
+ */
+function Section({ title, seeAllTo, busy, hideTitle = false, children }) {
+  return (
+    <section className="pf-section" aria-label={title} aria-busy={busy || undefined}>
+      {!hideTitle && (
+        <div className="pf-section__head">
+          <h2 className="pf-section__title">{title}</h2>
+          {seeAllTo && <Link className="pf-section__more" to={seeAllTo} aria-label={`Ver todas: ${title}`}>Ver todas</Link>}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+/** How many drafts she has (T57c), only on her own profile; they are listed on /me/events. A failure hides the line. */
+function useDraftCount(enabled) {
+  const [drafts, setDrafts] = useState({ count: 0, more: false });
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let active = true;
+    getMyDraftsRequest({ size: 20 })
+      .then((result) => active && setDrafts({ count: result.items.length, more: result.hasMore }))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [enabled]);
+  return drafts;
+}
+
+/**
+ * «Quedadas» (D-079.3): how many she went to (public number, D-072.2), a link to the list only for her and her
+ * friends (D-072.3), and the first upcoming events she organizes (D-023). Never which events she goes to.
+ */
+export function ProfileEventsSection({ username, isOwn, attendedCount = 0, canViewAttended = false }) {
+  const from = useMemo(() => new Date().toISOString(), []);
+  const organized = useSearchSection(
+    (page) => getUserEventsRequest(username, { page, size: PROFILE_EVENTS_PREVIEW, from }),
+    `profile-events:${username}`,
+    Boolean(username),
+  );
+  const drafts = useDraftCount(isOwn);
+  const base = isOwn ? "/me" : `/users/${username}`;
+  const { items, loading, error, hasMore, retry } = organized;
+  const attended = Number(attendedCount) || 0;
+  const hasOrganized = !loading && !error && items.length > 0;
+
+  // Someone else's profile: an empty section is not shown (D-079)
+  if (!isOwn && attended === 0 && !loading && !error && items.length === 0) return null;
+
+  const attendedText = isOwn
+    ? (attended === 1 ? "quedada a la que has ido" : "quedadas a las que has ido")
+    : (attended === 1 ? "quedada a la que ha ido" : "quedadas a las que ha ido");
+
+  // Her own profile before her first quedada: no «Quedadas» title, just the line to find one (Yago, PR 464)
+  return (
+    <Section title="Quedadas" busy={loading} hideTitle={isOwn && attended === 0}>
+      {attended > 0 && (canViewAttended || isOwn ? (
+        <Link className="pf-count" to={`${base}/attended`}>
+          <span className="pf-count__number">{attended}</span>
+          <span className="pf-count__label">{attendedText}</span>
+          <FiChevronRight aria-hidden="true" />
+        </Link>
+      ) : (
+        <div className="pf-count">
+          <span className="pf-count__number">{attended}</span>
+          <span className="pf-count__label">{attendedText}</span>
+        </div>
+      ))}
+      {isOwn && attended === 0 && (
+        <EmptyNote text="Aún no has ido a ninguna quedada." actionLabel="Busca una" to="/events" />
+      )}
+      {isOwn && drafts.count > 0 && (
+        <Link className="pf-drafts-link" to="/me/events">
+          <span>{drafts.count === 1 && !drafts.more ? "1 borrador" : `${drafts.count}${drafts.more ? "+" : ""} borradores`}</span>
+          <FiChevronRight aria-hidden="true" />
+        </Link>
+      )}
+      {loading && <Rows height="104px" />}
+      {!loading && error && <ErrorBox message={error} onRetry={retry} />}
+      {hasOrganized && (
+        <>
+          <div className="pf-subhead">
+            <p className="pf-subhead__label">{isOwn ? "Organizas" : "Organiza"}</p>
+            {(hasMore || items.length > EVENTS_ON_SCREEN) && (
+              <Link className="pf-section__more" to={`${base}/events`} aria-label={isOwn ? "Ver todas las que organizas" : "Ver todas las que organiza"}>
+                Ver todas
+              </Link>
+            )}
+          </div>
+          <ul className="pf-events" aria-label={isOwn ? "Quedadas que organizas" : "Quedadas que organiza"}>
+            {items.map((event) => (
+              <li className="pf-events__item" key={event.id}>
+                <EventCard event={event} variant="compact" origin={EVENT_ORIGINS.PROFILE} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Section>
+  );
+}
+
+/** «Comunidades»: a horizontal row (her own: all of hers; someone else's: the public ones) and «Ver todas». */
+export function ProfileCommunitiesSection({ username, isOwn }) {
+  const { items, loading, error, hasMore, retry } = useSearchSection(
+    (page) => (isOwn
+      ? getMyCommunitiesRequest({ page, size: COMMUNITIES_ROW_SIZE })
+      : getUserCommunitiesRequest(username, { page, size: COMMUNITIES_ROW_SIZE })),
+    isOwn ? "profile-communities:me" : `profile-communities:${username}`,
+    isOwn || Boolean(username),
+  );
+
+  if (!isOwn && !loading && !error && items.length === 0) return null;
+  const seeAll = !loading && !error && (hasMore || items.length > COMMUNITIES_ON_SCREEN);
+
+  return (
+    <Section title="Comunidades" busy={loading} seeAllTo={seeAll ? (isOwn ? "/me/communities" : `/users/${username}/communities`) : null}>
+      {loading && <Rows count={1} height="96px" />}
+      {!loading && error && <ErrorBox message={error} onRetry={retry} />}
+      {!loading && !error && items.length === 0 && (
+        <EmptyNote text="Aún no estás en ninguna comunidad." actionLabel="Únete a una" to="/communities" />
+      )}
+      {!loading && !error && items.length > 0 && (
+        <ul className="pf-communities" aria-label="Sus comunidades">
+          {items.map((community) => (
+            <li key={community.id}>
+              <Link className="pf-community" to={communityPath(community)}>
+                <Avatar src={community.imageUrl} name={community.name} size="lg" />
+                <span className="pf-community__name">{community.name}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+/** «Publicaciones», last (D-079.5): her publications as a list that loads more at the end, as before. */
+export function ProfilePostsSection({ username, isOwn }) {
+  const fetchPage = useCallback((before) => getUserPostsRequest(username, before), [username]);
+  const { items, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(fetchPage);
+
+  if (!isOwn && !loading && !error && items.length === 0) return null;
+
+  return (
+    <Section title="Publicaciones" busy={loading}>
+      {loading && <Rows height="220px" testId="posts-skeleton" />}
+      {!loading && error && (
+        <ErrorBox message={error.message || "No se han podido cargar las publicaciones"} onRetry={reload} />
+      )}
+      {!loading && !error && items.length === 0 && (
+        <EmptyNote text="Aún no has publicado nada." actionLabel="Publica algo" to="/posts/new" />
+      )}
+      {!loading && !error && items.map((post) => (
+        <PostCard key={post.id} post={post} onDeleted={(deleted) => removeItem((item) => item.id === deleted.id)} />
+      ))}
+      {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
+    </Section>
+  );
+}
