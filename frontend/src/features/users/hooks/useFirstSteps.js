@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { dismissFirstStepsRequest, getFirstStepsRequest } from '../services/users.service.js'
 
-const HIDDEN = { visible: false, zone: false, community: false, event: false }
+const HIDDEN = { visible: false, photo: false, bio: false, zone: false, community: false, event: false }
 
 /**
  * «Primeros pasos» of her profile (T86a, D-069). The server says whether it shows and which steps are done; it is asked again
@@ -29,6 +29,6 @@ export function useFirstSteps() {
     dismissFirstStepsRequest().catch(() => {})
   }, [])
 
-  const visible = steps.visible && !(steps.zone && steps.community && steps.event)
+  const visible = steps.visible && !(steps.photo && steps.bio && steps.zone && steps.community && steps.event)
   return { ...steps, visible, markZone, dismiss }
 }

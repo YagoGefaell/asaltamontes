@@ -1,6 +1,6 @@
 # T101 — «Primeros pasos» con la foto y la presentación del perfil
 
-- **Estado:** pendiente
+- **Estado:** hecho (pendiente del OK de Yago a las preguntas: se aplicaron las propuestas por defecto)
 - **Fase:** B · **Área:** onboarding · **Prioridad:** media-alta · **Tipo:** mejora
 - **Origen:** petición de Yago (2026-12-16): «logros iniciales al crear la cuenta, como LinkedIn: ponte una foto, apúntate a la primera quedada, únete a una comunidad…, con recomendaciones, para que no haya usuarias con el perfil completamente vacío»
 - **Decisiones:** D-069 (tarjeta «Primeros pasos»), D-053.2–3 (sin ilustraciones ni ventanas emergentes), D-079 (perfil por secciones; Logros, sección aparte en Q3), D-055 (la zona es privada)

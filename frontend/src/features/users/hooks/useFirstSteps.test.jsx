@@ -25,7 +25,7 @@ describe('useFirstSteps (T86a)', () => {
   })
 
   it('the zone saved from the card completes the last step and the card goes', async () => {
-    getFirstStepsRequest.mockResolvedValue({ visible: true, zone: false, community: true, event: true })
+    getFirstStepsRequest.mockResolvedValue({ visible: true, photo: true, bio: true, zone: false, community: true, event: true })
     const { result } = renderHook(() => useFirstSteps())
     await waitFor(() => expect(result.current.visible).toBe(true))
     act(() => result.current.markZone())
