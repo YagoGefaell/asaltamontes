@@ -44,6 +44,14 @@ describe('FirstStepsCard (T86a)', () => {
     expect(rows[4]).toMatch(/^Apúntate a una quedada/)
   })
 
+  it('T101: a step done and already seen is not shown, but still counts', () => {
+    renderCard({ steps: { ...none, photo: true, zone: true, gone: ['photo'] } })
+    expect(screen.queryByText('Pon tu foto')).toBeNull()
+    expect(screen.getByText('Pon tu zona')).toBeTruthy()
+    expect(screen.getAllByRole('listitem')).toHaveLength(4)
+    expect(screen.getByRole('img', { name: '2 de 5 hechos' })).toBeTruthy()
+  })
+
   it('T101: «Preséntate en una línea» opens Editar perfil on the bio; with nothing done, 0 de 5', () => {
     renderCard()
     expect(screen.getByRole('link', { name: /Preséntate en una línea/ }).getAttribute('href')).toBe('/settings/profile?campo=bio')

@@ -566,7 +566,7 @@
     },
     "/api/users/me/first-steps": {
       "get": {
-        "summary": "T86a, T101 (D-069): the «Primeros pasos» card of her profile. Each step is worked out from what she did: photo = she has an avatar or a non-blank profile picture URL (Google); bio = her bio is not blank; zone = she has a zone; community = she is in a community (muted counts, banned or merged does not); event = she is going or on the waitlist of an event (organised ones too). visible = not closed, not all 5 done, and new (no event yet, or an account younger than 30 days). Cache-Control: no-store",
+        "summary": "T86a, T101 (D-069): the «Primeros pasos» card of her profile. Each step is worked out from what she did: photo = she has an avatar or a non-blank profile picture URL (Google); bio = her bio is not blank; zone = she has a zone; community = she is in a community (muted counts, banned or merged does not); event = she is going or on the waitlist of an event (organised ones too). visible = not closed and new (no event yet, or an account younger than 30 days); with all 5 done it stays visible so she sees it complete once, then the client closes it with DELETE. Cache-Control: no-store",
         "tags": ["Users"],
         "security": [{ "bearerAuth": [] }],
         "responses": {

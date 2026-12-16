@@ -48,7 +48,7 @@ class FirstStepsIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void eachStep_isMarkedByWhatSheDoes_andTheCardGoesWhenAllAreDone() throws Exception {
+    void eachStep_isMarkedByWhatSheDoes_andTheCompleteCardStaysUntilClosed() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount org = testData.createUser();
 
@@ -69,9 +69,12 @@ class FirstStepsIT extends AbstractIntegrationTest {
         firstSteps(ana).andExpect(jsonPath("$.photo").value(true)).andExpect(jsonPath("$.visible").value(true));
 
         jdbc.update("UPDATE user_profiles SET bio = 'Corro por el monte los domingos' WHERE user_id = ?", ana.getId());
+        // All 5 done: still visible, so she sees it complete once; the client then closes it (T101)
         firstSteps(ana)
                 .andExpect(jsonPath("$.bio").value(true))
-                .andExpect(jsonPath("$.visible").value(false));
+                .andExpect(jsonPath("$.visible").value(true));
+        mockMvc.perform(delete("/api/users/me/first-steps").with(auth.bearer(ana))).andExpect(status().isNoContent());
+        firstSteps(ana).andExpect(jsonPath("$.visible").value(false));
     }
 
     @Test

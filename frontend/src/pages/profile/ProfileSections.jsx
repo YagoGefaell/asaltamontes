@@ -94,14 +94,15 @@ export function ProfileEventsSection({ username, isOwn, attendedCount = 0, canVi
   const attended = Number(attendedCount) || 0;
   const hasOrganized = !loading && !error && items.length > 0;
 
-  // Someone else's profile: an empty section is not shown (D-079)
-  if (!isOwn && attended === 0 && !loading && !error && items.length === 0) return null;
+  // An empty section is not shown (D-079); on her own profile neither, unless she has drafts: «Apúntate a una quedada»
+  // is already in «Primeros pasos» (Yago, PR 489)
+  if (attended === 0 && !loading && !error && items.length === 0 && !(isOwn && drafts.count > 0)) return null;
 
   const attendedText = isOwn
     ? (attended === 1 ? "quedada a la que has ido" : "quedadas a las que has ido")
     : (attended === 1 ? "quedada a la que ha ido" : "quedadas a las que ha ido");
 
-  // Her own profile before her first quedada: no «Quedadas» title, just the line to find one (Yago, PR 464)
+  // Her own profile before her first quedada: no «Quedadas» title (Yago, PR 464)
   return (
     <Section title="Quedadas" busy={loading} hideTitle={isOwn && attended === 0}>
       {attended > 0 && (canViewAttended || isOwn ? (
@@ -116,9 +117,6 @@ export function ProfileEventsSection({ username, isOwn, attendedCount = 0, canVi
           <span className="pf-count__label">{attendedText}</span>
         </div>
       ))}
-      {isOwn && attended === 0 && (
-        <EmptyNote text="Aún no has ido a ninguna quedada." actionLabel="Busca una" to="/events" />
-      )}
       {isOwn && drafts.count > 0 && (
         <Link className="pf-drafts-link" to="/me/events">
           <span>{drafts.count === 1 && !drafts.more ? "1 borrador" : `${drafts.count}${drafts.more ? "+" : ""} borradores`}</span>
