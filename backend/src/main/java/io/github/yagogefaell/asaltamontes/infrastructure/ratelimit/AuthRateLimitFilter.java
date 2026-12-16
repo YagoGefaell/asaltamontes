@@ -17,9 +17,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.UrlPathHelper;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.github.yagogefaell.asaltamontes.auth.dto.LoginRequest;
 import io.github.yagogefaell.asaltamontes.infrastructure.security.ProblemDetailWriter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
@@ -130,15 +130,19 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         return path.toLowerCase(Locale.ROOT);
     }
 
+    /**
+     * The username exactly as the controller will read it (BUG-177): same ObjectMapper and same DTO, so the coercions
+     * Jackson applies there (a JSON number or boolean becomes its text) apply here too.
+     */
     private String usernameOf(byte[] body) {
         if (body.length == 0 || body.length > MAX_LOGIN_BODY_BYTES) {
             return null;
         }
         try {
-            JsonNode username = objectMapper.readTree(body).get("username");
-            return username != null && username.isTextual() ? username.asText().toLowerCase(Locale.ROOT) : null;
+            String username = objectMapper.readValue(body, LoginRequest.class).username();
+            return username != null ? username.toLowerCase(Locale.ROOT) : null;
         } catch (IOException e) {
-            return null; // Malformed JSON: the controller answers 400
+            return null; // Not a LoginRequest: the controller cannot read it either and answers 400
         }
     }
 

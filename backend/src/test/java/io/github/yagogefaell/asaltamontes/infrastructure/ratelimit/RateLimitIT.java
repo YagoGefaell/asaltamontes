@@ -123,6 +123,26 @@ class RateLimitIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void failedLoginsWithANumericUsernameAsAJsonNumber_countAgainstThatUsername() throws Exception {
+        // BUG-177: Jackson coerces the number to the String "123..." and the controller logs her in with it
+        UserAccount user = testData.createUser(String.valueOf(1_000_000_000L + System.nanoTime() % 1_000_000_000L));
+        for (int i = 0; i < 20; i++) {
+            mockMvc.perform(numericLogin(user.getUsername(), "wrong-password").with(from("10.0.177." + i / 5)))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(numericLogin(user.getUsername(), TestDataFactory.DEFAULT_PASSWORD).with(from("10.0.177.99")))
+                .andExpect(status().isTooManyRequests());
+        mockMvc.perform(login(user.getUsername(), TestDataFactory.DEFAULT_PASSWORD).with(from("10.0.177.98")))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    private MockHttpServletRequestBuilder numericLogin(String digits, String password) throws Exception {
+        return post("/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"username\":" + digits + ",\"password\":" + json(password) + "}");
+    }
+
+    @Test
     void oneIpUsingUpItsLoginsAgainstSomeoneElse_doesNotLockHerOut() throws Exception {
         // BUG-175: the username in the body is chosen by whoever calls
         UserAccount victim = testData.createUser();
