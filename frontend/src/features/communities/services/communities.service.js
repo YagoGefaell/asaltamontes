@@ -77,6 +77,15 @@ export async function createCommunityRequest(communityData) {
   }
 }
 
+// T83a: whether she can create a community now ({ allowed, daysLeft, attendedMissing, reason })
+export async function getCommunityCreationRuleRequest() {
+  try {
+    return await apiClient.get('/api/communities/me/creation-rule')
+  } catch (error) {
+    throw new Error(error.message || "Error comprobando si puedes crear una comunidad")
+  }
+}
+
 // Keeps status and retryAfter so the screens can tell 403/404/429 apart (T19b)
 function keepStatus(error, fallback) {
   const wrapped = new Error(error.message || fallback)

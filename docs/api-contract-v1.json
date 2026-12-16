@@ -1705,7 +1705,7 @@
         "description": "Body: name (required, max 100), description (max 500), coverMediaId or imageUrl (an upload of hers), visibility (PUBLIC by default) and place (T82, D-081: required, { name (the town, max 80), province (optional, max 80), country (ISO 3166-1 alpha-2), latitude, longitude (the centre of the town, kept with 2 decimals) }). city and province of the community come from place. The zone is never sent: it is the nearest active zone whose radius holds the centre, or none. The creator becomes OWNER. Before creating, the app shows the communities near the town (GET /api/places/communities). Requires a verified email when verification is enforced. Returns 201 with the community detail.",
         "tags": ["Communities"],
         "security": [{ "bearerAuth": [] }],
-        "responses": { "201": { "description": "CommunityDetails" }, "400": { "description": "Invalid data or place" }, "409": { "description": "Name taken" } }
+        "responses": { "201": { "description": "CommunityDetails" }, "400": { "description": "Invalid data or place" }, "403": { "description": "T83a (D-064.1): she does not meet the requirement yet (account age, confirmed attendances; see GET /api/communities/me/creation-rule); detail says what is missing, e.g. «Podrás crear una comunidad dentro de 9 días»" }, "409": { "description": "Name taken" } }
       }
     },
     "/api/communities/me": {
@@ -1722,6 +1722,17 @@
         "responses": {
           "200": { "description": "Spring Page of MyCommunity", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/MyCommunity" } } } },
           "400": { "description": "Invalid sort" }
+        }
+      }
+    },
+    "/api/communities/me/creation-rule": {
+      "get": {
+        "summary": "Whether she can create a community now (T83a, D-064.1)",
+        "description": "Creating a community needs asaltamontes.communities.create.min-account-days (28) days of account and min-attended (2) events she confirmed she went to (T79, as attendedCount). ADMIN, the STAFF account and verified accounts (T77) are exempt. Answers { allowed, daysLeft (0 when old enough), attendedMissing (0 when none), reason (the sentence for her, null when allowed) }.",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "{ allowed, daysLeft, attendedMissing, reason }" }
         }
       }
     },

@@ -17,11 +17,13 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunityChatDto;
+import io.github.yagogefaell.asaltamontes.community.dto.CommunityCreationRuleDto;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunityDetailsDto;
 import io.github.yagogefaell.asaltamontes.message.service.CommunityChatService;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunityMemberDto;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunitySearchDto;
 import io.github.yagogefaell.asaltamontes.community.dto.CreateCommunityDto;
+import io.github.yagogefaell.asaltamontes.community.service.CommunityCreationRule;
 import io.github.yagogefaell.asaltamontes.community.service.CommunityModerationService;
 import io.github.yagogefaell.asaltamontes.community.service.CommunityService;
 import io.github.yagogefaell.asaltamontes.community.service.MyCommunitiesService;
@@ -38,10 +40,13 @@ public class CommunityController {
     private final CommunityModerationService moderationService;
     private final CommunityChatService communityChat;
     private final MyCommunitiesService myCommunities;
+    private final CommunityCreationRule creationRule;
 
     public CommunityController(CommunityService communityService, CommunityModerationService moderationService,
-                               CommunityChatService communityChat, MyCommunitiesService myCommunities) {
+                               CommunityChatService communityChat, MyCommunitiesService myCommunities,
+                               CommunityCreationRule creationRule) {
         this.myCommunities = myCommunities;
+        this.creationRule = creationRule;
         this.communityService = communityService;
         this.moderationService = moderationService;
         this.communityChat = communityChat;
@@ -52,6 +57,8 @@ public class CommunityController {
             @AuthenticationPrincipal UserAccount currentUser,
             @Valid @RequestBody CreateCommunityDto request) {
 
+        // T83a: checked here and not in CommunityService.create, so the dev seeder can still give its new accounts communities
+        creationRule.require(currentUser);
         Community community = communityService.create(request, currentUser);
         CommunityDetailsDto created = communityService.getCommunity(community.getSlug(), currentUser);
         return ResponseEntity.created(URI.create("/api/communities/" + created.slug())).body(created);
@@ -74,6 +81,12 @@ public class CommunityController {
             @AuthenticationPrincipal UserAccount currentUser,
             @PageableDefault(size = 20) Pageable pageable) {
         return ResponseEntity.ok(myCommunities.myCommunities(currentUser, pageable));
+    }
+
+    /** T83a (D-064.1): whether she can create a community now and, if not, what she is missing. */
+    @GetMapping("/me/creation-rule")
+    public ResponseEntity<CommunityCreationRuleDto> getCreationRule(@AuthenticationPrincipal UserAccount currentUser) {
+        return ResponseEntity.ok(creationRule.check(currentUser));
     }
 
     /** Join requests waiting for her approval (as owner/moderator) and her own undecided ones (T31c). */

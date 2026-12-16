@@ -1,6 +1,6 @@
 # T83 — Requisito para crear comunidades, ocultar inactivas y archivar
 
-- **Estado:** pendiente
+- **Estado:** en curso (T83a hecho; T83b pendiente)
 - **Fase:** B · **Área:** comunidades · **Prioridad:** alta · **Tipo:** feature
 - **Propuesta:** P12 · **Decisión:** D-064.1, D-064.4
 - **Depende de:** T82; T79 para el requisito de asistencias
@@ -11,6 +11,7 @@
 ### T83a — Requisito
 - Crear comunidad exige **4 semanas de cuenta** y, cuando exista T79, **2 asistencias confirmadas** (`asaltamontes.communities.create.min-account-days`, `min-attended`). Exentas la administración y las cuentas oficiales (T77). Error con lo que falta («Podrás crear una comunidad dentro de 9 días»).
 - El botón «Crear comunidad» explica el requisito en vez de esconderse.
+- **Hecho (T83a):** `CommunityCreationRule` (comprobado en `POST /api/communities`, 403 con lo que falta) y `GET /api/communities/me/creation-rule` (`allowed`, `daysLeft`, `attendedMissing`, `reason`). Las asistencias cuentan como `attendedCount` del perfil (T90). Exentas: rol `ADMIN`, cuenta `STAFF` y cuentas verificadas (T77). `/communities/new` muestra lo que falta en lugar del formulario (con «Ver quedadas» si faltan asistencias). El seeder de desarrollo no pasa por el requisito.
 ### T83b — Inactividad
 - `community_activity_stats` (V28) gana `last_event_at` y `last_post_at` (o se calculan en el job).
 - Sin quedadas publicadas en **60 días**: fuera de recomendaciones y descubrimiento; sí en búsqueda y por enlace.

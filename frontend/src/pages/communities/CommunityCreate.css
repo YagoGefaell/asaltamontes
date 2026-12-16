@@ -28,3 +28,8 @@
 .community-creator-form > .step-actions {
   margin-top: auto;
 }
+
+/* T83a: what she is missing to create one, instead of the form */
+.community-creator-locked {
+  padding: var(--space-4);
+}
