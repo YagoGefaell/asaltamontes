@@ -40,7 +40,8 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
         "asaltamontes.rate-limit.reports-per-day=2",
         "asaltamontes.rate-limit.account-deletion-requests-per-hour=2",
         "asaltamontes.rate-limit.verification-requests-per-day=2",
-        "asaltamontes.rate-limit.verify-email-per-minute=3"})
+        "asaltamontes.rate-limit.verify-email-per-minute=3",
+        "asaltamontes.rate-limit.ipv6-slash48-factor=4"})
 class RateLimitIT extends AbstractIntegrationTest {
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -105,6 +106,22 @@ class RateLimitIT extends AbstractIntegrationTest {
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string(HttpHeaders.RETRY_AFTER, matchesPattern("\\d+")))
                 .andExpect(jsonPath("$.title").value("Too Many Requests"));
+    }
+
+    @Test
+    void loginsRotatingSlash64sInsideOneSlash48_areCappedOnTheSlash48() throws Exception {
+        // 5 per /64 and 5 × 4 = 20 per /48 (BUG-178): 20 attempts from 20 /64s pass, the 21st does not
+        for (int i = 0; i < 20; i++) {
+            mockMvc.perform(login(testData.uniqueName("nobody"), "wrong-password").with(from("2001:db8:178:" + Integer.toHexString(i) + "::1")))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(login(testData.uniqueName("nobody"), "wrong-password").with(from("2001:db8:178:ff::1")))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string(HttpHeaders.RETRY_AFTER, matchesPattern("\\d+")));
+        // A neighbouring /48 keeps its own share
+        mockMvc.perform(login(testData.uniqueName("nobody"), "wrong-password").with(from("2001:db8:179:1::1")))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

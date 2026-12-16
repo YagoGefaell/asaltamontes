@@ -84,4 +84,39 @@ class GlobalEmailCapTest {
             RequestContextHolder.resetRequestAttributes();
         }
     }
+
+    @Test
+    void gmailDotsAndGooglemail_countAsTheSameMailbox() {
+        UserActionLimiter limiter = new UserActionLimiter(new RateLimiter(), new RateLimitProperties());
+
+        assertThat(limiter.mayEmail("v.ictima@gmail.com", true)).isEqualTo(ALLOWED);
+        assertThat(limiter.mayEmail("vi.ctima+x@gmail.com", true)).isEqualTo(ALLOWED);
+        assertThat(limiter.mayEmail("V.I.C.T.I.M.A@googlemail.com", true)).isEqualTo(ALLOWED);
+        assertThat(limiter.mayEmail("victima@gmail.com", true)).isEqualTo(EmailPermit.ADDRESS_LIMIT);
+        // Dots are only meaningless at Gmail
+        assertThat(UserActionLimiter.mailbox("a.b+x@test.local")).isEqualTo("a.b@test.local");
+    }
+
+    @Test
+    void rotatingSlash64sInsideOneSlash48_sharesALooserCap() {
+        RateLimitProperties props = new RateLimitProperties();
+        props.setEmailsPerIpPerDay(1);
+        props.setIpv6Slash48Factor(2);
+        UserActionLimiter limiter = new UserActionLimiter(new RateLimiter(), props);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
+        try {
+            request.setRemoteAddr("2001:db8:aaaa:1::1");
+            assertThat(limiter.mayEmail("a@test.local", true)).isEqualTo(ALLOWED);
+            request.setRemoteAddr("2001:db8:aaaa:2::1");
+            assertThat(limiter.mayEmail("b@test.local", true)).isEqualTo(ALLOWED);
+            request.setRemoteAddr("2001:db8:aaaa:3::1");
+            assertThat(limiter.mayEmail("c@test.local", true)).isEqualTo(EmailPermit.SILENT_LIMIT);
+            // another /48 is not affected
+            request.setRemoteAddr("2001:db8:bbbb:1::1");
+            assertThat(limiter.mayEmail("d@test.local", true)).isEqualTo(ALLOWED);
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
+        }
+    }
 }
