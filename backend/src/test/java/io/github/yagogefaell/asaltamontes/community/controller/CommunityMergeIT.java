@@ -74,7 +74,7 @@ class CommunityMergeIT extends AbstractIntegrationTest {
         UserAccount expelled = testData.createUser();    // expelled from the kept one, active in the absorbed one
         UserAccount expelledThere = testData.createUser(); // expelled from the absorbed one only
         UserAccount silenced = testData.createUser();    // silenced in the absorbed one
-        UserAccount requester = testData.createUser();   // pending request to the absorbed one
+        UserAccount requester = testData.createUser();   // request left on the absorbed one, public: accepted (BUG-182)
         UserAccount stays = testData.createUser();       // expelled from the absorbed one, member of the kept one
         for (UserAccount user : new UserAccount[] {both, expelled, stays}) {
             communityService.joinCommunity(keep.getPublicId(), user);
@@ -120,7 +120,7 @@ class CommunityMergeIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.upcomingEvents").value(1))
                 .andExpect(jsonPath("$.posts").value(1))
                 .andExpect(jsonPath("$.joinRequests").value(1))
-                .andExpect(jsonPath("$.memberCountAfter").value(6));
+                .andExpect(jsonPath("$.memberCountAfter").value(7));
         // The preview changes nothing
         assertThat(jdbc.queryForObject("SELECT count(*) FROM community_members WHERE community_id = ?", Integer.class, from.getId())).isEqualTo(8);
 
@@ -135,12 +135,13 @@ class CommunityMergeIT extends AbstractIntegrationTest {
         assertThat(role(keep, expelled)).isEqualTo("MEMBER/BANNED");
         assertThat(role(keep, expelledThere)).isEqualTo("MEMBER/BANNED");
         assertThat(role(keep, stays)).isEqualTo("MEMBER/ACTIVE");
+        assertThat(role(keep, requester)).isEqualTo("MEMBER/ACTIVE");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM community_members WHERE community_id = ? AND role = 'OWNER'",
                 Integer.class, keep.getId())).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM community_members WHERE community_id = ?", Integer.class, from.getId())).isZero();
         assertThat(jdbc.queryForObject("SELECT count(*) FROM community_mutes WHERE community_id = ? AND user_id = ?",
                 Integer.class, keep.getId(), silenced.getId())).isEqualTo(1);
-        assertThat(jdbc.queryForObject("SELECT member_count FROM communities WHERE id = ?", Long.class, keep.getId())).isEqualTo(6L);
+        assertThat(jdbc.queryForObject("SELECT member_count FROM communities WHERE id = ?", Long.class, keep.getId())).isEqualTo(7L);
         assertThat(jdbc.queryForObject("SELECT member_count FROM communities WHERE id = ?", Long.class, from.getId())).isZero();
 
         // Events (future and past) and posts are in the kept one; the expelled one lost her place in the future one
@@ -152,8 +153,15 @@ class CommunityMergeIT extends AbstractIntegrationTest {
                 String.class, future, onlyFrom.getId())).isEqualTo("GOING");
         assertThat(jdbc.queryForObject("SELECT visibility FROM events WHERE public_id = ?", String.class, future)).isEqualTo("COMMUNITY");
         assertThat(jdbc.queryForObject("SELECT community_id FROM posts WHERE public_id = ?::uuid", Long.class, postId)).isEqualTo(keep.getId());
-        assertThat(jdbc.queryForObject("SELECT community_id FROM community_join_requests WHERE user_id = ?", Long.class, requester.getId()))
-                .isEqualTo(keep.getId());
+        // BUG-182: the kept one is public, so the request is accepted, in the name of its owner, instead of left pending
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM community_join_requests WHERE user_id = ?", Integer.class, requester.getId()))
+                .isZero();
+        mockMvc.perform(get("/api/communities/me/pending").with(auth.bearer(requester)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mine").isEmpty());
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM notifications WHERE type = 'COMMUNITY_JOIN_APPROVED' AND recipient_id = ? AND actor_id = ?",
+                Integer.class, requester.getId(), keepOwner.getId())).isEqualTo(1));
 
         // Renamed by the administration: the seal stays; the absorbed one freed the name
         assertThat(jdbc.queryForObject("SELECT name FROM communities WHERE id = ?", String.class, keep.getId())).isEqualTo(fromName);
@@ -210,6 +218,32 @@ class CommunityMergeIT extends AbstractIntegrationTest {
 
         // The other way round nothing is exposed
         merge(admin, closed, open.getSlug(), null).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void aRequestToAPrivateCommunity_movesPending_whenMergedIntoAnotherPrivateOne() throws Exception {
+        UserAccount admin = admin();
+        UserAccount owner = testData.createUser();
+        Community keep = communityService.create(new CreateCommunityDto(testData.uniqueName("privada"), "x", null, null,
+                CommunityVisibility.PRIVATE, testData.place()), owner);
+        Community from = communityService.create(new CreateCommunityDto(testData.uniqueName("privada"), "x", null, null,
+                CommunityVisibility.PRIVATE, testData.place()), owner);
+        UserAccount requester = testData.createUser();
+        mockMvc.perform(post("/api/communities/" + from.getPublicId() + "/join").with(auth.bearer(requester)))
+                .andExpect(status().isAccepted());
+
+        mockMvc.perform(get("/api/admin/communities/" + keep.getSlug() + "/merge-preview").param("fromSlug", from.getSlug())
+                        .with(auth.bearer(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.joinRequests").value(1))
+                .andExpect(jsonPath("$.memberCountAfter").value(1));
+        merge(admin, keep, from.getSlug(), null).andExpect(status().isNoContent());
+
+        // Private: still for its captains to decide
+        assertThat(jdbc.queryForObject("SELECT community_id FROM community_join_requests WHERE user_id = ?", Long.class, requester.getId()))
+                .isEqualTo(keep.getId());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM community_members WHERE community_id = ? AND user_account_id = ?",
+                Integer.class, keep.getId(), requester.getId())).isZero();
     }
 
     @Test

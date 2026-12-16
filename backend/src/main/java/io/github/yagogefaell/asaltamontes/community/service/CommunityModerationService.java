@@ -428,6 +428,14 @@ public class CommunityModerationService {
         return joined;
     }
 
+    /**
+     * BUG-182: a merge into a public community accepts the requests it brings, as going public does (BUG-181). The
+     * caller holds the row lock and recalculates the counter; {@code ownerId} is who the «aceptada» notice names.
+     */
+    int acceptAllRequests(Long communityId, Long ownerId) {
+        return acceptAllRequests(communityId, userAccountRepository.getReferenceById(ownerId));
+    }
+
     /** -1 when the request is no longer there, otherwise how many members it added (0 or 1). */
     private int resolveRequest(Long communityId, UserAccount staff, UserAccount requester, boolean approve) {
         // The delete says who decides first: a second moderator at the same moment finds nothing

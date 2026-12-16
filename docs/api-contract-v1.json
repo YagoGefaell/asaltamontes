@@ -3528,7 +3528,7 @@
     "/api/admin/communities/{keepSlug}/merge-preview": {
       "get": {
         "summary": "T66: what merging fromSlug into keepSlug would move, in numbers. ADMIN only (403 otherwise). Changes nothing",
-        "description": "keep and from: { slug, name, memberCount (not banned), verified }. membersJoining (members of from, not banned, not in keep), membersInBoth, membersExcluded (active in from, expelled from keep: they do not come in), membersBannedOnlyInFrom (expelled from from, members of keep: they stay), events (all), upcomingEvents (scheduled, not started), posts (not deleted), joinRequests (pending requests to from that move), memberCountAfter.",
+        "description": "keep and from: { slug, name, memberCount (not banned), verified }. membersJoining (members of from, not banned, not in keep), membersInBoth, membersExcluded (active in from, expelled from keep: they do not come in), membersBannedOnlyInFrom (expelled from from, members of keep: they stay), events (all), upcomingEvents (scheduled, not started), posts (not deleted), joinRequests (pending requests to from that move; accepted when keep is PUBLIC, BUG-182), memberCountAfter (counts those accepted).",
         "tags": ["Admin"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
