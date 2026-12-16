@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getEventMemoryRequest, getEventPhotosRequest } from '../../features/events/services/eventPhotos.service.js'
 import { loadCardImage, renderMemoryCard, saveMemoryCard } from '../../features/events/utils/memoryCard.js'
@@ -29,22 +29,55 @@ export default function EventMemory() {
   const [saveError, setSaveError] = useState('')
   const [saving, setSaving] = useState(false)
 
+  // The photo of the link, looked for only on arrival
+  const linkedPhoto = useRef(searchParams.get('photo'))
+  const [photosPage, setPhotosPage] = useState(0)
+  const [photosHasMore, setPhotosHasMore] = useState(false)
+  const [loadingPhotos, setLoadingPhotos] = useState(false)
+
   useEffect(() => {
     let active = true
     setLoadError(null)
-    Promise.all([getEventMemoryRequest(id), getEventPhotosRequest(id).catch(() => ({ items: [] }))])
-      .then(([data, page]) => {
+    const wanted = linkedPhoto.current
+    // The photo she picked in the gallery may be past the first page (BUG-183): go on until it shows up
+    const loadPhotos = async () => {
+      let result = await getEventPhotosRequest(id)
+      const items = [...result.items]
+      while (wanted && result.hasMore && !items.some((p) => p.id === wanted)) {
+        result = await getEventPhotosRequest(id, { page: result.page + 1 })
+        items.push(...result.items.filter((item) => !items.some((p) => p.id === item.id)))
+      }
+      return { items, hasMore: result.hasMore, page: result.page }
+    }
+    Promise.all([getEventMemoryRequest(id), loadPhotos().catch(() => ({ items: [], hasMore: false, page: 0 }))])
+      .then(([data, gallery]) => {
         if (!active) return
         setMemory(data)
-        setPhotos(page.items)
+        setPhotos(gallery.items)
+        setPhotosHasMore(gallery.hasMore)
+        setPhotosPage(gallery.page)
         // Her choice from the gallery, or the first photo if there is one
-        setChosen((current) => (page.items.some((p) => p.id === current) ? current : page.items[0]?.id ?? null))
+        setChosen((current) => (gallery.items.some((p) => p.id === current) ? current : gallery.items[0]?.id ?? null))
       })
       .catch((e) => active && setLoadError(e))
     return () => {
       active = false
     }
   }, [id, reload])
+
+  const morePhotos = async () => {
+    setLoadingPhotos(true)
+    try {
+      const result = await getEventPhotosRequest(id, { page: photosPage + 1 })
+      setPhotos((prev) => [...prev, ...result.items.filter((item) => !prev.some((p) => p.id === item.id))])
+      setPhotosHasMore(result.hasMore)
+      setPhotosPage(result.page)
+    } catch {
+      // The button stays, to try again
+    } finally {
+      setLoadingPhotos(false)
+    }
+  }
 
   const photo = photos.find((p) => p.id === chosen) || null
 
@@ -134,6 +167,17 @@ export default function EventMemory() {
                 <img src={p.urls?.thumb || p.urls?.medium} alt="" />
               </button>
             ))}
+            {photosHasMore && (
+              <button
+                type="button"
+                className="event-memory__photo event-memory__photo--none"
+                onClick={morePhotos}
+                disabled={loadingPhotos}
+                aria-busy={loadingPhotos}
+              >
+                Más fotos
+              </button>
+            )}
           </div>
         )}
 
