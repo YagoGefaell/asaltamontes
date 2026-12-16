@@ -1,6 +1,6 @@
 # BUG-180 — «Cargar más» de las solicitudes de unión falla (400) tras decidir la última fila cargada, y la lista entera desaparece
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** backend/community + frontend/community

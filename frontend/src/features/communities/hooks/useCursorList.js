@@ -41,6 +41,7 @@ export function useCursorList(fetchPage, getKey = (item) => item.id) {
     if (!nextBefore || loadingMore) return
     const id = requestRef.current
     setLoadingMore(true)
+    setError(null)
     try {
       const page = await fetchPage(nextBefore)
       if (id !== requestRef.current) return

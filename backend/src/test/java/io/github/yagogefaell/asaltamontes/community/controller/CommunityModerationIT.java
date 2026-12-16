@@ -28,6 +28,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
+import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityRole;
 import io.github.yagogefaell.asaltamontes.community.domain.MemberStatus;
@@ -556,6 +557,47 @@ class CommunityModerationIT extends AbstractIntegrationTest {
         mockMvc.perform(get(url(community, "/moderation-log")).param("before", "garbage").with(auth.bearer(owner)))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(get(url(community, "/banned")).param("before", foreign).with(auth.bearer(owner)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void requests_cursorStillWorksAfterItsRowIsDecided_evenWithTiedTimestamps() throws Exception {
+        UserAccount owner = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        patchCommunity(owner, community, "{\"visibility\":\"PRIVATE\"}").andExpect(status().isOk());
+        List<UserAccount> requesters = List.of(testData.createUser(), testData.createUser(), testData.createUser(),
+                testData.createUser());
+        for (UserAccount u : requesters) {
+            join(u, community).andExpect(status().isAccepted());
+        }
+        // Two of them in the same microsecond: the tie is broken by the public id, not by the deleted row
+        jdbc.update("UPDATE community_join_requests SET created_at = (SELECT max(created_at) FROM community_join_requests"
+                + " WHERE community_id = ?) WHERE community_id = ? AND user_id IN (?, ?)",
+                community.getId(), community.getId(), requesters.get(1).getId(), requesters.get(2).getId());
+
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        String cursor = null;
+        do {
+            var request = get(url(community, "/requests")).param("limit", "1").with(auth.bearer(owner));
+            if (cursor != null) {
+                request = request.param("before", cursor);
+            }
+            JsonNode page = body(mockMvc.perform(request).andExpect(status().isOk()));
+            assertThat(page.get("items")).hasSize(1);
+            String username = page.get("items").get(0).get("username").asText();
+            assertThat(seen.add(username)).isTrue();
+            // The moderator decides the row the cursor points at before asking for more (BUG-180)
+            mockMvc.perform(post(url(community, "/requests/" + username + (seen.size() % 2 == 0 ? "/approve" : "/reject")))
+                    .with(auth.bearer(owner))).andExpect(status().isNoContent());
+            cursor = page.get("nextBefore").isNull() ? null : page.get("nextBefore").asText();
+        } while (cursor != null);
+        assertThat(seen).containsExactlyInAnyOrderElementsOf(requesters.stream().map(UserAccount::getUsername).toList());
+
+        mockMvc.perform(get(url(community, "/requests")).param("before", "garbage").with(auth.bearer(owner)))
+                .andExpect(status().isBadRequest());
+        // A cursor of another list is still refused
+        String logCursor = OpaqueCursor.encode(OpaqueCursor.MODERATION_LOG, java.time.LocalDateTime.now(), UUID.randomUUID());
+        mockMvc.perform(get(url(community, "/requests")).param("before", logCursor).with(auth.bearer(owner)))
                 .andExpect(status().isBadRequest());
     }
 

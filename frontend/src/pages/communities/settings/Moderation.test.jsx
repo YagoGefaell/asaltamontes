@@ -123,6 +123,22 @@ describe('BannedList and JoinRequestList', () => {
     expect(service.getBannedRequest).toHaveBeenLastCalledWith('c1', 'CURSOR')
   })
 
+  it('keeps the loaded requests when "Cargar más" fails, and retries', async () => {
+    const error = Object.assign(new Error('Cursor no válido'), { status: 400 })
+    service.getJoinRequestsRequest
+      .mockResolvedValueOnce({ items: [{ id: 'r1', username: 'eva', requestedAt: '2026-10-20T10:00:00Z' }], nextBefore: 'CURSOR' })
+      .mockRejectedValueOnce(error)
+      .mockResolvedValueOnce({ items: [{ id: 'r2', username: 'lia', requestedAt: '2026-10-19T10:00:00Z' }], nextBefore: null })
+    wrap(<JoinRequestList community={{ id: 'c1' }} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Cargar más' }))
+    await waitFor(() => expect(service.getJoinRequestsRequest).toHaveBeenCalledTimes(2))
+    expect(await screen.findByText('@eva')).toBeInTheDocument()
+    expect(document.querySelector('.form-error')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
+    expect(await screen.findByText('@lia')).toBeInTheDocument()
+    expect(document.querySelector('.form-error')).toBeNull()
+  })
+
   it('approves and rejects requests', async () => {
     service.getJoinRequestsRequest.mockResolvedValue({
       items: [
