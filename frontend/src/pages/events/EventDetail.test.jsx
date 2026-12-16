@@ -22,6 +22,7 @@ vi.mock('../../features/events/services/events.service.js', () => ({
   markMyAttendanceRequest: vi.fn(),
   markAttendanceRequest: vi.fn(),
   setEventHostRequest: vi.fn(),
+  sendEventNoticeRequest: vi.fn(),
 }))
 vi.mock('../../features/events/components/EventMap.jsx', () => ({ default: () => <div data-testid="map" /> }))
 
@@ -436,6 +437,30 @@ describe('EventDetail (T29m)', () => {
     it('does not offer Editar when cancelled or without permission', async () => {
       renderPage({ ...mine, status: 'CANCELLED' })
       expect(screen.queryByRole('menuitem', { name: 'Editar quedada' })).not.toBeInTheDocument()
+      await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+    })
+  })
+
+  describe('«Avisar a las apuntadas» (T88)', () => {
+    it('whoever can edit it opens the sheet from the ⋯ menu while it is published and not over', async () => {
+      renderPage({ organizerUsername: 'ana', canEdit: true, status: 'SCHEDULED' }, 'ana')
+      fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Avisar a las apuntadas' }))
+      expect(await screen.findByRole('button', { name: 'Aviso por lluvia' })).toBeInTheDocument()
+    })
+
+    it('is not offered to the rest, nor on a draft, a cancelled or a finished one', async () => {
+      for (const overrides of [
+        { organizerUsername: 'otra', canEdit: false, status: 'SCHEDULED' },
+        { organizerUsername: 'ana', canEdit: true, status: 'DRAFT' },
+        { organizerUsername: 'ana', canEdit: true, status: 'CANCELLED' },
+        { organizerUsername: 'ana', canEdit: true, status: 'FINISHED' },
+      ]) {
+        renderPage(overrides, 'ana')
+        fireEvent.click(screen.getByRole('button', { name: /Más opciones|Quedada/ }))
+        expect(screen.queryByRole('menuitem', { name: 'Avisar a las apuntadas' })).not.toBeInTheDocument()
+        cleanup()
+      }
       await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
     })
   })

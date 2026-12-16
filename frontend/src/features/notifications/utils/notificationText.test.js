@@ -61,6 +61,12 @@ describe('notificationText', () => {
       .toEqual({ text: '«Trail» ha vuelto a borrador', detail: 'Para publicarla, añade el punto en el mapa, la distancia, el nivel y el terreno' })
   })
 
+  it('the notice of the organizer, her line underneath; it has no switch in the settings (T88)', () => {
+    expect(notificationText({ type: 'EVENT_NOTICE', payload: { title: 'Trail', template: 'DELAY', note: '10 min' } }))
+      .toEqual({ text: '«Trail»: Vamos con retraso', detail: '10 min' })
+    expect(NOTIFICATION_TYPE_LABELS.EVENT_NOTICE).toBeUndefined()
+  })
+
   it('«¿Fuiste?» once the event is over (T79a)', () => {
     expect(notificationText({ type: 'EVENT_DID_YOU_GO', payload: { title: 'Trail' } }))
       .toEqual({ text: '¿Fuiste a «Trail»?', detail: 'Cuéntanos si estuviste: solo lo ve quien organiza' })

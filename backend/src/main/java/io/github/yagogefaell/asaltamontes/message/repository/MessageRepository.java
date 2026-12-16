@@ -79,4 +79,12 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     """)
     List<MessageDto> findAfter(@Param("conversationId") Long conversationId, @Param("since") LocalDateTime since,
                               @Param("after") Long after, Limit limit);
+
+    /** T88: system messages with this action in the chat of an event. */
+    @Query(value = """
+        SELECT count(*) FROM messages m JOIN conversations c ON c.id = m.conversation_id
+        WHERE c.managed_by = 'EVENT' AND c.managed_ref_id = :eventId
+          AND m.type = 'SYSTEM' AND m.system_payload ->> 'action' = :action
+    """, nativeQuery = true)
+    long countSystemMessagesOfEvent(@Param("eventId") Long eventId, @Param("action") String action);
 }

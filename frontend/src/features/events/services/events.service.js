@@ -227,6 +227,15 @@ export async function setEventHostRequest(eventId, username) {
   }
 }
 
+/** T88: «Avisar a las apuntadas»: a template (PLACE, RAIN, DELAY) and an optional line. Returns { remaining }. */
+export async function sendEventNoticeRequest(eventId, template, note) {
+  try {
+    return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/notices`, { template, note: note?.trim() || null })
+  } catch (error) {
+    throw new Error(error.message || 'No se ha podido enviar el aviso')
+  }
+}
+
 /** T79c: the celebrated events that still wait for her «¿Fuiste?» (at most 3). */
 export async function getPendingAttendanceRequest() {
   try {

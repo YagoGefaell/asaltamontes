@@ -18,6 +18,7 @@ import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
 import io.github.yagogefaell.asaltamontes.event.domain.Event;
+import io.github.yagogefaell.asaltamontes.event.domain.EventNoticeTemplate;
 import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
 import io.github.yagogefaell.asaltamontes.event.dto.EventTiming;
 import io.github.yagogefaell.asaltamontes.event.repository.EventAttendeeRepository;
@@ -55,6 +56,8 @@ public class EventChatService {
     public static final Duration ARCHIVE_AFTER = Duration.ofDays(7);
     public static final String CANCELLED = "CANCELLED";
     public static final String ARCHIVED = "ARCHIVED";
+    /** T88: action of the system message of a quick notice. */
+    public static final String NOTICE = "EVENT_NOTICE";
 
     private static final String NOT_FOUND = "Chat no encontrado";
 
@@ -154,6 +157,23 @@ public class EventChatService {
         payload.put("startsAt", event.getStartsAt().toString());
         payload.put("timeZone", event.getTimezone());
         postSystem(ensureChat(event.getId()), actorId, "La quedada ha cambiado", payload);
+    }
+
+    /** T88: a quick notice of the organizer («Avisar a las apuntadas»): the template's text and her line, if any. */
+    @Transactional
+    public void eventNotice(Event event, Long actorId, EventNoticeTemplate template, String note) {
+        Map<String, Object> payload = payload(NOTICE);
+        payload.put("template", template.name());
+        if (note != null) {
+            payload.put("note", note);
+        }
+        postSystem(ensureChat(event.getId()), actorId, note == null ? template.label() : template.label() + ": " + note, payload);
+    }
+
+    /** T88: how many quick notices this event has sent (the limit per event counts them). */
+    @Transactional(readOnly = true)
+    public long countNotices(Long eventId) {
+        return messageRepository.countSystemMessagesOfEvent(eventId, NOTICE);
     }
 
     /**

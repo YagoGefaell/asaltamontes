@@ -33,6 +33,7 @@ import io.github.yagogefaell.asaltamontes.event.service.EventSeriesCancelled;
 import io.github.yagogefaell.asaltamontes.event.service.EventSeriesUpdated;
 import io.github.yagogefaell.asaltamontes.event.service.EventNotificationSource.EventInfo;
 import io.github.yagogefaell.asaltamontes.event.service.EventUpdated;
+import io.github.yagogefaell.asaltamontes.event.service.EventNoticeSent;
 import io.github.yagogefaell.asaltamontes.infrastructure.config.AsyncConfig;
 import io.github.yagogefaell.asaltamontes.message.service.AddedToGroup;
 import io.github.yagogefaell.asaltamontes.notification.domain.NotificationTargetType;
@@ -162,6 +163,24 @@ public class NotificationListener {
             payload.put("reason", event.reason());
             deliver(new NewNotification(NotificationType.EVENT_CANCELLED, liveActor(event.actorId()), NotificationTargetType.EVENT,
                     info.publicId().toString(), payload), withoutActor(eventSource.attendeeUserIds(event.eventId(), ACTIVE), event.actorId()));
+        }));
+    }
+
+    /**
+     * T88: a quick notice of the organizer, to the people going (those in the chat). It is a notification, so its push
+     * ignores the mute of the chat; blocks with her are filtered in {@link NotificationService#create}.
+     */
+    @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onEventNoticeSent(EventNoticeSent event) {
+        safely("EVENT_NOTICE", () -> eventSource.find(event.eventId()).ifPresent(info -> {
+            Map<String, Object> payload = eventPayload(info);
+            payload.put("template", event.template().name());
+            if (event.note() != null) {
+                payload.put("note", event.note());
+            }
+            deliver(new NewNotification(NotificationType.EVENT_NOTICE, liveActor(event.actorId()), NotificationTargetType.EVENT,
+                    info.publicId().toString(), payload), eventSource.attendeeUserIds(event.eventId(), Set.of(AttendeeStatus.GOING)));
         }));
     }
 

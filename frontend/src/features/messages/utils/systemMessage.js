@@ -2,6 +2,7 @@
 // and the text is composed here, in Spanish, so it can say "Tú" / "te" for the current user (D-019: no text in the API).
 // `content` is only the fallback for actions this client does not know yet.
 import { formatEventDateTime } from "../../events/utils/eventFormat";
+import { noticeText } from "../../events/utils/eventNotice.js";
 
 const name = (username) => `@${username}`;
 
@@ -60,6 +61,9 @@ export function systemMessageText(message, currentUsername) {
     }
     case "EVENT_CANCELLED":
       return payload.reason ? `La quedada se ha cancelado: ${payload.reason}` : "La quedada se ha cancelado";
+    // T88: «Avisar a las apuntadas»
+    case "EVENT_NOTICE":
+      return noticeText(payload.template, payload.note);
     case "EVENT_UPDATED": {
       const changed = Array.isArray(payload.changed) ? payload.changed : [];
       const parts = [];

@@ -43,6 +43,12 @@ describe('systemMessageText of an event chat (T21)', () => {
     expect(systemMessageText(message({ action: 'EVENT_CANCELLED', reason: null }), 'bea')).toBe('La quedada se ha cancelado')
   })
 
+  it('shows the notice of the organizer, with her line if there is one (T88)', () => {
+    expect(systemMessageText(message({ action: 'EVENT_NOTICE', template: 'RAIN' }), 'bea')).toBe('Aviso por lluvia')
+    expect(systemMessageText(message({ action: 'EVENT_NOTICE', template: 'PLACE', note: 'En la fuente' }), 'bea'))
+      .toBe('Cambio de lugar: En la fuente')
+  })
+
   it('says what changed and the new time at the place of the event', () => {
     const text = systemMessageText(message({
       action: 'EVENT_UPDATED', changed: ['startsAt', 'meetingPoint'], startsAt: '2026-11-01T22:30:00Z', timeZone: 'Asia/Tokyo',

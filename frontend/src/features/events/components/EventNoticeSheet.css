@@ -1,0 +1,7 @@
+/* T88: the three templates wrap instead of scrolling: there are few and all must be seen */
+.chip-row.event-notice__templates {
+  flex-wrap: wrap;
+  overflow: visible;
+  padding: 0;
+  margin-bottom: var(--space-4);
+}

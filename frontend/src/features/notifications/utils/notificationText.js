@@ -1,5 +1,6 @@
 import { formatEventDateTime, formatViewerDateTime } from '../../events/utils/eventFormat.js'
 import { EVENT_ORIGINS } from '../../events/utils/eventOrigins.js'
+import { noticeText } from '../../events/utils/eventNotice.js'
 
 /** Types in the order of the settings page, with the label of each switch. */
 export const NOTIFICATION_TYPE_LABELS = {
@@ -129,6 +130,9 @@ export function notificationText(notification, options = {}) {
     case 'EVENT_DID_YOU_GO':
       return { text: `¿Fuiste a ${quoted(payload.title)}?`, detail: 'Cuéntanos si estuviste: solo lo ve quien organiza' }
     // T80c (D-065.4b): several occurrences of her series in a row without confirming she went
+    // T88: «Avisar a las apuntadas»: the template, and her line underneath
+    case 'EVENT_NOTICE':
+      return { text: `${quoted(payload.title)}: ${noticeText(payload.template)}`, detail: payload.note || '' }
     case 'EVENT_SERIES_STILL_IN':
       return { text: `¿Sigues en ${quoted(payload.title)}?`, detail: '' }
     case 'ADDED_TO_GROUP':

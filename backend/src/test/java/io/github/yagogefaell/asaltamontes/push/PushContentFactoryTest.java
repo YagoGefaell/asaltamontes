@@ -116,6 +116,13 @@ class PushContentFactoryTest {
         assertThat(stillIn.title()).isEqualTo("Martes");
         assertThat(stillIn.body()).isEqualTo("¿Sigues en esta serie?");
         assertThat(stillIn.url()).isEqualTo("/events/" + ref);
+
+        // T88: the template and her line; without the preview, only the template
+        Map<String, Object> notice = Map.of("title", "Martes", "template", "PLACE", "note", "En la fuente");
+        assertThat(factory.forNotification(notification(NotificationType.EVENT_NOTICE, ANA, 1, target, notice), true).body())
+                .isEqualTo("Cambio de lugar: En la fuente");
+        assertThat(factory.forNotification(notification(NotificationType.EVENT_NOTICE, ANA, 1, target, notice), false).body())
+                .isEqualTo("Cambio de lugar");
     }
 
     @Test

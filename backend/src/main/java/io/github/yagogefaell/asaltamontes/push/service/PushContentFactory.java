@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 import io.github.yagogefaell.asaltamontes.notification.domain.NotificationTargetType;
+import io.github.yagogefaell.asaltamontes.event.domain.EventNoticeTemplate;
 import io.github.yagogefaell.asaltamontes.notification.domain.NotificationType;
 import io.github.yagogefaell.asaltamontes.notification.dto.ActorDto;
 import io.github.yagogefaell.asaltamontes.notification.dto.NotificationDto;
@@ -103,6 +104,15 @@ public class PushContentFactory {
                 body = signed
                         ? (showPreview ? "Nueva quedada: " + eventTitle : "Nueva quedada en tu comunidad")
                         : who + (showPreview ? " ha publicado " + joinedEvent : " ha publicado una quedada");
+            }
+            // T88: the template's text and, with the preview on, the line she wrote
+            case EVENT_NOTICE -> {
+                title = eventTitle;
+                body = noticeLabel(payload.get("template"));
+                if (showPreview && payload.get("note") instanceof String note && !note.isBlank()) {
+                    body = body + ": " + note;
+                }
+                urgency = Urgency.HIGH;
             }
             case EVENT_MOVED_TO_DRAFT -> {
                 title = eventTitle;
@@ -245,5 +255,16 @@ public class PushContentFactory {
             end--;
         }
         return line.substring(0, end).trim() + "…";
+    }
+
+    private static String noticeLabel(Object template) {
+        if (template instanceof String name) {
+            for (EventNoticeTemplate t : EventNoticeTemplate.values()) {
+                if (t.name().equals(name)) {
+                    return t.label();
+                }
+            }
+        }
+        return "Aviso de la organizadora";
     }
 }

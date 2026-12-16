@@ -5,7 +5,8 @@ import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
 import { useEventAttendance } from '../../features/events/hooks/useEventAttendance.js'
 import {
-  cancelEventRequest, cancelSeriesRequest, getEventAttendeesRequest, getEventRequest, publishEventRequest, setEventHostRequest,
+  cancelEventRequest, cancelSeriesRequest, getEventAttendeesRequest, getEventChatRequest, getEventRequest, publishEventRequest,
+  setEventHostRequest,
 } from '../../features/events/services/events.service.js'
 import EventActionBar from '../../features/events/components/EventActionBar.jsx'
 import DidYouGoCard from '../../features/events/components/DidYouGoCard.jsx'
@@ -16,6 +17,7 @@ import AddToCalendarButton from '../../features/events/components/AddToCalendarB
 import EventChatButton from '../../features/events/components/EventChatButton.jsx'
 import ShareEventButton from '../../features/events/components/ShareEventButton.jsx'
 import PublishedPanel from '../../features/events/components/PublishedPanel.jsx'
+import EventNoticeSheet from '../../features/events/components/EventNoticeSheet.jsx'
 import LiveLabel from '../../features/events/components/LiveLabel.jsx'
 import { EVENT_ORIGINS } from '../../features/events/utils/eventOrigins.js'
 import {
@@ -221,6 +223,7 @@ export default function EventDetail() {
   const [publishing, setPublishing] = useState(false)
   const [publishError, setPublishError] = useState('')
   const [cancelError, setCancelError] = useState('')
+  const [noticing, setNoticing] = useState(false)
   const username = currentUser?.username
   const myStatus = event?.myStatus
   const { pending, join, leave, maybe } = useEventAttendance(event, setEvent, { onError: setAttendError, origin })
@@ -303,6 +306,28 @@ export default function EventDetail() {
   const facts = eventFacts(event)
   // T87: the organizer (or whoever can edit it) chooses the host while it can still change
   const canChooseHost = event.canEdit && !['CANCELLED', 'FINISHED'].includes(event.status)
+  // T88: a quick notice to the people going, while it is published and not over
+  const canNotice = event.canEdit && event.status === 'SCHEDULED'
+  // The notice is in the chat: she sees it there (DESIGN «Éxito: sin aviso»); a captain not going just closes the sheet
+  const noticeSent = async () => {
+    setNoticing(false)
+    if (myStatus !== 'GOING') return
+    try {
+      const chat = await getEventChatRequest(event.id)
+      navigate('/messages', {
+        state: {
+          selectedConversation: {
+            conversationId: chat.conversationId,
+            type: 'GROUP',
+            displayName: event.title,
+            displayImage: event.imageUrl || null,
+          },
+        },
+      })
+    } catch {
+      // Sent anyway; the chat is one tap away
+    }
+  }
 
   return (
     <div className={barShown ? 'event-detail event-detail--with-bar' : 'event-detail'}>
@@ -315,6 +340,9 @@ export default function EventDetail() {
               <OverflowMenu menuLabel="Quedada">
                 {canEditEvent && (
                   <PopoverMenuItem onClick={() => navigate(`/events/${event.id}/edit`)}>Editar quedada</PopoverMenuItem>
+                )}
+                {canNotice && (
+                  <PopoverMenuItem onClick={() => setNoticing(true)}>Avisar a las apuntadas</PopoverMenuItem>
                 )}
                 {/* T64b: a new one with everything but the date, also from a past or cancelled one */}
                 {isOrganizer && (
@@ -521,6 +549,8 @@ export default function EventDetail() {
         onMaybe={attend(maybe)}
         onLeave={attend(leave)}
       />
+
+      <EventNoticeSheet event={event} open={noticing} onClose={() => setNoticing(false)} onSent={noticeSent} />
 
       <ConfirmSheet
         open={Boolean(confirmingCancel)}

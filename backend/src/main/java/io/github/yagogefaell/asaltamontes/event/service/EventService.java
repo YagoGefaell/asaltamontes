@@ -1576,7 +1576,8 @@ public class EventService {
         return event.getCommunity() == null || !isCommunityStaff(event.getCommunity().getId(), user.getId());
     }
 
-    private Event findEditable(UUID eventPublicId, UserAccount user) {
+    /** The event if she can edit it: 404 if she cannot see it, 403 if she cannot edit it, 409 if cancelled or over. */
+    Event findEditable(UUID eventPublicId, UserAccount user) {
         Event event = findVisible(eventPublicId, user);
         if (!canEdit(event, user)) {
             throw new ForbiddenException("Solo la organizadora o la moderación de la comunidad pueden editar el evento");

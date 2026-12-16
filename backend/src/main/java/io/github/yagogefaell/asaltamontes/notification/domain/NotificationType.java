@@ -34,7 +34,9 @@ public enum NotificationType {
     // T87a: to the organizer, the host left her event, which has none now
     EVENT_HOST_LEFT,
     // T80c (D-065.4b): several occurrences of her series in a row without confirming she went: «¿Sigues en la serie?»
-    EVENT_SERIES_STILL_IN;
+    EVENT_SERIES_STILL_IN,
+    // T88: a quick notice of the organizer to the people going («Cambio de lugar», «Aviso por lluvia», «Vamos con retraso»)
+    EVENT_NOTICE;
 
     /**
      * T40c: while unread, one row per (recipient, type, target) that counts the people who did it. The list must match

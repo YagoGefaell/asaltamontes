@@ -57,6 +57,7 @@ public class EventController {
     private final UpcomingNearService upcomingNearService;
     private final SimilarEventsService similarEventsService;
     private final io.github.yagogefaell.asaltamontes.event.service.EventSeriesService eventSeriesService;
+    private final io.github.yagogefaell.asaltamontes.event.service.EventNoticeService eventNoticeService;
 
     @PostMapping
     public ResponseEntity<EventDetailsDto> createEvent(
@@ -246,6 +247,15 @@ public class EventController {
             @PathVariable UUID eventId,
             @Valid @RequestBody io.github.yagogefaell.asaltamontes.event.dto.EventHostDto request) {
         return ResponseEntity.ok(eventService.setHost(eventId, request.username(), currentUser));
+    }
+
+    /** T88: «Avisar a las apuntadas»: a template (and a short line) to the chat and, as a push, to the people going. */
+    @PostMapping("/{eventId}/notices")
+    public ResponseEntity<io.github.yagogefaell.asaltamontes.event.dto.EventNoticeResultDto> sendNotice(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable UUID eventId,
+            @Valid @RequestBody io.github.yagogefaell.asaltamontes.event.dto.EventNoticeDto request) {
+        return ResponseEntity.ok(eventNoticeService.send(eventId, request, currentUser));
     }
 
     @PostMapping("/{eventId}/leave")
