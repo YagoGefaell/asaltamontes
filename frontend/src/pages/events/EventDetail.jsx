@@ -11,6 +11,7 @@ import EventActionBar from '../../features/events/components/EventActionBar.jsx'
 import DidYouGoCard from '../../features/events/components/DidYouGoCard.jsx'
 import SeriesRow from '../../features/events/components/SeriesRow.jsx'
 import WhoWentList from '../../features/events/components/WhoWentList.jsx'
+import EventPhotos from '../../features/events/components/EventPhotos.jsx'
 import { EventIcon, LevelBars } from '../../features/events/components/EventIcons.jsx'
 import AddToCalendarButton from '../../features/events/components/AddToCalendarButton.jsx'
 import EventChatButton from '../../features/events/components/EventChatButton.jsx'
@@ -489,6 +490,9 @@ export default function EventDetail() {
 
         {/* «N fueron» follows her marks without reloading the page */}
         <WhoWentList event={event} onChanged={() => getEventRequest(event.id).then(setEvent).catch(() => {})} />
+
+        {/* T89b (P5): her photos and the «Recuerdo» card, once she went */}
+        <EventPhotos event={event} />
 
         {event.description && (
           <section className="event-detail__section">
