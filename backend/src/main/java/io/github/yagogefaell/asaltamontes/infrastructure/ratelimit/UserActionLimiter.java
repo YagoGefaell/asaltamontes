@@ -141,13 +141,14 @@ public class UserActionLimiter {
             return EmailPermit.ALLOWED;
         }
         // "+tag" aliases land in the same mailbox
-        String key = "mail-to:" + address.toLowerCase(java.util.Locale.ROOT).replaceFirst("\\+[^@]*@", "@");
-        if (rateLimiter.tryAcquire(key + ":h", properties.getEmailsPerAddressPerHour(), HOUR) != 0
-                || rateLimiter.tryAcquire(key + ":d", properties.getEmailsPerAddressPerDay(), DAY) != 0) {
+        String mailbox = address.toLowerCase(java.util.Locale.ROOT).replaceFirst("\\+[^@]*@", "@");
+        // Client value last, so the key family is "mail-to:h" / "mail-to:d" (BUG-176)
+        if (rateLimiter.tryAcquire("mail-to:h:" + mailbox, properties.getEmailsPerAddressPerHour(), HOUR) != 0
+                || rateLimiter.tryAcquire("mail-to:d:" + mailbox, properties.getEmailsPerAddressPerDay(), DAY) != 0) {
             return EmailPermit.ADDRESS_LIMIT;
         }
         String ip = ClientIp.key(ClientIp.current());
-        if (ip != null && rateLimiter.tryAcquire("mail-ip:" + ip, properties.getEmailsPerIpPerDay(), DAY) != 0) {
+        if (ip != null && rateLimiter.tryAcquire("mail-ip:key:" + ip, properties.getEmailsPerIpPerDay(), DAY) != 0) {
             return EmailPermit.SILENT_LIMIT;
         }
         if (anonymous) {

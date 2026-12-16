@@ -112,6 +112,8 @@ Rate limiting (in memory, per minute): `POST /auth/login` 5 attempts per IP and 
 
 Per-user limits (in memory, same `429` + `Retry-After`; T18): `PATCH /api/events/{id}` 30 per hour (`event-edits-per-hour`), `POST /api/conversations/group` 10 per day (`groups-created-per-day`), `POST /api/conversations/{id}/participants` 60 per hour (`group-member-adds-per-hour`), `POST /api/users/follow/{username}` 100 per hour (`follows-per-hour`), `POST /api/posts` 20 per day (`posts-per-day`, T22a; in a community only its owner and moderators may post, anybody on her own profile: D-025), `PUT|DELETE /api/posts/{id}/like` 200 per hour (`post-likes-per-hour`, T22a2), `POST /api/posts/{id}/comments` 60 per hour (`post-comments-per-hour`, T22a2), all under `asaltamontes.rate-limit.*` (set via environment as `ASALTAMONTES_RATE_LIMIT_FOLLOWS_PER_HOUR`, etc.). After a rejected request to join a private community the user waits `asaltamontes.community.join-request-cooldown` (default `7d`; `0` disables it) before asking again (`429`).
 
+The in-memory counters are bounded (BUG-176): at most 10 000 live windows per key family (the text before the second `:` of the key, e.g. `login:user`) and 200 000 in total; a new key over a cap is let through uncounted until expired windows are swept (logged as a warning). Keys longer than 200 characters are stored as a SHA-256 hash.
+
 Every response carries an `X-Request-Id` header (the incoming one if valid, otherwise generated); the same id appears in every log line of that request.
 
 ### 2. Running with Docker (Recommended)
