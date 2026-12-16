@@ -1,6 +1,6 @@
 # BUG-179 — Crear una comunidad no vuelve a validar el nombre tras normalizarlo (nombre vacío o de más de 100)
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código; falta reproducirlo con test)
 - **Área:** backend/community

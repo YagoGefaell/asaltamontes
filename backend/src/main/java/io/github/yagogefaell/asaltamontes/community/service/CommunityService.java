@@ -97,7 +97,7 @@ public class CommunityService {
     @Transactional
     public Community create(CreateCommunityDto request, UserAccount currentUser) {
         verifiedGuard.require(currentUser);
-        String name = SlugGenerator.normalizeName(request.name());
+        String name = SlugGenerator.requireValidName(request.name());
         if (communityRepository.existsByNameIgnoreCase(name)) {
             throw new ConflictException("Ya existe una comunidad con ese nombre");
         }
