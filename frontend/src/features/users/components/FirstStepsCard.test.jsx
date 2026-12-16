@@ -10,7 +10,7 @@ import { zoneAt } from '../../events/services/places.service.js'
 import { setHomeZoneRequest } from '../services/users.service.js'
 import FirstStepsCard from './FirstStepsCard.jsx'
 
-const none = { zone: false, community: false, event: false }
+const none = { photo: false, bio: false, zone: false, community: false, event: false }
 
 function renderCard(props = {}) {
   return render(
@@ -32,6 +32,32 @@ afterEach(() => {
 })
 
 describe('FirstStepsCard (T86a)', () => {
+  it('T101: leads to Editar perfil on the photo and the bio, and counts the steps done', () => {
+    renderCard({ steps: { ...none, bio: true, zone: true } })
+    expect(screen.getByRole('link', { name: /Pon tu foto/ }).getAttribute('href')).toBe('/settings/profile?campo=foto')
+    expect(screen.queryByRole('link', { name: /Preséntate en una línea/ })).toBeNull()
+    expect(screen.getByText('Preséntate en una línea')).toBeTruthy()
+    expect(screen.getByRole('img', { name: '2 de 5 hechos' }).textContent).toBe('2 de 5')
+    const rows = screen.getAllByRole('listitem').map((row) => row.textContent)
+    expect(rows).toHaveLength(5)
+    expect(rows[0]).toMatch(/^Pon tu foto/)
+    expect(rows[4]).toMatch(/^Apúntate a una quedada/)
+  })
+
+  it('T101: a step done and already seen is not shown, but still counts', () => {
+    renderCard({ steps: { ...none, photo: true, zone: true, gone: ['photo'] } })
+    expect(screen.queryByText('Pon tu foto')).toBeNull()
+    expect(screen.getByText('Pon tu zona')).toBeTruthy()
+    expect(screen.getAllByRole('listitem')).toHaveLength(4)
+    expect(screen.getByRole('img', { name: '2 de 5 hechos' })).toBeTruthy()
+  })
+
+  it('T101: «Preséntate en una línea» opens Editar perfil on the bio; with nothing done, 0 de 5', () => {
+    renderCard()
+    expect(screen.getByRole('link', { name: /Preséntate en una línea/ }).getAttribute('href')).toBe('/settings/profile?campo=bio')
+    expect(screen.getByRole('img', { name: '0 de 5 hechos' })).toBeTruthy()
+  })
+
   it('shows the 3 steps; without a community or an event to suggest, they lead to the lists', () => {
     renderCard()
     expect(screen.getByRole('heading', { name: 'Primeros pasos' })).toBeTruthy()
@@ -47,7 +73,7 @@ describe('FirstStepsCard (T86a)', () => {
   })
 
   it('a done step is ticked and leads nowhere', () => {
-    renderCard({ steps: { zone: true, community: true, event: false }, community: { name: 'Trail Vigo', slug: 'trail-vigo' } })
+    renderCard({ steps: { ...none, zone: true, community: true }, community: { name: 'Trail Vigo', slug: 'trail-vigo' } })
     expect(screen.getAllByRole('img', { name: 'Hecho' })).toHaveLength(2)
     expect(screen.queryByRole('button', { name: 'Usar mi ubicación' })).toBeNull()
     expect(screen.queryByRole('link', { name: /Únete/ })).toBeNull()

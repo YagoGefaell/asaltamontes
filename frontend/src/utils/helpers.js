@@ -36,7 +36,8 @@ export const formatters = {
 const DEVICE_KEYS = ['asaltamontes.cookieNoticeSeen', 'asaltamontes.pushCardDismissed']
 // Data of a user that should survive a reload but not a logout, by key prefix (one key per user, BUG-96)
 // (T42d: the id of this browser's push device is hers too: Ajustes marks it in her list)
-const USER_DATA_PREFIXES = ['asaltamontes.recentSearches.', 'asaltamontes.pushDeviceId']
+// (T101: the steps of «Primeros pasos» she has already seen done)
+const USER_DATA_PREFIXES = ['asaltamontes.recentSearches.', 'asaltamontes.pushDeviceId', 'asaltamontes.firstStepsSeen.']
 
 export const storage = {
   set: (key, value) => {

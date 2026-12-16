@@ -9,9 +9,8 @@ import { zoneCommunity } from '../../communities/utils/zoneCommunity.js'
 const RECOMMENDED = 5
 
 /** Where the steps lead: the next event near her and the community of her zone. Read only when the card shows. */
-function FirstStepsWithTargets({ steps }) {
+function FirstStepsWithTargets({ steps, zoneCity }) {
   const upcoming = useUpcomingNear()
-  const zoneCity = useAuth()?.currentUser?.homeZone?.city
   const [communities, setCommunities] = useState([])
 
   useEffect(() => {
@@ -43,6 +42,7 @@ function FirstStepsWithTargets({ steps }) {
 
 /** «Primeros pasos» on her own profile (T86a; Yago, 2026-12-08: on the profile, not on Home). */
 export default function ProfileFirstSteps() {
-  const steps = useFirstSteps()
-  return steps.visible ? <FirstStepsWithTargets steps={steps} /> : null
+  const currentUser = useAuth()?.currentUser
+  const steps = useFirstSteps(currentUser?.username)
+  return steps.visible ? <FirstStepsWithTargets steps={steps} zoneCity={currentUser?.homeZone?.city} /> : null
 }

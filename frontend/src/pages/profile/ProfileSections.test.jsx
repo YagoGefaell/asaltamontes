@@ -63,11 +63,16 @@ describe('ProfileEventsSection (D-079.3)', () => {
     await waitFor(() => expect(container.querySelector('section')).toBeNull())
   })
 
-  it('on her own profile: empty line with a link, and her drafts', async () => {
+  it('on her own profile: her drafts, and no «Busca una» line (it is in «Primeros pasos», PR 489)', async () => {
     getMyDraftsRequest.mockResolvedValue(page([{ id: 'd1' }, { id: 'd2' }]))
     renderIn(<ProfileEventsSection username="yo" isOwn attendedCount={0} canViewAttended />)
-    expect(screen.getByRole('link', { name: 'Busca una' })).toHaveAttribute('href', '/events')
     expect(await screen.findByRole('link', { name: /2 borradores/ })).toHaveAttribute('href', '/me/events')
+    expect(screen.queryByText('Aún no has ido a ninguna quedada.')).toBeNull()
+  })
+
+  it('on her own profile with nothing at all, the section is not shown', async () => {
+    const { container } = renderIn(<ProfileEventsSection username="yo" isOwn attendedCount={0} canViewAttended />)
+    await waitFor(() => expect(container.querySelector('section')).toBeNull())
   })
 
   it('on her own profile, before her first quedada: no «Quedadas» title, but «Organizas» if she organizes', async () => {
@@ -75,7 +80,6 @@ describe('ProfileEventsSection (D-079.3)', () => {
     renderIn(<ProfileEventsSection username="yo" isOwn attendedCount={0} canViewAttended />)
     expect(await screen.findByText('Mi rodaje')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Quedadas' })).toBeNull()
-    expect(screen.getByText('Aún no has ido a ninguna quedada.')).toBeTruthy()
     expect(screen.getByText('Organizas')).toBeTruthy()
   })
 

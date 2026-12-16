@@ -1,4 +1,4 @@
-/* «Primeros pasos» (T86a): the soft block of «¿Fuiste?», on her profile, three short rows and a cross */
+/* «Primeros pasos» (T86a, T101): the soft block of «¿Fuiste?», on her profile, five short rows, «n de 5» and a cross */
 .first-steps {
   margin: var(--space-2) var(--space-4) var(--space-3);
   padding: var(--space-1) var(--space-1) var(--space-2) var(--space-3);
@@ -13,10 +13,17 @@
 }
 
 .first-steps__title {
+  flex: 1;
   margin: 0;
   font-size: var(--text-base);
   font-weight: 700;
   color: var(--text-color);
+}
+
+.first-steps__count {
+  flex: none;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 .first-steps__close {
