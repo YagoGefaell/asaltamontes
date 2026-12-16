@@ -1,6 +1,6 @@
 # BUG-176 — El mapa del RateLimiter no tiene cota dura y se llena con claves que controla el cliente
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** backend/infrastructure
@@ -18,3 +18,6 @@ Test unitario: 1 000 000 `tryAcquire("k"+i, 1, Duration.ofDays(1))` y comprobar 
 
 ## Arreglo propuesto
 Sustituir por una caché acotada con expiración (Caffeine `maximumSize` + `expireAfterWrite`, ya propuesta en BUG-167), con un tope por prefijo de clave para que una familia de claves no expulse a las demás; recortar la longitud del `username` y del email antes de usarlos como clave (p. ej. hash o `substring(0,100)`).
+
+## Resolución
+Sin dependencia nueva (Caffeine descartado para no tocar el `pom`): el `RateLimiter` lleva la cuenta de ventanas por familia de clave (texto antes del segundo `:`) con un tope de 10 000 por familia y 200 000 en total. Una clave nueva por encima del tope no se cuenta (falla abierto; el resto de límites de la petición sigue aplicando) y fuerza un barrido de las caducadas en cuanto toque. Las claves de más de 200 caracteres se guardan como `familia:#sha256`. Las claves `mail-to:` y `mail-ip:` pasan a `mail-to:h:<buzón>`, `mail-to:d:<buzón>` y `mail-ip:key:<ip>` para seguir la convención.
