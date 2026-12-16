@@ -161,8 +161,15 @@ export default function EventPhotos({ event }) {
           ))}
         </ul>
       )}
-      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} label={moreError ? 'Reintentar' : 'Cargar más'} />
-      <FormError message={moreError} />
+      {moreError ? (
+        // Not LoadMore: its observer would ask again and again while the end is in view
+        <div className="event-photos__more-error">
+          <FormError message={moreError} />
+          <Button variant="ghost" onClick={loadMore} loading={loadingMore}>Reintentar</Button>
+        </div>
+      ) : (
+        <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} />
+      )}
       <input ref={inputRef} type="file" accept="image/*" multiple hidden data-testid="event-photos-input" onChange={handleFiles} />
       <div className="event-photos__actions">
         <Button variant="secondary" onClick={() => inputRef.current?.click()} disabled={room <= 0}>Añadir fotos</Button>

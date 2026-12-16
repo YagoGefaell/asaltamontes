@@ -87,3 +87,13 @@
   box-sizing: border-box; /* a link, not a <button>: same height as «Añadir fotos» */
   text-decoration: none;
 }
+
+/* A page that failed: the error and the way to ask again, where «Cargar más» was */
+.event-photos__more-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
+  text-align: center;
+}
