@@ -451,6 +451,43 @@ class CommunityModerationIT extends AbstractIntegrationTest {
         mockMvc.perform(post(url(community, "/leave")).with(auth.bearer(ana))).andExpect(status().isNotFound());
     }
 
+    @Test
+    void goingPublic_dropsThePendingRequests_andTheyJoinDirectly() throws Exception {
+        UserAccount owner = testData.createUser();
+        UserAccount ana = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        patchCommunity(owner, community, "{\"visibility\":\"PRIVATE\"}").andExpect(status().isOk());
+        join(ana, community).andExpect(status().isAccepted());
+
+        // BUG-181: nobody is left waiting for an answer that no longer applies
+        patchCommunity(owner, community, "{\"visibility\":\"PUBLIC\"}").andExpect(status().isOk());
+
+        mockMvc.perform(get(url(community, "/requests")).with(auth.bearer(owner))).andExpect(jsonPath("$.items.length()").value(0));
+        mockMvc.perform(get("/api/communities/me/pending").with(auth.bearer(ana))).andExpect(jsonPath("$.mine").isEmpty());
+        mockMvc.perform(get("/api/communities/" + community.getSlug()).with(auth.bearer(ana)))
+                .andExpect(jsonPath("$.joinRequested").value(false));
+        // Dropped quietly: neither accepted nor rejected, so no notice and no rejection cooldown
+        assertThat(notifications(ana, "COMMUNITY_JOIN_APPROVED") + notifications(ana, "COMMUNITY_JOIN_REJECTED")).isZero();
+        join(ana, community).andExpect(status().isCreated());
+        assertThat(count(community)).isEqualTo(2);
+    }
+
+    @Test
+    void joiningAPublicCommunity_clearsALeftoverRequest() throws Exception {
+        UserAccount owner = testData.createUser();
+        UserAccount ana = testData.createUser();
+        Community community = testData.createCommunity(owner);
+        // A request left on a public community (BUG-181): from before the fix, or brought in by a merge
+        jdbc.update("INSERT INTO community_join_requests (public_id, community_id, user_id, created_at) VALUES (?, ?, ?, now())",
+                UUID.randomUUID(), community.getId(), ana.getId());
+
+        join(ana, community).andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/communities/me/pending").with(auth.bearer(ana))).andExpect(jsonPath("$.mine").isEmpty());
+        mockMvc.perform(post(url(community, "/requests/" + ana.getUsername() + "/approve")).with(auth.bearer(owner)))
+                .andExpect(status().isNotFound());
+    }
+
     // ---- editing ----
 
     @Test

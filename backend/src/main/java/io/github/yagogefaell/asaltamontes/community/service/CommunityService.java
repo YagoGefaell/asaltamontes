@@ -231,6 +231,8 @@ public class CommunityService {
             requestToJoin(community, currentUser);
             return JoinResult.REQUESTED;
         }
+        // BUG-181: a request left from when it was private (or brought by a merge) must not outlive her joining
+        joinRequestRepository.deleteRequest(communityId, currentUser.getId());
         CommunityMember communityMember = new CommunityMember(community, currentUser);
         if (communityMemberRepository.hasMute(communityId, currentUser.getId())) {
             communityMember.setStatus(MemberStatus.MUTED);

@@ -99,4 +99,9 @@ public interface CommunityJoinRequestRepository extends JpaRepository<CommunityJ
         ORDER BY r.createdAt DESC, r.id DESC
         """)
     List<PendingCommunitiesDto.Mine> findMine(@Param("userId") Long userId, Limit limit);
+
+    /** A community that goes public has nothing left to decide (BUG-181). */
+    @Modifying
+    @Query("DELETE FROM CommunityJoinRequest r WHERE r.communityId = :communityId")
+    int deleteAllByCommunity(@Param("communityId") Long communityId);
 }

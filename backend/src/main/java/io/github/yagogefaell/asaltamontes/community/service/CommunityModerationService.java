@@ -184,6 +184,11 @@ public class CommunityModerationService {
                     throw new ForbiddenException("Solo la propietaria puede cambiar la visibilidad");
                 }
                 community.setVisibility(visibility);
+                if (visibility == CommunityVisibility.PUBLIC) {
+                    // BUG-181: anyone may join now, so the pending requests are dropped, neither accepted nor rejected
+                    // (no notice, no cooldown); each one sees «Unirme» again. Under the row lock /join also takes
+                    joinRequestRepository.deleteAllByCommunity(communityId);
+                }
                 changed.add("visibility");
             }
         }
