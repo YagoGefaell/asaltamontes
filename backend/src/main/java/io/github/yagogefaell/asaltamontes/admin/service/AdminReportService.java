@@ -6,6 +6,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +18,7 @@ import io.github.yagogefaell.asaltamontes.admin.dto.ResolveReportDto;
 import io.github.yagogefaell.asaltamontes.admin.dto.SuspendUserDto;
 import io.github.yagogefaell.asaltamontes.auth.service.AuthService;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
+import io.github.yagogefaell.asaltamontes.user.service.AccountDeactivated;
 import io.github.yagogefaell.asaltamontes.admin.repository.AdminAuditLogRepository;
 import io.github.yagogefaell.asaltamontes.admin.repository.AdminReportQueries;
 import io.github.yagogefaell.asaltamontes.admin.repository.AdminReportQueries.Row;
@@ -61,6 +63,7 @@ public class AdminReportService {
     private final JdbcTemplate jdbc;
     private final UserAccountRepository userRepository;
     private final AuthService authService;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public CursorPageDto<AdminReportDto> list(UserAccount actor, ReportStatus status, ReportTargetType type, String before, Integer limit) {
@@ -215,6 +218,8 @@ public class AdminReportService {
             throw new ConflictException("Esta cuenta ya está suspendida");
         }
         authService.revokeAllSessions(target.getId());
+        // BUG-193: she leaves the events she goes to, so her place is not held while nobody sees her
+        eventPublisher.publishEvent(new AccountDeactivated(target.getId()));
     }
 
     private static String suspensionNote(SuspendUserDto dto, String note) {

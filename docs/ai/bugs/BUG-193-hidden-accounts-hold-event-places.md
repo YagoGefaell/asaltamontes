@@ -1,10 +1,10 @@
 # BUG-193 — Las cuentas suspendidas o con borrado pendiente siguen ocupando plaza en las quedadas
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-192-193-suspended-organizer-attendees`)
 - **Severidad:** media
-- **Confianza:** probable (lectura de código)
+- **Confianza:** confirmado (test `InactiveAccountsInEventsIT`)
 - **Área:** backend/events
-- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
+- **Tarea que lo resuelve:** ninguna (PR `fix/BUG-192-193-suspended-organizer-attendees`)
 - **Detectado:** 2026-12-16, lectura de código (bug-hunt events)
 
 ## Dónde
@@ -18,3 +18,6 @@ Quedada con `capacity = 2`, organizadora + una asistente; la asistente pide borr
 
 ## Arreglo propuesto
 Al desactivar/suspender, cancelar su plaza en las quedadas abiertas (`cancelAttendance`, promoviendo la lista de espera) y devolverla al recuperar la cuenta solo si hay hueco; o, como mínimo, contar las plazas con `ActiveAccount` en `hasFreePlace`. Validar con Yago cuál prefiere (recuperar la cuenta ¿devuelve su plaza?).
+
+## Resolución
+Al suspenderla (`AdminReportService.suspend`, desde una denuncia o desde el panel) o al pedir el borrado (`AccountDeletionService.deactivate`) se publica `AccountDeactivated` y `EventService.onAccountDeactivated` la saca de las quedadas abiertas a las que va, espera o «puede que sí» (`cancelAttendance`: libera la plaza, promueve la lista de espera y la saca del chat), como ya hacía la purga. Así `attendee_count`, el aforo y la lista de espera coinciden con lo que se ve. Recuperar la cuenta o acabar la suspensión no devuelve las plazas (como al desbloquear): se vuelve a apuntar si hay sitio. Las filas que ya estuvieran así antes del arreglo no se corrigen solas (las de borrado pendiente se liberan en la purga).

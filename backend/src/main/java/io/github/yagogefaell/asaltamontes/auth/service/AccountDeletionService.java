@@ -6,6 +6,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -29,6 +30,7 @@ import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLim
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccountRole;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
+import io.github.yagogefaell.asaltamontes.user.service.AccountDeactivated;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -55,6 +57,7 @@ public class AccountDeletionService {
     private final AdminAuditLogRepository auditLog;
     private final AccountDeletionProperties properties;
     private final PlatformTransactionManager txManager;
+    private final ApplicationEventPublisher eventPublisher;
 
     /** Starts the Google confirmation (T24e). Only for accounts that have no password: with one, that is how she confirms. */
     @Transactional
@@ -94,6 +97,8 @@ public class AccountDeletionService {
                 tokens.invalidate(user.getId(), purpose);
             }
             audit(AdminAction.ACCOUNT_DELETION_REQUESTED, user.getId(), user.getId());
+            // BUG-193: she leaves the events she goes to, so her place is not held while nobody sees her
+            eventPublisher.publishEvent(new AccountDeactivated(user.getId()));
             LocalDateTime scheduled = now.plus(properties.getGracePeriod());
             mailSender.send(AccountEmails.accountDeletionRequested(user.getEmail(), DATE.format(scheduled), properties.getGracePeriod().toDays()));
             return new AccountDeletionDto(toInstant(scheduled));

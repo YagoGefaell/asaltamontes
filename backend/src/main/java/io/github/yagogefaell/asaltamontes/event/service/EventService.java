@@ -62,6 +62,7 @@ import io.github.yagogefaell.asaltamontes.event.repository.EventSeriesRepository
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccountRole;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
+import io.github.yagogefaell.asaltamontes.user.service.AccountDeactivated;
 import io.github.yagogefaell.asaltamontes.user.service.UserBlocked;
 import io.github.yagogefaell.asaltamontes.user.service.ProfileAccess;
 import io.github.yagogefaell.asaltamontes.user.domain.UserProfile;
@@ -768,6 +769,26 @@ public class EventService {
         for (Long eventId : eventRepository.findOpenIdsOrganizedBy(userId, now, defaultEndCutoff)) {
             cancelBySystem(eventId, "La organizadora ha eliminado su cuenta");
         }
+        leaveOpenEvents(userId, now, defaultEndCutoff);
+    }
+
+    /**
+     * BUG-193: suspended, or she asked to delete her account, she leaves the open events she goes to, waits for or might go
+     * to, so the places and the count match the attendees everybody sees (active accounts only). The waitlist moves up.
+     * Getting the account back gives nothing back (like unblocking): she joins again if there is room. The events she
+     * organizes are hidden meanwhile (BUG-192, T24c), not touched. Her series stay: no occurrence takes her while she is
+     * not active ({@link #enrolSeriesMember}); their locks first, so one being made right now is found below.
+     */
+    @EventListener
+    @Transactional
+    public void onAccountDeactivated(AccountDeactivated deactivated) {
+        Instant now = Instant.now();
+        lockSeries(seriesRepository.findIdsWithMember(deactivated.userId()));
+        leaveOpenEvents(deactivated.userId(), now, now.minus(DEFAULT_DURATION));
+    }
+
+    // She leaves the events not over that she attends, waits for or might go to (not her own). Each event locked in turn.
+    private void leaveOpenEvents(Long userId, Instant now, Instant defaultEndCutoff) {
         for (Long eventId : attendeeRepository.findOpenEventIdsOf(userId, now, defaultEndCutoff)) {
             eventRepository.lockById(eventId);
             Event event = eventRepository.findById(eventId).orElse(null);
@@ -1598,6 +1619,9 @@ public class EventService {
     private boolean canViewIgnoringBan(Event event, UserAccount user) {
         if (event.getOrganizer().getDeletionRequestedAt() != null) {
             return false; // T24c: her organizer asked to delete the account
+        }
+        if (event.getOrganizer().isSuspended()) {
+            return false; // BUG-192: nor while her organizer is suspended (as the public link)
         }
         if (event.getStatus() == EventStatus.DRAFT) {
             return canSeeDraft(event, user);

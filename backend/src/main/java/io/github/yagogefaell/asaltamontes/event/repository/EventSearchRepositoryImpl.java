@@ -1,6 +1,7 @@
 package io.github.yagogefaell.asaltamontes.event.repository;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -132,6 +133,8 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 SELECT e.id FROM e
                 JOIN users o ON o.id = e.organizer_id
                 WHERE o.deletion_requested_at IS NULL
+                  -- BUG-192: nor of one suspended right now (as the public link)
+                  AND NOT o.suspended_permanently AND (o.suspended_until IS NULL OR o.suspended_until <= now())
                   -- BUG-160 (D-078): nothing of a community that expelled her, the public ones included
                   AND (e.community_id IS NULL OR e.community_id NOT IN (
                           SELECT mb.community_id FROM community_members mb
@@ -497,6 +500,10 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
 
         // T24c: the events of an account that asked to be deleted are hidden until she recovers it (or they are cancelled by the purge)
         where.add(cb.isNull(e.get("organizer").get("deletionRequestedAt")));
+        // BUG-192: and those of one suspended right now, while it lasts (as the public link, PublicEventService)
+        where.add(cb.isFalse(e.get("organizer").get("suspendedPermanently")));
+        where.add(cb.or(cb.isNull(e.get("organizer").get("suspendedUntil")),
+                cb.lessThanOrEqualTo(e.get("organizer").<LocalDateTime>get("suspendedUntil"), cb.localDateTime())));
 
         // D-022: no events of users blocked in either direction (one NOT EXISTS on the PK-indexed user_blocks)
         Subquery<Integer> blocked = query.subquery(Integer.class);
