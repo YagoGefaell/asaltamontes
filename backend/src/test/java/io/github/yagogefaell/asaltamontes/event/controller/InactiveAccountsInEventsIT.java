@@ -1,5 +1,6 @@
 package io.github.yagogefaell.asaltamontes.event.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
@@ -22,6 +23,7 @@ import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
 import io.github.yagogefaell.asaltamontes.event.dto.CreateEventDto;
+import io.github.yagogefaell.asaltamontes.event.maintenance.EventReminderJob;
 import io.github.yagogefaell.asaltamontes.event.service.EventService;
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.support.TestDataFactory;
@@ -36,10 +38,15 @@ class InactiveAccountsInEventsIT extends AbstractIntegrationTest {
 
     @Autowired private EventService eventService;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private EventReminderJob reminderJob;
 
     private UUID createEvent(UserAccount organizer, Community community, String title, Integer capacity) {
+        return createEvent(organizer, community, title, capacity, Instant.now().plus(3, ChronoUnit.DAYS));
+    }
+
+    private UUID createEvent(UserAccount organizer, Community community, String title, Integer capacity, Instant startsAt) {
         return eventService.create(TestDataFactory.publishable(new CreateEventDto(title, null, EventType.MEETUP,
-                Instant.now().plus(3, ChronoUnit.DAYS), null, "Europe/Madrid", "Parking", null, null, "Vigo", null, null,
+                startsAt, null, "Europe/Madrid", "Parking", null, null, "Vigo", null, null,
                 capacity, EventVisibility.PUBLIC, community == null ? null : community.getPublicId())), organizer).id();
     }
 
@@ -122,5 +129,36 @@ class InactiveAccountsInEventsIT extends AbstractIntegrationTest {
         // A free place, as the list says
         mockMvc.perform(post("/api/events/" + eventId + "/join").with(auth.bearer(eva)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.myStatus").value("GOING"));
+    }
+
+    @Test
+    void eventsOfAnInactiveOrganizer_getNoReminders() {
+        UserAccount permanent = testData.createUser();
+        UserAccount temporary = testData.createUser();
+        UserAccount leaving = testData.createUser();
+        UserAccount expired = testData.createUser();
+        UserAccount[] organizers = {permanent, temporary, leaving, expired};
+        UUID[] ids = new UUID[organizers.length];
+        for (int i = 0; i < organizers.length; i++) {
+            // Inside the window of the reminder of the day before
+            ids[i] = createEvent(organizers[i], null, testData.uniqueName("Quedada"), null,
+                    Instant.now().plus(23, ChronoUnit.HOURS).plus(30, ChronoUnit.MINUTES));
+        }
+        jdbc.update("UPDATE users SET suspended_permanently = true WHERE id = ?", permanent.getId());
+        jdbc.update("UPDATE users SET suspended_until = ? WHERE id = ?", LocalDateTime.now().plusDays(2), temporary.getId());
+        jdbc.update("UPDATE users SET deletion_requested_at = ? WHERE id = ?", LocalDateTime.now(), leaving.getId());
+        jdbc.update("UPDATE users SET suspended_until = ? WHERE id = ?", LocalDateTime.now().minusDays(1), expired.getId());
+
+        reminderJob.run(Instant.now());
+
+        for (int i = 0; i < 3; i++) {
+            assertThat(reminderSentAt(ids[i])).as("organizer %d", i).isNull();
+        }
+        // A suspension that already ended stops nothing
+        assertThat(reminderSentAt(ids[3])).isNotNull();
+    }
+
+    private Object reminderSentAt(UUID eventId) {
+        return jdbc.queryForObject("SELECT reminder_24h_sent_at FROM events WHERE public_id = ?", Object.class, eventId);
     }
 }
