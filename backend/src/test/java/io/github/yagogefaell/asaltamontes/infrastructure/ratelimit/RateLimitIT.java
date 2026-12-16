@@ -108,6 +108,22 @@ class RateLimitIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void loginsRotatingSlash64sInsideOneSlash48_areCappedOnTheSlash48() throws Exception {
+        // 5 per /64 and 5 × 4 = 20 per /48 (BUG-178): 20 attempts from 20 /64s pass, the 21st does not
+        for (int i = 0; i < 20; i++) {
+            mockMvc.perform(login(testData.uniqueName("nobody"), "wrong-password").with(from("2001:db8:178:" + Integer.toHexString(i) + "::1")))
+                    .andExpect(status().isUnauthorized());
+        }
+
+        mockMvc.perform(login(testData.uniqueName("nobody"), "wrong-password").with(from("2001:db8:178:ff::1")))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string(HttpHeaders.RETRY_AFTER, matchesPattern("\\d+")));
+        // A neighbouring /48 keeps its own share
+        mockMvc.perform(login(testData.uniqueName("nobody"), "wrong-password").with(from("2001:db8:179:1::1")))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void failedLoginsForTheSameUsername_overTheCap_areRejectedEvenFromDifferentIps() throws Exception {
         UserAccount user = testData.createUser();
         // 20 failures (the default cap) from 4 IPs, each one within its own limit of 5

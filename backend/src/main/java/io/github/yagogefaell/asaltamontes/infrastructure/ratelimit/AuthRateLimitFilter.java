@@ -31,7 +31,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Brute-force protection for the authentication endpoints (T06b): every login attempt per IP, failed logins per
- * username (BUG-175), register and refresh per IP. Answers 429 ProblemDetail with Retry-After.
+ * username (BUG-175), register and refresh per IP. IPv6 is keyed on the /64 plus a looser bucket on the /48 (BUG-178). Answers 429 ProblemDetail with Retry-After.
  *
  * The client IP is request.getRemoteAddr(): in the prod profile Tomcat's RemoteIpValve resolves it from X-Forwarded-For
  * (server.forward-headers-strategy=native, only when the peer is a private-network proxy), which is only trustworthy once the backend is reachable
@@ -68,7 +68,9 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
                                     @NonNull FilterChain filterChain) throws ServletException, IOException {
-        String ip = ClientIp.key(request.getRemoteAddr());
+        String remoteAddr = request.getRemoteAddr();
+        String ip = ClientIp.key(remoteAddr);
+        String net = ClientIp.wideKey(remoteAddr);
         HttpServletRequest forwarded = request;
         long retryAfter;
         String loginFailuresKey = null;
@@ -77,7 +79,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
             case "/auth/login" -> {
                 CachedBodyRequest cached = new CachedBodyRequest(request);
                 forwarded = cached;
-                retryAfter = rateLimiter.tryAcquire("login:ip:" + ip, properties.getLoginPerMinute(), PERIOD);
+                retryAfter = perIp("login", ip, net, properties.getLoginPerMinute());
                 String username = usernameOf(cached.body);
                 if (username != null) {
                     // BUG-175: the username comes from whoever calls, so only failures count against it (see below)
@@ -87,14 +89,14 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
                     }
                 }
             }
-            case "/auth/register" -> retryAfter = rateLimiter.tryAcquire("register:ip:" + ip, properties.getRegisterPerMinute(), PERIOD);
-            case "/auth/google" -> retryAfter = rateLimiter.tryAcquire("google:ip:" + ip, properties.getGooglePerMinute(), PERIOD);
-            case "/auth/google/complete" -> retryAfter = rateLimiter.tryAcquire("google-complete:ip:" + ip, properties.getRegisterPerMinute(), PERIOD);
-            case "/auth/verify-email" -> retryAfter = rateLimiter.tryAcquire("verify-email:ip:" + ip, properties.getVerifyEmailPerMinute(), PERIOD);
-            case "/auth/forgot-password" -> retryAfter = rateLimiter.tryAcquire("forgot-password:ip:" + ip, properties.getPasswordResetPerMinute(), PERIOD);
-            case "/auth/reset-password" -> retryAfter = rateLimiter.tryAcquire("reset-password:ip:" + ip, properties.getPasswordResetPerMinute(), PERIOD);
-            case "/auth/confirm-email-change" -> retryAfter = rateLimiter.tryAcquire("confirm-email:ip:" + ip, properties.getVerifyEmailPerMinute(), PERIOD);
-            case "/auth/refresh" -> retryAfter = rateLimiter.tryAcquire("refresh:ip:" + ip, properties.getRefreshPerMinute(), PERIOD);
+            case "/auth/register" -> retryAfter = perIp("register", ip, net, properties.getRegisterPerMinute());
+            case "/auth/google" -> retryAfter = perIp("google", ip, net, properties.getGooglePerMinute());
+            case "/auth/google/complete" -> retryAfter = perIp("google-complete", ip, net, properties.getRegisterPerMinute());
+            case "/auth/verify-email" -> retryAfter = perIp("verify-email", ip, net, properties.getVerifyEmailPerMinute());
+            case "/auth/forgot-password" -> retryAfter = perIp("forgot-password", ip, net, properties.getPasswordResetPerMinute());
+            case "/auth/reset-password" -> retryAfter = perIp("reset-password", ip, net, properties.getPasswordResetPerMinute());
+            case "/auth/confirm-email-change" -> retryAfter = perIp("confirm-email", ip, net, properties.getVerifyEmailPerMinute());
+            case "/auth/refresh" -> retryAfter = perIp("refresh", ip, net, properties.getRefreshPerMinute());
             default -> retryAfter = 0;
         }
 
@@ -110,6 +112,18 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         if (loginFailuresKey != null && response.getStatus() == HttpStatus.UNAUTHORIZED.value()) {
             rateLimiter.record(loginFailuresKey, PERIOD);
         }
+    }
+
+    /**
+     * The per-IP limit (IPv6: per /64) and, for IPv6, a looser one on the /48 (BUG-178). The /48 is only spent by
+     * requests the /64 lets through, so one noisy /64 does not use up the share of its neighbours by itself.
+     */
+    private long perIp(String action, String ip, String net, int limit) {
+        long retryAfter = rateLimiter.tryAcquire(action + ":ip:" + ip, limit, PERIOD);
+        if (retryAfter == 0 && net != null) {
+            retryAfter = rateLimiter.tryAcquire(action + ":net:" + net, limit * properties.getIpv6Slash48Factor(), PERIOD);
+        }
+        return retryAfter;
     }
 
     /**

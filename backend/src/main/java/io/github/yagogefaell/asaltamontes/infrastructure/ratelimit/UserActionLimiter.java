@@ -112,7 +112,7 @@ public class UserActionLimiter {
 
     /** "Forgot my password" for an address. Keyed on what was typed, not on whether the account exists, so the answer reveals nothing. */
     public void passwordResetRequest(String email) {
-        check("password-reset", email.toLowerCase(java.util.Locale.ROOT), properties.getPasswordResetRequestsPerHour(), HOUR);
+        check("password-reset", mailbox(email), properties.getPasswordResetRequestsPerHour(), HOUR);
     }
 
     /** Email-change requests of a logged-in user (they check the current password, so they must not allow guessing it). */
@@ -140,15 +140,21 @@ public class UserActionLimiter {
         if (!properties.isEnabled()) {
             return EmailPermit.ALLOWED;
         }
-        // "+tag" aliases land in the same mailbox
-        String mailbox = address.toLowerCase(java.util.Locale.ROOT).replaceFirst("\\+[^@]*@", "@");
+        String mailbox = mailbox(address);
         // Client value last, so the key family is "mail-to:h" / "mail-to:d" (BUG-176)
         if (rateLimiter.tryAcquire("mail-to:h:" + mailbox, properties.getEmailsPerAddressPerHour(), HOUR) != 0
                 || rateLimiter.tryAcquire("mail-to:d:" + mailbox, properties.getEmailsPerAddressPerDay(), DAY) != 0) {
             return EmailPermit.ADDRESS_LIMIT;
         }
-        String ip = ClientIp.key(ClientIp.current());
+        String remoteAddr = ClientIp.current();
+        String ip = ClientIp.key(remoteAddr);
         if (ip != null && rateLimiter.tryAcquire("mail-ip:key:" + ip, properties.getEmailsPerIpPerDay(), DAY) != 0) {
+            return EmailPermit.SILENT_LIMIT;
+        }
+        // IPv6: the whole /48 too, so rotating /64s does not multiply the share (BUG-178)
+        String net = ClientIp.wideKey(remoteAddr);
+        if (net != null && rateLimiter.tryAcquire("mail-net:key:" + net,
+                properties.getEmailsPerIpPerDay() * properties.getIpv6Slash48Factor(), DAY) != 0) {
             return EmailPermit.SILENT_LIMIT;
         }
         if (anonymous) {
@@ -163,6 +169,29 @@ public class UserActionLimiter {
             return EmailPermit.SILENT_LIMIT;
         }
         return EmailPermit.ALLOWED;
+    }
+
+    /**
+     * The mailbox an address delivers to, as a rate-limit key: lower case, without a "+tag", and for Gmail without the dots
+     * of the local part and with googlemail.com as gmail.com (BUG-178), because Gmail ignores both.
+     */
+    static String mailbox(String address) {
+        String lower = address.toLowerCase(java.util.Locale.ROOT);
+        int at = lower.lastIndexOf('@');
+        if (at < 0) {
+            return lower;
+        }
+        String local = lower.substring(0, at);
+        String domain = lower.substring(at + 1);
+        int plus = local.indexOf('+');
+        if (plus >= 0) {
+            local = local.substring(0, plus);
+        }
+        if (domain.equals("gmail.com") || domain.equals("googlemail.com")) {
+            local = local.replace(".", "");
+            domain = "gmail.com";
+        }
+        return local + "@" + domain;
     }
 
     private void warnOncePerDay(String which) {
