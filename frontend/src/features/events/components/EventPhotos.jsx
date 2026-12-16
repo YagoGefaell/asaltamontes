@@ -7,7 +7,7 @@ import ConfirmSheet from '../../../shared/ui/ConfirmSheet'
 import LoadMore from '../../../shared/ui/LoadMore'
 import { MEDIA_PURPOSE, uploadImage, validateImageFile } from '../../media/services/media.service.js'
 import {
-  EVENT_PHOTOS_MAX, addEventPhotoRequest, deleteEventPhotoRequest, getEventPhotosRequest,
+  EVENT_PHOTOS_MAX, EVENT_PHOTOS_PAGE_SIZE, addEventPhotoRequest, deleteEventPhotoRequest, getEventPhotosRequest,
 } from '../services/eventPhotos.service.js'
 import './EventPhotos.css'
 
@@ -28,16 +28,28 @@ export default function EventPhotos({ event }) {
   const [deleting, setDeleting] = useState(null)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  const [moreError, setMoreError] = useState('')
+  // The server said she already has the most (her photos may be in pages not loaded, BUG-185)
+  const [full, setFull] = useState(false)
+  // Bumped per event, so a late page of the previous one is dropped (BUG-184)
+  const generation = useRef(0)
+  // Photos taken out minus added since the last page: the server rows moved up by that many (BUG-184)
+  const shift = useRef(0)
 
   useEffect(() => {
     if (!went) return undefined
     let active = true
+    generation.current += 1
+    shift.current = 0
     getEventPhotosRequest(event.id)
       .then((result) => {
         if (!active) return
         setPhotos(result.items)
         setHasMore(result.hasMore)
         setPage(0)
+        setLoadingMore(false)
+        setMoreError('')
+        setFull(false)
       })
       .catch((e) => active && setError(e.message))
     return () => {
@@ -48,19 +60,31 @@ export default function EventPhotos({ event }) {
   if (!went) return null
 
   const mineCount = photos.filter((photo) => photo.mine).length
-  const room = EVENT_PHOTOS_MAX - mineCount - uploading
+  const room = full ? 0 : EVENT_PHOTOS_MAX - mineCount - uploading
 
   const loadMore = async () => {
+    const current = generation.current
     setLoadingMore(true)
+    setMoreError('')
     try {
-      const result = await getEventPhotosRequest(event.id, { page: page + 1 })
-      setPhotos((prev) => [...prev, ...result.items.filter((item) => !prev.some((p) => p.id === item.id))])
+      // After deleting, the first rows of the next page are now at the end of the loaded ones: ask for those again
+      const back = shift.current > 0 ? Math.ceil(shift.current / EVENT_PHOTOS_PAGE_SIZE) : 0
+      const items = []
+      let result = null
+      for (let p = Math.max(page + 1 - back, 0); p <= page + 1; p += 1) {
+        result = await getEventPhotosRequest(event.id, { page: p })
+        if (current !== generation.current) return
+        items.push(...result.items)
+      }
+      shift.current = 0
+      setPhotos((prev) => [...prev, ...items.filter((item, i) => !prev.some((p) => p.id === item.id)
+        && items.findIndex((other) => other.id === item.id) === i)])
       setHasMore(result.hasMore)
       setPage(result.page)
-    } catch {
-      setHasMore(false)
+    } catch (e) {
+      if (current === generation.current) setMoreError(e.message)
     } finally {
-      setLoadingMore(false)
+      if (current === generation.current) setLoadingMore(false)
     }
   }
 
@@ -69,8 +93,10 @@ export default function EventPhotos({ event }) {
     try {
       const media = await uploadImage(file, MEDIA_PURPOSE.EVENT_PHOTO)
       const photo = await addEventPhotoRequest(event.id, media.id)
+      shift.current -= 1
       setPhotos((prev) => [photo, ...prev])
     } catch (e) {
+      if (e.status === 409) setFull(true)
       setError(e.message)
     } finally {
       setUploading((n) => n - 1)
@@ -100,7 +126,9 @@ export default function EventPhotos({ event }) {
     setDeleteError('')
     try {
       await deleteEventPhotoRequest(event.id, deleting.id)
+      shift.current += 1
       setPhotos((prev) => prev.filter((photo) => photo.id !== deleting.id))
+      if (deleting.mine) setFull(false)
       setDeleting(null)
     } catch (e) {
       setDeleteError(e.message)
@@ -133,7 +161,8 @@ export default function EventPhotos({ event }) {
           ))}
         </ul>
       )}
-      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} />
+      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} label={moreError ? 'Reintentar' : 'Cargar más'} />
+      <FormError message={moreError} />
       <input ref={inputRef} type="file" accept="image/*" multiple hidden data-testid="event-photos-input" onChange={handleFiles} />
       <div className="event-photos__actions">
         <Button variant="secondary" onClick={() => inputRef.current?.click()} disabled={room <= 0}>Añadir fotos</Button>

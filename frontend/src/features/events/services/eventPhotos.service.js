@@ -21,12 +21,12 @@ export async function getEventPhotosRequest(eventId, { page = 0, size = EVENT_PH
   }
 }
 
-/** Links an upload of hers (POST /api/media, purpose EVENT_PHOTO) to the event. Returns the photo. */
+/** Links an upload of hers (POST /api/media, purpose EVENT_PHOTO) to the event. Returns the photo. 409: she has the most. */
 export async function addEventPhotoRequest(eventId, mediaId) {
   try {
     return await apiClient.post(`${base(eventId)}/photos`, { mediaId })
   } catch (error) {
-    throw new Error(error.message || 'No se ha podido añadir la foto')
+    throw Object.assign(new Error(error.message || 'No se ha podido añadir la foto'), { status: error.status })
   }
 }
 
