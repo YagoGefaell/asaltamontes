@@ -34,7 +34,8 @@ import lombok.RequiredArgsConstructor;
  * <ul>
  *   <li>Members move without duplicates. In both: the higher role stays, but the kept community keeps its only owner
  *       (the owner of the absorbed one comes in as a moderator). The expulsions of the kept one prevail: whoever it
- *       expelled does not come in. Silences, expulsions of the absorbed one and pending requests move too.</li>
+ *       expelled does not come in. Silences, expulsions of the absorbed one and pending requests move too; into a public
+ *       community the requests are accepted instead (BUG-182).</li>
  *   <li>Events (past and future), posts and the moderation log move. Events whose visibility differs from the kept
  *       community's setting keep theirs, marked as chosen (D-076), so nothing becomes more open or more closed.</li>
  *   <li>The absorbed community stays as an empty row with {@code merged_into_id}: its slug redirects, and it leaves
@@ -115,6 +116,15 @@ public class CommunityMergeService {
                        OR EXISTS (SELECT 1 FROM community_join_requests o WHERE o.community_id = :keep AND o.user_id = r.user_id))
                 """, ids);
         jdbc.update("UPDATE community_join_requests SET community_id = :keep WHERE community_id = :from", ids);
+        if (keep.getVisibility() == CommunityVisibility.PUBLIC) {
+            // BUG-182: a public community has no requests to decide; they are accepted, as when it goes public (BUG-181).
+            // In the name of its owner: the panel is not shown (only if there is none, the administration's)
+            Long ownerId = jdbc.queryForList("""
+                    SELECT user_account_id FROM community_members
+                    WHERE community_id = :keep AND role = 'OWNER' AND status <> 'BANNED'
+                    """, ids, Long.class).stream().findFirst().orElse(actor.getId());
+            moderation.acceptAllRequests(keep.getId(), ownerId);
+        }
         jdbc.update("UPDATE community_moderation_log SET community_id = :keep WHERE community_id = :from", ids);
         // T80a: its series go with its events (first: the order the daily job locks them in); one following the setting of
         // the absorbed community keeps its visibility, as its events do below
@@ -227,11 +237,14 @@ public class CommunityMergeService {
                 """, ids);
         long keepMembers = number(row, "keep_members");
         long joining = number(row, "joining");
+        long requests = number(row, "requests");
+        // BUG-182: a public community accepts them
+        long accepted = keep.getVisibility() == CommunityVisibility.PUBLIC ? requests : 0;
         return new CommunityMergePreviewDto(
                 side(keep, keepMembers), side(from, number(row, "from_members")),
                 joining, number(row, "in_both"), number(row, "excluded"), number(row, "banned_only_there"),
-                number(row, "events"), number(row, "upcoming"), number(row, "posts"), number(row, "requests"),
-                keepMembers + joining);
+                number(row, "events"), number(row, "upcoming"), number(row, "posts"), requests,
+                keepMembers + joining + accepted);
     }
 
     private static CommunityMergePreviewDto.Side side(Community community, long members) {
