@@ -30,8 +30,8 @@ import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Brute-force protection for the authentication endpoints (T06b): login per IP and per username,
- * register and refresh per IP. Answers 429 ProblemDetail with Retry-After.
+ * Brute-force protection for the authentication endpoints (T06b): every login attempt per IP, failed logins per
+ * username (BUG-175), register and refresh per IP. Answers 429 ProblemDetail with Retry-After.
  *
  * The client IP is request.getRemoteAddr(): in the prod profile Tomcat's RemoteIpValve resolves it from X-Forwarded-For
  * (server.forward-headers-strategy=native, only when the peer is a private-network proxy), which is only trustworthy once the backend is reachable
@@ -71,6 +71,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         String ip = ClientIp.key(request.getRemoteAddr());
         HttpServletRequest forwarded = request;
         long retryAfter;
+        String loginFailuresKey = null;
 
         switch (pathOf(request)) {
             case "/auth/login" -> {
@@ -78,8 +79,12 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
                 forwarded = cached;
                 retryAfter = rateLimiter.tryAcquire("login:ip:" + ip, properties.getLoginPerMinute(), PERIOD);
                 String username = usernameOf(cached.body);
-                if (retryAfter == 0 && username != null) {
-                    retryAfter = rateLimiter.tryAcquire("login:user:" + username, properties.getLoginPerMinute(), PERIOD);
+                if (username != null) {
+                    // BUG-175: the username comes from whoever calls, so only failures count against it (see below)
+                    loginFailuresKey = "login:user:" + username;
+                    if (retryAfter == 0) {
+                        retryAfter = rateLimiter.retryAfter(loginFailuresKey, properties.getLoginFailuresPerUsernamePerMinute());
+                    }
                 }
             }
             case "/auth/register" -> retryAfter = rateLimiter.tryAcquire("register:ip:" + ip, properties.getRegisterPerMinute(), PERIOD);
@@ -101,6 +106,10 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(forwarded, response);
+
+        if (loginFailuresKey != null && response.getStatus() == HttpStatus.UNAUTHORIZED.value()) {
+            rateLimiter.record(loginFailuresKey, PERIOD);
+        }
     }
 
     /**

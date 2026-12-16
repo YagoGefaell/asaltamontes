@@ -30,6 +30,24 @@ class RateLimiterTest {
     }
 
     @Test
+    void retryAfterOnlyLooksAndRecordCounts() {
+        RateLimiter limiter = new RateLimiter(clock);
+
+        assertThat(limiter.retryAfter("key", 2)).isZero();
+        assertThat(limiter.retryAfter("key", 2)).isZero();
+        assertThat(limiter.trackedKeys()).isZero();
+
+        limiter.record("key", Duration.ofMinutes(1));
+        assertThat(limiter.retryAfter("key", 2)).isZero();
+        limiter.record("key", Duration.ofMinutes(1));
+        now = now.plusSeconds(15);
+        assertThat(limiter.retryAfter("key", 2)).isEqualTo(45);
+
+        now = now.plusSeconds(45);
+        assertThat(limiter.retryAfter("key", 2)).isZero();
+    }
+
+    @Test
     void startsAgainInTheNextWindow() {
         RateLimiter limiter = new RateLimiter(clock);
         limiter.tryAcquire("key", 1, Duration.ofMinutes(1));

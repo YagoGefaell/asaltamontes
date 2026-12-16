@@ -108,16 +108,43 @@ class RateLimitIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void sixthLoginInAMinuteForTheSameUsername_isRejectedEvenFromDifferentIps() throws Exception {
+    void failedLoginsForTheSameUsername_overTheCap_areRejectedEvenFromDifferentIps() throws Exception {
         UserAccount user = testData.createUser();
-        for (int i = 0; i < 5; i++) {
-            mockMvc.perform(login(user.getUsername(), "wrong-password").with(from("10.0.1." + i)))
+        // 20 failures (the default cap) from 4 IPs, each one within its own limit of 5
+        for (int i = 0; i < 20; i++) {
+            mockMvc.perform(login(user.getUsername(), "wrong-password").with(from("10.0.1." + i / 5)))
                     .andExpect(status().isUnauthorized());
         }
 
         // Even with the right password: the account is locked for the rest of the minute
         mockMvc.perform(login(user.getUsername().toUpperCase(), TestDataFactory.DEFAULT_PASSWORD).with(from("10.0.1.99")))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string(HttpHeaders.RETRY_AFTER, matchesPattern("\\d+")));
+    }
+
+    @Test
+    void oneIpUsingUpItsLoginsAgainstSomeoneElse_doesNotLockHerOut() throws Exception {
+        // BUG-175: the username in the body is chosen by whoever calls
+        UserAccount victim = testData.createUser();
+        String attacker = "10.0.175.1";
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(login(victim.getUsername(), "wrong-password").with(from(attacker)))
+                    .andExpect(status().isUnauthorized());
+        }
+        mockMvc.perform(login(victim.getUsername(), "wrong-password").with(from(attacker)))
                 .andExpect(status().isTooManyRequests());
+
+        mockMvc.perform(login(victim.getUsername(), TestDataFactory.DEFAULT_PASSWORD).with(from("10.0.175.2")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void successfulLogins_doNotCountAgainstTheUsername() throws Exception {
+        UserAccount user = testData.createUser();
+        for (int i = 0; i < 21; i++) {
+            mockMvc.perform(login(user.getUsername(), TestDataFactory.DEFAULT_PASSWORD).with(from("10.0.176." + i / 5)))
+                    .andExpect(status().isOk());
+        }
     }
 
     @Test

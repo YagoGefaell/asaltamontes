@@ -14,8 +14,13 @@ import lombok.Setter;
 public class RateLimitProperties {
 
     private boolean enabled = true;
-    /** Per IP and, separately, per username. */
+    /** Per IP: every login attempt counts. */
     private int loginPerMinute = 5;
+    /**
+     * Per username: only failed logins count (BUG-175), and the cap is well above loginPerMinute, so a single IP
+     * (or IPv6 /64) cannot keep someone else's account locked; it still slows down guessing spread over many IPs.
+     */
+    private int loginFailuresPerUsernamePerMinute = 20;
     /** Per IP. */
     private int registerPerMinute = 3;
     /** Per IP. */

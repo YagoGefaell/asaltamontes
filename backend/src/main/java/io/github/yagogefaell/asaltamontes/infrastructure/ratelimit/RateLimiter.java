@@ -38,16 +38,42 @@ public class RateLimiter {
      */
     public long tryAcquire(String key, int limit, Duration period) {
         long now = clock.millis();
-        cleanUpExpired(now);
-
-        Window window = windows.compute(key, (k, current) ->
-                current == null || current.endsAt() <= now
-                        ? new Window(now + period.toMillis(), 1)
-                        : new Window(current.endsAt(), current.count() + 1));
+        Window window = increment(key, period, now);
 
         if (window.count() <= limit) {
             return 0;
         }
+        return secondsLeft(window, now);
+    }
+
+    /**
+     * Checks the key without counting anything, for limits that only count some outcomes (e.g. failed logins).
+     *
+     * @return 0 if the live window has fewer than {@code limit} hits, otherwise the seconds until it ends
+     */
+    public long retryAfter(String key, int limit) {
+        long now = clock.millis();
+        Window window = windows.get(key);
+        if (window == null || window.endsAt() <= now || window.count() < limit) {
+            return 0;
+        }
+        return secondsLeft(window, now);
+    }
+
+    /** Counts one hit for the key, to be checked later with {@link #retryAfter}. */
+    public void record(String key, Duration period) {
+        increment(key, period, clock.millis());
+    }
+
+    private Window increment(String key, Duration period, long now) {
+        cleanUpExpired(now);
+        return windows.compute(key, (k, current) ->
+                current == null || current.endsAt() <= now
+                        ? new Window(now + period.toMillis(), 1)
+                        : new Window(current.endsAt(), current.count() + 1));
+    }
+
+    private static long secondsLeft(Window window, long now) {
         return Math.max(1, (window.endsAt() - now + 999) / 1000);
     }
 
