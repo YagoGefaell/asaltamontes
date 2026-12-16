@@ -71,6 +71,7 @@
 | 7 | [T68 Denunciar en todas partes](tasks/T68-report-everywhere.md) | T62b | T87 | Seguridad antes de abrir |
 | 8 | [T87 Primera quedada sin miedo](tasks/T87-first-event-without-fear.md) | T79, T62b | T68 | Para las nuevas que traiga el 8M |
 | 9 | [T97 Perfil desplazable](tasks/T97-scrollable-profile.md) | T90 | T70 | D-079. Maqueta antes de programar |
+| 9b | [T101 Primeros pasos: foto y presentación](tasks/T101-profile-starter-goals.md) | T86a, T97 (hechas) | T70, T68, T87 | M. Que las que lleguen con el 8M no tengan el perfil vacío. Amplía la tarjeta de T86a, no crea otra. Preguntas a Yago en la ficha |
 | 10 | [T70 a/c/d Aplicar el sistema de diseño](tasks/T70-design-system-rollout.md) | pantallas anteriores | T97 | Repaso final de pantallas |
 
 ### 2. Producción lista (en paralelo, antes del ~21 feb; casi todo lo ejecuta Yago)
@@ -151,6 +152,7 @@ Arreglos de lo que encuentren las coordinadoras, primero. Si hay hueco, en este 
 | 21 | [T89 Tarjeta de recuerdo](tasks/T89-memory-card.md) | T79, T60 | T87 | — |
 | 22 | [T88 Herramientas para organizadoras](tasks/T88-organizer-tools.md) | T79, T64b | T89 | `security-reviewer` |
 | 23 | [T97 Perfil desplazable por secciones](tasks/T97-scrollable-profile.md) | T90 | T88, T89 | D-079. Maqueta antes de programar. Después de lo que mueve la activación: el perfil no la empuja directamente |
+| 23b | [T101 Primeros pasos: foto y presentación](tasks/T101-profile-starter-goals.md) | T86a, T97 | T88, T89 | D-069, D-053. Mismo endpoint y tarjeta, «n de N» sin gamificación. Apoya la puerta B (la quedada sigue siendo el paso que cuenta) |
 
 **Puerta B** (métrica de seguimiento desde D-080): activación a 7 días ≥ 50 %. Despliegue completo al cumplirla; revisión obligatoria el **2027-03-31** si no (D-058.4).
 
