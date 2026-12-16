@@ -3,7 +3,6 @@ package io.github.yagogefaell.asaltamontes.community.repository;
 import java.time.Instant;
 import io.github.yagogefaell.asaltamontes.user.repository.ActiveAccount;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.domain.Limit;
@@ -33,8 +32,6 @@ public interface CommunityJoinRequestRepository extends JpaRepository<CommunityJ
     @Query("DELETE FROM CommunityJoinRequest r WHERE r.communityId = :communityId AND r.userId = :userId")
     int deleteRequest(@Param("communityId") Long communityId, @Param("userId") Long userId);
 
-    Optional<CommunityJoinRequest> findByPublicIdAndCommunityId(UUID publicId, Long communityId);
-
     String PENDING = """
         SELECT new io.github.yagogefaell.asaltamontes.community.dto.JoinRequestDto(
             r.publicId, u.username, u.profile.fullName, u.profile.profilePictureUrl, r.createdAt)
@@ -49,16 +46,16 @@ public interface CommunityJoinRequestRepository extends JpaRepository<CommunityJ
         """;
 
     /** Requests from users with a block against the viewer in either direction are left out (D-022, BUG-079). */
-    @Query(PENDING + " ORDER BY r.createdAt DESC, r.id DESC")
+    @Query(PENDING + " ORDER BY r.createdAt DESC, r.publicId DESC")
     List<JoinRequestDto> findFirstPage(@Param("communityId") Long communityId, @Param("viewerId") Long viewerId,
                                        Limit limit);
 
     @Query(PENDING + """
-          AND (r.createdAt < :beforeAt OR (r.createdAt = :beforeAt AND r.id < :beforeId))
-        ORDER BY r.createdAt DESC, r.id DESC
+          AND (r.createdAt < :beforeAt OR (r.createdAt = :beforeAt AND r.publicId < :beforeId))
+        ORDER BY r.createdAt DESC, r.publicId DESC
         """)
     List<JoinRequestDto> findPageBefore(@Param("communityId") Long communityId, @Param("viewerId") Long viewerId,
-                                        @Param("beforeAt") Instant beforeAt, @Param("beforeId") Long beforeId, Limit limit);
+                                        @Param("beforeAt") Instant beforeAt, @Param("beforeId") UUID beforeId, Limit limit);
 
     /**
      * Communities where {@code userId} is owner or moderator (not banned) with undecided requests, newest activity

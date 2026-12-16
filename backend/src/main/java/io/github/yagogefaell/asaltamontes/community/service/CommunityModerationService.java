@@ -433,11 +433,12 @@ public class CommunityModerationService {
     public CursorPageDto<JoinRequestDto> requests(UUID communityPublicId, UserAccount user, String before, int limit) {
         Long communityId = internalId(communityPublicId);
         requireStaff(communityId, user);
+        // Deciding a request deletes its row, so the position comes from the token itself, not from the row (BUG-180)
         return page(before, limit, OpaqueCursor.JOIN_REQUEST,
-                cursor -> joinRequestRepository.findByPublicIdAndCommunityId(cursor.publicId(), communityId)
-                        .map(r -> new Position(r.getCreatedAt(), r.getId())),
+                cursor -> java.util.Optional.ofNullable(cursor.order()).map(order -> cursor),
                 fetch -> joinRequestRepository.findFirstPage(communityId, user.getId(), fetch),
-                (position, fetch) -> joinRequestRepository.findPageBefore(communityId, user.getId(), position.at(), position.id(), fetch),
+                (cursor, fetch) -> joinRequestRepository.findPageBefore(communityId, user.getId(),
+                        cursor.order().toInstant(ZoneOffset.UTC), cursor.publicId(), fetch),
                 JoinRequestDto::requestedAt, JoinRequestDto::id);
     }
 
@@ -472,13 +473,14 @@ public class CommunityModerationService {
     }
 
     /**
-     * Keyset page: asks for one more row than the page to know whether there is a next one. The position of the
-     * cursor comes from the row it names, which must belong to this community (400 otherwise), not from the token.
+     * Keyset page: asks for one more row than the page to know whether there is a next one. {@code positionOf} turns
+     * the cursor into a position; an empty one is a 400. The log lists take it from the row the cursor names, which
+     * must belong to this community; the requests, whose rows are deleted when decided, from the token (BUG-180).
      */
-    private <T> CursorPageDto<T> page(String before, int limit, String kind,
-                                      Function<OpaqueCursor, java.util.Optional<Position>> positionOf,
-                                      Function<Limit, List<T>> first,
-                                      java.util.function.BiFunction<Position, Limit, List<T>> after,
+    private <T, P> CursorPageDto<T> page(String before, int limit, String kind,
+                                         Function<OpaqueCursor, java.util.Optional<P>> positionOf,
+                                         Function<Limit, List<T>> first,
+                                         java.util.function.BiFunction<P, Limit, List<T>> after,
                                       Function<T, Instant> createdAt, Function<T, UUID> publicId) {
         int size = Math.clamp(limit, 1, MAX_PAGE);
         OpaqueCursor cursor = OpaqueCursor.decode(before, kind);
@@ -487,7 +489,7 @@ public class CommunityModerationService {
         if (cursor == null) {
             rows = first.apply(fetch);
         } else {
-            Position position = positionOf.apply(cursor).orElseThrow(() -> new BadRequestException("Cursor no válido"));
+            P position = positionOf.apply(cursor).orElseThrow(() -> new BadRequestException("Cursor no válido"));
             rows = after.apply(position, fetch);
         }
         boolean hasMore = rows.size() > size;
