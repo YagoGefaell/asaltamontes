@@ -1,6 +1,6 @@
 # BUG-191 — `endsAt` sin límite: una quedada puede quedar «En curso» durante años y nunca preguntar «¿Fuiste?»
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** backend/events

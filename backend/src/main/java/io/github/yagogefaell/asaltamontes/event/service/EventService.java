@@ -90,6 +90,13 @@ public class EventService {
     private static final int PACE_MAX = 1200;
     private static final int TAG_MAX = 40;
     private static final int MAX_DURATION_MIN = 10080;
+    /** BUG-191: the longest an event lasts, also when only its end is sent (the same bound as the duration). */
+    private static final Duration MAX_SPAN = Duration.ofMinutes(MAX_DURATION_MIN);
+    /** BUG-190: how far ahead an event can start (no race is announced earlier; no overflow with an extreme date). */
+    public static final Duration MAX_AHEAD = Duration.ofDays(3 * 366);
+    /** BUG-190: the dates a listing filters by; wider than any event, narrower than what PostgreSQL stores. */
+    private static final Instant FILTER_MIN = Instant.parse("2000-01-01T00:00:00Z");
+    private static final Duration FILTER_MAX_AHEAD = Duration.ofDays(10 * 366);
     /** T79a (D-063.2): how long after the celebration who went can still be marked. */
     static final Duration ATTENDANCE_WINDOW = Duration.ofDays(7);
 
@@ -122,8 +129,10 @@ public class EventService {
         if (!request.startsAt().isAfter(now)) {
             throw new BadRequestException("El evento tiene que empezar en el futuro");
         }
+        requireNotTooFar(request.startsAt(), now);
         Instant endsAt = endFrom(request.startsAt(), request.durationMin(), request.endsAt());
         validateEnd(request.startsAt(), endsAt);
+        validateSpan(request.startsAt(), endsAt);
         validateCoordinates(request.latitude(), request.longitude());
         validatePace(request.paceMinSPerKm(), request.paceMaxSPerKm());
         validateLink(request.routeUrl());
@@ -439,6 +448,12 @@ public class EventService {
         if (f.q() != null && (f.q().length() < Q_MIN || f.q().length() > Q_MAX)) {
             throw new BadRequestException("El texto de búsqueda debe tener entre " + Q_MIN + " y " + Q_MAX + " caracteres");
         }
+        Instant now = Instant.now();
+        for (Instant date : new Instant[] {f.from(), f.to()}) {
+            if (date != null && (date.isBefore(FILTER_MIN) || date.isAfter(now.plus(FILTER_MAX_AHEAD)))) {
+                throw new BadRequestException("La fecha no es válida");
+            }
+        }
         if (f.from() != null && f.to() != null && f.to().isBefore(f.from())) {
             throw new BadRequestException("'to' no puede ser anterior a 'from'");
         }
@@ -514,6 +529,10 @@ public class EventService {
             requireMayChoose(event.getCommunity(), user, changes.visibility());
         }
         Instant startsAt = changes.has("startsAt") ? changes.startsAt() : event.getStartsAt();
+        if (changes.has("startsAt")) {
+            // Before adding the duration to it: an extreme date would overflow (BUG-190)
+            requireNotTooFar(startsAt, Instant.now());
+        }
         // T57a: the duration wins; an endsAt alone (old clients) still sets the end; with neither, the end follows the start
         Integer durationMin;
         Instant endsAt;
@@ -536,6 +555,10 @@ public class EventService {
             throw new BadRequestException("El evento tiene que empezar en el futuro");
         }
         validateEnd(startsAt, endsAt);
+        if (changes.has("startsAt") || changes.has("endsAt") || changes.has("durationMin")) {
+            // Only when the dates change: an older event that lasts longer can still be edited (BUG-191)
+            validateSpan(startsAt, endsAt);
+        }
         Double latitude = changes.has("latitude") ? changes.latitude() : event.getLatitude();
         Double longitude = changes.has("longitude") ? changes.longitude() : event.getLongitude();
         validateCoordinates(latitude, longitude);
@@ -1699,6 +1722,20 @@ public class EventService {
     private static void validateEnd(Instant startsAt, Instant endsAt) {
         if (endsAt != null && !endsAt.isAfter(startsAt)) {
             throw new BadRequestException("El evento tiene que terminar después de empezar");
+        }
+    }
+
+    private static void validateSpan(Instant startsAt, Instant endsAt) {
+        if (endsAt != null && endsAt.isAfter(startsAt.plus(MAX_SPAN))) {
+            // BUG-191: or it would stay «En curso» for good and never be celebrated nor ask «¿Fuiste?»
+            throw new BadRequestException("Una quedada puede durar como mucho una semana");
+        }
+    }
+
+    /** BUG-190: a start too far ahead is a 400, not an overflow or a date PostgreSQL rejects (500). */
+    public static void requireNotTooFar(Instant startsAt, Instant now) {
+        if (startsAt.isAfter(now.plus(MAX_AHEAD))) {
+            throw new BadRequestException("La quedada no puede empezar dentro de más de tres años");
         }
     }
 

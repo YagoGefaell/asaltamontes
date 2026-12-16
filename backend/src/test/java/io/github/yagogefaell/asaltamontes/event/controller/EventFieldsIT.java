@@ -124,6 +124,57 @@ class EventFieldsIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void anExtremeDate_is400_notA500() throws Exception { // BUG-190
+        UserAccount ana = testData.createUser();
+        String extreme = "+300000-01-01T00:00:00Z";
+        create(ana, event("Muy lejos", Map.of("startsAt", extreme))).andExpect(status().isBadRequest());
+        create(ana, event("Desborda", Map.of("startsAt", "+999999999-12-31T23:59:59Z", "durationMin", 60)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("tres años")));
+        create(ana, event("Serie lejana", Map.of("startsAt", "+999999999-12-31T23:59:59Z",
+                "repeat", Map.of("frequency", "WEEKLY")))).andExpect(status().isBadRequest());
+        create(ana, event("Dentro de cuatro años", Map.of("startsAt", Instant.now().plus(4 * 366, ChronoUnit.DAYS).toString())))
+                .andExpect(status().isBadRequest());
+        create(ana, event("Dentro de dos años", Map.of("startsAt", Instant.now().plus(2 * 365, ChronoUnit.DAYS).toString())))
+                .andExpect(status().isCreated());
+
+        UUID id = idOf(create(ana, event("Para mover", Map.of("durationMin", 60))));
+        update(ana, id, Map.of("startsAt", "+999999999-12-31T23:59:59Z")).andExpect(status().isBadRequest());
+
+        Community community = testData.createCommunity(ana);
+        for (String path : new String[] {"/api/events", "/api/users/" + ana.getUsername() + "/events",
+                "/api/communities/" + community.getSlug() + "/events"}) {
+            for (String param : new String[] {"from", "to"}) {
+                mockMvc.perform(get(path).param(param, extreme).with(auth.bearer(ana)))
+                        .andExpect(status().isBadRequest());
+            }
+            mockMvc.perform(get(path).param("from", "-200000-01-01T00:00:00Z").with(auth.bearer(ana)))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
+    void anEndMoreThanAWeekAfterTheStart_is400() throws Exception { // BUG-191
+        UserAccount ana = testData.createUser();
+        create(ana, event("Dos años", Map.of("endsAt", NEXT_WEEK.plus(730, ChronoUnit.DAYS).toString())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail", containsString("una semana")));
+        create(ana, event("Una semana justa", Map.of("endsAt", NEXT_WEEK.plus(7, ChronoUnit.DAYS).toString())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.durationMin").value(10080));
+
+        UUID id = idOf(create(ana, event("Para alargar")));
+        update(ana, id, Map.of("endsAt", NEXT_WEEK.plus(8, ChronoUnit.DAYS).toString())).andExpect(status().isBadRequest());
+        update(ana, id, Map.of("endsAt", NEXT_WEEK.plus(3, ChronoUnit.HOURS).toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.durationMin").value(180));
+
+        // An older event that already lasts longer can still be edited while its dates stay as they are
+        jdbcTemplate.update("UPDATE events SET ends_at = starts_at + interval '30 days', duration_min = NULL WHERE public_id = ?", id);
+        update(ana, id, Map.of("description", "Sigue editable")).andExpect(status().isOk());
+    }
+
+    @Test
     void theOldTripType_isReadAsEvent() throws Exception {
         UserAccount ana = testData.createUser();
         create(ana, event("Excursión", Map.of("type", "TRIP")))

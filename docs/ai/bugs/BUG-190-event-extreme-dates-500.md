@@ -1,6 +1,6 @@
 # BUG-190 — Una fecha extrema en `startsAt`, `from` o `to` de las quedadas acaba en 500
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código; `Instant.parse("+300000-01-01T00:00:00Z")` es válido)
 - **Área:** backend/events

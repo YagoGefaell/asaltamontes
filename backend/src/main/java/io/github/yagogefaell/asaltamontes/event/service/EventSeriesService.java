@@ -81,6 +81,7 @@ public class EventSeriesService {
             throw new BadRequestException("Una quedada que se repite se publica al crearla");
         }
         String timezone = EventTimezones.require(request.timezone());
+        EventService.requireNotTooFar(request.startsAt(), Instant.now()); // before atZone, which overflows (BUG-190)
         ZonedDateTime start = request.startsAt().atZone(ZoneId.of(timezone));
         if (repeat.endsOn() != null && repeat.endsOn().isBefore(start.toLocalDate())) {
             throw new BadRequestException("La serie no puede terminar antes de la primera quedada");
