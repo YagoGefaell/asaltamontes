@@ -1,6 +1,6 @@
 # BUG-184 — Paginación de fotos de quedada: error silencioso, estado obsoleto y huecos al borrar
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR #498, T89b, rama `feat/T89b-memory-card-front`)
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/events

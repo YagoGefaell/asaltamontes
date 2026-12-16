@@ -1,6 +1,6 @@
 # BUG-185 — El límite de 10 fotos por persona se calcula solo con las fotos cargadas
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR #498, T89b, rama `feat/T89b-memory-card-front`)
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/events
