@@ -1,6 +1,6 @@
 # BUG-177 — Un `username` no textual en el JSON de login se salta el límite por usuaria
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** backend/infrastructure
