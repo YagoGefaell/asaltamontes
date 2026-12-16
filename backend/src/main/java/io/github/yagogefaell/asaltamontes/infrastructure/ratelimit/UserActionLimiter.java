@@ -49,6 +49,14 @@ public class UserActionLimiter {
         check("follow", userId, properties.getFollowsPerHour(), HOUR);
     }
 
+    /**
+     * Every message sent over the chat socket, whatever the chat (BUG-189): each one is written, fans out to every
+     * participant and may trigger pushes. Event chats also have their own, lower limit.
+     */
+    public void chatMessage(Long userId) {
+        check("chat-message", userId, properties.getChatMessagesPerMinute(), MINUTE);
+    }
+
     public void eventMessage(Long userId) {
         check("event-message", userId, properties.getEventMessagesPerMinute(), MINUTE);
     }

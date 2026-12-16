@@ -1,6 +1,6 @@
 # BUG-189 — Enviar mensajes por el chat (privado, grupo, comunidad) no tiene límite de frecuencia
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código)
 - **Área:** backend/message
@@ -18,3 +18,6 @@ Con un token, enviar 1000 `SEND /app/chat.send` en un bucle a un grupo de 100: t
 
 ## Arreglo propuesto
 Un `limiter.chatMessage(userId)` en `processIncomingMessage` (p. ej. 60/min, configurable en `RateLimitProperties`, 429 vía `TooManyRequestsException`, que `ChatController` ya devuelve por `/queue/errors`). Test en `MessageServiceIT`.
+
+## Resolución
+`ChatController` (`/chat.send`) llama a `UserActionLimiter.chatMessage(userId)` antes de procesar el mensaje: 60 envíos por minuto y usuaria a cualquier chat (`asaltamontes.rate-limit.chat-messages-per-minute`), contando todos los intentos; por encima, error en `/user/queue/errors` y el mensaje no se guarda. En el controlador y no en `processIncomingMessage` para no limitar al sembrado de datos de desarrollo. Los chats de quedada conservan además su límite propio (20/min). Tests: `ChatControllerTest`, `ChatRateLimitIT`.
