@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { drawMemoryCard, memoryCardText, shareMemoryCard } from './memoryCard.js'
+import { drawMemoryCard, memoryCardText, saveMemoryCard } from './memoryCard.js'
 
 const memory = {
   type: 'MEETUP',
@@ -89,34 +89,34 @@ describe('drawMemoryCard (T89b)', () => {
   })
 })
 
-describe('shareMemoryCard (T89b)', () => {
+describe('saveMemoryCard (T89b)', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     delete navigator.share
     delete navigator.canShare
   })
 
-  it('shares the image where the browser takes files', async () => {
+  it('opens the share sheet with only the image on phones, where it can be saved to the photos', async () => {
     navigator.share = vi.fn().mockResolvedValue()
     navigator.canShare = vi.fn().mockReturnValue(true)
-    const result = await shareMemoryCard(new Blob(['x'], { type: 'image/jpeg' }), { text: 'https://x/q/1' })
+    const result = await saveMemoryCard(new Blob(['x'], { type: 'image/jpeg' }))
     expect(result).toBe('shared')
     const shared = navigator.share.mock.calls[0][0]
     expect(shared.files[0].name).toBe('recuerdo-asaltamontes.jpg')
-    expect(shared.text).toBe('https://x/q/1')
+    expect(Object.keys(shared)).toEqual(['files'])
   })
 
   it('closing the share sheet is not an error', async () => {
     navigator.share = vi.fn().mockRejectedValue(Object.assign(new Error('x'), { name: 'AbortError' }))
     navigator.canShare = vi.fn().mockReturnValue(true)
-    await expect(shareMemoryCard(new Blob(['x']))).resolves.toBe('cancelled')
+    await expect(saveMemoryCard(new Blob(['x']))).resolves.toBe('cancelled')
   })
 
   it('downloads it elsewhere', async () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
     URL.createObjectURL = vi.fn().mockReturnValue('blob:card')
     URL.revokeObjectURL = vi.fn()
-    await expect(shareMemoryCard(new Blob(['x']))).resolves.toBe('downloaded')
+    await expect(saveMemoryCard(new Blob(['x']))).resolves.toBe('downloaded')
     expect(click).toHaveBeenCalled()
     click.mockRestore()
   })

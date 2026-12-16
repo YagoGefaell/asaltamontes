@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getEventMemoryRequest, getEventPhotosRequest } from '../../features/events/services/eventPhotos.service.js'
-import {
-  canShareFiles, loadCardImage, memoryCardText, renderMemoryCard, shareMemoryCard,
-} from '../../features/events/utils/memoryCard.js'
+import { loadCardImage, renderMemoryCard, saveMemoryCard } from '../../features/events/utils/memoryCard.js'
 import Button from '../../shared/forms/Button.jsx'
 import FormError from '../../shared/forms/FormError.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
@@ -14,7 +12,7 @@ import './EventMemory.css'
 
 /**
  * T89b (P5, brief D-2): the «Recuerdo» card of an event she went to, 1080×1920 for stories. She picks one of the photos
- * of the event (or none) and shares the image, or downloads it where the browser cannot share files.
+ * of the event (or none) and saves the image: on phones from the share sheet (to the photos, or straight to a story).
  */
 export default function EventMemory() {
   const { id } = useParams()
@@ -28,9 +26,8 @@ export default function EventMemory() {
   const [chosen, setChosen] = useState(() => searchParams.get('photo'))
   const [card, setCard] = useState(null)
   const [cardError, setCardError] = useState('')
-  const [shareError, setShareError] = useState('')
-  const [sharing, setSharing] = useState(false)
-  const shareable = useMemo(() => canShareFiles(), [])
+  const [saveError, setSaveError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -71,19 +68,19 @@ export default function EventMemory() {
     }
   }, [memory, photo])
 
-  const share = async () => {
-    setShareError('')
-    setSharing(true)
+  const save = async () => {
+    setSaveError('')
+    setSaving(true)
     try {
-      await shareMemoryCard(card.blob, { text: memory.next ? memoryCardText(memory).next.url : undefined })
+      await saveMemoryCard(card.blob)
     } catch (e) {
-      setShareError(e.message)
+      setSaveError(e.message)
     } finally {
-      setSharing(false)
+      setSaving(false)
     }
   }
 
-  const header = <PageHeader onBack={goBack} backLabel="Volver a la quedada" title="Recuerdo" />
+  const header = <PageHeader onBack={goBack} backLabel="Volver a la quedada" title="Compartir recuerdo" />
 
   if (loadError) {
     return (
@@ -140,10 +137,8 @@ export default function EventMemory() {
           </div>
         )}
 
-        <Button className="event-memory__share" onClick={share} loading={sharing} disabled={!card || sharing}>
-          {shareable ? 'Compartir' : 'Descargar imagen'}
-        </Button>
-        <FormError message={shareError} />
+        <Button className="event-memory__share" onClick={save} loading={saving} disabled={!card || saving}>Guardar imagen</Button>
+        <FormError message={saveError} />
       </div>
     </div>
   )

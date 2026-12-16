@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FaCamera, FaTimes } from 'react-icons/fa'
+import { FaTimes } from 'react-icons/fa'
 import Button from '../../../shared/forms/Button'
 import FormError from '../../../shared/forms/FormError'
 import ConfirmSheet from '../../../shared/ui/ConfirmSheet'
@@ -13,7 +13,7 @@ import './EventPhotos.css'
 
 /**
  * T89b (P5): the photos of an event, only for whoever went (`myAttended`). She adds hers (up to 10), removes hers (or
- * any, as who marks the attendance) and makes the «Recuerdo» card. A photo never says who uploaded it.
+ * any, as who marks the attendance) and opens «Compartir recuerdo», the card to save and share. A photo never says who uploaded it.
  */
 export default function EventPhotos({ event }) {
   const went = event.myAttended === true
@@ -121,7 +121,7 @@ export default function EventPhotos({ event }) {
           ))}
           {photos.map((photo) => (
             <li key={photo.id} className="event-photos__item">
-              <Link to={memoryPath(photo)} className="event-photos__open" aria-label="Crear recuerdo con esta foto">
+              <Link to={memoryPath(photo)} className="event-photos__open" aria-label="Compartir recuerdo con esta foto">
                 <img src={photo.urls?.thumb || photo.urls?.medium} alt="" loading="lazy" />
               </Link>
               {(photo.mine || canModerate) && (
@@ -136,10 +136,8 @@ export default function EventPhotos({ event }) {
       <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} />
       <input ref={inputRef} type="file" accept="image/*" multiple hidden data-testid="event-photos-input" onChange={handleFiles} />
       <div className="event-photos__actions">
-        <Button variant="outline" size="small" onClick={() => inputRef.current?.click()} disabled={room <= 0}>
-          <FaCamera aria-hidden="true" /> Añadir fotos
-        </Button>
-        <Link to={memoryPath(null)} className="btn outline small event-photos__memory">Crear recuerdo</Link>
+        <Button variant="secondary" onClick={() => inputRef.current?.click()} disabled={room <= 0}>Añadir fotos</Button>
+        <Link to={memoryPath(null)} className="btn secondary medium event-photos__memory">Compartir recuerdo</Link>
       </div>
       <FormError message={error} />
 

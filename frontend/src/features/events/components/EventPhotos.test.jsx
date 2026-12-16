@@ -44,16 +44,16 @@ describe('EventPhotos (T89b)', () => {
 
   it('shows the gallery, removes only hers and links to the card', async () => {
     renderPhotos()
-    const links = await screen.findAllByRole('link', { name: 'Crear recuerdo con esta foto' })
+    const links = await screen.findAllByRole('link', { name: 'Compartir recuerdo con esta foto' })
     expect(links).toHaveLength(2)
     expect(links[0]).toHaveAttribute('href', '/events/e-1/memory?photo=p-1')
     expect(screen.getAllByRole('button', { name: 'Borrar foto' })).toHaveLength(1)
-    expect(screen.getByRole('link', { name: 'Crear recuerdo' })).toHaveAttribute('href', '/events/e-1/memory')
+    expect(screen.getByRole('link', { name: 'Compartir recuerdo' })).toHaveAttribute('href', '/events/e-1/memory')
   })
 
   it('lets who marks the attendance remove any', async () => {
     renderPhotos({ canMarkAttendance: true })
-    await screen.findAllByRole('link', { name: 'Crear recuerdo con esta foto' })
+    await screen.findAllByRole('link', { name: 'Compartir recuerdo con esta foto' })
     expect(screen.getAllByRole('button', { name: 'Borrar foto' })).toHaveLength(2)
   })
 
@@ -61,12 +61,12 @@ describe('EventPhotos (T89b)', () => {
     uploadImage.mockResolvedValue({ id: 'm-9' })
     addEventPhotoRequest.mockResolvedValue(photo('m-9', true))
     renderPhotos()
-    await screen.findAllByRole('link', { name: 'Crear recuerdo con esta foto' })
+    await screen.findAllByRole('link', { name: 'Compartir recuerdo con esta foto' })
     const file = new File(['x'], 'foto.jpg', { type: 'image/jpeg' })
     fireEvent.change(screen.getByTestId('event-photos-input'), { target: { files: [file] } })
     await waitFor(() => expect(addEventPhotoRequest).toHaveBeenCalledWith('e-1', 'm-9'))
     expect(uploadImage).toHaveBeenCalledWith(file, 'EVENT_PHOTO')
-    expect(await screen.findAllByRole('link', { name: 'Crear recuerdo con esta foto' })).toHaveLength(3)
+    expect(await screen.findAllByRole('link', { name: 'Compartir recuerdo con esta foto' })).toHaveLength(3)
   })
 
   it('says the limit in place when she already has 10', async () => {
@@ -74,7 +74,7 @@ describe('EventPhotos (T89b)', () => {
       items: Array.from({ length: 10 }, (_, i) => photo(`p-${i}`, true)), hasMore: false, page: 0,
     })
     renderPhotos()
-    await screen.findAllByRole('link', { name: 'Crear recuerdo con esta foto' })
+    await screen.findAllByRole('link', { name: 'Compartir recuerdo con esta foto' })
     expect(screen.getByRole('button', { name: /Añadir fotos/ })).toBeDisabled()
   })
 
@@ -85,6 +85,6 @@ describe('EventPhotos (T89b)', () => {
     const sheet = await screen.findByRole('dialog')
     fireEvent.click(within(sheet).getByRole('button', { name: 'Borrar' }))
     await waitFor(() => expect(deleteEventPhotoRequest).toHaveBeenCalledWith('e-1', 'p-1'))
-    await waitFor(() => expect(screen.getAllByRole('link', { name: 'Crear recuerdo con esta foto' })).toHaveLength(1))
+    await waitFor(() => expect(screen.getAllByRole('link', { name: 'Compartir recuerdo con esta foto' })).toHaveLength(1))
   })
 })

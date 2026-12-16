@@ -223,18 +223,18 @@ export async function renderMemoryCard(memory, image) {
 }
 
 /**
- * «Compartir» with the image where the Web Share API takes files (phones); elsewhere the image is downloaded.
- * Returns 'shared', 'downloaded' or 'cancelled' (she closed the share sheet).
+ * «Guardar imagen»: on phones the share sheet with only the image, where «Guardar imagen» / «Guardar en Fotos» (and
+ * Instagram) are; elsewhere the image is downloaded. Returns 'shared', 'downloaded' or 'cancelled' (she closed the sheet).
  */
-export async function shareMemoryCard(blob, { text } = {}) {
+export async function saveMemoryCard(blob) {
   const file = new File([blob], 'recuerdo-asaltamontes.jpg', { type: blob.type || 'image/jpeg' })
   if (canShareFiles(file)) {
     try {
-      await navigator.share({ files: [file], ...(text ? { text } : {}) })
+      await navigator.share({ files: [file] })
       return 'shared'
     } catch (error) {
       if (error?.name === 'AbortError') return 'cancelled'
-      throw new Error('No se ha podido compartir la imagen')
+      throw new Error('No se ha podido guardar la imagen')
     }
   }
   const url = URL.createObjectURL(blob)

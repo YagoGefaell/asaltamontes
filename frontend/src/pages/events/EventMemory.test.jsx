@@ -8,14 +8,13 @@ vi.mock('../../features/events/services/eventPhotos.service.js', () => ({
 }))
 vi.mock('../../features/events/utils/memoryCard.js', async (importOriginal) => ({
   ...(await importOriginal()),
-  canShareFiles: vi.fn(() => true),
   loadCardImage: vi.fn(),
   renderMemoryCard: vi.fn(),
-  shareMemoryCard: vi.fn(),
+  saveMemoryCard: vi.fn(),
 }))
 
 import { getEventMemoryRequest, getEventPhotosRequest } from '../../features/events/services/eventPhotos.service.js'
-import { canShareFiles, loadCardImage, renderMemoryCard, shareMemoryCard } from '../../features/events/utils/memoryCard.js'
+import { loadCardImage, renderMemoryCard, saveMemoryCard } from '../../features/events/utils/memoryCard.js'
 import EventMemory from './EventMemory.jsx'
 
 const memory = {
@@ -35,26 +34,25 @@ function renderPage(path = '/events/e-1/memory') {
 
 beforeEach(() => {
   vi.clearAllMocks()
-  canShareFiles.mockReturnValue(true)
   URL.createObjectURL = vi.fn(() => 'blob:card')
   URL.revokeObjectURL = vi.fn()
   getEventMemoryRequest.mockResolvedValue(memory)
   getEventPhotosRequest.mockResolvedValue({ items: [photo('p-1'), photo('p-2')], hasMore: false, page: 0 })
   loadCardImage.mockImplementation(async (url) => ({ url, width: 10, height: 10 }))
   renderMemoryCard.mockResolvedValue(blob)
-  shareMemoryCard.mockResolvedValue('shared')
+  saveMemoryCard.mockResolvedValue('shared')
 })
 
 describe('EventMemory (T89b)', () => {
-  it('draws the card with the photo chosen in the gallery and shares it with the next public link', async () => {
+  it('draws the card with the photo chosen in the gallery and saves the image', async () => {
     renderPage('/events/e-1/memory?photo=p-2')
     expect(await screen.findByAltText('Tarjeta de recuerdo de la quedada')).toHaveAttribute('src', 'blob:card')
     expect(loadCardImage).toHaveBeenCalledWith('/l/p-2')
     expect(renderMemoryCard).toHaveBeenLastCalledWith(memory, { url: '/l/p-2', width: 10, height: 10 })
     expect(screen.getByRole('radio', { name: 'Foto 2' })).toHaveAttribute('aria-checked', 'true')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Compartir' }))
-    await waitFor(() => expect(shareMemoryCard).toHaveBeenCalledWith(blob, { text: `${window.location.origin}/q/n-1` }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar imagen' }))
+    await waitFor(() => expect(saveMemoryCard).toHaveBeenCalledWith(blob))
   })
 
   it('redraws without a photo when she picks «Sin foto»', async () => {
@@ -65,10 +63,12 @@ describe('EventMemory (T89b)', () => {
     await waitFor(() => expect(renderMemoryCard).toHaveBeenLastCalledWith(memory, null))
   })
 
-  it('offers the download where the browser cannot share files', async () => {
-    canShareFiles.mockReturnValue(false)
+  it('shows where saving failed, next to the button', async () => {
+    saveMemoryCard.mockRejectedValueOnce(new Error('No se ha podido guardar la imagen'))
     renderPage()
-    expect(await screen.findByRole('button', { name: 'Descargar imagen' })).toBeInTheDocument()
+    await screen.findByAltText('Tarjeta de recuerdo de la quedada')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar imagen' }))
+    expect(await screen.findByText('No se ha podido guardar la imagen')).toBeInTheDocument()
   })
 
   it('is only for whoever went', async () => {

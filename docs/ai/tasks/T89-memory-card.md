@@ -9,7 +9,7 @@
 
 ## Alcance
 - Tras confirmar asistencia: subir fotos a la quedada (reutiliza `media`, propósito nuevo).
-- Tarjeta «Recuerdo» generada en el cliente (canvas) en formato historia (1080×1920): fecha, lugar (ciudad o nombre del punto si es pública), comunidad, nº de asistentes, la foto elegida y «Próxima: [fecha]» con el enlace público de la siguiente (serie o comunidad). Botón «Compartir» (Web Share con imagen; si no, descargar).
+- Tarjeta «Recuerdo» generada en el cliente (canvas) en formato historia (1080×1920): fecha, lugar (ciudad o nombre del punto si es pública), comunidad, nº de asistentes, la foto elegida y «Próxima: [fecha]» con el enlace público de la siguiente (serie o comunidad). Se entra con «Compartir recuerdo» y el botón es «Guardar imagen»: en móvil, la hoja de compartir solo con la imagen (Guardar en Fotos, historias); en escritorio, se descarga (revisión de Yago en #498).
 - Nunca nombres de otras asistentes en la imagen; caras solo si ella elige la foto.
 
 ## Sub-PRs
