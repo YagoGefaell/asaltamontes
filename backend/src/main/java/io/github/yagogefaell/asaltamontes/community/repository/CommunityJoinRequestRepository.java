@@ -96,4 +96,22 @@ public interface CommunityJoinRequestRepository extends JpaRepository<CommunityJ
         ORDER BY r.createdAt DESC, r.id DESC
         """)
     List<PendingCommunitiesDto.Mine> findMine(@Param("userId") Long userId, Limit limit);
+
+    /**
+     * Requesters a moderator could accept (active accounts), oldest first: a community that goes public accepts them in
+     * batches (BUG-181). Each acceptance deletes its row, so the next call brings the next batch.
+     */
+    @Query("""
+        SELECT r.userId FROM CommunityJoinRequest r
+        JOIN UserAccount u ON u.id = r.userId
+        WHERE r.communityId = :communityId
+          AND """ + ActiveAccount.U + """
+        ORDER BY r.createdAt, r.id
+        """)
+    List<Long> findAcceptableRequesterIds(@Param("communityId") Long communityId, Limit limit);
+
+    /** What is left once the acceptable ones are accepted (inactive accounts, hidden from the list) goes (BUG-181). */
+    @Modifying
+    @Query("DELETE FROM CommunityJoinRequest r WHERE r.communityId = :communityId")
+    int deleteAllByCommunity(@Param("communityId") Long communityId);
 }

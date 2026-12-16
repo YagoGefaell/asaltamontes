@@ -69,6 +69,7 @@ public class CommunityModerationService {
     private static final int NAME_MAX = SlugGenerator.NAME_MAX;
     private static final int DESCRIPTION_MAX = 500;
     private static final int PLACE_MAX = 80;
+    private static final int ACCEPT_BATCH = 200;
 
     private final CommunityRepository communityRepository;
     private final CommunityMemberRepository memberRepository;
@@ -178,6 +179,10 @@ public class CommunityModerationService {
                     throw new ForbiddenException("Solo la propietaria puede cambiar la visibilidad");
                 }
                 community.setVisibility(visibility);
+                if (visibility == CommunityVisibility.PUBLIC) {
+                    // The counter goes up in the database; the locked row in memory follows, or saving it would undo that
+                    community.setMemberCount(community.getMemberCount() + acceptAllRequests(communityId, user));
+                }
                 changed.add("visibility");
             }
         }
@@ -401,10 +406,35 @@ public class CommunityModerationService {
         requireStaff(communityId, staff);
         UserAccount requester = userAccountRepository.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new NotFoundException("Solicitud no encontrada"));
-        // The delete says who decides first: a second moderator at the same moment finds nothing
-        if (joinRequestRepository.deleteRequest(communityId, requester.getId()) == 0) {
+        if (resolveRequest(communityId, staff, requester, approve) < 0) {
             throw new NotFoundException("Solicitud no encontrada");
         }
+    }
+
+    /**
+     * BUG-181 (Yago): a community that goes public accepts its pending requests, each one as if the owner accepted it
+     * (member, counter, log, «aceptada» notice). In batches, under the row lock that /join also takes, so no new
+     * request slips in; requests from inactive accounts, which no moderator sees, just go.
+     */
+    private int acceptAllRequests(Long communityId, UserAccount owner) {
+        int joined = 0;
+        List<Long> batch;
+        while (!(batch = joinRequestRepository.findAcceptableRequesterIds(communityId, Limit.of(ACCEPT_BATCH))).isEmpty()) {
+            for (UserAccount requester : userAccountRepository.findAllById(batch)) {
+                joined += Math.max(0, resolveRequest(communityId, owner, requester, true));
+            }
+        }
+        joinRequestRepository.deleteAllByCommunity(communityId);
+        return joined;
+    }
+
+    /** -1 when the request is no longer there, otherwise how many members it added (0 or 1). */
+    private int resolveRequest(Long communityId, UserAccount staff, UserAccount requester, boolean approve) {
+        // The delete says who decides first: a second moderator at the same moment finds nothing
+        if (joinRequestRepository.deleteRequest(communityId, requester.getId()) == 0) {
+            return -1;
+        }
+        int joinedCount = 0;
         Community community = communityRepository.getReferenceById(communityId);
         if (approve && memberRepository.findByCommunityIdAndUserAccountId(communityId, requester.getId()).isEmpty()) {
             CommunityMember joined = new CommunityMember(community, requester);
@@ -413,6 +443,7 @@ public class CommunityModerationService {
             }
             memberRepository.saveAndFlush(joined);
             communityRepository.incrementMemberCount(communityId);
+            joinedCount = 1;
             // T69a: she is the one who joined, not the captain who approved
             eventPublisher.publishEvent(new ProductEventRecorded(ProductEventName.COMUNIDAD_UNIDA, requester.getId(), null,
                     communityId, ProductEventRecorded.props("via", "REQUEST")));
@@ -421,6 +452,7 @@ public class CommunityModerationService {
                 approve ? ModerationAction.REQUEST_APPROVED : ModerationAction.REQUEST_REJECTED, null);
         eventPublisher.publishEvent(new JoinRequestDecided(community.getSlug(), community.getName(), staff.getId(),
                 requester.getId(), approve));
+        return joinedCount;
     }
 
     @Transactional(readOnly = true)
