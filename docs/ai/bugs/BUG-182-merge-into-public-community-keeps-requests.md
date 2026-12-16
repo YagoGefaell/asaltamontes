@@ -19,4 +19,4 @@ Al fusionar, las solicitudes pendientes de la absorbida se mueven a la que queda
 3. `GET /api/communities/me/pending` como B: sigue la solicitud, ahora en C.
 
 ## Arreglo propuesto
-Si la que queda es PUBLIC, borrar las solicitudes de la absorbida en lugar de moverlas (lo mismo que hace BUG-181 al pasar a pública), o darlas de alta si Yago decide aceptar en bloque. Test en `CommunityMergeIT`.
+Si la que queda es PUBLIC, aceptar las solicitudes de la absorbida en lugar de moverlas, como hace BUG-181 al pasar a pública (decisión de Yago: aceptar en bloque). Test en `CommunityMergeIT`.

@@ -452,24 +452,39 @@ class CommunityModerationIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void goingPublic_dropsThePendingRequests_andTheyJoinDirectly() throws Exception {
+    void goingPublic_acceptsThePendingRequests_asIfTheOwnerDid() throws Exception {
         UserAccount owner = testData.createUser();
         UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UserAccount leaving = testData.createUser();
         Community community = testData.createCommunity(owner);
         patchCommunity(owner, community, "{\"visibility\":\"PRIVATE\"}").andExpect(status().isOk());
         join(ana, community).andExpect(status().isAccepted());
+        join(bea, community).andExpect(status().isAccepted());
+        join(leaving, community).andExpect(status().isAccepted());
+        // An account on its way out: no moderator sees her request, so it is not accepted either
+        jdbc.update("UPDATE users SET deletion_requested_at = now() WHERE id = ?", leaving.getId());
 
-        // BUG-181: nobody is left waiting for an answer that no longer applies
-        patchCommunity(owner, community, "{\"visibility\":\"PUBLIC\"}").andExpect(status().isOk());
+        // BUG-181 (Yago): going public accepts them; with another field in the same PATCH, the counter must hold
+        patchCommunity(owner, community, "{\"visibility\":\"PUBLIC\",\"eventVisibility\":\"COMMUNITY\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.memberCount").value(3));
 
-        mockMvc.perform(get(url(community, "/requests")).with(auth.bearer(owner))).andExpect(jsonPath("$.items.length()").value(0));
+        assertThat(count(community)).isEqualTo(3);
+        recountService.recountCountersInBatches();
+        assertThat(count(community)).isEqualTo(3);
+        assertThat(memberRepository.findStatus(community.getId(), ana.getId())).contains(MemberStatus.ACTIVE);
+        assertThat(memberRepository.findStatus(community.getId(), bea.getId())).contains(MemberStatus.ACTIVE);
+        assertThat(memberRepository.findStatus(community.getId(), leaving.getId())).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM community_join_requests WHERE community_id = ?", Integer.class,
+                community.getId())).isZero();
         mockMvc.perform(get("/api/communities/me/pending").with(auth.bearer(ana))).andExpect(jsonPath("$.mine").isEmpty());
-        mockMvc.perform(get("/api/communities/" + community.getSlug()).with(auth.bearer(ana)))
-                .andExpect(jsonPath("$.joinRequested").value(false));
-        // Dropped quietly: neither accepted nor rejected, so no notice and no rejection cooldown
-        assertThat(notifications(ana, "COMMUNITY_JOIN_APPROVED") + notifications(ana, "COMMUNITY_JOIN_REJECTED")).isZero();
-        join(ana, community).andExpect(status().isCreated());
-        assertThat(count(community)).isEqualTo(2);
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            assertThat(notifications(ana, "COMMUNITY_JOIN_APPROVED")).isEqualTo(1);
+            assertThat(notifications(bea, "COMMUNITY_JOIN_APPROVED")).isEqualTo(1);
+        });
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM community_moderation_log WHERE community_id = ? AND action = 'REQUEST_APPROVED'",
+                Integer.class, community.getId())).isEqualTo(2);
+        join(ana, community).andExpect(status().isConflict());
     }
 
     @Test
