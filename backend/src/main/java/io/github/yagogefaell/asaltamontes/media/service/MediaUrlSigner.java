@@ -17,7 +17,7 @@ import io.github.yagogefaell.asaltamontes.media.MediaProperties;
 import io.github.yagogefaell.asaltamontes.media.domain.MediaPurpose;
 
 /**
- * Signed, expiring URLs for the images that belong to private content (T23d: post photos). The signature covers the
+ * Signed, expiring URLs for the images that belong to private content (T23d: post photos; T89a: event photos). The signature covers the
  * folder of one image ({@code post-image/<uuid>}), so the three variants share it; nginx asks the backend to check
  * it ({@code auth_request}) before serving the file. The expiry is rounded up to a fixed window, so the URL of an
  * image is the same for everyone during a whole window and the browser can keep it in cache.
@@ -38,7 +38,8 @@ public class MediaUrlSigner {
 
     /** True if the storage key ({@code purpose/uuid/variant.jpg}) belongs to a purpose that is served signed. */
     public static boolean isSignedKey(String key) {
-        return key != null && key.startsWith(MediaPurpose.POST_IMAGE.pathSegment() + "/");
+        return key != null && (key.startsWith(MediaPurpose.POST_IMAGE.pathSegment() + "/")
+                || key.startsWith(MediaPurpose.EVENT_PHOTO.pathSegment() + "/"));
     }
 
     /** The public URL of {@code key} with {@code ?e=<expiry>&s=<signature>} appended. */

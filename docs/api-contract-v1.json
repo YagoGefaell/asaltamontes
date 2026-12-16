@@ -2626,6 +2626,41 @@
         "responses": { "204": { "description": "Marked" }, "400": { "description": "attended missing" }, "403": { "description": "Not the organizer (nor a captain of a signed event)" }, "404": { "description": "Unknown user, or not in the event" }, "409": { "description": "Not celebrated yet, cancelled, or more than 7 days after the celebration" } }
       }
     },
+    "/api/events/{eventId}/photos": {
+      "post": {
+        "summary": "T89a (P5): adds a photo to the event. Only who went (attended = true, her «Sí» or the mark of the organizer). mediaId is an upload of hers with purpose EVENT_PHOTO. At most 10 per person and event",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["mediaId"], "properties": { "mediaId": { "type": "string", "format": "uuid" } } } } } },
+        "responses": { "201": { "description": "{ id (the media id), urls { thumb, medium, large, width, height } (signed, 2-4 h), mine: true, createdAt }" }, "400": { "description": "mediaId missing, or not an EVENT_PHOTO" }, "403": { "description": "She did not go (or has not confirmed it)" }, "404": { "description": "Event not visible, or the media is not hers" }, "409": { "description": "Already in an event, or 10 photos already" } }
+      },
+      "get": {
+        "summary": "T89a: the photos of the event, newest first, for who went. No uploader: only mine (hers). Without photos of blocked accounts (either way) or inactive ones",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }, { "name": "page", "in": "query", "schema": { "type": "integer" } }, { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20 } }],
+        "responses": { "200": { "description": "Page of { id, urls, mine, createdAt }" }, "403": { "description": "She did not go" }, "404": { "description": "Event not visible" } }
+      }
+    },
+    "/api/events/{eventId}/photos/{photoId}": {
+      "delete": {
+        "summary": "T89a: removes a photo (and its image). Hers, or any one by who manages the attendance (the organizer, or the captains on an event signed by the community)",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }, { "name": "photoId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "204": { "description": "Removed" }, "404": { "description": "Event not visible, unknown photo, or not hers to remove" } }
+      }
+    },
+    "/api/events/{eventId}/memory": {
+      "get": {
+        "summary": "T89a (P5): data of the «Recuerdo» card, for who went. Names nobody: no title, no organizer, no attendees. place = meeting point name only if the event is PUBLIC, else the city. next = the next public event (its link /q/{id} works without a session) of the series, or else of the community; null if none",
+        "tags": ["Events"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }],
+        "responses": { "200": { "description": "{ type, startsAt, timezone, place, distanceKm, communityName, attendeeCount, next: { id, startsAt, timezone } | null }" }, "403": { "description": "She did not go" }, "404": { "description": "Event not visible" } }
+      }
+    },
     "/api/events/{eventId}/series/join": {
       "post": {
         "summary": "T80a (D-065): «Apuntarme a todas». Joins the series of this occurrence: every occurrence still to start that she can see (GOING, or WAITLIST when full) and the ones created later. Same checks as joining one event; the organizer is told once. Idempotent",
@@ -3740,7 +3775,7 @@
                 "required": ["file", "purpose"],
                 "properties": {
                   "file": { "type": "string", "format": "binary", "description": "JPEG, PNG or WebP (checked by content), up to 10 MB, 64 to 8000 px per side" },
-                  "purpose": { "type": "string", "enum": ["AVATAR", "COMMUNITY_COVER", "GROUP_IMAGE", "EVENT_IMAGE", "POST_IMAGE"] }
+                  "purpose": { "type": "string", "enum": ["AVATAR", "COMMUNITY_COVER", "GROUP_IMAGE", "EVENT_IMAGE", "POST_IMAGE", "EVENT_PHOTO"] }
                 }
               }
             }

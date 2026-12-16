@@ -112,6 +112,7 @@ URL=$(docker exec t07c1-clientF sed -n 's/.*"large":"\([^"]*\)".*/\1/p' /tmp/med
 case "$URL" in http*) ;; *) URL=$BASE$URL;; esac
 [ "$(code t07c1-clientF "$URL")" = 200 ] || fail "signed photo URL not served ($URL)"
 [ "$(code t07c1-clientF "$BASE/media/post-image/nope.jpg")" != 200 ] || fail "unsigned private photo served"
+[ "$(code t07c1-clientF "$BASE/media/event-photo/nope.jpg")" != 200 ] || fail "unsigned event photo served"
 ok "photo upload and signed download"
 
 # 5. Rate limit: independent per client IP; a fake X-Forwarded-For changes nothing

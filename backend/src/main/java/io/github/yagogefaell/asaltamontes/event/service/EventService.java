@@ -1446,7 +1446,7 @@ public class EventService {
     }
 
     /** Who sees and marks who went: the organizer, or the captains on an event signed by the community (D-063.2). */
-    private boolean canManageAttendance(Event event, UserAccount user) {
+    boolean canManageAttendance(Event event, UserAccount user) {
         if (event.isHostedByCommunity()) {
             return event.getCommunity() != null && isCommunityStaff(event.getCommunity().getId(), user.getId());
         }
