@@ -1,6 +1,6 @@
 # BUG-175 — Cualquiera puede bloquear el login de otra usuaria gastando su cubo `login:user:<username>`
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** backend/infrastructure

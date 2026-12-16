@@ -1,6 +1,6 @@
 # BUG-174 — El limitador de /auth/* se salta con una ruta codificada (`/auth/%6cogin`)
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** alta
 - **Confianza:** probable
 - **Área:** backend/infrastructure
