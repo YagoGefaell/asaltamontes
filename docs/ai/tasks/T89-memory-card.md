@@ -17,7 +17,7 @@
 - Migración `event_photos` (evento, media, quien la sube; borrado en cascada con la imagen o la quedada).
 - Propósito de media `EVENT_PHOTO`, servido **firmado** como las fotos de publicaciones (nginx `auth_request`).
 - `POST/GET /api/events/{id}/photos`, `DELETE /api/events/{id}/photos/{photoId}`: solo quien fue (`attended = true`); máx. 10 por persona y quedada; borra la suya o, como moderación, quien gestiona la asistencia. La galería no dice quién subió cada foto (solo `mine`) y oculta las de cuentas bloqueadas.
-- `GET /api/events/{id}/memory`: tipo, fecha, lugar (punto si es pública; si no, ciudad), distancia, comunidad, nº de apuntadas (`attendeeCount`, el «van» que ya ve; el «fueron» no es público, #414) y la siguiente quedada pública de la serie o, si no, de la comunidad. Sin título (texto libre que puede nombrar a alguien).
+- `GET /api/events/{id}/memory`: tipo, fecha, lugar (punto si es pública; si no, ciudad), distancia, comunidad (solo si es pública), nº de apuntadas (`attendeeCount`, el «van» que ya ve; el «fueron» no es público, #414) y la siguiente quedada pública de la serie o, si no, de la comunidad. Sin título (texto libre que puede nombrar a alguien).
 ### T89b — Front
 - En la ficha de una quedada a la que fue: subir fotos y galería; tarjeta canvas 1080×1920 con la foto elegida; «Compartir» (Web Share con archivo o descarga). `/ui-review`.
 

@@ -13,6 +13,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
+import io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility;
 import io.github.yagogefaell.asaltamontes.event.domain.Event;
 import io.github.yagogefaell.asaltamontes.event.domain.EventPhoto;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
@@ -110,7 +111,9 @@ public class EventPhotoService {
                 ? event.getMeetingPointName() : event.getCity();
         Community community = event.getCommunity();
         return new EventMemoryDto(event.getType(), event.getStartsAt(), event.getTimezone(), place, event.getDistanceKm(),
-                community == null ? null : community.getName(), event.getAttendeeCount(), next(event));
+                // A private community is not named on something made to be shared
+                community == null || community.getVisibility() != CommunityVisibility.PUBLIC ? null : community.getName(),
+                event.getAttendeeCount(), next(event));
     }
 
     private EventMemoryDto.NextEvent next(Event event) {

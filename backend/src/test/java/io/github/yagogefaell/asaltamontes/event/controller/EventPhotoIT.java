@@ -159,6 +159,9 @@ class EventPhotoIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.title").doesNotExist())
                 .andExpect(jsonPath("$.organizer").doesNotExist())
                 .andExpect(jsonPath("$.attendees").doesNotExist());
+        jdbc.update("UPDATE communities SET visibility = 'PRIVATE' WHERE id = ?", community.getId());
+        mockMvc.perform(get("/api/events/" + id + "/memory").with(auth.bearer(ana)))
+                .andExpect(jsonPath("$.communityName").isEmpty()); // a private community is not named
 
         // Not public: only the city; and nothing next when no public one is coming
         UUID personal = newEvent(org, Map.of("meetingPointName", "Portal de mi casa", "city", "Vigo"));

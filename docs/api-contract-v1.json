@@ -2654,7 +2654,7 @@
     },
     "/api/events/{eventId}/memory": {
       "get": {
-        "summary": "T89a (P5): data of the «Recuerdo» card, for who went. Names nobody: no title, no organizer, no attendees. place = meeting point name only if the event is PUBLIC, else the city. next = the next public event (its link /q/{id} works without a session) of the series, or else of the community; null if none",
+        "summary": "T89a (P5): data of the «Recuerdo» card, for who went. Names nobody: no title, no organizer, no attendees. place = meeting point name only if the event is PUBLIC, else the city. communityName only for a public community. next = the next public event (its link /q/{id} works without a session) of the series, or else of the community; null if none",
         "tags": ["Events"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [{ "name": "eventId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" }, "description": "Public id (UUID v7) of the event. Not a UUID: 400; unknown or not visible: 404" }],
