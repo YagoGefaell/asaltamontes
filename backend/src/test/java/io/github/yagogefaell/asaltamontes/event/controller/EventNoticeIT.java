@@ -48,7 +48,7 @@ class EventNoticeIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("conversationId").asText());
         mockMvc.perform(put("/api/conversations/" + chat + "/mute").with(auth.bearer(muted))).andExpect(status().isOk());
 
-        send(org, id, "PLACE", "Nos vemos en la fuente").andExpect(status().isOk())
+        send(org, id, "PLACE", "Nos vemos\n en la fuente").andExpect(status().isOk())
                 .andExpect(jsonPath("$.remaining").value(2));
 
         await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {

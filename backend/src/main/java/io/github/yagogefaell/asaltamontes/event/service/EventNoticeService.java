@@ -57,7 +57,8 @@ public class EventNoticeService {
         if (sent >= perEvent) {
             throw new ConflictException("Ya has enviado todos los avisos de esta quedada");
         }
-        String note = EventService.blankToNull(request.note());
+        // One line: it goes to a push and a chat bubble
+        String note = EventService.blankToNull(request.note() == null ? null : request.note().replaceAll("\\s+", " "));
         eventChat.eventNotice(event, user.getId(), request.template(), note);
         eventPublisher.publishEvent(new EventNoticeSent(event.getId(), user.getId(), request.template(), note));
         return new EventNoticeResultDto((int) Math.max(0, perEvent - sent - 1));
