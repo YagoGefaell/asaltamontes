@@ -1,6 +1,6 @@
 # BUG-172 — Los pines del mapa de Quedadas miden 25 × 41 px, por debajo de la zona táctil de 44 px
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-172-map-pin-touch-size`: el `<img>` del pin mide 44 × 44 con el dibujo de 25 × 41 centrado por un `padding` transparente)
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/events
