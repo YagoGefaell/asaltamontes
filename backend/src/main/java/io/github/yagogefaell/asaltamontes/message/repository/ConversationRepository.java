@@ -43,15 +43,38 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
         WHERE c.publicId = :publicId AND p.user.username = :username
     """)
     Optional<Long> findIdByPublicIdAndParticipant(@Param("publicId") UUID publicId, @Param("username") String username);
+    // Usernames are unique ignoring case, so the lookup ignores it too (BUG-187). Oldest first: an older bug
+    // could leave two chats for one pair, and a lookup must not fail on them.
     @Query("""
-        SELECT DISTINCT c FROM Conversation c 
-        JOIN c.participants p1 
-        JOIN c.participants p2 
-        WHERE c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.INDIVIDUAL 
-        AND p1.user.username = :user1 
-        AND p2.user.username = :user2
+        SELECT c FROM Conversation c
+        JOIN c.participants p1
+        JOIN c.participants p2
+        WHERE c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.INDIVIDUAL
+        AND LOWER(p1.user.username) = LOWER(:user1)
+        AND LOWER(p2.user.username) = LOWER(:user2)
+        ORDER BY c.id
     """)
-    Optional<Conversation> findPrivateConversation(@Param("user1") String user1, @Param("user2") String user2);
+    List<Conversation> findPrivateConversations(@Param("user1") String user1, @Param("user2") String user2, Limit limit);
+
+    default Optional<Conversation> findPrivateConversation(String user1, String user2) {
+        return findPrivateConversations(user1, user2, Limit.of(1)).stream().findFirst();
+    }
+
+    /** The private chat between both users by id, oldest first if an older bug left two (BUG-187). */
+    @Query("""
+        SELECT c FROM Conversation c
+        JOIN c.participants p1
+        JOIN c.participants p2
+        WHERE c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.INDIVIDUAL
+        AND p1.user.id = :userA
+        AND p2.user.id = :userB
+        ORDER BY c.id
+    """)
+    List<Conversation> findPrivateConversationsBetween(@Param("userA") Long userA, @Param("userB") Long userB, Limit limit);
+
+    default Optional<Conversation> findPrivateConversationBetween(Long userA, Long userB) {
+        return findPrivateConversationsBetween(userA, userB, Limit.of(1)).stream().findFirst();
+    }
 
     // Chat list by cursor over (last_message_at DESC NULLS LAST, id DESC) (T10b). PostgreSQL starts from the
     // participations of the user (idx_conversation_participants_user) and sorts only her chats: no index on

@@ -1,10 +1,10 @@
 # BUG-187 — Abrir un chat privado escribiendo el usuario con otras mayúsculas crea un chat duplicado
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código)
 - **Área:** backend/message
-- **Tarea que lo resuelve:** ninguna (PR `fix/BUG-187-private-chat-case-duplicates`)
+- **Tarea que lo resuelve:** ninguna (PR `fix/BUG-187-188-private-chat-case`)
 - **Detectado:** 2026-12-16, bug-hunt del chat (lectura de código)
 
 ## Dónde

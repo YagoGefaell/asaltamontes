@@ -1,10 +1,10 @@
 # BUG-188 — Al abrir un chat privado, el estado «silenciado» se pierde si tu username tiene mayúsculas
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** backend/message
-- **Tarea que lo resuelve:** ninguna (PR `fix/BUG-188-mute-lookup-lowercase`)
+- **Tarea que lo resuelve:** ninguna (PR `fix/BUG-187-188-private-chat-case`)
 - **Detectado:** 2026-12-16, bug-hunt del chat (lectura de código)
 
 ## Dónde

@@ -42,6 +42,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -252,10 +253,13 @@ public class MessageService {
     @Transactional(readOnly = true)
     public java.util.Optional<ChatResponseDto> getPrivateConversation(String currentUsername, String recipientUsername) {
         return conversationRepository.findPrivateConversation(currentUsername, recipientUsername)
-            .map(conv -> new ChatResponseDto(conv.getPublicId(),
-                    participantRepository.findByConversationIdAndLowerUsername(conv.getId(), currentUsername)
-                            .map(me -> ChatMuteDto.of(me.getMutedUntil(), Instant.now()))
-                            .orElse(ChatResponseDto.NOT_MUTED)));
+            .map(conv -> new ChatResponseDto(conv.getPublicId(), muteOf(
+                    participantRepository.findByConversationIdAndLowerUsername(conv.getId(),
+                            currentUsername.toLowerCase(Locale.ROOT)))));
+    }
+
+    private static ChatMuteDto muteOf(Optional<ConversationParticipant> me) {
+        return me.map(p -> ChatMuteDto.of(p.getMutedUntil(), Instant.now())).orElse(ChatResponseDto.NOT_MUTED);
     }
 
     @Transactional
@@ -275,12 +279,17 @@ public class MessageService {
             throw new UserNotFoundException(recipientUsername);
         }
 
-        Optional<ChatResponseDto> existingChat = getPrivateConversation(currentUsername, recipientUsername);
+        // Two concurrent openings of the same pair must not create two chats (BUG-187); this pair lock
+        // also orders the opening after a concurrent block
+        blockService.lockPair(me.getId(), other.getId());
+        Optional<Conversation> existingChat = conversationRepository.findPrivateConversationBetween(me.getId(), other.getId());
 
         if (existingChat.isPresent()) {
             // An existing chat survives dm_policy but not a block
             blockService.requireNotBlocked(me.getId(), other.getId());
-            return existingChat.get();
+            Conversation conv = existingChat.get();
+            return new ChatResponseDto(conv.getPublicId(),
+                    muteOf(participantRepository.findByConversationIdAndUserId(conv.getId(), me.getId())));
         }
 
         // Opening a new chat needs a verified email; an existing one keeps working
