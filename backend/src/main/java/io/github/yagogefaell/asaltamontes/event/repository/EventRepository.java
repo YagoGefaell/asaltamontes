@@ -185,4 +185,23 @@ public interface EventRepository extends JpaRepository<Event, Long>, EventSearch
         """, nativeQuery = true)
     int setFuturePersonalVisibility(@Param("userId") Long userId, @Param("visibility") String visibility,
                                     @Param("now") java.time.Instant now);
+
+    /**
+     * T89a: candidates for «Próxima» on the memory card: published public events of the series (or, with
+     * {@code seriesId} null, of the community) that start after {@code now}, soonest first. The caller keeps only those
+     * whose public link works ({@code PublicEventService.isPublic}).
+     */
+    @Query("""
+        SELECT e FROM Event e JOIN FETCH e.organizer
+        WHERE e.id <> :excludeId
+          AND e.status = io.github.yagogefaell.asaltamontes.event.domain.EventStatus.SCHEDULED
+          AND e.visibility = io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.PUBLIC
+          AND e.startsAt > :now
+          AND ((:seriesId IS NOT NULL AND e.series.id = :seriesId)
+               OR (:seriesId IS NULL AND e.community.id = :communityId))
+        ORDER BY e.startsAt ASC, e.id ASC
+        """)
+    List<Event> findNextPublic(@Param("excludeId") Long excludeId, @Param("seriesId") Long seriesId,
+                               @Param("communityId") Long communityId, @Param("now") java.time.Instant now,
+                               org.springframework.data.domain.Limit limit);
 }

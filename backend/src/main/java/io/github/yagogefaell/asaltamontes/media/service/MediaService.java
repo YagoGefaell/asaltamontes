@@ -100,7 +100,7 @@ public class MediaService {
         return new MediaDto(id, new MediaUrlsDto(url(keys[0]), url(keys[1]), url(keys[2]), processed.width(), processed.height()));
     }
 
-    /** Private images (post photos) come with a signed URL, the rest with the plain public one. */
+    /** Private images (post and event photos) come with a signed URL, the rest with the plain public one. */
     private String url(String key) {
         return MediaUrlSigner.isSignedKey(key) ? urlSigner.sign(storage.publicUrl(key), key) : storage.publicUrl(key);
     }
