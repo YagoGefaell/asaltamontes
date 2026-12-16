@@ -15,7 +15,7 @@ export default function ModerationLog({ community }) {
   const list = useCursorList(fetchPage);
 
   if (list.loading) return <Skeleton width="100%" height="4rem" />;
-  if (list.error) return <FormError message={communityErrorMessage(list.error)} />;
+  if (list.error && list.items.length === 0) return <FormError message={communityErrorMessage(list.error)} />;
   if (list.items.length === 0) {
     return <EmptyState title="Sin actividad de moderación" description="Las acciones de la moderación quedarán registradas aquí." />;
   }
@@ -38,6 +38,7 @@ export default function ModerationLog({ community }) {
           );
         })}
       </ul>
+      <FormError message={list.error ? communityErrorMessage(list.error) : ""} />
       <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoadMore={list.loadMore} variant="secondary" />
     </>
   );

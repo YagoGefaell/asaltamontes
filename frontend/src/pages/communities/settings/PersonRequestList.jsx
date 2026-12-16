@@ -40,12 +40,14 @@ function useRowAction(communityId, removeItem) {
 
 function ListShell({ list, empty, error, children }) {
   if (list.loading) return <Skeleton width="100%" height="4rem" />;
-  if (list.error) return <FormError message={communityErrorMessage(list.error)} />;
+  // A failed "Cargar más" keeps the rows already loaded: the error goes above the button (BUG-180)
+  if (list.error && list.items.length === 0) return <FormError message={communityErrorMessage(list.error)} />;
   if (list.items.length === 0) return <EmptyState title={empty.title} description={empty.description} />;
   return (
     <>
       <FormError message={error} />
       <ul className="moderation-list">{children}</ul>
+      <FormError message={list.error ? communityErrorMessage(list.error) : ""} />
       <LoadMore hasMore={list.hasMore} loading={list.loadingMore} onLoadMore={list.loadMore} variant="secondary" />
     </>
   );
