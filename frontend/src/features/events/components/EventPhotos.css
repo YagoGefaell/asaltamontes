@@ -1,0 +1,99 @@
+.event-photos__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-photos__item {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: var(--background-alt);
+}
+
+.event-photos__item--pending {
+  animation: event-photos-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes event-photos-pulse {
+  50% { opacity: 0.5; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-photos__item--pending {
+    animation: none;
+  }
+}
+
+.event-photos__open {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.event-photos__open img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 44 px to tap, a 28 px circle to see, in the corner */
+.event-photos__remove {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  padding: var(--space-1);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.event-photos__remove span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--overlay);
+  color: var(--on-primary);
+}
+
+.event-photos__remove:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+/* Same buttons as «Editar perfil» (secondary), one per line so nothing wraps at 360 px */
+.event-photos__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.event-photos__memory {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box; /* a link, not a <button>: same height as «Añadir fotos» */
+  text-decoration: none;
+}
+
+/* A page that failed: the error and the way to ask again, where «Cargar más» was */
+.event-photos__more-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
+  text-align: center;
+}

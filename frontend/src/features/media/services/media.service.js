@@ -12,6 +12,8 @@ export const MEDIA_PURPOSE = {
   GROUP_IMAGE: 'GROUP_IMAGE',
   EVENT_IMAGE: 'EVENT_IMAGE',
   POST_IMAGE: 'POST_IMAGE',
+  // T89: photos of an event, uploaded by those who went (served signed)
+  EVENT_PHOTO: 'EVENT_PHOTO',
 }
 
 /** Client-side checks, so an obviously wrong file never hits the API. Returns an error message or null. */
