@@ -111,9 +111,12 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     /**
      * T86a: the steps of «Primeros pasos». A community counts while she is in it (muted too, banned not; a community
      * merged into another no longer exists), an event while she is going or waiting for a place (organised ones too).
+     * T101: a photo (uploaded, or copied from Google) and a bio count unless they are blank.
      */
     @Query(value = """
         SELECT p.first_steps_dismissed_at IS NOT NULL AS dismissed,
+               (p.avatar_media_id IS NOT NULL OR NULLIF(btrim(p.profile_picture_url), '') IS NOT NULL) AS photo,
+               NULLIF(btrim(p.bio), '') IS NOT NULL AS bio,
                p.home_lat IS NOT NULL AS zone,
                EXISTS (SELECT 1 FROM community_members m JOIN communities c ON c.id = m.community_id
                        WHERE m.user_account_id = p.user_id AND m.status <> 'BANNED' AND c.merged_into_id IS NULL) AS community,

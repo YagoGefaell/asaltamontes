@@ -8,7 +8,7 @@ vi.mock('../../features/users/hooks/useUserProfile', () => ({
 }))
 vi.mock('../../features/events/services/places.service.js', () => ({ locateCity: vi.fn() }))
 vi.mock('../../features/users/services/users.service.js', () => ({ setHomeZoneRequest: vi.fn() }))
-vi.mock('../../shared/ui/AvatarUploader.jsx', () => ({ default: () => null }))
+vi.mock('../../shared/ui/AvatarUploader.jsx', () => ({ default: () => <button type="button">Elegir foto: foto de perfil</button> }))
 
 import { locateCity } from '../../features/events/services/places.service.js'
 import { setHomeZoneRequest } from '../../features/users/services/users.service.js'
@@ -19,7 +19,7 @@ beforeEach(() => {
   updateUserProfile.mockResolvedValue({})
 })
 
-const renderPage = () => render(<MemoryRouter><EditProfile /></MemoryRouter>)
+const renderPage = (url = '/settings/profile') => render(<MemoryRouter initialEntries={[url]}><EditProfile /></MemoryRouter>)
 
 describe('EditProfile, «Tu zona» (T59b)', () => {
   it('saves the centre of a city typed by hand as her zone', async () => {
@@ -48,5 +48,30 @@ describe('EditProfile, «Tu zona» (T59b)', () => {
     await waitFor(() => expect(locateCity).toHaveBeenCalled())
     expect(updateUserProfile).toHaveBeenCalledWith({ city: 'Ourense' })
     expect(setHomeZoneRequest).not.toHaveBeenCalled()
+  })
+})
+
+describe('EditProfile, opened from «Primeros pasos» (T101)', () => {
+  beforeEach(() => {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn()
+  })
+
+  it('?campo=bio focuses the bio and brings it into view', async () => {
+    renderPage('/settings/profile?campo=bio')
+    const bio = screen.getByLabelText('Biografía')
+    await waitFor(() => expect(document.activeElement).toBe(bio))
+    expect(bio.scrollIntoView).toHaveBeenCalled()
+    expect(bio.getAttribute('placeholder')).toBe('Corro por el monte los domingos')
+  })
+
+  it('?campo=foto focuses the photo button without opening the picker', async () => {
+    renderPage('/settings/profile?campo=foto')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /foto de perfil/ })))
+  })
+
+  it('an unknown or missing campo focuses nothing', async () => {
+    renderPage('/settings/profile?campo=nombre')
+    await screen.findByLabelText('Biografía')
+    expect(document.activeElement).toBe(document.body)
   })
 })

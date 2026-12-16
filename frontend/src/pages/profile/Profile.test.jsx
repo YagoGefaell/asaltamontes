@@ -85,8 +85,8 @@ describe('Profile (own)', () => {
     renderProfile({ userData: { ...data, attendedCount: 0 }, isOwnProfile: true })
     expect(await screen.findByText(/Aún no has publicado nada/)).toBeTruthy()
     expect(await screen.findByText(/Aún no estás en ninguna comunidad/)).toBeTruthy()
-    expect(screen.getByText(/Aún no has ido a ninguna quedada/)).toBeTruthy()
-    // Before her first quedada, no «Quedadas» title: just the line to find one (Yago, PR 464)
+    // Before her first quedada nothing: «Apúntate a una quedada» is in «Primeros pasos» (Yago, PR 464 and 489)
+    expect(screen.queryByText(/Aún no has ido a ninguna quedada/)).toBeNull()
     expect(sectionTitles()).toEqual(['Comunidades', 'Publicaciones'])
   })
 

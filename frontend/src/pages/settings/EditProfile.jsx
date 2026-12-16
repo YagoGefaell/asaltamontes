@@ -1,6 +1,6 @@
 import "./EditProfile.css";
-import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Input from "../../shared/forms/Input.jsx";
 import Button from "../../shared/forms/Button.jsx";
 import AvatarUploader from "../../shared/ui/AvatarUploader.jsx";
@@ -9,9 +9,34 @@ import { useUserProfile } from "../../features/users/hooks/useUserProfile";
 import { locateCity } from "../../features/events/services/places.service.js";
 import { setHomeZoneRequest } from "../../features/users/services/users.service.js";
 
+const BIO_ID = "edit-profile-bio";
+
+/**
+ * T101: «Primeros pasos» opens this page on one field (`?campo=foto|bio`). Once the form is there, that field gets the
+ * focus and is scrolled into view; the photo picker itself is not opened (iOS needs a tap). Any other value is ignored.
+ */
+function useFocusedField(ready, avatarRef) {
+  const [searchParams] = useSearchParams();
+  const field = searchParams.get("campo");
+  const done = useRef(false);
+
+  useEffect(() => {
+    if (!ready || done.current) return;
+    done.current = true;
+    let target = null;
+    if (field === "bio") target = document.getElementById(BIO_ID);
+    else if (field === "foto") target = avatarRef.current?.querySelector("button");
+    if (!target) return;
+    target.focus();
+    target.scrollIntoView?.({ block: "center" });
+    if (field === "bio") target.setSelectionRange(target.value.length, target.value.length);
+  }, [ready, field, avatarRef]);
+}
+
 export default function EditProfile() {
   const { userProfile, loading, updateUserProfile } = useUserProfile();
   const navigate = useNavigate();
+  const avatarRef = useRef(null);
 
   const [form, setForm] = useState(null);
 
@@ -43,6 +68,8 @@ export default function EditProfile() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialForm]);
+
+  useFocusedField(Boolean(form), avatarRef);
 
   if (loading || !userProfile || !form) return null;
 
@@ -115,7 +142,7 @@ export default function EditProfile() {
 
   return (
     <form onSubmit={handleSubmit} className="edit-profile-form">
-      <div className="avatar-section">
+      <div className="avatar-section" ref={avatarRef}>
         <AvatarUploader
           value={form.profilePictureUrl}
           onChange={(url, mediaId) =>
@@ -143,7 +170,9 @@ export default function EditProfile() {
       />
 
       <Input
+        id={BIO_ID}
         label="Biografía"
+        placeholder="Corro por el monte los domingos"
         value={form.bio}
         onChange={(e) => handleChange("bio", e.target.value)}
         as="textarea"
