@@ -1,6 +1,6 @@
 # T89 — Tarjeta de recuerdo compartible
 
-- **Estado:** en curso (T89a en PR; T89b pendiente)
+- **Estado:** hecho (T89a #495; T89b en PR)
 - **Fase:** B · **Área:** quedadas · **Prioridad:** alta · **Tipo:** feature
 - **Propuesta:** P5 (brief D-2, D-3) · **Decisión:** D-067.2 (lo que se ve sin sesión)
 - **Depende de:** T79, T60 (enlace público)
@@ -20,14 +20,15 @@
 - `GET /api/events/{id}/memory`: tipo, fecha, lugar (punto si es pública; si no, ciudad), distancia, comunidad (solo si es pública), nº de apuntadas (`attendeeCount`, el «van» que ya ve; el «fueron» no es público, #414) y la siguiente quedada pública de la serie o, si no, de la comunidad. Sin título (texto libre que puede nombrar a alguien).
 ### T89b — Front
 - En la ficha de una quedada a la que fue: subir fotos y galería; tarjeta canvas 1080×1920 con la foto elegida; «Compartir» (Web Share con archivo o descarga). `/ui-review`.
+- Hecho: sección «Fotos» en la ficha (solo con `myAttended`; borrar la suya, o cualquiera quien marca la asistencia, con confirmación) y pantalla `/events/:id/memory` (vista previa, elegir foto o «Sin foto», «Compartir» / «Descargar imagen»). La tarjeta solo pinta lo de `GET /memory`; colores fijos en `tokens.css` (`--memory-card-*`).
 
 ## Fuera de alcance
 - Publicación `recuerdo_quedada` en el feed (Q2, brief D-3).
 
 ## Criterios de aceptación
-- [ ] Solo quien ha confirmado asistencia sube fotos y genera la tarjeta.
-- [ ] La tarjeta no contiene nombres ni el punto de una quedada no pública.
-- [ ] El enlace de la tarjeta abre la siguiente quedada (pública).
+- [x] Solo quien ha confirmado asistencia sube fotos y genera la tarjeta.
+- [x] La tarjeta no contiene nombres ni el punto de una quedada no pública.
+- [x] El enlace de la tarjeta abre la siguiente quedada (pública).
 
 ## Tests requeridos
 - IT de la subida (permisos). Componente de la tarjeta (contenido). `/ui-review`.

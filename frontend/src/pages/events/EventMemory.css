@@ -1,0 +1,90 @@
+.event-memory {
+  background: var(--background);
+  min-height: 100dvh;
+  box-sizing: border-box;
+}
+
+.event-memory__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  padding-bottom: var(--space-6); /* MainLayout leaves room for the bottom bar */
+}
+
+/* The card at 9:16, as large as fits without hiding the button below */
+.event-memory__preview {
+  align-self: center;
+  width: min(100%, calc(58vh * 9 / 16));
+  aspect-ratio: 9 / 16;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--background-alt);
+  box-shadow: 0 2px 12px var(--shadow-color);
+}
+
+.event-memory__preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.event-memory__card-error {
+  padding: var(--space-4);
+}
+
+.event-memory__skeleton {
+  border-radius: 0;
+}
+
+.event-memory__photos {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px;
+}
+
+.event-memory__photos::-webkit-scrollbar {
+  display: none;
+}
+
+.event-memory__photo {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--background-alt);
+  cursor: pointer;
+}
+
+.event-memory__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.event-memory__photo--none {
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.event-memory__photo[aria-checked="true"] {
+  border-color: var(--primary);
+}
+
+.event-memory__photo:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.event-memory__share {
+  width: 100%;
+}

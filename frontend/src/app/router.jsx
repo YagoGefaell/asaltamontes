@@ -57,6 +57,7 @@ import CommunityMembers from "../pages/communities/CommunityMembers.jsx";
 import Events from "../pages/events/Events.jsx";
 import EventDetail from "../pages/events/EventDetail.jsx";
 import EventEditor from "../pages/events/EventEditor.jsx";
+import EventMemory from "../pages/events/EventMemory.jsx";
 import PostCreate from "../pages/posts/PostCreate.jsx";
 import PostDetail from "../pages/posts/PostDetail.jsx";
 import ExploreViewer from "../pages/search/ExploreViewer.jsx";
@@ -164,6 +165,7 @@ export function AppRouter() {
           <Route path="events/new" element={<EventEditor />} />
           <Route path="events/:id" element={<EventDetail />} />
           <Route path="events/:id/edit" element={<EventEditor />} />
+          <Route path="events/:id/memory" element={<EventMemory />} />
         </Route>
 
         <Route path="/verify-email/required" element={<VerifyEmailRequired />} />

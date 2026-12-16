@@ -37,6 +37,11 @@
   --bottom-nav-bar: 52px;
   --bottom-nav-height: calc(var(--bottom-nav-bar) + env(safe-area-inset-bottom));
 
+  /* Tarjeta «Recuerdo» (T89b): una imagen para compartir, igual en claro y en oscuro */
+  --memory-card-brand: #137A8C;
+  --memory-card-brand-dark: #0B4650;
+  --memory-card-accent: #FFA61A;
+
   /* Colores semanticos (claro) */
   --on-primary: #fff;
   --on-error: #fff;
