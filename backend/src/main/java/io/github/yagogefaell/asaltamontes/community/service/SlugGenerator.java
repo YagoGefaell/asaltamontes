@@ -3,6 +3,8 @@ package io.github.yagogefaell.asaltamontes.community.service;
 import java.text.Normalizer;
 import java.util.Locale;
 
+import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+
 /**
  * URL slug of a community name (T14): lowercase ASCII letters, digits and single hyphens.
  * "Trail Vigo / Sur #1" → "trail-vigo-sur-1". Same rules as the backfill in V4.
@@ -10,6 +12,8 @@ import java.util.Locale;
 public final class SlugGenerator {
 
     public static final int MAX_BASE_LENGTH = 100;
+    /** Same as {@code communities.name varchar(100)}. */
+    public static final int NAME_MAX = 100;
     private static final String FALLBACK = "comunidad";
 
     private SlugGenerator() {
@@ -41,5 +45,21 @@ public final class SlugGenerator {
         }
         String folded = Normalizer.normalize(name, Normalizer.Form.NFKC).replaceAll("\\p{Cf}", "");
         return folded.replaceAll("[\\s\\p{Z}]+", " ").strip();
+    }
+
+    /**
+     * BUG-179: the community name as stored, checked after normalising. Bean Validation sees the raw text, but invisible
+     * characters vanish (a name of only zero-width spaces is empty) and NFKC can expand («㍿» is 4 characters), so the
+     * limits are checked again on what is going to be saved.
+     */
+    public static String requireValidName(String raw) {
+        String name = raw == null ? "" : normalizeName(raw);
+        if (name.isEmpty()) {
+            throw new BadRequestException("El nombre de la comunidad es obligatorio");
+        }
+        if (name.length() > NAME_MAX) {
+            throw new BadRequestException("El nombre no puede superar los " + NAME_MAX + " caracteres");
+        }
+        return name;
     }
 }

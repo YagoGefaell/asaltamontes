@@ -66,7 +66,7 @@ public class CommunityModerationService {
 
     private static final String NOT_FOUND = "Comunidad no encontrada";
     private static final String NO_MEMBER = "Usuaria no encontrada en esta comunidad";
-    private static final int NAME_MAX = 100;
+    private static final int NAME_MAX = SlugGenerator.NAME_MAX;
     private static final int DESCRIPTION_MAX = 500;
     private static final int PLACE_MAX = 80;
 
@@ -99,10 +99,7 @@ public class CommunityModerationService {
         }
         Long communityId = communityRepository.findIdBySlug(slug).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         Community community = communityRepository.lockById(communityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
-        String name = rawName == null ? "" : SlugGenerator.normalizeName(rawName.strip());
-        if (name.isBlank() || name.length() > NAME_MAX) {
-            throw new BadRequestException("El nombre de la comunidad debe tener entre 1 y " + NAME_MAX + " caracteres");
-        }
+        String name = SlugGenerator.requireValidName(rawName);
         if (name.equals(community.getName())) {
             return;
         }
@@ -138,10 +135,7 @@ public class CommunityModerationService {
         List<String> changed = new ArrayList<>();
 
         if (body.has("name")) {
-            String name = SlugGenerator.normalizeName(requiredText(body, "name", NAME_MAX));
-            if (name.isBlank()) {
-                throw new BadRequestException("El nombre de la comunidad es obligatorio");
-            }
+            String name = SlugGenerator.requireValidName(requiredText(body, "name", NAME_MAX));
             if (!name.equalsIgnoreCase(community.getName()) && communityRepository.existsByNameIgnoreCase(name)) {
                 throw new ConflictException("Ya existe una comunidad con ese nombre");
             }
