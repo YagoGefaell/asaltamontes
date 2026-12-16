@@ -26,8 +26,10 @@ public class RateLimitProperties {
     /**
      * IPv6: every per-IP limit of the authentication endpoints and the per-IP email cap also apply to the whole /48, with
      * the limit multiplied by this (BUG-178), so rotating /64s inside one allocation does not multiply the attempts.
+     * Generous on purpose: mobile carriers hand out /64s of one /48 to many subscribers, so filling the /48 must take
+     * that many /64s, not one noisy neighbour (whose own /64 is capped first).
      */
-    private int ipv6Slash48Factor = 4;
+    private int ipv6Slash48Factor = 16;
     /** Per IP. */
     private int refreshPerMinute = 30;
     /** Per IP: POST /auth/google, where a new email gets a sign-up token (T25a). POST /auth/google/complete, which redeems the invitation, uses registerPerMinute (BUG-112). */

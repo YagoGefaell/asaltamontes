@@ -40,7 +40,8 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
         "asaltamontes.rate-limit.reports-per-day=2",
         "asaltamontes.rate-limit.account-deletion-requests-per-hour=2",
         "asaltamontes.rate-limit.verification-requests-per-day=2",
-        "asaltamontes.rate-limit.verify-email-per-minute=3"})
+        "asaltamontes.rate-limit.verify-email-per-minute=3",
+        "asaltamontes.rate-limit.ipv6-slash48-factor=4"})
 class RateLimitIT extends AbstractIntegrationTest {
 
     @org.springframework.beans.factory.annotation.Autowired

@@ -21,6 +21,6 @@
 Añadir un cubo agregado por /48 (más holgado) además del /64; para correo, normalizar puntos en `gmail.com`/`googlemail.com` al construir la clave. Aceptar el residuo como riesgo documentado si se prefiere simplicidad.
 
 ## Resolución
-- IPv6: cada límite por IP de `/auth/*` y el tope diario de correos por IP tienen además un cubo por /48 con el límite × `asaltamontes.rate-limit.ipv6-slash48-factor` (4 por defecto: 20 logins/min por /48). El /48 solo lo gastan las peticiones que el /64 deja pasar. IPv4 no cambia.
+- IPv6: cada límite por IP de `/auth/*` y el tope diario de correos por IP tienen además un cubo por /48 con el límite × `asaltamontes.rate-limit.ipv6-slash48-factor` (16 por defecto: 80 logins/min y 320 correos/día por /48; holgado porque las operadoras móviles reparten /64 de una misma /48 entre muchas abonadas, y cada /64 sigue con su límite propio). El /48 solo lo gastan las peticiones que el /64 deja pasar. IPv4 no cambia.
 - Correo: la clave del buzón (topes por dirección y «olvidé mi contraseña») quita los puntos de la parte local en `gmail.com`/`googlemail.com` y trata `googlemail.com` como `gmail.com`, además del `+tag`.
 - Riesgo residual aceptado: quien tenga varios /48 o un /32 sigue repartiendo intentos; lo frenan el límite por username (BUG-175) y el tope global de correos.
