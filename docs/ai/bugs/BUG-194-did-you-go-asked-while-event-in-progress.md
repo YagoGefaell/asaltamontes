@@ -1,6 +1,6 @@
 # BUG-194 — Sin hora de fin, «¿Fuiste?» se pregunta a las 3 h mientras la quedada sigue «En curso» (hasta las 12 h) y ya no se puede salir
 
-- **Estado:** abierto
+- **Estado:** resuelto (Yago, 2026-12-17: unificar a 3 h; la vida del chat mantiene sus 12 h)
 - **Severidad:** baja
 - **Confianza:** probable (puede ser la intención de D-052.11; falta confirmarlo)
 - **Área:** backend/events

@@ -249,6 +249,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 
 ## D-038 · Quedadas (reapuntarse, en curso, bloqueos, lista de espera) y arreglos de autenticación y cuentas (2026-11-12)
 - **Matizada por D-052.11 (2026-11-30):** «celebrada» (y la pregunta «¿Fuiste?») usa inicio + duración estimada o 3 h. Las 12 h del punto 2 siguen para la visibilidad «En curso» y el chat.
+- **Nota (Yago, 2026-12-17, BUG-194):** se unifica: sin duración ni fin, una quedada dura **3 h en todas partes** (`EventSchedule.DEFAULT_DURATION`: «En curso», listados, estado «Terminada», «¿Fuiste?»). Solo el chat mantiene sus 12 h (`EventChatService.CHAT_DEFAULT_DURATION`) para calcular cuándo se archiva.
 - **Contexto (Yago, 2026-11-12):** respuestas a las preguntas abiertas del bug hunt de quedadas (BUG-124, BUG-127, BUG-128, BUG-130) y al lote de bugs de autenticación y cuentas que esperaban su OK (BUG-118, BUG-031, BUG-083, BUG-86, BUG-87).
 - **Decisión (Yago):**
   1. **Reapuntarse cuenta como llegar de nuevo** (BUG-127, #316). Quien se sale y vuelve a apuntarse pasa **al final** del orden de llegada: se reinicia `joinedAt`. No hace falta conservar la antigüedad original ni una columna `status_changed_at`.
@@ -384,7 +385,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   8. **Quedadas futuras sin coordenadas o con «Por definir»** pasan a borrador y se avisa a la organizadora. Las pasadas no se tocan.
   9. **Medición** (eventos del brief §9): **tabla propia en el backend, sin terceros**. Se actualiza la política de privacidad.
   10. **Barra inferior en la Fase 1** (paso intermedio hasta Explorar): **Inicio · Quedadas · + Crear · Comunidades · Perfil**, con **texto bajo cada icono** (UX-19) y la búsqueda en la barra superior.
-  11. **Duración:** una quedada pasa a «celebrada» en inicio + duración estimada, o a las **3 h** si no la tiene; ahí se preguntará «¿Fuiste?». Las 12 h de D-038 se mantienen para lo que ya cubren (seguir visible «En curso», vida del chat).
+  11. **Duración:** una quedada pasa a «celebrada» en inicio + duración estimada, o a las **3 h** si no la tiene; ahí se preguntará «¿Fuiste?». Las 12 h de D-038 se mantienen para lo que ya cubren (seguir visible «En curso», vida del chat). **Nota (Yago, 2026-12-17, BUG-194):** ya no: las 3 h valen también para «En curso» y los listados (`EventSchedule.DEFAULT_DURATION`); las 12 h quedan solo para la vida del chat.
   12. **Zona de la usuaria** (V-1): la **ciudad del perfil**, y un botón «Usar mi ubicación» que pide el GPS **solo al pulsarlo**, para no obligarla a buscar su ciudad. Solo se guarda **el centro de la ciudad** (geocodificación inversa), nunca su posición real (E-8, S-4).
   13. **Métrica V-6**: **marca manual** «Duplica una quedada» que pone la administración desde el panel; el panel las cuenta por semana.
   14. **V-3** (aviso a las miembros cuando su comunidad publica una quedada) **entra en la Fase 1**, con su interruptor en Ajustes.

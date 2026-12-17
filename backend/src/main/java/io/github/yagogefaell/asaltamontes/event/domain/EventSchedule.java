@@ -9,8 +9,11 @@ import java.time.Instant;
  */
 public final class EventSchedule {
 
-    /** Without an end time, an event counts as finished this long after it starts. */
-    public static final Duration DEFAULT_DURATION = Duration.ofHours(12);
+    /**
+     * Without an end time, an event counts as finished this long after it starts. The same 3 h as «¿Fuiste?» (D-052.11,
+     * {@code EventAttendanceJob}), so an event is never asked about while it still shows «En curso» (BUG-194).
+     */
+    public static final Duration DEFAULT_DURATION = Duration.ofHours(3);
 
     private EventSchedule() {
     }

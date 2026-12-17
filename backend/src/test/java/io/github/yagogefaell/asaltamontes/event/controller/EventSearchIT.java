@@ -273,14 +273,14 @@ class EventSearchIT extends AbstractIntegrationTest {
         UserAccount ana = testData.createUser();
         String city = testData.uniqueName("EnCurso");
         UUID tripId = idOf(create(ana, ev("excursion", city, 1, Map.of("type", "EVENT"))));        // started, ends tomorrow
-        UUID noEndId = idOf(create(ana, ev("sin-fin", city, 1, Map.of())));                         // started 2 h ago, default 12 h
+        UUID noEndId = idOf(create(ana, ev("sin-fin", city, 1, Map.of())));                         // started 2 h ago, default 3 h (BUG-194)
         UUID overEndId = idOf(create(ana, ev("acabada-con-fin", city, 1, Map.of())));              // ended 1 h ago
-        UUID overDefaultId = idOf(create(ana, ev("acabada-sin-fin", city, 1, Map.of())));          // started 13 h ago, no end
+        UUID overDefaultId = idOf(create(ana, ev("acabada-sin-fin", city, 1, Map.of())));          // started 4 h ago, no end
         UUID futureId = idOf(create(ana, ev("futura", city, 1, Map.of())));
         jdbcTemplate.update("UPDATE events SET starts_at = now() - interval '1 day', ends_at = now() + interval '1 day' WHERE public_id = ?", tripId);
         jdbcTemplate.update("UPDATE events SET starts_at = now() - interval '2 hours' WHERE public_id = ?", noEndId);
         jdbcTemplate.update("UPDATE events SET starts_at = now() - interval '5 hours', ends_at = now() - interval '1 hour' WHERE public_id = ?", overEndId);
-        jdbcTemplate.update("UPDATE events SET starts_at = now() - interval '13 hours' WHERE public_id = ?", overDefaultId);
+        jdbcTemplate.update("UPDATE events SET starts_at = now() - interval '4 hours' WHERE public_id = ?", overDefaultId);
 
         titles(ana, "city", city).andExpect(jsonPath("$.content[*].title")
                 .value(contains(t(city, "excursion"), t(city, "sin-fin"), t(city, "futura"))))

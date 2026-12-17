@@ -305,24 +305,46 @@ class EventAttendanceConfirmationIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void movingTheStart_asksAgainAfterTheNewOne_andDropsTheOldMarks() throws Exception {
+    void aCelebratedEvent_isFinished_soItsStartCanNoLongerMove_andTheMarksStay() throws Exception {
+        // BUG-194: without an end, «¿Fuiste?» and the end of the event are both at 3 h, so a celebrated event is over
         UserAccount org = testData.createUser();
         UserAccount going = testData.createUser();
         UUID id = newEvent(org, null);
         join(going, id).andExpect(status().isOk());
         celebrate(id);
         answer(going, id, true).andExpect(status().isOk());
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(org)))
+                .andExpect(jsonPath("$.status").value("FINISHED")).andExpect(jsonPath("$.inProgress").value(false));
 
         String tomorrow = Instant.now().plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS).toString();
         mockMvc.perform(patch("/api/events/" + id).with(auth.bearer(org)).contentType(MediaType.APPLICATION_JSON)
                         .content(json(Map.of("startsAt", tomorrow))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.celebratedAt").isEmpty())
-                .andExpect(jsonPath("$.attendedCount").isEmpty());
-        assertThat(celebratedAt(id)).isNull();
+                .andExpect(status().isConflict());
+        assertThat(celebratedAt(id)).isNotNull();
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM event_attendees a JOIN events e ON e.id = a.event_id
-                WHERE e.public_id = ? AND a.attended IS NOT NULL""", Integer.class, id)).isZero();
+                WHERE e.public_id = ? AND a.attended IS NOT NULL""", Integer.class, id)).isOne();
+    }
+
+    @Test
+    void withoutEnd_atTwoHours_isInProgressAndNotAsked_atFour_isFinishedAndAsked() throws Exception {
+        // BUG-194: the same 3 h for «En curso» and for «¿Fuiste?»
+        UserAccount org = testData.createUser();
+        UserAccount going = testData.createUser();
+        UUID id = newEvent(org, null);
+        join(going, id).andExpect(status().isOk());
+
+        startedHoursAgo(id, 2);
+        attendanceJob.run(Instant.now());
+        assertThat(celebratedAt(id)).isNull();
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(going)))
+                .andExpect(jsonPath("$.status").value("SCHEDULED")).andExpect(jsonPath("$.inProgress").value(true));
+        // She can still leave while it is in progress
+        mockMvc.perform(post("/api/events/" + id + "/leave").with(auth.bearer(going))).andExpect(status().is2xxSuccessful());
+
+        celebrate(id);
+        mockMvc.perform(get("/api/events/" + id).with(auth.bearer(org)))
+                .andExpect(jsonPath("$.status").value("FINISHED")).andExpect(jsonPath("$.inProgress").value(false));
     }
 
     @Test
