@@ -172,6 +172,38 @@ Arreglos de lo que encuentren las coordinadoras, primero. Si hay hueco, en este 
 - **Cerradas o absorbidas en esta revisión** (D-074.1): T07 → T07c, T29, T32 (T32d descartada), T38, T81 → T69c, T70b → T86.
 - **Después del despliegue completo (sin fichas 🔍):** P6, P7 (D-071.1), P8 (D-071.2), P9 (D-071.3), M2, M3 (D-073.2), M6 completo, M7, «Con aprobación» por quedada (D-059), Q2–Q5 del brief. Revisión de las reglas (T9) a los 3 meses, con datos.
 
+## UI de la auditoría 2026-12-17
+
+> Origen: [`ui-audit/README.md`](ui-audit/README.md). Los bugs pesan más que el pulido: **cola de bugs primero** (BUG-203 y BUG-204, con su ficha en `bugs/`), luego esta lista. Son PRs pequeñas e independientes, intercaladas con la fase en curso; ninguna bloquea el lanzamiento (D-080) salvo T103 y T105, que tocan lo primero que ve una usuaria nueva.
+
+**Orden** (el del README): T102 (Inicio) → T103/T104 (crear quedada) → T105/T106 (acceso) → T107 (publicar) → T108 (mensajes) y T110 (lista de quedadas) → el resto de «gusto» (T111–T121).
+
+**Decisiones de Yago (2026-12-17):** T102, T104 y T120 firmes (T102 y T104 con la alternativa; T120 se rehace la tarjeta); T109 descartada (no hacer nada en la bandeja); T110 firme, con la propuesta Q-2 a valorar en la PR (la búsqueda de quedadas se queda; si no le gusta, la cierra). **Solo T106 espera OK** en A-3 (cookies) y A-4 (consentimiento); la confirmación de contraseña **se queda**: se pide dos veces al crear la cuenta.
+
+| Tarea | Título | Tamaño | Depende de | Nota |
+|---|---|---|---|---|
+| T102 | [Inicio: la quedada al principio](tasks/T102-home-upcoming-first.md) | M | T59b (hecha), T59c | firme (alternativa) |
+| T103 | [Crear quedada: paso 1 más ligero, con la foto primero](tasks/T103-event-create-step1.md) | M | T57c, PR 430/434 (formularios guiados) | — |
+| T104 | [Crear quedada: paso 3 con valores por defecto razonables](tasks/T104-event-create-step3-defaults.md) | M | T103 | firme (alternativa) |
+| T105 | [Acceso y registro: textos en frase, sin placeholders engañosos](tasks/T105-access-polish.md) | S | — | — |
+| T106 | [Acceso: banner de cookies y checkbox legal](tasks/T106-access-proposals.md) | S | T105 | espera OK de Yago (A-3, A-4) |
+| T107 | [Publicar: foto primero y «Publicar en» al final](tasks/T107-post-photo-first.md) | S | — | — |
+| T108 | [Mensajes: nombre completo en los DM y subtítulo del chat de quedada](tasks/T108-messages-names-header.md) | S | — | — |
+| T110 | [Quedadas: la lista por delante del calendario](tasks/T110-events-list-first.md) | M | T51b (hecha) | firme; Q-2 a valorar en la PR |
+| T111 | [Quedadas: mapa encuadrado en las quedadas visibles](tasks/T111-events-map-framing.md) | S | — | — |
+| T112 | [Ficha de quedada: datos en una fila, «Quién va» antes que el mapa](tasks/T112-event-detail-polish.md) | M | T62b (hecha) | — |
+| T113 | [Botones de fila secundarios y con verbo claro (Seguir, Unirse)](tasks/T113-row-buttons-secondary.md) | S | — | — |
+| T114 | [Comunidades: contador claro, fichas ajenas y «Crear quedada» para capitanas](tasks/T114-communities-polish.md) | S | — | — |
+| T115 | [Buscar: explorar vacío con salida y pestañas que no se cortan](tasks/T115-search-polish.md) | S | T113 | — |
+| T116 | [Perfil: tarjetas de «Organizas» sin truncar y «Editar perfil» compacto](tasks/T116-profile-polish.md) | S | T97 (hecha) | — |
+| T117 | [Notificaciones: sin campana amarilla y solo «Nuevas» / «Anteriores»](tasks/T117-notifications-polish.md) | S | — | — |
+| T118 | [Ajustes: «Legal y normas» en una fila y verificar email como aviso](tasks/T118-settings-polish.md) | S | — | — |
+| T119 | [Exponer el rol de personal en /api/users/me y quitar el sondeo de moderación](tasks/T119-role-in-me.md) | S | — | — |
+| T120 | [Inicio: rehacer la tarjeta «¿Fuiste a …?»](tasks/T120-home-attended-card.md) | S | T79 (hecha) | firme |
+| T121 | [Admin: usuaria de personal en el seed y auditoría visual](tasks/T121-admin-seed-audit.md) | S | — | — |
+
+Dependencias entre ellas: T103 → T104; T105 → T106; T113 → T115. El resto se puede hacer en paralelo (T113 toca `shared/ui`: no a la vez que otras PR que cambien filas de usuarias). Q-2 de la auditoría (control «Lista · Mapa» sin lupa) va como propuesta a valorar dentro de T110, manteniendo la búsqueda de quedadas.
+
 ## Bugs sueltos (no cubiertos por ninguna tarea)
 
 Se arreglan en PRs `fix/BUG-xxx-*` independientes, intercaladas según severidad (ver `WORKFLOW.md` §8):
