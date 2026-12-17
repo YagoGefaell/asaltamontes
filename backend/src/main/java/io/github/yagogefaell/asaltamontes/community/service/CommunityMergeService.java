@@ -172,7 +172,8 @@ public class CommunityMergeService {
 
     /**
      * In both: the higher role, the kept owner the only owner, its expulsions prevailing. Only in the absorbed one: the
-     * row moves as it is (an expulsion there stays one), its owner as a moderator. Silences move, except onto the owner.
+     * row moves as it is (an expulsion there stays one), its owner as a moderator; a
+     * designation as coordinator (T76) was for the absorbed one and stays behind. Silences move, except onto the owner.
      */
     private void moveMembers(MapSqlParameterSource ids) {
         jdbc.update("""
@@ -186,7 +187,8 @@ public class CommunityMergeService {
                 """, ids);
         jdbc.update("""
                 UPDATE community_members f
-                SET community_id = :keep, role = CASE WHEN f.role = 'OWNER' THEN 'MODERATOR' ELSE f.role END
+                SET community_id = :keep, role = CASE WHEN f.role = 'OWNER' THEN 'MODERATOR' ELSE f.role END,
+                    designated_at = NULL
                 WHERE f.community_id = :from
                   AND NOT EXISTS (SELECT 1 FROM community_members k WHERE k.community_id = :keep AND k.user_account_id = f.user_account_id)
                 """, ids);

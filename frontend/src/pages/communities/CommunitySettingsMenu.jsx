@@ -69,6 +69,8 @@ export default function CommunitySettingsMenu() {
       <SettingsGroup title="Información">
         <SettingsLink label="Editar comunidad" to={to("edit")} />
         {isOwner && <SettingsLink label="Verificación" detail={verificationDetail} to={to("verification")} />}
+        {/* T76 (D-061.5): how the direction designates the captains of a verified community (Yago, PR 510: here, not on its page) */}
+        {community.verified && <SettingsLink label="Cómo se designan las coordinadoras" to="/legal/coordinadoras" />}
       </SettingsGroup>
       <SettingsGroup title="Gestión">
         <SettingsLink label="Miembros" to={to("members")} />

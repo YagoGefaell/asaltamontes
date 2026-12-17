@@ -280,6 +280,8 @@ public class CommunityModerationService {
             return;
         }
         target.setRole(role);
+        // T76: a designation from the panel goes with the role; a new promotion by the owner is hers, not the panel's
+        target.setDesignatedAt(null);
         log(communityId, user.getId(), target.getUserAccount().getId(),
                 role == CommunityRole.MODERATOR ? ModerationAction.PROMOTE : ModerationAction.DEMOTE, null);
     }
@@ -334,6 +336,7 @@ public class CommunityModerationService {
         }
         target.setStatus(MemberStatus.BANNED);
         target.setRole(CommunityRole.MEMBER);
+        target.setDesignatedAt(null);
         // Kept for the hierarchy: whoever the owner expels, a moderator cannot readmit
         target.setBannedBy(user.getId());
         target.setBannedByRole(acting.actor().getRole());
@@ -511,7 +514,7 @@ public class CommunityModerationService {
      * the cursor into a position; an empty one is a 400. The log lists take it from the row the cursor names, which
      * must belong to this community; the requests, whose rows are deleted when decided, from the token (BUG-180).
      */
-    private <T, P> CursorPageDto<T> page(String before, int limit, String kind,
+    static <T, P> CursorPageDto<T> page(String before, int limit, String kind,
                                          Function<OpaqueCursor, java.util.Optional<P>> positionOf,
                                          Function<Limit, List<T>> first,
                                          java.util.function.BiFunction<P, Limit, List<T>> after,

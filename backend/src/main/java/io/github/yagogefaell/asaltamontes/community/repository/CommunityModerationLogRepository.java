@@ -46,6 +46,23 @@ public interface CommunityModerationLogRepository extends JpaRepository<Communit
     List<ModerationLogEntryDto> findPageBefore(@Param("communityId") Long communityId, @Param("beforeAt") Instant beforeAt,
                                                @Param("beforeId") Long beforeId, Limit limit);
 
+    /** T76: the changes of role the captains made (promote, demote, transfer), seen from the panel. */
+    String ROLE_LOG = LOG + """
+          AND l.action IN (io.github.yagogefaell.asaltamontes.community.domain.ModerationAction.PROMOTE,
+                           io.github.yagogefaell.asaltamontes.community.domain.ModerationAction.DEMOTE,
+                           io.github.yagogefaell.asaltamontes.community.domain.ModerationAction.TRANSFER_OWNERSHIP)
+        """;
+
+    @Query(ROLE_LOG + " ORDER BY l.createdAt DESC, l.id DESC")
+    List<ModerationLogEntryDto> findFirstRolePage(@Param("communityId") Long communityId, Limit limit);
+
+    @Query(ROLE_LOG + """
+          AND (l.createdAt < :beforeAt OR (l.createdAt = :beforeAt AND l.id < :beforeId))
+        ORDER BY l.createdAt DESC, l.id DESC
+        """)
+    List<ModerationLogEntryDto> findRolePageBefore(@Param("communityId") Long communityId, @Param("beforeAt") Instant beforeAt,
+                                                   @Param("beforeId") Long beforeId, Limit limit);
+
     /** Currently banned members with the data of the latest BAN entry (when, why, by whom). */
     String BANNED = """
         SELECT new io.github.yagogefaell.asaltamontes.community.dto.BannedMemberDto(

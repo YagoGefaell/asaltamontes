@@ -16,6 +16,7 @@ import SectionCard from '../../shared/ui/SectionCard.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import LoadMore from '../../shared/ui/LoadMore'
 import AdminMergeCommunities from './AdminMergeCommunities.jsx'
+import AdminOwnerRuleWarnings from './AdminOwnerRuleWarnings.jsx'
 
 const NOTE_MAX = 500
 const isWebLink = (link) => /^https?:\/\/\S+$/i.test(link ?? '')
@@ -237,6 +238,7 @@ export default function AdminVerifications() {
         </div>
       )}
 
+      <AdminOwnerRuleWarnings />
       <RenameCard />
       <AdminMergeCommunities />
       <UnverifyCard />

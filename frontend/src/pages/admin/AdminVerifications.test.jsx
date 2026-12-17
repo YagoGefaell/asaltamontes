@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AdminVerifications from './AdminVerifications.jsx'
 import * as service from '../../features/admin/services/verification.service.js'
+import * as coordinators from '../../features/admin/services/coordinators.service.js'
 
 vi.mock('../../features/admin/services/verification.service.js', () => ({
   getVerificationRequestsRequest: vi.fn(),
@@ -12,6 +14,13 @@ vi.mock('../../features/admin/services/verification.service.js', () => ({
   getMergePreviewRequest: vi.fn(),
   mergeCommunitiesRequest: vi.fn(),
 }))
+
+// T76: the card of the owner rule has its own service
+vi.mock('../../features/admin/services/coordinators.service.js', () => ({
+  getOwnerRuleWarningsRequest: vi.fn(),
+}))
+
+const renderScreen = () => render(<MemoryRouter><AdminVerifications /></MemoryRouter>)
 
 const request = (over = {}) => ({
   id: 'r1',
@@ -25,11 +34,14 @@ const request = (over = {}) => ({
 const page = (items, nextBefore = null) => ({ items, hasMore: Boolean(nextBefore), nextBefore })
 
 describe('AdminVerifications (T33b)', () => {
-  beforeEach(() => vi.resetAllMocks())
+  beforeEach(() => {
+    vi.resetAllMocks()
+    coordinators.getOwnerRuleWarningsRequest.mockResolvedValue({ items: [], nextBefore: null })
+  })
 
   it('lists the pending requests as plain text, with the link opening safely', async () => {
     service.getVerificationRequestsRequest.mockResolvedValue(page([request()]))
-    render(<AdminVerifications />)
+    renderScreen()
 
     expect(await screen.findByText('Trail Vigo')).toBeInTheDocument()
     expect(screen.getByText('Somos el club oficial')).toBeInTheDocument()
@@ -40,7 +52,7 @@ describe('AdminVerifications (T33b)', () => {
 
   it('does not make a link of anything that is not http(s)', async () => {
     service.getVerificationRequestsRequest.mockResolvedValue(page([request({ link: 'javascript:alert(1)' })]))
-    render(<AdminVerifications />)
+    renderScreen()
 
     expect(await screen.findByText('javascript:alert(1)')).toBeInTheDocument()
     expect(screen.queryByRole('link')).toBeNull()
@@ -48,14 +60,14 @@ describe('AdminVerifications (T33b)', () => {
 
   it('shows an empty state', async () => {
     service.getVerificationRequestsRequest.mockResolvedValue(page([]))
-    render(<AdminVerifications />)
+    renderScreen()
     expect(await screen.findByText('No hay solicitudes pendientes')).toBeInTheDocument()
   })
 
   it('approves and drops the row', async () => {
     service.getVerificationRequestsRequest.mockResolvedValue(page([request()]))
     service.approveVerificationRequest.mockResolvedValue(null)
-    render(<AdminVerifications />)
+    renderScreen()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Aprobar' }))
 
@@ -66,7 +78,7 @@ describe('AdminVerifications (T33b)', () => {
   it('shows an inline error when approving fails and keeps the row', async () => {
     service.getVerificationRequestsRequest.mockResolvedValue(page([request()]))
     service.approveVerificationRequest.mockRejectedValue(Object.assign(new Error('x'), { status: 409 }))
-    render(<AdminVerifications />)
+    renderScreen()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Aprobar' }))
 
@@ -77,7 +89,7 @@ describe('AdminVerifications (T33b)', () => {
   it('requires a note to reject, then sends it', async () => {
     service.getVerificationRequestsRequest.mockResolvedValue(page([request()]))
     service.rejectVerificationRequest.mockResolvedValue(null)
-    render(<AdminVerifications />)
+    renderScreen()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Rechazar' }))
     const sheet = await screen.findByRole('dialog')
@@ -95,7 +107,7 @@ describe('AdminVerifications (T33b)', () => {
   it('removes a seal by hand after confirming', async () => {
     service.getVerificationRequestsRequest.mockResolvedValue(page([]))
     service.unverifyCommunityRequest.mockResolvedValue(null)
-    render(<AdminVerifications />)
+    renderScreen()
 
     fireEvent.change(await screen.findByLabelText('Identificador de la comunidad'), { target: { value: 'trail-vigo' } })
     fireEvent.click(screen.getByRole('button', { name: 'Retirar sello' }))
@@ -109,7 +121,7 @@ describe('AdminVerifications (T33b)', () => {
   it('renames a community keeping its seal (T75)', async () => {
     service.getVerificationRequestsRequest.mockResolvedValue(page([]))
     service.renameCommunityRequest.mockResolvedValue(null)
-    render(<AdminVerifications />)
+    renderScreen()
 
     fireEvent.change(await screen.findByLabelText('Comunidad a renombrar (identificador)'), { target: { value: 'trail-vigo' } })
     fireEvent.change(screen.getByLabelText('Nombre nuevo'), { target: { value: 'Asaltamontes Vigo' } })

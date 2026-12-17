@@ -220,4 +220,55 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
     @Modifying(flushAutomatically = true)
     @Query(value = "DELETE FROM community_members WHERE community_id = :communityId AND status <> 'BANNED'", nativeQuery = true)
     int deleteAllButBanned(@Param("communityId") Long communityId);
+    /** T76: the current owner of a community, if any (read without a lock: the caller locks and re-checks). */
+    @Query("""
+        SELECT m.userAccount.id FROM CommunityMember m
+        WHERE m.community.id = :communityId
+          AND m.role = io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.OWNER
+    """)
+    List<Long> findOwnerIds(@Param("communityId") Long communityId, org.springframework.data.domain.Limit limit);
+
+    /** T76: the captains (not banned) as the panel sees them: owner first, then the designated ones, then by username. */
+    @Query("""
+        SELECT new io.github.yagogefaell.asaltamontes.community.repository.CommunityMemberRepository$AdminCaptainRow(
+            u.username, u.profile.fullName, u.profile.profilePictureUrl, m.role, m.designatedAt,
+            CASE WHEN u.verifiedAt IS NULL THEN false ELSE true END)
+        FROM CommunityMember m
+        JOIN m.userAccount u
+        WHERE m.community.id = :communityId
+          AND m.role IN (io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.OWNER,
+                         io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.MODERATOR)
+          AND m.status <> io.github.yagogefaell.asaltamontes.community.domain.MemberStatus.BANNED
+        ORDER BY CASE WHEN m.role = io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.OWNER THEN 0 ELSE 1 END,
+                 CASE WHEN m.designatedAt IS NULL THEN 1 ELSE 0 END,
+                 u.username
+    """)
+    List<AdminCaptainRow> findCaptainsForAdmin(@Param("communityId") Long communityId, org.springframework.data.domain.Limit limit);
+
+    record AdminCaptainRow(String username, String fullName, String profilePictureUrl,
+                           io.github.yagogefaell.asaltamontes.community.domain.CommunityRole role, java.time.Instant designatedAt,
+                           boolean verified) {
+    }
+
+    /**
+     * T76 (D-061.3): verified communities (alive, merged into none) whose owner is neither the association's account
+     * ({@code association}, lowercase, and
+     * with the ✓ of T77, so a lookalike that took the username does not pass) nor designated from the panel, or that have no owner. Oldest seal first; the
+     * cursor is (verifiedAt, publicId) of the last row (epoch and nil UUID = from the start).
+     */
+    @Query("""
+        SELECT new io.github.yagogefaell.asaltamontes.community.dto.AdminOwnerRuleWarningDto(
+            c.publicId, c.slug, c.name, u.username, c.verifiedAt)
+        FROM Community c
+        LEFT JOIN CommunityMember m ON m.community.id = c.id
+             AND m.role = io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.OWNER
+        LEFT JOIN m.userAccount u
+        WHERE c.verifiedAt IS NOT NULL AND c.deletedAt IS NULL AND c.mergedIntoId IS NULL
+          AND (m.id IS NULL OR (m.designatedAt IS NULL AND (LOWER(u.username) <> :association OR u.verifiedAt IS NULL)))
+          AND (c.verifiedAt > :at OR (c.verifiedAt = :at AND c.publicId > :publicId))
+        ORDER BY c.verifiedAt ASC, c.publicId ASC
+    """)
+    List<io.github.yagogefaell.asaltamontes.community.dto.AdminOwnerRuleWarningDto> findOwnerRuleWarnings(
+            @Param("association") String association, @Param("at") java.time.Instant at, @Param("publicId") java.util.UUID publicId,
+            org.springframework.data.domain.Limit limit);
 }

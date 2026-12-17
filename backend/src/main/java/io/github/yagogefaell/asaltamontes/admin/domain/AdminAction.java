@@ -31,5 +31,11 @@ public enum AdminAction {
     /** T77 (D-070): an admin gave the ✓ to an account (target = that user). */
     USER_VERIFIED,
     /** T77: an admin took the ✓ away from an account. */
-    USER_UNVERIFIED
+    USER_UNVERIFIED,
+    /** T76 (D-061): an admin designated a coordinator of a verified community (target = the community, target user = her; note = role before → after). */
+    COORDINATOR_DESIGNATED,
+    /** T76: an admin turned a captain of a verified community back into a plain member. */
+    COORDINATOR_REMOVED,
+    /** T76 (D-061.3): an admin gave the ownership of a verified community to someone (target user = the new owner); the seal stays. */
+    COMMUNITY_OWNER_CHANGED
 }

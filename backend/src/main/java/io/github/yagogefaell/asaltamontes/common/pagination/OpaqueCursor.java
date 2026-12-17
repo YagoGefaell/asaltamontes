@@ -31,6 +31,8 @@ public record OpaqueCursor(String kind, LocalDateTime order, UUID publicId) {
     public static final String VERIFICATION = "v";
     public static final String INVITE = "i";
     public static final String FEEDBACK = "f";
+    /** T76: verified communities that break the owner rule (D-061.3). */
+    public static final String OWNER_RULE = "o";
 
     private static final String INVALID = "Cursor no válido";
 

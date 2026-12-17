@@ -23,6 +23,14 @@ describe('Legal pages (T25c)', () => {
     expect(screen.getByText(new RegExp(`Versión ${TERMS_VERSION}`))).toBeInTheDocument()
   })
 
+  it('the text on the coordinators has no version, it is not a legal text (T76)', () => {
+    open('/legal/coordinadoras')
+    expect(screen.getByRole('heading', { level: 1, name: 'Coordinadoras' })).toBeInTheDocument()
+    expect(screen.getByText(/pendiente del texto de la dirección/)).toBeInTheDocument()
+    expect(screen.queryByText(/Versión/)).toBeNull()
+    expect(screen.getByRole('navigation', { name: 'Otros textos legales' }).querySelectorAll('a')).toHaveLength(LEGAL_ORDER.length)
+  })
+
   it('an unknown document goes to the terms', () => {
     open('/legal/inventado')
     expect(screen.getByRole('heading', { level: 1, name: 'Términos de uso' })).toBeInTheDocument()
