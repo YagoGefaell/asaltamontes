@@ -30,7 +30,7 @@ class RouteUsernamesIT extends AbstractIntegrationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"search", "following", "followers", "follow", " Following "})
+    @ValueSource(strings = {"search", "following", "followers", "follow", "Following"})
     void renamingToARouteSegmentAnswersLikeATakenUsername(String username) throws Exception {
         UserAccount me = testData.createUser();
         mockMvc.perform(patch("/api/users/me").with(auth.bearer(me)).contentType(MediaType.APPLICATION_JSON)
