@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { FaRegMap } from 'react-icons/fa'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
@@ -104,35 +104,45 @@ function Attendees({ event, count, refreshKey, canChooseHost, onHostChanged }) {
   const [page, setPage] = useState(0)
   const [expanded, setExpanded] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false)
   const [hostError, setHostError] = useState('')
+  // BUG-195: each reload from the first page starts a new generation; a «Cargar más» from an older one is dropped
+  const requestRef = useRef(0)
 
   // Reload from the first page when the attendance changes (she joined or left)
   useEffect(() => {
-    let active = true
+    const requestId = ++requestRef.current
+    setLoadingMore(false)
+    setLoadMoreFailed(false)
     getEventAttendeesRequest(eventId, { status: 'GOING', page: 0 })
       .then((result) => {
-        if (!active) return
+        if (requestId !== requestRef.current) return
         setPeople(result.items)
         setHasMore(result.hasMore)
         setPage(0)
       })
       .catch(() => {})
-    return () => {
-      active = false
-    }
   }, [eventId, refreshKey])
 
   const loadMore = async () => {
+    if (loadingMore) return
+    const requestId = requestRef.current
     setLoadingMore(true)
+    setLoadMoreFailed(false)
     try {
       const result = await getEventAttendeesRequest(eventId, { status: 'GOING', page: page + 1 })
-      setPeople((prev) => [...prev, ...result.items])
+      if (requestId !== requestRef.current) return
+      // Someone leaving between pages shifts the offset: one row per person
+      setPeople((prev) => {
+        const seen = new Set(prev.map((person) => person.username))
+        return [...prev, ...result.items.filter((person) => !seen.has(person.username))]
+      })
       setHasMore(result.hasMore)
       setPage(result.page)
     } catch {
-      setHasMore(false)
+      if (requestId === requestRef.current) setLoadMoreFailed(true)
     } finally {
-      setLoadingMore(false)
+      if (requestId === requestRef.current) setLoadingMore(false)
     }
   }
 
@@ -189,7 +199,8 @@ function Attendees({ event, count, refreshKey, canChooseHost, onHostChanged }) {
         })}
       </ul>
       <FormError message={hostError} />
-      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} />
+      <FormError message={loadMoreFailed ? 'No se han podido cargar más.' : ''} />
+      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} label={loadMoreFailed ? 'Reintentar' : undefined} />
       <Button variant="ghost" onClick={() => setExpanded(false)}>Ver menos</Button>
     </>
   )

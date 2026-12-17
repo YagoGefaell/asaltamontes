@@ -210,6 +210,68 @@ describe('EventDetail (T29m)', () => {
     expect(button).toHaveTextContent(/^Ver todas$/)
   })
 
+  describe('«Cargar más» in the attendee list (BUG-195)', () => {
+    const person = (n) => ({ username: `u${n}`, fullName: `Persona ${n}` })
+    const rows = () => screen.getAllByRole('listitem').filter((li) => li.classList.contains('event-detail__attendee-row'))
+    const pageOf = (items, hasMore, page) => ({ items, hasMore, page })
+
+    async function openList() {
+      fireEvent.click(await screen.findByRole('button', { name: /Ver todas las asistentes/ }))
+      await screen.findByText('Persona 1')
+    }
+
+    it('drops a page asked for before the list was reloaded', async () => {
+      let resolveOld
+      getEventAttendeesRequest
+        .mockResolvedValueOnce(pageOf([person(1), person(2)], true, 0))
+        .mockReturnValueOnce(new Promise((resolve) => { resolveOld = resolve }))
+        .mockResolvedValueOnce(pageOf([person(0), person(1), person(2)], true, 0))
+      const view = renderPage({ attendeeCount: 4 })
+      await openList()
+      fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
+      // She joins meanwhile: the list reloads from the first page
+      useEvent.mockReturnValue({ event: { ...event, attendeeCount: 5, myStatus: 'GOING' }, setEvent, loading: false, error: null, refetch: vi.fn() })
+      view.rerender(
+        <MemoryRouter initialEntries={['/events/e-1']}>
+          <Routes><Route path="events/:id" element={<EventDetail />} /></Routes>
+        </MemoryRouter>,
+      )
+      await screen.findByText('Persona 0')
+      resolveOld(pageOf([person(3)], false, 1))
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Cargar más' })).toBeEnabled())
+      expect(screen.queryByText('Persona 3')).not.toBeInTheDocument()
+      expect(rows()).toHaveLength(3)
+    })
+
+    it('shows each person once when the pages overlap', async () => {
+      getEventAttendeesRequest
+        .mockResolvedValueOnce(pageOf([person(1), person(2)], true, 0))
+        .mockResolvedValueOnce(pageOf([person(2), person(3)], false, 1))
+      renderPage()
+      await openList()
+      fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
+      await screen.findByText('Persona 3')
+      expect(rows()).toHaveLength(3)
+    })
+
+    it('offers «Reintentar» when a page fails, and loads it on retry', async () => {
+      getEventAttendeesRequest
+        .mockResolvedValueOnce(pageOf([person(1), person(2)], true, 0))
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValueOnce(pageOf([person(3)], false, 1))
+      renderPage()
+      await openList()
+      fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
+      const retry = await screen.findByRole('button', { name: 'Reintentar' })
+      expect(screen.getByText('No se han podido cargar más.')).toBeInTheDocument()
+      fireEvent.click(retry)
+      await screen.findByText('Persona 3')
+      expect(getEventAttendeesRequest).toHaveBeenLastCalledWith('e-1', { status: 'GOING', page: 1 })
+      expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+      expect(screen.queryByText('No se han podido cargar más.')).not.toBeInTheDocument()
+    })
+  })
+
   describe('first event without fear (T87, D-067.1)', () => {
     it('shows the host with her mark, and nothing without one', async () => {
       renderPage({ hostUsername: 'u2', hostFullName: 'Dos', hostPictureUrl: null })
