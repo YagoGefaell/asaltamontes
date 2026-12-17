@@ -48,7 +48,7 @@ public class PostQueryRepository {
                           String authorUsername, String authorFullName, String authorPicture, boolean authorVerified,
                           String communitySlug, String communityName, String communityImageUrl, boolean communityVerified,
                           boolean likedByMe, boolean canDelete,
-                          boolean staff, Long authorId, Long communityId) {
+                          boolean staff, Long authorId, Long communityId, boolean duplicatesEvent) {
     }
 
     /** A comment as the database returns it. */
@@ -96,7 +96,8 @@ public class PostQueryRepository {
                       THEN true ELSE false END),
                 (CASE WHEN p.authorId = :viewer OR @STAFF@ THEN true ELSE false END),
                 (CASE WHEN @STAFF@ THEN true ELSE false END),
-                p.authorId, p.communityId)
+                p.authorId, p.communityId,
+                (CASE WHEN p.duplicatesEventAt IS NOT NULL THEN true ELSE false END))
             FROM Post p
             JOIN UserAccount u ON u.id = p.authorId
             LEFT JOIN u.profile pr

@@ -71,6 +71,17 @@ export function getAdminStatsRequest() {
   return apiClient.get('/api/admin/stats')
 }
 
+/** Product metrics of the last 12 weeks (T69c), absolute numbers per city. Cached 5 min by the server. */
+export function getAdminMetricsRequest() {
+  return apiClient.get('/api/admin/metrics')
+}
+
+/** V-6 (T69c): marks a post as «Duplica una quedada» (`duplicates` true) or takes the mark away. */
+export function setPostDuplicatesEventRequest(postId, duplicates) {
+  const path = `/api/admin/posts/${encodeURIComponent(postId)}/duplicates-event`
+  return duplicates ? apiClient.put(path) : apiClient.delete(path)
+}
+
 /**
  * One page of users, newest first. Rows never carry the email. `cursor` is the opaque nextBefore of the previous page.
  * A POST so the search text stays out of every access log (D-044).

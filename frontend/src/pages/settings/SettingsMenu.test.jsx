@@ -120,6 +120,7 @@ describe('SettingsMenu', () => {
     expect(await screen.findByRole('link', { name: /Verificaciones/ })).toHaveAttribute('href', '/admin/verifications')
     expect(screen.getByRole('link', { name: /Invitaciones/ })).toHaveAttribute('href', '/admin/invites')
     expect(screen.getByRole('link', { name: /Estado/ })).toHaveAttribute('href', '/admin/status')
+    expect(screen.getByRole('link', { name: /Métricas/ })).toHaveAttribute('href', '/admin/metrics')
     expect(screen.getByRole('link', { name: /Usuarias/ })).toHaveAttribute('href', '/admin/users')
   })
 })

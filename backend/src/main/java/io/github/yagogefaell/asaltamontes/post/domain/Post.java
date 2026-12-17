@@ -57,6 +57,10 @@ public class Post extends PublicIdEntity {
     @Column(name = "deleted_at")
     private Instant deletedAt;
 
+    /** V-6 (T69c, D-052.13): when an ADMIN marked it as «Duplica una quedada»; null = not marked. Set with an UPDATE. */
+    @Column(name = "duplicates_event_at", insertable = false, updatable = false)
+    private Instant duplicatesEventAt;
+
     @PrePersist
     void onCreate() {
         if (createdAt == null) {

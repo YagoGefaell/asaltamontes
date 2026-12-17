@@ -100,7 +100,7 @@ describe('the administration account (STAFF) only has the panel (T45b)', () => {
 
       await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/admin/status'))
       expect(screen.getByRole('heading', { name: 'Administración' })).toBeInTheDocument()
-      expect(screen.getAllByRole('tab').map((tab) => tab.textContent).slice(0, 3)).toEqual(['Estado', 'Usuarias', 'Denuncias'])
+      expect(screen.getAllByRole('tab').map((tab) => tab.textContent).slice(0, 3)).toEqual(['Estado', 'Métricas', 'Usuarias'])
       expect(screen.getByRole('tab', { name: 'Estado' })).toHaveAttribute('aria-selected', 'true')
       expect(screen.queryByLabelText('Barra inferior')).not.toBeInTheDocument()
       expect(screen.queryByText('Pantalla de inicio')).not.toBeInTheDocument()

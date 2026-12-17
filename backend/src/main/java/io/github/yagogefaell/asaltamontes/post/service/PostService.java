@@ -51,6 +51,7 @@ import io.github.yagogefaell.asaltamontes.recommendation.ExploreRecommendationRe
 import io.github.yagogefaell.asaltamontes.recommendation.ScoreCursor;
 import io.github.yagogefaell.asaltamontes.recommendation.ScoreCursorCodec;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
+import io.github.yagogefaell.asaltamontes.user.domain.UserAccountRole;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
 import io.github.yagogefaell.asaltamontes.user.repository.UserBlockRepository;
 import lombok.RequiredArgsConstructor;
@@ -140,7 +141,7 @@ public class PostService {
     @Transactional(readOnly = true)
     public PostDto get(UserAccount viewer, UUID publicId) {
         PostRow row = queries.one(viewer.getId(), publicId, true).orElseThrow(() -> new NotFoundException(POST_NOT_FOUND));
-        return assemble(List.of(row), viewer.getId()).get(0);
+        return assemble(List.of(row), viewer).get(0);
     }
 
     @Transactional(readOnly = true)
@@ -234,7 +235,7 @@ public class PostService {
             ExploreRecommendationRepository.Scored last = page.get(page.size() - 1);
             next = scoreCursors.encode(ScoreCursor.EXPLORE, last.score(), last.publicId());
         }
-        return new CursorPageDto<>(assemble(ordered, viewer.getId()), next);
+        return new CursorPageDto<>(assemble(ordered, viewer), next);
     }
 
     // ---------------------------------------------------------------- likes (T22a2)
@@ -461,7 +462,7 @@ public class PostService {
             PostRow last = items.get(items.size() - 1);
             next = OpaqueCursor.encode(OpaqueCursor.POST, LocalDateTime.ofInstant(last.createdAt(), ZoneOffset.UTC), last.publicId());
         }
-        return new CursorPageDto<>(assemble(items, viewer.getId()), next);
+        return new CursorPageDto<>(assemble(items, viewer), next);
     }
 
     /** A size of 0 is a photo stored before its dimensions were known: better none than a wrong shape. */
@@ -469,8 +470,13 @@ public class PostService {
         return value != null && value > 0 ? value : null;
     }
 
-    /** Adds the photos (one query for the whole page) and turns the rows into DTOs. */
-    private List<PostDto> assemble(List<PostRow> rows, Long viewerId) {
+    /**
+     * Adds the photos (one query for the whole page) and turns the rows into DTOs. The V-6 mark (T69c) only reaches an
+     * ADMIN: for anyone else it is null.
+     */
+    private List<PostDto> assemble(List<PostRow> rows, UserAccount viewer) {
+        Long viewerId = viewer.getId();
+        boolean admin = viewer.getRole() == UserAccountRole.ADMIN;
         Map<Long, List<MediaUrlsDto>> mediaByPost = new LinkedHashMap<>();
         for (MediaRow m : queries.media(rows.stream().map(PostRow::postId).toList())) {
             String prefix = MediaPurpose.POST_IMAGE.pathSegment() + "/" + m.mediaId() + "/";
@@ -486,7 +492,8 @@ public class PostService {
                 r.communitySlug() == null ? null
                         : new PostDto.Community(r.communitySlug(), r.communityName(), r.communityImageUrl(), r.communityVerified()),
                 mediaByPost.getOrDefault(r.postId(), List.of()),
-                r.likeCount(), r.commentCount(), r.likedByMe(), r.canDelete())).toList();
+                r.likeCount(), r.commentCount(), r.likedByMe(), r.canDelete(),
+                admin ? r.duplicatesEvent() : null)).toList();
     }
 
     /**

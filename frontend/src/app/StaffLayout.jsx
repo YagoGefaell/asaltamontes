@@ -6,6 +6,7 @@ import Tabs from "../shared/ui/Tabs.jsx";
 
 const SECTIONS = [
   { id: "status", label: "Estado" },
+  { id: "metrics", label: "Métricas" },
   { id: "users", label: "Usuarias" },
   { id: "reports", label: "Denuncias" },
   { id: "feedback", label: "Feedback" },

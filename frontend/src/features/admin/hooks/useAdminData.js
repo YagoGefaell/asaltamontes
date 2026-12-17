@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { STALE } from '../../../lib/query/queryClient.js'
 import { queryKeys } from '../../../lib/query/queryKeys.js'
-import { getAdminStatsRequest, getAdminUserRequest, getAdminUsersRequest } from '../services/admin.service.js'
+import { getAdminMetricsRequest, getAdminStatsRequest, getAdminUserRequest, getAdminUsersRequest } from '../services/admin.service.js'
 
 /** «Conectadas ahora» is read from memory by the server: asking every 30 s is free, and only while the tab is visible. */
 export const STATS_REFRESH_MS = 30 * 1000
@@ -15,6 +15,16 @@ export function useAdminStats() {
     staleTime: STALE.adminStats,
     refetchInterval: STATS_REFRESH_MS,
     refetchIntervalInBackground: false,
+    retry: (count, error) => error?.status !== 403 && count < 1,
+  })
+}
+
+/** Product metrics (T69c). The server caches them 5 min, so they are reused as long. */
+export function useAdminMetrics() {
+  return useQuery({
+    queryKey: queryKeys.adminMetrics(),
+    queryFn: getAdminMetricsRequest,
+    staleTime: STALE.adminMetrics,
     retry: (count, error) => error?.status !== 403 && count < 1,
   })
 }

@@ -64,4 +64,19 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     @Query("SELECT p.likeCount FROM Post p WHERE p.id = :id")
     long likeCountOf(@Param("id") Long id);
+
+    /** V-6 (T69c): the internal id of a live post, for the administration (no visibility rule: it is the panel). */
+    @Query("SELECT p.id FROM Post p WHERE p.publicId = :publicId AND p.deletedAt IS NULL")
+    java.util.Optional<Long> findLiveIdByPublicId(@Param("publicId") UUID publicId);
+
+    /** V-6 (T69c): marks a live post as «Duplica una quedada». 1 only when it was not marked. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE posts SET duplicates_event_at = now() WHERE id = :id AND deleted_at IS NULL AND duplicates_event_at IS NULL",
+            nativeQuery = true)
+    int markDuplicatesEvent(@Param("id") Long id);
+
+    /** 1 only when it was marked. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = "UPDATE posts SET duplicates_event_at = NULL WHERE id = :id AND duplicates_event_at IS NOT NULL", nativeQuery = true)
+    int clearDuplicatesEvent(@Param("id") Long id);
 }

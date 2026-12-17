@@ -37,5 +37,9 @@ public enum AdminAction {
     /** T76: an admin turned a captain of a verified community back into a plain member. */
     COORDINATOR_REMOVED,
     /** T76 (D-061.3): an admin gave the ownership of a verified community to someone (target user = the new owner); the seal stays. */
-    COMMUNITY_OWNER_CHANGED
+    COMMUNITY_OWNER_CHANGED,
+    /** T69c (V-6, D-052.13): an admin marked a post as «Duplica una quedada» (target = the post). */
+    POST_DUPLICATE_MARKED,
+    /** T69c: an admin took that mark away. */
+    POST_DUPLICATE_UNMARKED
 }

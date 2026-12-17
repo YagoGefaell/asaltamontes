@@ -56,7 +56,8 @@ export default function SettingsMenu() {
     ...(isStaff === "staff"
       ? [{ title: "Moderación", items: [
           ...(isAdmin === "admin"
-            ? [{ label: "Estado", path: "/admin/status" }, { label: "Usuarias", path: "/admin/users" }]
+            ? [{ label: "Estado", path: "/admin/status" }, { label: "Métricas", path: "/admin/metrics" },
+               { label: "Usuarias", path: "/admin/users" }]
             : []),
           { label: "Denuncias", path: "/admin/reports" },
           { label: "Feedback", path: "/admin/feedback" },
