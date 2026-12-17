@@ -9,7 +9,8 @@ import io.github.yagogefaell.asaltamontes.media.dto.MediaUrlsDto;
 /**
  * A publication as the viewer sees it. {@code community} is null for a post on a profile. A community post is signed
  * by the community (D-032): {@code author} is null unless the viewer is the owner or a moderator of that community,
- * or wrote it herself.
+ * or wrote it herself. {@code duplicatesEvent} (V-6, T69c): whether an ADMIN marked it as «Duplica una quedada»; only
+ * sent to an ADMIN, null for anyone else.
  */
 public record PostDto(
         UUID id,
@@ -21,7 +22,8 @@ public record PostDto(
         long likeCount,
         long commentCount,
         boolean likedByMe,
-        boolean canDelete) {
+        boolean canDelete,
+        Boolean duplicatesEvent) {
 
     /** {@code verified}: the account carries the ✓ (T77). */
     public record Author(String username, String fullName, String profilePictureUrl, boolean verified) {
