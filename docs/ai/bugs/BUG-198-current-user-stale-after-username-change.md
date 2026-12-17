@@ -1,10 +1,10 @@
 # BUG-198 — Tras cambiar el nombre de usuaria, `currentUser.username` del contexto de auth queda obsoleto hasta recargar
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código); el efecto visible depende de la pantalla
 - **Área:** frontend/auth
-- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
+- **Tarea que lo resuelve:** PR `fix/BUG-197-198-200-profile-session-usernames`
 - **Detectado:** 2026-12-17, bug hunt user + frontend-auth (Claude)
 
 ## Dónde

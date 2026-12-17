@@ -1,10 +1,10 @@
 # BUG-197 — Editar perfil navega a «/me» como si se hubiera guardado aunque el servidor rechace los cambios
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código)
 - **Área:** frontend/perfil
-- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
+- **Tarea que lo resuelve:** PR `fix/BUG-197-198-200-profile-session-usernames`
 - **Detectado:** 2026-12-17, bug hunt user + frontend-auth (Claude)
 
 ## Dónde
