@@ -79,11 +79,14 @@ describe('CommunitySettingsMenu: coordinators (T76, Yago in PR 510)', () => {
   it('the staff of a verified community find how its coordinators are designated', () => {
     open({ role: 'MODERATOR', verified: true })
     expect(screen.getByRole('link', { name: /Cómo se designan las coordinadoras/ })).toHaveAttribute('href', '/legal/coordinadoras')
+    // T69c-2: and the figures of the community, in its settings (not on its page)
+    expect(screen.getByRole('link', { name: /Cifras de la comunidad/ })).toHaveAttribute('href', '/communities/cabras/settings/figures')
   })
 
   it('a community without the seal does not show it', () => {
     open({ role: 'OWNER', verified: false })
     expect(screen.getByText('Editar comunidad')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Cómo se designan las coordinadoras/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Cifras de la comunidad/ })).not.toBeInTheDocument()
   })
 })

@@ -60,3 +60,4 @@ Saber si el ciclo funciona (criterio de salida de la Fase 1) sin mandar datos a 
 
 ## Notas y riesgos
 - Datos personales: `security-reviewer` en T69a y T69c.
+- **Cómo quedó T69c-2 (cifras de la comunidad):** `GET /api/communities/{slug}/figures` (`CommunityFiguresService`): las 12 últimas semanas ISO con las mismas definiciones que el panel (asistentes únicas confirmadas, quedadas celebradas, organizadoras activas a 30 días) sobre las quedadas de la comunidad. Solo recuentos. Solo la propietaria o una moderadora (no expulsada) de una comunidad verificada; 403 a quien la ve sin serlo o si no está verificada, 404 a quien no la ve o está expulsada (D-078). Sin caché (tres consultas sobre el índice `events (community_id, starts_at)`). En la app, fila «Cifras de la comunidad» en los ajustes de una verificada (grupo «Información»; no en su ficha, Yago en PR 510) → `/communities/{slug}/settings/figures`, una tabla por semana, la más reciente primero.

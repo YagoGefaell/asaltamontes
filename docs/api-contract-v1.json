@@ -2967,6 +2967,23 @@
         }
       }
     },
+    "/api/communities/{slug}/figures": {
+      "get": {
+        "summary": "«Cifras de la comunidad» for its captains (T69c-2)",
+        "description": "Only the owner or a moderator (not banned) of a verified community. The last 12 ISO weeks in Europe/Madrid (weeks = their Mondays, oldest first, the current one last); each list has one count per week, over the events of the community: uniqueAttendees (people with a confirmed attendance, attended = true, at a non-cancelled event, each once), celebratedEvents (published events of the week already over: duration, end or 3 h) and activeOrganizers (people with an event over in the 30 days up to the end of the week, or now). Only counts, no names or ids. 403 for anyone who sees the community and is not its captain, or if it is not verified; 404 for who cannot see it or is banned from it (D-078).",
+        "tags": ["Communities"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "The figures", "content": { "application/json": { "schema": { "type": "object", "properties": {
+            "weeks": { "type": "array", "items": { "type": "string", "format": "date" } },
+            "uniqueAttendees": { "type": "array", "items": { "type": "integer" } },
+            "celebratedEvents": { "type": "array", "items": { "type": "integer" } },
+            "activeOrganizers": { "type": "array", "items": { "type": "integer" } } } } } } },
+          "403": { "description": "Not a captain of the community, or the community is not verified" },
+          "404": { "description": "Unknown community or not visible" }
+        }
+      }
+    },
     "/auth/registration-mode": {
       "get": {
         "summary": "Registration mode (T25a). Public",
