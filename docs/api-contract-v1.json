@@ -2784,6 +2784,7 @@
           },
           "publish": {
             "destination": "/app/chat.send",
+            "description": "BUG-189: limited per user to asaltamontes.rate-limit.chat-messages-per-minute (60) sends to any chat, every attempt counting; over it the message is not saved and /user/queue/errors gets 'Demasiadas peticiones. Vuelve a probar en N segundos'. Event chats also keep their own limit (event-messages-per-minute, 20).",
             "payload": {
               "type": "object",
               "required": ["conversationId", "content"],

@@ -52,6 +52,11 @@ public class RateLimitProperties {
     private int chatWriteModeChangesPerHour = 20;
     /** Per user: follows (T18). */
     private int followsPerHour = 100;
+    /**
+     * Per user: messages sent over the chat socket to any chat (BUG-189). One per second on average: far above what
+     * somebody types, even in quick bursts of short lines, but it stops a script from flooding a group or community.
+     */
+    private int chatMessagesPerMinute = 60;
     /** Per user: messages in event chats, where each one reaches every attendee (T21). */
     private int eventMessagesPerMinute = 20;
     /** Per user: posts created (T22a). */

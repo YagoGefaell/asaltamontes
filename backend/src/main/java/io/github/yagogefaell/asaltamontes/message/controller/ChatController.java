@@ -5,6 +5,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.TooManyRequestsException;
+import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatErrorDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatReadEventDto;
 import io.github.yagogefaell.asaltamontes.message.dto.PresenceCommandDto;
@@ -31,17 +32,25 @@ public class ChatController {
 
     private final MessageService messageService;
     private final AppPresence presence;
+    private final UserActionLimiter limiter;
 
-    public ChatController(MessageService messageService, AppPresence presence) {
+    public ChatController(MessageService messageService, AppPresence presence, UserActionLimiter limiter) {
         this.messageService = messageService;
         this.presence = presence;
+        this.limiter = limiter;
     }
 
+    /**
+     * Every send counts against the per-user chat limit (BUG-189), also the ones that end in an error, and before any
+     * read of the database. Here and not in the service, so server-side senders (the dev seeder) are not limited.
+     */
     @MessageMapping("/chat.send")
     public void processMessage(@Payload SendMessageCommandDto command, Principal principal) {
+        Long userId = userId(principal);
+        limiter.chatMessage(userId);
         messageService.processIncomingMessage(
                 command.conversationId(),
-                userId(principal),
+                userId,
                 command.content()
         );
     }
