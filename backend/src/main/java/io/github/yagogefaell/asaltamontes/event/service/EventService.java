@@ -1101,7 +1101,7 @@ public class EventService {
             // BUG-160: also out of the chats of the ones already over that can still be read (her attendance stays)
             Instant since = now.minus(EventChatService.ARCHIVE_AFTER);
             for (Long eventId : attendeeRepository.findCommunityEventIdsWithLiveChat(communityId, userId, since,
-                    since.minus(DEFAULT_DURATION))) {
+                    since.minus(EventChatService.CHAT_DEFAULT_DURATION))) {
                 eventChat.removeAttendee(eventId, userId, reason);
             }
         }

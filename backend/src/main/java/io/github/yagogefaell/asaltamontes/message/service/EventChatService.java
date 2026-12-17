@@ -22,7 +22,6 @@ import io.github.yagogefaell.asaltamontes.event.domain.EventStatus;
 import io.github.yagogefaell.asaltamontes.event.dto.EventTiming;
 import io.github.yagogefaell.asaltamontes.event.repository.EventAttendeeRepository;
 import io.github.yagogefaell.asaltamontes.event.repository.EventRepository;
-import io.github.yagogefaell.asaltamontes.event.service.EventService;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
 import io.github.yagogefaell.asaltamontes.message.domain.ChatType;
 import io.github.yagogefaell.asaltamontes.message.domain.Conversation;
@@ -53,6 +52,11 @@ import lombok.RequiredArgsConstructor;
 public class EventChatService {
 
     public static final Duration ARCHIVE_AFTER = Duration.ofDays(7);
+    /**
+     * Without an end time, the chat counts the event as ended this long after it starts (D-038). Kept apart from
+     * {@code EventSchedule.DEFAULT_DURATION} (3 h since BUG-194) so the life of the chat does not change.
+     */
+    public static final Duration CHAT_DEFAULT_DURATION = Duration.ofHours(12);
     public static final String CANCELLED = "CANCELLED";
     public static final String ARCHIVED = "ARCHIVED";
 
@@ -196,7 +200,7 @@ public class EventChatService {
         if (event.status() == EventStatus.CANCELLED) {
             return CANCELLED;
         }
-        Instant end = event.endsAt() != null ? event.endsAt() : event.startsAt().plus(EventService.DEFAULT_DURATION);
+        Instant end = event.endsAt() != null ? event.endsAt() : event.startsAt().plus(CHAT_DEFAULT_DURATION);
         return now.isAfter(end.plus(ARCHIVE_AFTER)) ? ARCHIVED : null;
     }
 
