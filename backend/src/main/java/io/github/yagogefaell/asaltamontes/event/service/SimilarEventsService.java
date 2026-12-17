@@ -22,7 +22,6 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 public class SimilarEventsService {
 
     public static final int LIMIT = 3;
-    private static final Duration MAX_AHEAD = Duration.ofDays(3 * 366);
 
     private final EventRepository eventRepository;
     private final double radiusKm;
@@ -42,7 +41,7 @@ public class SimilarEventsService {
             throw new BadRequestException("Las coordenadas no son válidas");
         }
         Instant now = Instant.now();
-        if (startsAt.isBefore(now.minus(window)) || startsAt.isAfter(now.plus(MAX_AHEAD))) {
+        if (startsAt.isBefore(now.minus(window)) || startsAt.isAfter(now.plus(EventService.MAX_AHEAD))) {
             // Nothing to join that long ago or that far ahead (and no overflow with an extreme date)
             return List.of();
         }
