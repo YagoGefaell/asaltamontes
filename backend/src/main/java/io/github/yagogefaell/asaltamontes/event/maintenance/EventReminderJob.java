@@ -26,6 +26,7 @@ import io.github.yagogefaell.asaltamontes.event.service.EventReminder;
  * <p>Each reminder has a one-hour window ({@code (23 h, 24 h]} and {@code (1 h, 2 h]} before the start), so an
  * event created or moved to start in 5 hours is not told "24 h before", and a job that was down for more than
  * an hour skips the reminder instead of sending it late. Moving the start resets the claims (EventService).
+ * An event whose organizer is suspended or pending deletion is hidden (BUG-192), so it is not claimed meanwhile.
  */
 @Service
 public class EventReminderJob {
@@ -72,9 +73,14 @@ public class EventReminderJob {
     // The column name is one of two constants of this class, never input
     private List<Long> claim(String column, Instant now, Duration from, Duration to) {
         return new ArrayList<>(jdbcTemplate.queryForList("""
-                UPDATE events SET %s = ?
-                WHERE %s IS NULL AND status = 'SCHEDULED' AND starts_at > ? AND starts_at <= ?
-                RETURNING id
+                UPDATE events e SET %s = ?
+                FROM users o
+                WHERE o.id = e.organizer_id
+                  AND e.%s IS NULL AND e.status = 'SCHEDULED' AND e.starts_at > ? AND e.starts_at <= ?
+                  -- BUG-192: no reminders of an event hidden because its organizer is not active (T24c, suspended)
+                  AND o.deletion_requested_at IS NULL AND o.deleted_at IS NULL
+                  AND NOT o.suspended_permanently AND (o.suspended_until IS NULL OR o.suspended_until <= now())
+                RETURNING e.id
                 """.formatted(column, column), Long.class,
                 Timestamp.from(now), Timestamp.from(now.plus(from)), Timestamp.from(now.plus(to))));
     }

@@ -1,10 +1,10 @@
 # BUG-192 — Las quedadas de una organizadora suspendida siguen en los listados y se puede apuntar uno a ellas
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-192-193-suspended-organizer-attendees`)
 - **Severidad:** media
-- **Confianza:** probable (lectura de código; falta decidir con Yago si la suspensión temporal debe ocultarlas)
+- **Confianza:** confirmado (test `InactiveAccountsInEventsIT`)
 - **Área:** backend/events
-- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
+- **Tarea que lo resuelve:** ninguna (PR `fix/BUG-192-193-suspended-organizer-attendees`)
 - **Detectado:** 2026-12-16, lectura de código (bug-hunt events)
 
 ## Dónde
@@ -20,3 +20,6 @@ Suspender a una organizadora con una quedada futura pública (`suspended_permane
 
 ## Arreglo propuesto
 Decidir la regla (sugerencia: oculta mientras dure la suspensión, como la cuenta pendiente de borrado, T24c) y aplicarla en un solo sitio: `visibleTo`, `upcomingNear`, `canViewIgnoringBan` y `EventRepository.canView`. Para suspensión permanente, además, cancelarlas como en `closeEventsOfDeletedAccount`. Test: listado, detalle y join con organizadora suspendida.
+
+## Resolución
+Mismo criterio que el enlace público (`UserAccount.isSuspended()`) y que la cuenta pendiente de borrado (T24c): mientras dure la suspensión, sus quedadas no salen en el buscador, el mapa, «Próximas cerca de ti», las pasadas de una comunidad ni el detalle, y no se puede una apuntar (404). Al acabar o levantarse la suspensión vuelven solas. Se aplica en `visibleTo`, `upcomingNear` y `canViewIgnoringBan`. `EventRepository.canView` (chat de la quedada) se deja como con T24c: quien ya estaba dentro conserva el chat. No se cancelan las de una suspensión permanente (una suspensión «permanente» se puede levantar): pendiente de que Yago decida si lo quiere.
