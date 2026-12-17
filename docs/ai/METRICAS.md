@@ -10,14 +10,14 @@
 
 | Métrica | Definición | Para qué | Cómo se calcula | Estado |
 |---|---|---|---|---|
-| **Asistentes únicas / semana** (principal) | Usuarias distintas con ≥ 1 asistencia confirmada en la semana, por ciudad | Salud del producto | `COUNT(DISTINCT user)` sobre asistencias confirmadas cuya quedada empieza en la semana | Necesita T79; panel T69c |
-| Asistentes únicas / mes | Igual, por mes natural | Cifra estrella para marcas | Igual, por mes | T79, T69c |
-| Repetición a 30 días | % de asistentes de un periodo que vuelven a asistir en los 30 días siguientes a su asistencia | Retención real | Cohorte por semana de primera asistencia del periodo | T79, T69c |
-| Activación a 7 días | % de usuarias nuevas que se apuntan (`GOING`, no `MAYBE`) en sus primeros 7 días. Objetivo ≥ 50 % (puerta de la Fase B) | Onboarding | Altas de la semana frente a apuntadas con `joined_at ≤ alta + 7 d` | Calculable ya con `event_attendees`; panel T69c |
-| Primera asistencia | % de usuarias nuevas con asistencia confirmada en sus primeros 14 días | Abandono antes de la primera salida | Altas frente a asistencias confirmadas en 14 días | T79, T69c |
-| Quedadas activas / semana | Quedadas con ≥ 3 asistentes confirmadas, por ciudad | Oferta y densidad | Por quedada celebrada en la semana | T79, T69c |
-| Organizadoras activas | Usuarias que han organizado ≥ 1 quedada publicada y celebrada en los últimos 30 días | Riesgo de oferta | Sobre `events` (organizadora, estado, inicio) | Calculable ya; panel T69c |
-| Quedadas duplicadas como post (V-6) | Quedadas marcadas a mano «Duplica una quedada» por semana. Objetivo: 0 | Control de que las quedadas se ven | Marca de la administración (D-052.13) | T69c |
+| **Asistentes únicas / semana** (principal) | Usuarias distintas con ≥ 1 asistencia confirmada en la semana, por ciudad | Salud del producto | `COUNT(DISTINCT user)` sobre asistencias confirmadas cuya quedada empieza en la semana | Panel T69c |
+| Asistentes únicas / mes | Igual, por mes natural | Cifra estrella para marcas | Igual, por mes | Panel T69c |
+| Repetición a 30 días | % de asistentes de un periodo que vuelven a asistir en los 30 días siguientes a su asistencia | Retención real | Cohorte por semana de primera asistencia del periodo | Panel T69c |
+| Activación a 7 días | % de usuarias nuevas que se apuntan (`GOING`, no `MAYBE`) en sus primeros 7 días. Objetivo ≥ 50 % (puerta de la Fase B) | Onboarding | Altas de la semana frente a apuntadas con `joined_at ≤ alta + 7 d` | Panel T69c |
+| Primera asistencia | % de usuarias nuevas con asistencia confirmada en sus primeros 14 días | Abandono antes de la primera salida | Altas frente a asistencias confirmadas en 14 días | Panel T69c |
+| Quedadas activas / semana | Quedadas con ≥ 3 asistentes confirmadas, por ciudad | Oferta y densidad | Por quedada celebrada en la semana | Panel T69c |
+| Organizadoras activas | Usuarias que han organizado ≥ 1 quedada publicada y celebrada en los últimos 30 días | Riesgo de oferta | Sobre `events` (organizadora, estado, inicio) | Panel T69c |
+| Quedadas duplicadas como post (V-6) | Quedadas marcadas a mano «Duplica una quedada» por semana. Objetivo: 0 | Control de que las quedadas se ven | Marca de la administración (D-052.13) | Panel T69c |
 | Métricas de marca | Impresiones, clics, asistentes confirmadas y «Veces que se vio el código» (no «canjes», D-073.2) por contenido patrocinado, agregados **por campaña o por mes** (nunca por quedada suelta) y con umbral 5: por debajo, «< 5» (D-073.3) | Informe a marcas | Eventos de producto (T69a) + asistencias confirmadas | T91–T93 |
 
 ## Puertas de fase
@@ -29,5 +29,5 @@
 ## Dónde se ven
 
 - Panel de administración (T69c): todas, por ciudad y semana.
-- Coordinadoras (T69c): las de su comunidad, agregadas, sin nombres.
+- Coordinadoras (T69c-2, tras T76): las de su comunidad, agregadas, sin nombres.
 - Marcas: solo el informe de su campaña (T93).

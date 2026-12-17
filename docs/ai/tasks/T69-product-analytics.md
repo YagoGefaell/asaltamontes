@@ -1,6 +1,6 @@
 # T69 — Medición propia, métricas en el panel y política de privacidad
 
-- **Estado:** en curso (T69a y T69b hechas; pendiente T69c)
+- **Estado:** en curso (T69a, T69b y T69c hechas; pendiente T69c-2, cifras de coordinadoras, cuando entre T76)
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T57b (publicar), T62a (asistencia). T69b se puede hacer en paralelo a T69a
 - **Rama sugerida:** `feat/T69a-product-events`, `docs/T69b-privacy-policy-analytics`, `feat/T69c-admin-metrics`
@@ -36,6 +36,18 @@ Saber si el ciclo funciona (criterio de salida de la Fase 1) sin mandar datos a 
 - **Coordinadoras:** «Cifras de la comunidad» en la ficha de su comunidad oficial (asistentes únicas / semana, quedadas celebradas, organizadoras activas), sin nombres; 403 al resto. `security-reviewer`.
 - **V-6:** marca manual «Duplica una quedada» en el ⋯ de una publicación (solo ADMIN) y su contador semanal (D-052.13).
 - Depende de T69a y, para la asistencia, de T79a; las cifras de coordinadoras, de T76.
+#### Cómo quedó T69c
+- `GET /api/admin/metrics` (solo ADMIN, `AdminMetricsService`): semanas ISO en `Europe/Madrid`, las 12 últimas con la actual al final; caché de 5 min como `AdminStatsDto`. Solo recuentos: ningún nombre, id ni contenido.
+- **Por ciudad** (zona de la comunidad o, sin ella, la ciudad de la quedada; como mucho 15, las de más actividad, y «Todas», que cuenta a cada persona una vez): asistentes únicas por semana (la principal) y por mes (los 3 últimos), quedadas celebradas (publicadas y terminadas: duración, fin o 3 h), activas (≥ 3 confirmadas) y organizadoras activas (quedada publicada y terminada en los 30 días hasta el final de la semana).
+- **Globales** (una cuenta no tiene ciudad): por semana de alta, altas, activación a 7 días (`GOING` con `joined_at` ≤ alta + 7 d) y primera asistencia a 14 días; por semana de su primera asistencia en ella, repetición a 30 días.
+- Asistencia = `attended = true` en una quedada no cancelada (D-063.4); «sin confirmar» y «no» no cuentan. Ya no hace falta «Apuntadas (sin confirmar)»: T79 está en main.
+- **Puerta A:** semanas seguidas, hasta la última, con ≥ 3 confirmadas en una quedada firmada por una comunidad verificada de la zona `vigo`. La semana en curso suma si ya se cumple y no rompe la racha. Como no hay asistencias confirmadas antes de T79, la racha cuenta sola desde que está en producción.
+- **V-6:** columna `posts.duplicates_event_at` (V69, solo el momento; quién la puso va al registro de administración). `PUT`/`DELETE /api/admin/posts/{id}/duplicates-event`, idempotentes. `PostDto.duplicatesEvent` solo llega a una ADMIN (null al resto) y el ⋯ de la publicación muestra «Duplica una quedada» / «Quitar «Duplica una quedada»». Se cuenta por la semana en que se publicó el post.
+- Pantalla `/admin/metrics` («Métricas»: pestaña de la cuenta de administración y fila en Ajustes → Moderación): tablas de números, sin gráficas; chips de ciudad.
+- Sin datos personales nuevos: no cambia la política de privacidad.
+
+### T69c-2 — Cifras de la comunidad para coordinadoras (pendiente)
+- Lo de «Coordinadoras» de arriba. Depende de T76 (#510), aún sin mergear. Reutiliza las consultas por ciudad de `AdminMetricsService` filtrando por `community_id`.
 
 ## Criterios de aceptación
 - [ ] Los eventos de la Fase 1 se registran con su origen y sin datos de más.

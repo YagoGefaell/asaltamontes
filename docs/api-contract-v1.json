@@ -3440,6 +3440,45 @@
         "responses": { "200": { "description": "The tag (as in GET)" }, "400": { "description": "Invalid data" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown tag" }, "409": { "description": "Name taken" } }
       }
     },
+    "/api/admin/metrics": {
+      "get": {
+        "summary": "Product metrics for the panel (T69c, docs/ai/METRICAS.md). ADMIN only (the hidden STAFF account included), not MODERATOR",
+        "description": "Absolute numbers per ISO week (Monday to Sunday, Europe/Madrid) of the last 12, oldest first and the current one last; every weekly list has one value per entry of `weeks`, the monthly ones one per entry of `months` (the last 3 calendar months). Only aggregated counts: no user, no event, no content. Attendance is always a confirmed one (T79, D-063.4). City = the zone of the community of the event, else the city of the event (`name` null = neither); at most 15 cities, the most active first; `total` has every event and counts each person once. Cached in memory for 5 minutes (`generatedAt`). Response is `Cache-Control: no-store`.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Metrics", "content": { "application/json": { "schema": { "type": "object", "properties": {
+            "generatedAt": { "type": "string", "format": "date-time" },
+            "weeks": { "type": "array", "items": { "type": "string", "format": "date", "description": "Monday of the week" } },
+            "months": { "type": "array", "items": { "type": "string", "example": "2026-12" } },
+            "total": { "$ref": "#/components/schemas/MetricsCity" },
+            "zones": { "type": "array", "items": { "$ref": "#/components/schemas/MetricsCity" } },
+            "cohorts": { "type": "object", "description": "All cities together. By week of sign-up: newUsers, activated7Days (GOING to an event in their first 7 days), firstAttendance14Days (confirmed attendance at an event that started in their first 14 days). By week of first confirmed attendance in it: attendees, returned30Days (went again in the next 30 days). The last weeks can still go up", "properties": { "newUsers": { "type": "array", "items": { "type": "integer" } }, "activated7Days": { "type": "array", "items": { "type": "integer" } }, "firstAttendance14Days": { "type": "array", "items": { "type": "integer" } }, "attendees": { "type": "array", "items": { "type": "integer" } }, "returned30Days": { "type": "array", "items": { "type": "integer" } } } },
+            "duplicatedAsPost": { "type": "array", "items": { "type": "integer" }, "description": "V-6: posts marked «Duplica una quedada», by the week they were published" },
+            "gateA": { "type": "object", "description": "D-074.5: weeks in a row up to the last one with 3 or more confirmed attendees at an event signed by a verified community of the zone vigo (the current week adds when met, never breaks it)", "properties": { "streakWeeks": { "type": "integer" }, "goalWeeks": { "type": "integer" }, "metByWeek": { "type": "array", "items": { "type": "boolean" } } } }
+          } } } } },
+          "401": { "description": "No session" },
+          "403": { "description": "Not an admin" }
+        }
+      }
+    },
+    "/api/admin/posts/{id}/duplicates-event": {
+      "put": {
+        "summary": "V-6 (T69c, D-052.13): mark a post as «Duplica una quedada». ADMIN only",
+        "description": "Idempotent: marking a marked post changes nothing. Each change goes to the audit log. A deleted or unknown post is a 404.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "204": { "description": "Marked" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown or deleted post" } }
+      },
+      "delete": {
+        "summary": "V-6 (T69c): take the mark away. ADMIN only",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+        "responses": { "204": { "description": "Not marked" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown or deleted post" } }
+      }
+    },
     "/api/admin/zones": {
       "get": {
         "summary": "Every zone, active or not, with its live communities (T82). ADMIN only",
@@ -3917,7 +3956,20 @@
           "likeCount": { "type": "integer" },
           "commentCount": { "type": "integer" },
           "likedByMe": { "type": "boolean" },
-          "canDelete": { "type": "boolean", "description": "She is the author, or the owner/moderator of the community" }
+          "canDelete": { "type": "boolean", "description": "She is the author, or the owner/moderator of the community" },
+          "duplicatesEvent": { "type": "boolean", "nullable": true, "description": "V-6 (T69c): an ADMIN marked it as «Duplica una quedada». Only sent to an ADMIN; null for anyone else" }
+        }
+      },
+      "MetricsCity": {
+        "type": "object",
+        "description": "T69c: the weekly figures of a city (12 values each, as `weeks`; uniqueAttendeesByMonth as `months`). name null = events without zone nor city (in `total`, null too)",
+        "properties": {
+          "name": { "type": "string", "nullable": true },
+          "uniqueAttendees": { "type": "array", "items": { "type": "integer" }, "description": "People with at least one confirmed attendance (the main metric)" },
+          "uniqueAttendeesByMonth": { "type": "array", "items": { "type": "integer" } },
+          "celebratedEvents": { "type": "array", "items": { "type": "integer" }, "description": "Published events of the week that are over" },
+          "activeEvents": { "type": "array", "items": { "type": "integer" }, "description": "Of those, with 3 or more confirmed attendees" },
+          "activeOrganizers": { "type": "array", "items": { "type": "integer" }, "description": "Organizers of a published event over in the 30 days up to the end of the week (or now)" }
         }
       },
       "Comment": {
