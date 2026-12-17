@@ -17,6 +17,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.MultipleFieldConflic
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.MailProperties;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.MailSender;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
+import io.github.yagogefaell.asaltamontes.push.repository.PushDeviceRepository;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,7 @@ public class PasswordResetService {
     private final MailProperties mailProperties;
     private final UserAccountRepository userRepository;
     private final RefreshSessionRepository refreshSessions;
+    private final PushDeviceRepository pushDevices;
     private final PasswordEncoder passwordEncoder;
     private final UserActionLimiter limiter;
 
@@ -81,6 +83,8 @@ public class PasswordResetService {
         // She has just proven she controls the mailbox (also closes BUG-083 for whoever pre-registered her address)
         user.setIsVerified(true);
         refreshSessions.revokeAllByUserId(userId, LocalDateTime.now());
+        // Every session closed must also stop the pushes to every phone that had one (BUG-202, as T42b)
+        pushDevices.deleteAllOf(userId);
         // A change of email still pending was requested with the old password: it no longer stands
         tokens.invalidate(userId, AccountTokenPurpose.CHANGE_EMAIL);
 

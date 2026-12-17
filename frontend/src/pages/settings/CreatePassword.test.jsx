@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CreatePassword from './CreatePassword.jsx'
 import { createPasswordRequest, startPasswordGoogleReauthRequest } from '../../features/auth/services/auth.service'
+import { renewPushDevice } from '../../features/push/webPush.js'
 
 let currentUser
 const setCurrentUser = vi.fn()
@@ -11,6 +12,7 @@ vi.mock('../../features/auth/services/auth.service', () => ({
   createPasswordRequest: vi.fn(),
   startPasswordGoogleReauthRequest: vi.fn(),
 }))
+vi.mock('../../features/push/webPush.js', () => ({ renewPushDevice: vi.fn(() => Promise.resolve(false)) }))
 
 const fail = (status, extra = {}) => Object.assign(new Error('x'), { status, ...extra })
 
@@ -61,6 +63,8 @@ describe('CreatePassword (T24g)', () => {
     expect(await screen.findByText('seguridad')).toBeInTheDocument()
     expect(createPasswordRequest).toHaveBeenCalledWith({ password: 'monte-y-rio-2026', confirmPassword: 'monte-y-rio-2026', googleCode: 'code-1' })
     expect(setCurrentUser).toHaveBeenCalled()
+    // The server dropped every push device (BUG-202): this one signs up again if it was subscribed
+    expect(renewPushDevice).toHaveBeenCalled()
   })
 
   it('checks the password like the sign-up before sending', () => {

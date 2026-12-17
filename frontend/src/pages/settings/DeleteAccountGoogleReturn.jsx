@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { deleteAccountRequest } from "../../features/auth/services/auth.service.js";
 import Button from "../../shared/forms/Button";
+import { LAST_ADMIN_MESSAGE } from "../../features/auth/utils/accountDeletion.js";
 import { consumeReauthPurpose, REAUTH_CREATE_PASSWORD, REAUTH_DELETE_ACCOUNT } from "../../features/auth/utils/googleReauth.js";
 
 const NOT_YOU = "No hemos podido confirmar que seas tú. Inténtalo de nuevo.";
@@ -45,9 +46,7 @@ export default function DeleteAccountGoogleReturn() {
         navigate("/account-deleted", { replace: true, state: { scheduledFor } });
         await logout().catch(() => {});
       } catch (failure) {
-        setError(failure.status === 409
-          ? "Eres la única administradora de una comunidad. Nombra a otra administradora antes de eliminar tu cuenta."
-          : NOT_YOU);
+        setError(failure.status === 409 ? LAST_ADMIN_MESSAGE : NOT_YOU);
       }
     })();
   }, [params, navigate, logout]);

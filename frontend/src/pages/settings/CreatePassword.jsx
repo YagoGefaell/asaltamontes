@@ -5,6 +5,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { createPasswordRequest, startPasswordGoogleReauthRequest } from "../../features/auth/services/auth.service.js";
 import { REAUTH_CREATE_PASSWORD, rememberReauthState } from "../../features/auth/utils/googleReauth.js";
+import { renewPushDevice } from "../../features/push/webPush.js";
 import Button from "../../shared/forms/Button";
 import FormError from "../../shared/forms/FormError";
 import Input from "../../shared/forms/Input";
@@ -64,6 +65,8 @@ export default function CreatePassword() {
     try {
       await createPasswordRequest({ password, confirmPassword, googleCode });
       setCurrentUser?.((prev) => (prev ? { ...prev, hasPassword: true } : prev));
+      // The server dropped every push device with the other sessions (BUG-202): this one, if subscribed, signs up again
+      renewPushDevice().catch(() => {});
       navigate("/settings/security", { replace: true });
     } catch (failure) {
       if (failure.status === 403) {
