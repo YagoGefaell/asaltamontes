@@ -26,7 +26,7 @@ export default function PrivacySettings() {
 
   const handlePrivateChange = async (event) => {
     setError("");
-    const updated = await updateUserProfile({ isPublicProfile: !event.target.checked });
+    const updated = await updateUserProfile({ isPublicProfile: !event.target.checked }).catch(() => null);
     if (!updated) setError("No se ha podido guardar el cambio");
   };
 

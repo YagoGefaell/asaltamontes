@@ -28,7 +28,8 @@
  * @typedef {Object} UserProfileContextType
  * @property {User|null} userProfile - Current user profile
  * @property {boolean} loading - Loading state
- * @property {Function} updateUserProfile - Update profile function
+ * @property {Function} updateUserProfile - Update profile function (throws with `status` and `errors` when refused)
+ * @property {Function} clearHomeZone - Forget her zone, city included
  * @property {Function} searchUsersByUsername - Search users function
  * @property {Function} getUserProfile - Get user profile by username function
  */
