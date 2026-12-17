@@ -104,6 +104,14 @@ describe('CommunityProfileDetail highlights (T65a)', () => {
     open(null, { captains: [] })
     expect(document.querySelector('.cp-location')).toBeNull()
   })
+
+  it('a verified community links to how its coordinators are designated; another one does not (T76)', () => {
+    open(null, { verified: true })
+    expect(screen.getByRole('link', { name: 'Cómo se designan las coordinadoras' })).toHaveAttribute('href', '/legal/coordinadoras')
+    cleanup()
+    open(null, { verified: false })
+    expect(screen.queryByRole('link', { name: 'Cómo se designan las coordinadoras' })).toBeNull()
+  })
 })
 
 describe('CommunityProfileDetail captains (Yago, PR 456)', () => {

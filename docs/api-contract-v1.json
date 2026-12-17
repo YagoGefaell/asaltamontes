@@ -3558,6 +3558,73 @@
         "responses": { "204": { "description": "Seal removed" }, "403": { "description": "Not an admin" }, "404": { "description": "Unknown community" }, "409": { "description": "Not verified" } }
       }
     },
+    "/api/admin/communities/owner-rule-warnings": {
+      "get": {
+        "summary": "T76 (D-061.3): verified communities whose owner is neither the association's account (asaltamontes.coordinators.association-username) nor a coordinator designated from the panel, or that have no owner. ADMIN only (403 otherwise)",
+        "description": "Oldest seal first. Cursor paginated (limit default 20, max 50). Items: { id (community public id), slug, name, ownerUsername (null without owner), verifiedAt }.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "before", "in": "query", "schema": { "type": "string" }, "description": "Opaque cursor (nextBefore of the previous page)" },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50 } }
+        ],
+        "responses": { "200": { "description": "{ items, nextBefore }" }, "400": { "description": "Invalid cursor" }, "403": { "description": "Not ADMIN" } }
+      }
+    },
+    "/api/admin/communities/{slug}/captains": {
+      "get": {
+        "summary": "T76 (D-061): the captains (owner and moderators, not expelled) of a community as the panel sees them. ADMIN only (403 otherwise)",
+        "description": "{ slug, name, verified, ownerRuleMet, captains: [{ username, fullName, profilePictureUrl, role (OWNER|MODERATOR), designated, association }] }. Owner first, then the designated ones, then by username; at most 100. ownerRuleMet: the owner is designated or is the association's account.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "The captains" }, "403": { "description": "Not ADMIN" }, "404": { "description": "No such community" } }
+      },
+      "post": {
+        "summary": "T76 (D-061.2): designate a coordinator of a verified community. A member becomes a moderator; the owner or a moderator keeps her role. ADMIN only (403 otherwise)",
+        "description": "Logged in admin_audit_log (COORDINATOR_DESIGNATED, target the community, target user her, note «role before → after»). Nothing changes in what members see (D-077). A change of her role by the owner, or an expulsion, clears the designation.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["username"], "properties": { "username": { "type": "string", "maxLength": 50 } } } } } },
+        "responses": { "204": { "description": "Designated" }, "400": { "description": "No username" }, "403": { "description": "Not ADMIN" }, "404": { "description": "No such community, or she is not a member" }, "409": { "description": "Not verified, already designated, expelled, or a suspended account or one pending deletion" } }
+      }
+    },
+    "/api/admin/communities/{slug}/captains/{username}": {
+      "delete": {
+        "summary": "T76 (D-061.2): a moderator of a verified community (designated or named by the owner) goes back to plain member. ADMIN only (403 otherwise)",
+        "description": "Logged in admin_audit_log (COORDINATOR_REMOVED). The owner is removed only by giving the ownership to someone else (409).",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } }, { "name": "username", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "204": { "description": "Removed" }, "403": { "description": "Not ADMIN" }, "404": { "description": "No such community, or she is not a member" }, "409": { "description": "Not verified, she is the owner, or she is not a captain" } }
+      }
+    },
+    "/api/admin/communities/{slug}/owner": {
+      "put": {
+        "summary": "T76 (D-061.3): give the ownership of a verified community to a member (the association's account or a coordinator). ADMIN only (403 otherwise). The seal stays",
+        "description": "She becomes the owner and a designated coordinator; the previous owner stays as a moderator. Unlike a transfer by the owner, the seal stays (as a rename from the panel, T75). Logged in admin_audit_log (COMMUNITY_OWNER_CHANGED, target user the new owner, note «@previous → @new»).",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["username"], "properties": { "username": { "type": "string", "maxLength": 50 } } } } } },
+        "responses": { "204": { "description": "Transferred" }, "400": { "description": "No username" }, "403": { "description": "Not ADMIN" }, "404": { "description": "No such community, or she is not a member" }, "409": { "description": "Not verified, she is already the owner, expelled, a suspended account or one pending deletion, or the owner changed meanwhile" } }
+      }
+    },
+    "/api/admin/communities/{slug}/role-log": {
+      "get": {
+        "summary": "T76 (D-061.2): the changes of role made by the captains (PROMOTE, DEMOTE, TRANSFER_OWNERSHIP) from the moderation log, newest first. ADMIN only (403 otherwise)",
+        "description": "Cursor paginated (limit default 20, max 50). Items as GET /api/communities/{communityId}/moderation-log.",
+        "tags": ["Admin"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "slug", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "before", "in": "query", "schema": { "type": "string" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50 } }
+        ],
+        "responses": { "200": { "description": "{ items, nextBefore }" }, "400": { "description": "Invalid cursor" }, "403": { "description": "Not ADMIN" }, "404": { "description": "No such community" } }
+      }
+    },
     "/api/admin/reports": {
       "get": {
         "summary": "Moderation queue (T23c1). ADMIN or MODERATOR only",

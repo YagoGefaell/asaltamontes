@@ -132,3 +132,45 @@
   gap: var(--space-2);
   font-size: var(--text-sm);
 }
+
+/* Capitanas (T76) */
+.admin-captains {
+  border-top: 1px solid var(--border-soft);
+}
+
+.admin-captain__menu {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  margin-right: calc(var(--space-2) * -1);
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--icon-md);
+  cursor: pointer;
+}
+
+.admin-captain__menu:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.admin-captains__warning {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-soft);
+  border-left: 4px solid var(--warning);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--warning-text);
+  font-size: var(--text-sm);
+}
+
+.admin-captains__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

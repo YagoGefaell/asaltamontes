@@ -7,13 +7,15 @@ import {
   TERMS_VERSION,
   UPDATED_AT,
 } from "../../features/legal/legalDocuments.js";
+import { INFO_DOCUMENTS } from "../../features/legal/infoDocuments.js";
 import "./LegalPage.css";
 
-/** Public legal page (/legal/:doc). Works with or without a session. */
+/** Public legal page (/legal/:doc), also for the informative texts without version (T76). Works with or without a session. */
 export default function LegalPage() {
   const { doc } = useParams();
   const goBack = useBack("/");
-  const legalDoc = Object.hasOwn(LEGAL_DOCUMENTS, doc) ? LEGAL_DOCUMENTS[doc] : null;
+  const info = Object.hasOwn(INFO_DOCUMENTS, doc) ? INFO_DOCUMENTS[doc] : null;
+  const legalDoc = Object.hasOwn(LEGAL_DOCUMENTS, doc) ? LEGAL_DOCUMENTS[doc] : info;
 
   if (!legalDoc) return <Navigate to="/legal/terminos" replace />;
 
@@ -21,12 +23,18 @@ export default function LegalPage() {
     <div className="legal-page">
       <PageHeader title={legalDoc.title} onBack={goBack} backLabel="Volver" />
       <main className="legal-page__content">
-        <p className="legal-draft" role="note">
-          <strong>BORRADOR — pendiente de revisión legal.</strong> Este texto es provisional y puede cambiar.
-        </p>
-        <p className="legal-page__meta">
-          Versión {TERMS_VERSION} · Actualizado el {UPDATED_AT}
-        </p>
+        {info ? (
+          info.draft && <p className="legal-draft" role="note"><strong>{info.draft}</strong></p>
+        ) : (
+          <>
+            <p className="legal-draft" role="note">
+              <strong>BORRADOR — pendiente de revisión legal.</strong> Este texto es provisional y puede cambiar.
+            </p>
+            <p className="legal-page__meta">
+              Versión {TERMS_VERSION} · Actualizado el {UPDATED_AT}
+            </p>
+          </>
+        )}
         <p className="legal-page__summary">{legalDoc.summary}</p>
 
         {legalDoc.sections.map((section) => (

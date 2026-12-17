@@ -1,7 +1,7 @@
 import "../profile/Profile.css";
 import "./CommunityProfileDetail.css";
 import { useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { FiSettings } from "react-icons/fi";
 import CommunityJoinButton from "../../shared/components/CommunityJoinButton";
 import Loading from "../../shared/components/Loading";
@@ -131,6 +131,10 @@ function CommunityProfile() {
         {community.description && <p className="pf-bio">{community.description}</p>}
         <CommunityLocation community={community} />
         {community.visibility === "PRIVATE" && <p className="pf-meta">Comunidad privada</p>}
+        {/* T76 (D-061.5): how the direction designates the captains of a verified community */}
+        {community.verified && (
+          <Link to="/legal/coordinadoras" className="cp-coordinators-link">Cómo se designan las coordinadoras</Link>
+        )}
       </div>
 
       <CommunityCaptains community={community} />
