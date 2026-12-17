@@ -69,6 +69,14 @@ describe('DeleteAccountGoogleReturn (T24e)', () => {
     expect(logout).not.toHaveBeenCalled()
   })
 
+  it('the last administrator of the platform is told so, not sent to a community (BUG-201)', async () => {
+    rememberReauthState('st-1')
+    deleteAccountRequest.mockRejectedValue(fail(409))
+    renderReturn('?code=abc&state=st-1')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/única administradora de la aplicación/)
+    expect(logout).not.toHaveBeenCalled()
+  })
+
   it('a return started to create a password goes there with the code, and never deletes (T24g)', async () => {
     rememberReauthState('st-2', REAUTH_CREATE_PASSWORD)
     renderReturn('?code=xyz&state=st-2')

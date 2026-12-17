@@ -55,6 +55,22 @@ class PasswordResetAndEmailChangeIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void resettingThePassword_alsoDropsEveryPushDevice_ofHerOnly() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount other = testData.createUser();
+        pushDevice(ana);
+        pushDevice(ana);
+        pushDevice(other);
+
+        forgot(ana.getEmail()).andExpect(status().isAccepted());
+        reset(mail.lastTokenSentTo(ana.getEmail()), NEW_PASSWORD, NEW_PASSWORD).andExpect(status().isNoContent());
+
+        // BUG-202: a stolen phone keeps no session and gets no more of her notices
+        assertThat(pushDevices(ana)).isZero();
+        assertThat(pushDevices(other)).isEqualTo(1);
+    }
+
+    @Test
     void forgotPassword_answersTheSame_forUnknownAndKnownAddresses() throws Exception {
         UserAccount ana = testData.createUser();
 
@@ -290,6 +306,16 @@ class PasswordResetAndEmailChangeIT extends AbstractIntegrationTest {
 
     private UserAccount userServiceGoogle(String email) {
         return userService.createGoogleUser(email, testData.uniqueName("ana"), "Ana Google", null, null);
+    }
+
+    private void pushDevice(UserAccount user) {
+        jdbc.update("INSERT INTO push_devices (public_id, user_id, channel, token, p256dh, auth, platform, label) "
+                + "VALUES (?, ?, 'WEB_PUSH', ?, 'k', 'a', 'WEB', 'test')",
+                java.util.UUID.randomUUID(), user.getId(), "https://fcm.googleapis.com/fcm/send/" + java.util.UUID.randomUUID());
+    }
+
+    private Integer pushDevices(UserAccount user) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM push_devices WHERE user_id = ?", Integer.class, user.getId());
     }
 
     private ResultActions forgot(String email) throws Exception {

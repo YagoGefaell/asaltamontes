@@ -79,6 +79,25 @@ class PasswordCreationIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void creatingAPassword_alsoDropsEveryPushDevice_andAFailedOneKeepsThem() throws Exception {
+        UserAccount ana = googleOnly();
+        Cookie session = sessionOf(ana);
+        pushDevice(ana);
+        pushDevice(ana);
+        UserAccount other = googleOnly();
+        pushDevice(other);
+
+        create(ana, session, body(NEW_PASSWORD, NEW_PASSWORD, "stolen-or-old-code")).andExpect(status().isForbidden());
+        assertThat(pushDevices(ana)).isEqualTo(2);
+
+        create(ana, session, body(NEW_PASSWORD, NEW_PASSWORD, GOOD_CODE)).andExpect(status().isNoContent());
+
+        // BUG-202: a phone left logged in by someone else must stop getting her notices too
+        assertThat(pushDevices(ana)).isZero();
+        assertThat(pushDevices(other)).isEqualTo(1);
+    }
+
+    @Test
     void withoutAValidGoogleConfirmation_nothingChanges() throws Exception {
         UserAccount ana = googleOnly();
         Cookie session = sessionOf(ana);
@@ -132,6 +151,16 @@ class PasswordCreationIT extends AbstractIntegrationTest {
     }
 
     // ---------------------------------------------------------------- helpers
+
+    private void pushDevice(UserAccount user) {
+        jdbc.update("INSERT INTO push_devices (public_id, user_id, channel, token, p256dh, auth, platform, label) "
+                + "VALUES (?, ?, 'WEB_PUSH', ?, 'k', 'a', 'WEB', 'test')",
+                java.util.UUID.randomUUID(), user.getId(), "https://fcm.googleapis.com/fcm/send/" + java.util.UUID.randomUUID());
+    }
+
+    private Integer pushDevices(UserAccount user) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM push_devices WHERE user_id = ?", Integer.class, user.getId());
+    }
 
     private UserAccount googleOnly() {
         UserAccount user = testData.createUser();

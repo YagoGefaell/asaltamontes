@@ -74,7 +74,7 @@ describe('DeleteAccount', () => {
     expect(await screen.findByText(/No hemos podido confirmar que seas tú/)).toBeInTheDocument()
     deleteAccountRequest.mockRejectedValueOnce(fail(409))
     confirm()
-    expect(await screen.findByText(/única administradora/)).toBeInTheDocument()
+    expect(await screen.findByText(/única administradora de la aplicación/)).toBeInTheDocument()
     deleteAccountRequest.mockRejectedValueOnce(fail(429, { retryAfter: 1800 }))
     confirm()
     expect(await screen.findByText(/Inténtalo de nuevo en 30 min/)).toBeInTheDocument()

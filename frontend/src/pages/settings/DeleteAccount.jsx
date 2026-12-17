@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { deleteAccountRequest, startGoogleReauthRequest } from "../../features/auth/services/auth.service.js";
 import { rememberReauthState } from "../../features/auth/utils/googleReauth.js";
+import { LAST_ADMIN_MESSAGE } from "../../features/auth/utils/accountDeletion.js";
 import Button from "../../shared/forms/Button";
 import Input from "../../shared/forms/Input";
 import ConfirmSheet from "../../shared/ui/ConfirmSheet";
@@ -16,7 +17,7 @@ function deletionError(error) {
     case 403:
       return NOT_YOU;
     case 409:
-      return "Eres la única administradora de una comunidad. Nombra a otra administradora antes de eliminar tu cuenta.";
+      return LAST_ADMIN_MESSAGE;
     case 429:
       return error.retryAfter > 60
         ? `Has hecho muchos intentos. Inténtalo de nuevo en ${Math.ceil(error.retryAfter / 60)} min.`

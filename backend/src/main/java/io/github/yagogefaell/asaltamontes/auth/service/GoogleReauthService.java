@@ -71,8 +71,11 @@ public class GoogleReauthService {
         return new GoogleReauthStartDto(url, state);
     }
 
-    /** Checks the code of a re-authentication started by {@link #start}; every failure is the same 403. */
-    @Transactional
+    /**
+     * Checks the code of a re-authentication started by {@link #start}; every failure is the same 403. Not transactional
+     * on purpose (BUG-199): the code exchange and the certificates are HTTP calls to Google and must not hold a database
+     * connection meanwhile (BUG-91). Only consuming the nonce runs in a transaction, its own.
+     */
     public void verify(UserAccount user, String code) {
         String redirectUri = properties.getReauthRedirectUri();
         if (code == null || code.isBlank() || redirectUri == null || redirectUri.isBlank()) {

@@ -1,10 +1,10 @@
 # BUG-202 — Restablecer o crear la contraseña cierra las sesiones pero no los dispositivos de push
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** probable (lectura de código; verificar que el envío de push no depende de la sesión)
 - **Área:** backend/auth
-- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
+- **Tarea que lo resuelve:** PR `fix/BUG-199-201-202-account-security`
 - **Detectado:** 2026-12-17, bug hunt user + frontend-auth (Claude)
 
 ## Dónde
@@ -18,3 +18,6 @@ Registrar un `PushDevice`, hacer `POST /auth/reset-password` y comprobar que `pu
 
 ## Arreglo propuesto
 Añadir `pushDeviceRepository.deleteAllOf(userId)` al reset y, en `PasswordCreationService`, a los dispositivos distintos del actual (o a todos si no se conserva sesión). Reutilizar `AuthService.revokeAllSessions` donde encaje.
+
+## Resolución
+Confirmado: `push_devices` no depende de la sesión. El reset y la creación de contraseña borran todos los dispositivos (`deleteAllOf`) en la misma transacción que revoca las sesiones. Un dispositivo no está ligado a una sesión, así que en la creación se borran todos y el que está en uso se vuelve a registrar al momento (`renewPushDevice` tras crearla, solo si ya tenía suscripción). Tests: `PasswordResetAndEmailChangeIT` y `PasswordCreationIT`.

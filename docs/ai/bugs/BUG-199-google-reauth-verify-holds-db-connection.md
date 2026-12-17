@@ -1,10 +1,10 @@
 # BUG-199 — `GoogleReauthService.verify` es `@Transactional` y llama a Google dentro: mantiene una conexión del pool durante el HTTP
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código; mismo patrón que BUG-91)
 - **Área:** backend/auth
-- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
+- **Tarea que lo resuelve:** PR `fix/BUG-199-201-202-account-security`
 - **Detectado:** 2026-12-17, bug hunt user + frontend-auth (Claude)
 
 ## Dónde
@@ -18,3 +18,6 @@ Test con `GoogleAuthService` simulado que bloquee, y comprobar con `TransactionS
 
 ## Arreglo propuesto
 Quitar `@Transactional` de `verify` y de lo que no lo necesite; abrir transacción solo en el `consume` del nonce (`AccountTokenService.consume` ya es `@Transactional`). Test como el de BUG-91.
+
+## Resolución
+`verify` deja de ser `@Transactional`; el nonce se consume en la transacción propia de `AccountTokenService.consume`. Test: `GoogleReauthIT.verify_callsGoogleOutsideAnyTransaction_andStillSpendsTheNonce`.

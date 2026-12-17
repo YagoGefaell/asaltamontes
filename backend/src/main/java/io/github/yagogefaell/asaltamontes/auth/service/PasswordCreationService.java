@@ -18,6 +18,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.MultipleFieldConflictException;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.MailSender;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
+import io.github.yagogefaell.asaltamontes.push.repository.PushDeviceRepository;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +38,7 @@ public class PasswordCreationService {
     private final GoogleReauthService googleReauth;
     private final PasswordEncoder passwordEncoder;
     private final RefreshSessionRepository refreshSessions;
+    private final PushDeviceRepository pushDevices;
     private final AccountTokenService tokens;
     private final MailSender mailSender;
     private final UserActionLimiter limiter;
@@ -76,6 +78,8 @@ public class PasswordCreationService {
                 throw new ConflictException(ALREADY_HAS_PASSWORD);
             }
             refreshSessions.revokeAllByUserIdExcept(user.getId(), keepSessionJti, LocalDateTime.now());
+            // A device is not tied to a session, so all of them go (BUG-202); the one in use signs up again on its own
+            pushDevices.deleteAllOf(user.getId());
             // A reset link asked for before has no password to reset; nothing else is pending for a Google-only account
             tokens.invalidate(user.getId(), AccountTokenPurpose.RESET_PASSWORD);
             mailSender.send(AccountEmails.passwordCreated(user.getEmail()));
