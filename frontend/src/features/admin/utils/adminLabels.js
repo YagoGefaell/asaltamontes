@@ -68,3 +68,21 @@ export function formatLastActive(date, now = new Date()) {
   if (diff === 1) return 'ayer'
   return day.toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
 }
+
+/** «2026-12-14» (a date without time) as a local date, so the day does not move with the zone of the browser. */
+function localDate(day) {
+  const [year, month, date] = day.split('-').map(Number)
+  return new Date(year, month - 1, date)
+}
+
+/** Métricas (T69c): a week by its Monday («14 dic»), the current one «Esta semana». */
+export function weekLabel(monday, isCurrent) {
+  if (isCurrent) return 'Esta semana'
+  return localDate(monday).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+}
+
+/** «2026-12» → «diciembre». */
+export function monthLabel(yearMonth) {
+  const [year, month] = yearMonth.split('-').map(Number)
+  return new Date(year, month - 1, 1).toLocaleDateString('es-ES', { month: 'long' })
+}

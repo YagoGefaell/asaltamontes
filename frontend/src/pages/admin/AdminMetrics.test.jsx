@@ -3,7 +3,8 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createQueryClient } from '../../lib/query/queryClient.js'
-import AdminMetrics, { monthLabel, weekLabel } from './AdminMetrics.jsx'
+import AdminMetrics from './AdminMetrics.jsx'
+import { monthLabel, weekLabel } from '../../features/admin/utils/adminLabels.js'
 import * as service from '../../features/admin/services/admin.service.js'
 
 vi.mock('../../features/admin/services/admin.service.js', () => ({

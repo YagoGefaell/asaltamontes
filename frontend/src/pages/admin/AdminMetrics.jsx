@@ -1,29 +1,13 @@
 import { useEffect, useState } from 'react'
 import { FaSyncAlt } from 'react-icons/fa'
 import { useAdminMetrics } from '../../features/admin/hooks/useAdminData.js'
-import { formatAgo, formatCount } from '../../features/admin/utils/adminLabels.js'
+import { formatAgo, formatCount, monthLabel, weekLabel } from '../../features/admin/utils/adminLabels.js'
 import Button from '../../shared/forms/Button.jsx'
 import { Chip, ChipRow } from '../../shared/ui/Chip.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import AdminScreen from './AdminScreen.jsx'
 import './Admin.css'
 import './AdminMetrics.css'
-
-/** «2026-12-14» (a date without time) as a local date, so the day does not move with the zone of the browser. */
-function localDate(day) {
-  const [year, month, date] = day.split('-').map(Number)
-  return new Date(year, month - 1, date)
-}
-
-export function weekLabel(monday, isCurrent) {
-  if (isCurrent) return 'Esta semana'
-  return localDate(monday).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
-}
-
-export function monthLabel(yearMonth) {
-  const [year, month] = yearMonth.split('-').map(Number)
-  return new Date(year, month - 1, 1).toLocaleDateString('es-ES', { month: 'long' })
-}
 
 /** «Actualizado hace N min» keeps counting without asking the server again. */
 function useNow() {
