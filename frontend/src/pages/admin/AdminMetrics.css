@@ -1,0 +1,64 @@
+/* Métricas (T69c): tables of absolute numbers, no charts */
+.admin-metrics__note {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* The row of cities reaches both edges of the screen, like every chip row */
+.admin-metrics__chips {
+  margin: 0 calc(-1 * var(--space-4));
+}
+
+.admin-metrics__table-wrap {
+  margin-top: var(--space-2);
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+}
+
+.admin-metrics__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-metrics__table th,
+.admin-metrics__table td {
+  padding: var(--space-2) var(--space-2);
+  text-align: right;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--text-color);
+}
+
+.admin-metrics__table thead th {
+  font-weight: 600;
+  color: var(--text-muted);
+  vertical-align: bottom;
+}
+
+.admin-metrics__table th[scope="row"],
+.admin-metrics__table thead th:first-child {
+  text-align: left;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.admin-metrics__table tbody tr:last-child th,
+.admin-metrics__table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* The first figure is the main one (asistentes) */
+.admin-metrics__table td:nth-child(2) {
+  font-weight: 600;
+}
+
+.admin-metrics__skeleton-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}

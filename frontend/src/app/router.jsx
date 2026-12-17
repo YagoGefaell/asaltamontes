@@ -10,6 +10,7 @@ import AdminInvitesScreen from "../pages/admin/AdminInvitesScreen.jsx";
 import AdminZonesScreen from "../pages/admin/AdminZonesScreen.jsx";
 import AdminReportDetail from "../pages/admin/AdminReportDetail.jsx";
 import AdminStatus from "../pages/admin/AdminStatus.jsx";
+import AdminMetrics from "../pages/admin/AdminMetrics.jsx";
 import AdminUsers from "../pages/admin/AdminUsers.jsx";
 import AdminUserDetail from "../pages/admin/AdminUserDetail.jsx";
 import AdminCommunityCaptains from "../pages/admin/AdminCommunityCaptains.jsx";
@@ -89,6 +90,7 @@ export function StaffRoutes() {
       <Route element={<StaffLayout />}>
         <Route path="/admin" element={<Navigate to="/admin/status" replace />} />
         <Route path="/admin/status" element={<AdminStatus />} />
+        <Route path="/admin/metrics" element={<AdminMetrics />} />
         <Route path="/admin/users" element={<AdminUsers />} />
         <Route path="/admin/reports" element={<AdminReports />} />
         <Route path="/admin/feedback" element={<AdminFeedbackScreen />} />
@@ -180,6 +182,7 @@ export function AppRouter() {
           <Route path="/admin/feedback" element={<AdminFeedbackScreen />} />
           <Route element={<AdminOnlyGuard />}>
             <Route path="/admin/status" element={<AdminStatus />} />
+            <Route path="/admin/metrics" element={<AdminMetrics />} />
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/users/:username" element={<AdminUserDetail />} />
             <Route path="/admin/verifications" element={<AdminVerificationsScreen />} />

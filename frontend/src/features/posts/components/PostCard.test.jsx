@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import PostCard from './PostCard.jsx'
 import { deletePostRequest, likePostRequest, unlikePostRequest } from '../services/posts.service'
+import { setPostDuplicatesEventRequest } from '../../admin/services/admin.service'
 
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock('react-router-dom', async (importOriginal) => ({ ...(await importOriginal()), useNavigate: () => navigate }))
@@ -14,6 +15,7 @@ vi.mock('../services/posts.service', () => ({
   unlikePostRequest: vi.fn(),
   deletePostRequest: vi.fn(),
 }))
+vi.mock('../../admin/services/admin.service', () => ({ setPostDuplicatesEventRequest: vi.fn() }))
 
 const post = {
   id: 'p1',
@@ -152,5 +154,29 @@ describe('PostCard', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Denunciar publicación' }))
     expect(navigate).toHaveBeenCalledWith('/report?type=POST&target=p1')
     expect(screen.queryByRole('menuitem', { name: 'Eliminar publicación' })).toBeNull()
+  })
+
+  it('offers the V-6 mark only when the API sends it (to an ADMIN), and toggles it (T69c)', async () => {
+    const { unmount } = renderCard()
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+    expect(screen.queryByRole('menuitem', { name: 'Duplica una quedada' })).toBeNull()
+    unmount()
+
+    setPostDuplicatesEventRequest.mockResolvedValue(undefined)
+    renderCard({ duplicatesEvent: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplica una quedada' }))
+    await waitFor(() => expect(setPostDuplicatesEventRequest).toHaveBeenCalledWith('p1', true))
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Quitar «Duplica una quedada»' }))
+    await waitFor(() => expect(setPostDuplicatesEventRequest).toHaveBeenLastCalledWith('p1', false))
+  })
+
+  it('shows the error of the V-6 mark next to the actions', async () => {
+    setPostDuplicatesEventRequest.mockRejectedValue(new Error('Publicación no encontrada'))
+    renderCard({ duplicatesEvent: false })
+    fireEvent.click(screen.getByRole('button', { name: 'Más opciones' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplica una quedada' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Publicación no encontrada')
   })
 })

@@ -12,11 +12,13 @@ import PostComments from "./PostComments";
 import { communityPath } from "../../communities/utils/communityPath";
 import { deletePostRequest, likePostRequest, unlikePostRequest } from "../services/posts.service";
 import { formatAge } from "../../notifications/utils/notificationText";
+import { setPostDuplicatesEventRequest } from "../../admin/services/admin.service";
 import "./PostCard.css";
 
 /**
  * Publication (T22b): author and community, text, photos, like and comments. «Eliminar» only when
- * the API says `canDelete`. A community post is signed by the community (T38, D-032): its picture, name and seal;
+ * the API says `canDelete`. V-6 (T69c): the API sends `duplicatesEvent` (true/false) only to an ADMIN, who gets
+ * «Duplica una quedada» in the ⋯ to mark it (or take the mark away). A community post is signed by the community (T38, D-032): its picture, name and seal;
  * the API sends `author` only to the staff of that community (and to herself), shown as «Publicado por @usuaria». In the feed and the profiles a photo is cropped between 1.91:1 and 4:5 and opens `/posts/:id` (T29ah); with `detail` it shows whole. The comment button opens the comments in a bottom sheet (`openComments`: already open).
  */
 // In the feed the photo leads to the whole post, where it shows uncropped (T29ah)
@@ -36,6 +38,9 @@ export default function PostCard({ post, openComments = false, detail = false, o
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [duplicatesEvent, setDuplicatesEvent] = useState(post.duplicatesEvent);
+  const [markError, setMarkError] = useState("");
+  const canMark = typeof post.duplicatesEvent === "boolean";
 
   const { author, community, media = [] } = post;
   const authorName = author ? author.fullName || author.username : "";
@@ -58,6 +63,17 @@ export default function PostCard({ post, openComments = false, detail = false, o
       setLikeError(error.message);
     } finally {
       setLiking(false);
+    }
+  };
+
+  // Reversible: no confirmation, the label of the ⋯ shows the new state
+  const toggleDuplicatesEvent = async () => {
+    setMarkError("");
+    try {
+      await setPostDuplicatesEventRequest(post.id, !duplicatesEvent);
+      setDuplicatesEvent(!duplicatesEvent);
+    } catch (error) {
+      setMarkError(error.message);
     }
   };
 
@@ -100,8 +116,13 @@ export default function PostCard({ post, openComments = false, detail = false, o
             )}
           </span>
         </div>
-        {(post.canDelete || canReport) && (
+        {(post.canDelete || canReport || canMark) && (
           <OverflowMenu buttonClassName="post-card__more" menuLabel="Publicación">
+            {canMark && (
+              <PopoverMenuItem onClick={toggleDuplicatesEvent}>
+                {duplicatesEvent ? "Quitar «Duplica una quedada»" : "Duplica una quedada"}
+              </PopoverMenuItem>
+            )}
             {canReport && (
               <PopoverMenuItem onClick={() => navigate(reportPath("POST", post.id))}>Denunciar publicación</PopoverMenuItem>
             )}
@@ -150,6 +171,7 @@ export default function PostCard({ post, openComments = false, detail = false, o
           <span>{commentCount}</span>
         </button>
         {likeError && <span className="post-card__error" role="alert">{likeError}</span>}
+        {markError && <span className="post-card__error" role="alert">{markError}</span>}
       </footer>
 
       <BottomSheet half open={commentsOpen} title="Comentarios" onClose={() => setCommentsOpen(false)}>
