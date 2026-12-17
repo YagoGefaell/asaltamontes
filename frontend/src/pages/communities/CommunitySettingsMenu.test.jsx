@@ -72,3 +72,18 @@ describe('CommunitySettingsMenu: archived chat (T65c)', () => {
     await waitFor(() => expect(screen.getByText('Ficha')).toBeInTheDocument())
   })
 })
+
+describe('CommunitySettingsMenu: coordinators (T76, Yago in PR 510)', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('the staff of a verified community find how its coordinators are designated', () => {
+    open({ role: 'MODERATOR', verified: true })
+    expect(screen.getByRole('link', { name: /Cómo se designan las coordinadoras/ })).toHaveAttribute('href', '/legal/coordinadoras')
+  })
+
+  it('a community without the seal does not show it', () => {
+    open({ role: 'OWNER', verified: false })
+    expect(screen.getByText('Editar comunidad')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Cómo se designan las coordinadoras/ })).not.toBeInTheDocument()
+  })
+})

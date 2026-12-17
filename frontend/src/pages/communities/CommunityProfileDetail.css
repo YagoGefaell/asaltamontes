@@ -132,19 +132,3 @@
   font-size: var(--text-sm);
   font-weight: 400;
 }
-
-/* T76: link to how the coordinators of a verified community are designated; quiet, like the location line */
-.cp-coordinators-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch-min);
-  font-size: var(--text-sm);
-  color: var(--text-muted);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.cp-coordinators-link:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
