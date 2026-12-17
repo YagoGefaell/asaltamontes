@@ -5,8 +5,8 @@
 // It must equal `asaltamontes.legal.terms-version` in backend/src/main/resources/application.properties.
 // Whenever ANY text below changes, raise TERMS_VERSION and UPDATED_AT here and in the backend, in the same PR.
 
-export const TERMS_VERSION = "2026-12-01";
-export const UPDATED_AT = "1 de diciembre de 2026";
+export const TERMS_VERSION = "2026-12-17";
+export const UPDATED_AT = "17 de diciembre de 2026";
 
 // Data controller: the association that runs the app (D-028). Yago develops and hosts it on its behalf (data processor).
 export const CONTACT_EMAIL = "asaltamontesfemaleclub@gmail.com";
@@ -98,7 +98,7 @@ export const LEGAL_DOCUMENTS = {
           "Mensajes: chats privados, de grupo y de quedada.",
           "Notificaciones: si las activas, guardamos la suscripción de cada dispositivo (una dirección técnica que da el navegador y el tipo de dispositivo) para mandarte notificaciones de mensajes y actividad. Se borra al cerrar sesión, al desactivarlas o al borrar la cuenta.",
           "Seguridad y moderación: denuncias, registro de acciones de moderación, fecha de último acceso, sesiones abiertas y registros técnicos del servidor (dirección IP, fecha y ruta pedida) que se rotan y se borran con el tiempo.",
-          "Uso de la app: apuntamos algunas acciones (publicar, ver o compartir una quedada, apuntarte o cambiar tu respuesta, abrir su enlace, unirte a una comunidad y denunciar), con la fecha y la pantalla desde la que lo haces. Sin tu IP, sin tu navegador y sin nada de lo que escribes. Es medición propia: no sale de nuestro servidor. Solo la administración ve las cifras de conjunto, para saber si las quedadas funcionan.",
+          "Uso de la app: apuntamos algunas acciones (publicar, ver o compartir una quedada, apuntarte o cambiar tu respuesta, abrir su enlace, unirte a una comunidad y denunciar), con la fecha y la pantalla desde la que lo haces. Sin guardar tu IP ni tu navegador, y sin nada de lo que escribes. Es medición propia: no sale de nuestro servidor. Solo la administración ve las cifras de conjunto, para saber si las quedadas funcionan.",
           "Funcionamiento del servicio: con la fecha de tu último día de uso calculamos cifras de conjunto (por ejemplo, cuántas usuarias han entrado esta semana) para saber cómo va la app. Solo la administración las ve, nunca se usan para publicidad ni para hacer perfiles.",
           "Aceptación de estos textos: versión que aceptaste y fecha.",
         ],
@@ -137,7 +137,7 @@ export const LEGAL_DOCUMENTS = {
           "Al pedir borrarla, hay 14 días de gracia con la cuenta oculta y desactivada; si entras de nuevo, se recupera. Pasado ese plazo se borra tu contenido y tus datos personales. Algunos mensajes o comentarios en conversaciones de otras personas pueden quedar sin tu nombre.",
           "Denuncias ya resueltas: se borran pasado un tiempo (30 días por defecto).",
           "Notificaciones: 90 días las leídas y 180 las no leídas.",
-          "Acciones de uso de la app: 13 meses. Al borrar la cuenta, las tuyas dejan de estar ligadas a ti.",
+          "Acciones de uso de la app: 13 meses. Si borras la cuenta, las tuyas dejan de estar ligadas a ti y se guardan anónimas hasta cumplir ese plazo.",
           "Copias de seguridad: las del propio servidor, hasta 4 semanas; las copias externas cifradas (en la Storage Box de Hetzner) se conservan hasta 6 meses, así que tus datos pueden permanecer en ellas ese tiempo tras borrar la cuenta.",
         ],
       },

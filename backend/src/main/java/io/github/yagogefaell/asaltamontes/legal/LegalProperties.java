@@ -17,6 +17,6 @@ import lombok.Setter;
 @ConfigurationProperties(prefix = "asaltamontes.legal")
 public class LegalProperties {
 
-    private String termsVersion = "2026-12-01";
+    private String termsVersion = "2026-12-17";
     private boolean requireAcceptance = true;
 }
