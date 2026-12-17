@@ -26,7 +26,7 @@ Que la dirección de la asociación designe y retire a las coordinadoras de cada
 
 ## Cómo quedó (2026-12-17)
 - **Designada** = columna `community_members.designated_at` (V68; CHECK: solo OWNER/MODERATOR). La pone el panel al designar o al transferir; la borran degradar o expulsar (también la propietaria) y una fusión (la designación era de la absorbida).
-- **Cuenta de la asociación** = `asaltamontes.coordinators.association-username` (por defecto `asaltamontesfemale`).
+- **Cuenta de la asociación** = `asaltamontes.coordinators.association-username` (por defecto `asaltamontesfemale`); solo cuenta si además tiene el ✓ de cuenta (T77), porque el username no está reservado.
 - Endpoints (solo ADMIN): `GET/POST /api/admin/communities/{slug}/captains`, `DELETE …/captains/{username}`, `PUT …/owner`, `GET …/role-log`, `GET /api/admin/communities/owner-rule-warnings`. Auditoría: `COORDINATOR_DESIGNATED`, `COORDINATOR_REMOVED`, `COMMUNITY_OWNER_CHANGED`.
 - Pantalla `/admin/communities/{slug}/captains` («Capitanas»), entrada desde Verificaciones (lista de verificadas que no cumplen la regla + campo para abrir cualquiera). En la ficha de una verificada, enlace a `/legal/coordinadoras` (texto informativo sin versión, borrador hasta que lo escriba la dirección).
 

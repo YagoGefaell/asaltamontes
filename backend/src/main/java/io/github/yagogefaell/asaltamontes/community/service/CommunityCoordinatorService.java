@@ -72,7 +72,9 @@ public class CommunityCoordinatorService {
         Community community = communityRepository.findById(communityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         List<AdminCaptainDto> captains = memberRepository.findCaptainsForAdmin(communityId, Limit.of(MAX_CAPTAINS)).stream()
                 .map(r -> new AdminCaptainDto(r.username(), r.fullName(), r.profilePictureUrl(), r.role(),
-                        r.designatedAt() != null, properties.isAssociation(r.username())))
+                        r.designatedAt() != null,
+                        // Only the real one: the username is not reserved, the ✓ (T77) is given by an admin
+                        r.verified() && properties.isAssociation(r.username())))
                 .toList();
         boolean ruleMet = captains.stream()
                 .anyMatch(c -> c.role() == CommunityRole.OWNER && (c.designated() || c.association()));

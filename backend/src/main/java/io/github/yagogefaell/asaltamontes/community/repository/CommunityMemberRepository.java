@@ -231,7 +231,8 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
     /** T76: the captains (not banned) as the panel sees them: owner first, then the designated ones, then by username. */
     @Query("""
         SELECT new io.github.yagogefaell.asaltamontes.community.repository.CommunityMemberRepository$AdminCaptainRow(
-            u.username, u.profile.fullName, u.profile.profilePictureUrl, m.role, m.designatedAt)
+            u.username, u.profile.fullName, u.profile.profilePictureUrl, m.role, m.designatedAt,
+            CASE WHEN u.verifiedAt IS NULL THEN false ELSE true END)
         FROM CommunityMember m
         JOIN m.userAccount u
         WHERE m.community.id = :communityId
@@ -245,12 +246,14 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
     List<AdminCaptainRow> findCaptainsForAdmin(@Param("communityId") Long communityId, org.springframework.data.domain.Limit limit);
 
     record AdminCaptainRow(String username, String fullName, String profilePictureUrl,
-                           io.github.yagogefaell.asaltamontes.community.domain.CommunityRole role, java.time.Instant designatedAt) {
+                           io.github.yagogefaell.asaltamontes.community.domain.CommunityRole role, java.time.Instant designatedAt,
+                           boolean verified) {
     }
 
     /**
      * T76 (D-061.3): verified communities (alive, merged into none) whose owner is neither the association's account
-     * ({@code association}, lowercase) nor designated from the panel, or that have no owner. Oldest seal first; the
+     * ({@code association}, lowercase, and
+     * with the ✓ of T77, so a lookalike that took the username does not pass) nor designated from the panel, or that have no owner. Oldest seal first; the
      * cursor is (verifiedAt, publicId) of the last row (epoch and nil UUID = from the start).
      */
     @Query("""
@@ -261,7 +264,7 @@ public interface CommunityMemberRepository extends JpaRepository<CommunityMember
              AND m.role = io.github.yagogefaell.asaltamontes.community.domain.CommunityRole.OWNER
         LEFT JOIN m.userAccount u
         WHERE c.verifiedAt IS NOT NULL AND c.deletedAt IS NULL AND c.mergedIntoId IS NULL
-          AND (m.id IS NULL OR (m.designatedAt IS NULL AND LOWER(u.username) <> :association))
+          AND (m.id IS NULL OR (m.designatedAt IS NULL AND (LOWER(u.username) <> :association OR u.verifiedAt IS NULL)))
           AND (c.verifiedAt > :at OR (c.verifiedAt = :at AND c.publicId > :publicId))
         ORDER BY c.verifiedAt ASC, c.publicId ASC
     """)

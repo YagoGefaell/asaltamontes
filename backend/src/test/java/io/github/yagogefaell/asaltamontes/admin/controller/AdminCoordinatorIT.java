@@ -312,7 +312,18 @@ class AdminCoordinatorIT extends AbstractIntegrationTest {
         assertThat(slugs).contains(breaking.getSlug()).doesNotContain(designatedOne.getSlug(), notVerified.getSlug());
         assertThat(slugs).doesNotHaveDuplicates();
         if (associationOne != null) {
-            assertThat(slugs).doesNotContain(associationOne.getSlug());
+            // Without the ✓ of an account, the username alone does not make her the association (a lookalike)
+            assertThat(slugs).contains(associationOne.getSlug());
+            jdbc.update("UPDATE users SET verified_at = now() WHERE id = ?", association.getId());
+            JsonNode all = body(mockMvc.perform(get("/api/admin/communities/owner-rule-warnings").param("limit", "50")
+                    .with(auth.bearer(admin))).andExpect(status().isOk()));
+            List<String> after = new ArrayList<>();
+            all.get("items").forEach(item -> after.add(item.get("slug").asText()));
+            if (all.get("nextBefore").isNull()) {
+                assertThat(after).doesNotContain(associationOne.getSlug());
+            }
+            mockMvc.perform(get("/api/admin/communities/" + associationOne.getSlug() + "/captains").with(auth.bearer(admin)))
+                    .andExpect(jsonPath("$.ownerRuleMet").value(true)).andExpect(jsonPath("$.captains[0].association").value(true));
         }
         mockMvc.perform(get("/api/admin/communities/owner-rule-warnings").param("before", "basura").with(auth.bearer(admin)))
                 .andExpect(status().isBadRequest());

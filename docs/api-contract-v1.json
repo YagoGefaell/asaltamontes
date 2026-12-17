@@ -3560,7 +3560,7 @@
     },
     "/api/admin/communities/owner-rule-warnings": {
       "get": {
-        "summary": "T76 (D-061.3): verified communities whose owner is neither the association's account (asaltamontes.coordinators.association-username) nor a coordinator designated from the panel, or that have no owner. ADMIN only (403 otherwise)",
+        "summary": "T76 (D-061.3): verified communities whose owner is neither the association's account (asaltamontes.coordinators.association-username, and only with the ✓ of an account, T77) nor a coordinator designated from the panel, or that have no owner. ADMIN only (403 otherwise)",
         "description": "Oldest seal first. Cursor paginated (limit default 20, max 50). Items: { id (community public id), slug, name, ownerUsername (null without owner), verifiedAt }.",
         "tags": ["Admin"],
         "security": [{ "bearerAuth": [] }],
