@@ -29,5 +29,5 @@
 ## Dónde se ven
 
 - Panel de administración (T69c): todas, por ciudad y semana.
-- Coordinadoras (T69c-2, tras T76): las de su comunidad, agregadas, sin nombres.
+- Coordinadoras (T69c-2): las de su comunidad, agregadas, sin nombres.
 - Marcas: solo el informe de su campaña (T93).

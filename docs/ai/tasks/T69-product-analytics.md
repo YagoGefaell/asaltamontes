@@ -1,6 +1,6 @@
 # T69 — Medición propia, métricas en el panel y política de privacidad
 
-- **Estado:** en curso (T69a, T69b y T69c hechas; pendiente T69c-2, cifras de coordinadoras, cuando entre T76)
+- **Estado:** en curso (T69a, T69b y T69c hechas; pendiente T69c-2, cifras de coordinadoras)
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T57b (publicar), T62a (asistencia). T69b se puede hacer en paralelo a T69a
 - **Rama sugerida:** `feat/T69a-product-events`, `docs/T69b-privacy-policy-analytics`, `feat/T69c-admin-metrics`
@@ -47,7 +47,7 @@ Saber si el ciclo funciona (criterio de salida de la Fase 1) sin mandar datos a 
 - Sin datos personales nuevos: no cambia la política de privacidad.
 
 ### T69c-2 — Cifras de la comunidad para coordinadoras (pendiente)
-- Lo de «Coordinadoras» de arriba. Depende de T76 (#510), aún sin mergear. Reutiliza las consultas por ciudad de `AdminMetricsService` filtrando por `community_id`.
+- Lo de «Coordinadoras» de arriba. T76 ya está en main: se puede hacer. Reutiliza las consultas por ciudad de `AdminMetricsService` filtrando por `community_id`.
 
 ## Criterios de aceptación
 - [ ] Los eventos de la Fase 1 se registran con su origen y sin datos de más.
