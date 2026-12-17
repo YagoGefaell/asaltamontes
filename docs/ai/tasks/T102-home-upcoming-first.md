@@ -1,6 +1,6 @@
 # T102 — Inicio: la quedada al principio
 
-- **Estado:** propuesta — necesita OK de Yago
+- **Estado:** pendiente (firme; OK de Yago, 2026-12-17)
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** T59b (hecha), T59c
 - **Rama sugerida:** `feat/T102-home-upcoming-first`
@@ -14,16 +14,12 @@ Que al abrir la app se note que la quedada es el centro, sin romper lo ya decidi
 ## Hallazgos que cubre
 - **I-1** — [01-inicio.md](../ui-audit/01-inicio.md) · ![inicio-habitual](../ui-audit/img/inicio-habitual.png) ![inicio-nueva](../ui-audit/img/inicio-nueva.png)
 
-## Choque con decisiones previas (necesita OK de Yago)
-La propuesta original choca con **D-082** (sin tarjetas de quedada verticales en el feed de Inicio; solo la franja horizontal) y con **D-053.2 / D-069** (Inicio no lleva estados vacíos ni enlaces de «empieza aquí»; la activación va en el perfil). La alternativa solo cambia el **orden** de la franja existente. Si Yago quiere de verdad un bloque nuevo o un vacío en Inicio, hay que reabrir D-082/D-053.2 primero.
-
-**No se programa hasta recibir el OK.**
+## Decisión de Yago (2026-12-17)
+OK a la **alternativa**: solo cambia el orden de la franja existente (sin tarjetas verticales ni vacío en Inicio, respetando D-082 y D-053.2/D-069). La propuesta original (bloque nuevo, vacío con enlace) queda descartada.
 
 ## Alcance
 ### Frontend
-**Propuesta original (no se hace sin OK):** bloque «Próximas quedadas» arriba con tarjetas, vacío con enlace a «Crear quedada» y «Usuarias para seguir» más abajo.
-
-**Alternativa compatible (la que se implementa si Yago la aprueba):**
+**Se implementa la alternativa aprobada** (la propuesta original, con bloque nuevo y vacío, no se hace):
 - La franja horizontal «Próximas cerca de ti» (T59b, ya existe) pasa de ir tras la 3.ª publicación a ir **la primera** del feed, con las suyas primero y luego las de la zona. Sigue siendo la misma franja, sin tarjetas verticales.
 - Sin quedadas que mostrar, **no sale nada** (se mantiene la línea discreta «Usar mi ubicación» si no tiene zona). Sin estado vacío en Inicio.
 - «Usuarias para seguir» baja detrás de la franja; sus botones, en T113.

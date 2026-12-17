@@ -39,4 +39,4 @@ DESIGN §4 Mensajes.. Antes de tocar UI: `DESIGN-CHECKLIST.md`.
 - Tests de la lista de conversaciones y de `ChatHeader`.
 
 ## Notas y riesgos
-No se tocan bandeja ni filtros por tipo (T67 descartada); el icono de tipo está en T109.
+No se tocan bandeja ni filtros por tipo (T67 descartada); el icono de tipo (T109) se descartó.

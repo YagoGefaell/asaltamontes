@@ -1,6 +1,6 @@
 # T109 — Mensajes: distinguir el chat de quedada en la lista
 
-- **Estado:** propuesta — necesita OK de Yago
+- **Estado:** descartada (Yago, 2026-12-17)
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** T108
 - **Rama sugerida:** `feat/T109-messages-chat-type-hint`
@@ -14,10 +14,13 @@ Que en la bandeja se vea qué conversación es de una quedada y cuál es un DM, 
 ## Hallazgos que cubre
 - **M-1 (icono y línea «Abre la conversación»)** — [05-mensajes.md](../ui-audit/05-mensajes.md) · ![mensajes](../ui-audit/img/mensajes.png)
 
-## Choque con decisiones previas (necesita OK de Yago)
+## Decisión de Yago (2026-12-17)
+Descartada: Yago aprueba la alternativa de no hacer nada en la bandeja (roza T67, ya descartada, y el chat ya muestra el tipo al abrirlo). Se conserva la ficha solo como registro.
+
+## Choque con decisiones previas
 Toca la bandeja de Mensajes, que Yago descartó reorganizar con **T67 «Quedadas · Privados»** (PR 475 cerrada, D-052.5 en su parte de separar). Esto no separa ni filtra, pero sigue siendo diferenciar tipos en la bandeja. Alternativa más compatible: no hacer nada en la bandeja y dejar solo T108 (nombre y subtítulo, que el chat ya cubre al abrirlo).
 
-**No se programa hasta recibir el OK.**
+**No se programa.**
 
 ## Alcance
 ### Frontend
