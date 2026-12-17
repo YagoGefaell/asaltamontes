@@ -81,6 +81,13 @@ public class CommunityMember {
     @Column(name = "banned_by_role", length = 20)
     private CommunityRole bannedByRole;
 
+    /**
+     * T76 (D-061): when the administration designated her coordinator from the panel. Only a captain carries it (CHECK in
+     * the database): whatever makes her a plain member clears it.
+     */
+    @Column(name = "designated_at")
+    private java.time.Instant designatedAt;
+
     @Column(name = "joined_at", nullable = false, updatable = false)
     private LocalDateTime joinedAt;
 
