@@ -27,13 +27,14 @@
 
 .admin-metrics__table th,
 .admin-metrics__table td {
-  padding: var(--space-2) var(--space-2);
+  padding: var(--space-2) var(--space-1);
   text-align: right;
   border-bottom: 1px solid var(--border-soft);
   color: var(--text-color);
 }
 
 .admin-metrics__table thead th {
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--text-muted);
   vertical-align: bottom;
@@ -44,6 +45,17 @@
   text-align: left;
   font-weight: 400;
   white-space: nowrap;
+  padding-left: var(--space-2);
+}
+
+.admin-metrics__table td:last-child,
+.admin-metrics__table thead th:last-child {
+  padding-right: var(--space-2);
+}
+
+/* Three months side by side: the value and the month, nothing more */
+.admin-metrics__months {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .admin-metrics__table tbody tr:last-child th,

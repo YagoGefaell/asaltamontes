@@ -88,18 +88,18 @@ function Metrics({ data }) {
         </div>
       </Section>
 
-      <Section title="Por ciudad" note="Solo asistencias confirmadas. Activas: con 3 o más asistentes.">
+      <Section title="Por ciudad" note="Solo asistencias confirmadas. Activas: con 3 o más.">
         <ChipRow label="Ciudad" className="admin-metrics__chips">
           <Chip selected={selected === -1} onClick={() => setSelected(-1)}>Todas</Chip>
           {zones.map((item, index) => (
             <Chip key={item.name ?? ''} selected={selected === index} onClick={() => setSelected(index)}>{cityName(item)}</Chip>
           ))}
         </ChipRow>
-        <div className="admin-tiles">
+        <div className="admin-tiles admin-metrics__months" role="group" aria-label="Asistentes por mes">
           {months.map((month, index) => (
             <div key={month} className="admin-tile">
               <span className="admin-tile__value">{formatCount(zone.uniqueAttendeesByMonth?.[index])}</span>
-              <span className="admin-tile__label">Asistentes en {monthLabel(month)}</span>
+              <span className="admin-tile__label">{monthLabel(month)}</span>
             </div>
           ))}
         </div>

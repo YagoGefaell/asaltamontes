@@ -75,9 +75,9 @@ function localDate(day) {
   return new Date(year, month - 1, date)
 }
 
-/** Métricas (T69c): a week by its Monday («14 dic»), the current one «Esta semana». */
+/** Métricas (T69c): a week by its Monday («14 dic»), the current one «Actual». */
 export function weekLabel(monday, isCurrent) {
-  if (isCurrent) return 'Esta semana'
+  if (isCurrent) return 'Actual'
   return localDate(monday).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
 }
 

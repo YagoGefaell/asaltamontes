@@ -65,9 +65,9 @@ describe('Métricas (T69c)', () => {
     const byCity = screen.getByRole('table', { name: 'Asistentes y quedadas por semana' })
     const rows = within(byCity).getAllByRole('row')
     expect(rows).toHaveLength(13)
-    expect(within(rows[1]).getByRole('rowheader')).toHaveTextContent('Esta semana')
+    expect(within(rows[1]).getByRole('rowheader')).toHaveTextContent('Actual')
     expect(within(rows[1]).getAllByRole('cell')[0]).toHaveTextContent('1.234')
-    expect(screen.getByText(`Asistentes en ${monthLabel('2026-12')}`)).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Asistentes por mes' })).getByText(monthLabel('2026-12'))).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'Publicaciones que duplican una quedada' })).toBeInTheDocument()
   })
 
@@ -91,7 +91,7 @@ describe('Métricas (T69c)', () => {
 
   it('labels weeks by their Monday and months by name', () => {
     expect(weekLabel('2026-12-14', false)).toBe(new Date(2026, 11, 14).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }))
-    expect(weekLabel('2026-12-14', true)).toBe('Esta semana')
+    expect(weekLabel('2026-12-14', true)).toBe('Actual')
     expect(monthLabel('2026-12')).toBe('diciembre')
   })
 })
