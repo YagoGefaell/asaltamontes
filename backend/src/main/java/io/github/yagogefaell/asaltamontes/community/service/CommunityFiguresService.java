@@ -69,13 +69,15 @@ public class CommunityFiguresService {
     }
 
     /**
-     * 404 if the community does not exist (or was deleted or merged) or she cannot see it (private and not a member,
-     * or banned from it); 403 if she sees it but is not its owner or a moderator, or the community is not verified.
+     * 404 if the community does not exist (or was deleted or merged), she is banned from it (D-078) or she cannot see it
+     * (private and not a member); 403 if she sees it but is not its owner or a moderator, or the community is not verified.
      */
     private Long requireCaptainOfVerified(String slug, UserAccount user) {
         Long communityId = communityRepository.findIdBySlug(slug).orElseThrow(() -> new NotFoundException(NOT_FOUND));
-        CommunityMember member = memberRepository.findByCommunityIdAndUserAccountId(communityId, user.getId())
-                .filter(m -> m.getStatus() != MemberStatus.BANNED).orElse(null);
+        CommunityMember member = memberRepository.findByCommunityIdAndUserAccountId(communityId, user.getId()).orElse(null);
+        if (member != null && member.getStatus() == MemberStatus.BANNED) {
+            throw new NotFoundException(NOT_FOUND); // D-078: a banned user is out of everything of the community
+        }
         if (member == null) {
             if (communityRepository.isPublic(communityId)) {
                 throw new ForbiddenException(FORBIDDEN);
@@ -126,17 +128,22 @@ public class CommunityFiguresService {
                 rs -> { set(celebrated, weeks.indexOf(rs.getObject("week", LocalDate.class)), rs.getLong("n")); },
                 communityId, from, to, to);
 
-        // Organizers of an event over in the 30 days up to the end of each week (the current one: up to now)
+        // Organizers of an event over in the 30 days up to the end of each week (the current one: up to now). The events
+        // that can count are picked once (started before now, over after the 30 days before the first week)
         jdbc.query("""
-                SELECT w.week, COUNT(DISTINCT e.organizer_id) AS n
+                WITH ended AS (
+                    SELECT e.organizer_id, %s AS ends FROM events e
+                    WHERE e.community_id = ? AND e.status = 'SCHEDULED' AND e.starts_at < ?
+                      AND %s > ?::timestamptz - interval '30 days'
+                )
+                SELECT w.week, COUNT(DISTINCT x.organizer_id) AS n
                 FROM (SELECT d::date AS week, LEAST(((d::date + 7)::timestamp AT TIME ZONE %s), ?::timestamptz) AS upto
                       FROM generate_series(?::timestamp, ?::timestamp, interval '7 days') AS d) w
-                JOIN events e ON e.community_id = ? AND e.status = 'SCHEDULED'
-                             AND %s <= w.upto AND %s > w.upto - interval '30 days'
+                JOIN ended x ON x.ends <= w.upto AND x.ends > w.upto - interval '30 days'
                 GROUP BY w.week
-                """.formatted(TZ, ENDS, ENDS),
+                """.formatted(ENDS, ENDS, TZ),
                 rs -> { set(organizers, weeks.indexOf(rs.getObject("week", LocalDate.class)), rs.getLong("n")); },
-                to, weeks.get(0), weeks.get(WEEKS - 1), communityId);
+                communityId, to, from, to, weeks.get(0), weeks.get(WEEKS - 1));
 
         return new CommunityFiguresDto(List.copyOf(weeks), list(attendees), list(celebrated), list(organizers));
     }

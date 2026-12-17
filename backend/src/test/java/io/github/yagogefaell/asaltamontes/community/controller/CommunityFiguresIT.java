@@ -110,7 +110,7 @@ class CommunityFiguresIT extends AbstractIntegrationTest {
         read(captain, community).andExpect(status().isOk()).andExpect(jsonPath("$.uniqueAttendees.length()").value(12));
         read(plain, community).andExpect(status().isForbidden());
         read(stranger, community).andExpect(status().isForbidden()); // public: she sees it, she is no captain
-        read(banned, community).andExpect(status().isForbidden());
+        read(banned, community).andExpect(status().isNotFound()); // D-078, even a banned moderator
 
         // Private: whoever cannot see it gets the 404 of one that does not exist
         jdbc.update("UPDATE communities SET visibility = 'PRIVATE' WHERE id = ?", community.getId());
