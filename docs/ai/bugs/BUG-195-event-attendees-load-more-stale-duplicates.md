@@ -1,6 +1,6 @@
 # BUG-195 — «Ver todas» las asistentes: «Cargar más» pisa la lista recargada y puede duplicar personas
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-195-attendees-load-more`)
 - **Severidad:** baja
 - **Confianza:** probable (lectura de código)
 - **Área:** frontend/events
