@@ -6,7 +6,7 @@ export const INFO_DOCUMENTS = {
   // T76 (D-061.5): the criteria are written by the direction; until then, what the app does
   coordinadoras: {
     slug: "coordinadoras",
-    title: "Cómo se designan las coordinadoras",
+    title: "Coordinadoras",
     summary: "Las comunidades verificadas las llevan capitanas que designa la dirección de Asaltamontes Female.",
     draft: "BORRADOR — pendiente del texto de la dirección.",
     sections: [

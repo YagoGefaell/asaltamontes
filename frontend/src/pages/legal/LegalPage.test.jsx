@@ -25,7 +25,7 @@ describe('Legal pages (T25c)', () => {
 
   it('the text on the coordinators has no version, it is not a legal text (T76)', () => {
     open('/legal/coordinadoras')
-    expect(screen.getByRole('heading', { level: 1, name: 'Cómo se designan las coordinadoras' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Coordinadoras' })).toBeInTheDocument()
     expect(screen.getByText(/pendiente del texto de la dirección/)).toBeInTheDocument()
     expect(screen.queryByText(/Versión/)).toBeNull()
     expect(screen.getByRole('navigation', { name: 'Otros textos legales' }).querySelectorAll('a')).toHaveLength(LEGAL_ORDER.length)
