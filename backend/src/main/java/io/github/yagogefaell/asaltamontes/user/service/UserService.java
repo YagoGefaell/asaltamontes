@@ -1,8 +1,10 @@
 package io.github.yagogefaell.asaltamontes.user.service;
 
+import java.util.Map;
 import java.util.UUID;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.common.pagination.SortWhitelist;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
 import io.github.yagogefaell.asaltamontes.media.domain.MediaPurpose;
 import io.github.yagogefaell.asaltamontes.media.service.MediaCleanupService;
@@ -35,6 +37,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @Service
 @RequiredArgsConstructor
 public class UserService implements UserDetailsService {
+
+    // BUG-196: only public fields; ordering by email, password hash or phone would be an oracle for them
+    private static final SortWhitelist USER_SEARCH_SORT = new SortWhitelist(Map.of("username", "u.username"), "username");
 
     private final UserAccountRepository userAccountRepository;
     private final UserProfileRepository userProfileRepository;
@@ -245,7 +250,7 @@ public class UserService implements UserDetailsService {
             return Page.empty(pageable);
         }
 
-        return userAccountRepository.searchUsersByUsername(escapeLike(query), excludeId, pageable);
+        return userAccountRepository.searchUsersByUsername(escapeLike(query), excludeId, USER_SEARCH_SORT.apply(pageable));
     }
 
     /** Makes {@code \}, {@code %} and {@code _} literal in a LIKE pattern (the query declares ESCAPE '\'). */
@@ -290,7 +295,7 @@ public class UserService implements UserDetailsService {
     }
 
     public Page<UserSearchDto> getAllUsers(Long userId, Pageable pageable) {
-        return userAccountRepository.searchAllUsers(userId, pageable);
+        return userAccountRepository.searchAllUsers(userId, USER_SEARCH_SORT.apply(pageable));
     }
 
     @Override
