@@ -40,7 +40,6 @@
 .community-figures__table thead th:first-child {
   text-align: left;
   font-weight: 400;
-  white-space: nowrap;
   padding-left: var(--space-3);
 }
 

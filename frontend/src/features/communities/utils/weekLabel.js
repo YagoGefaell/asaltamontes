@@ -2,5 +2,6 @@
 export function weekLabel(monday, isCurrent) {
   if (isCurrent) return 'Esta semana'
   const [year, month, day] = monday.split('-').map(Number)
-  return new Date(year, month - 1, day).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+  // A date never breaks in two lines; «Esta semana» may, on a narrow screen
+  return new Date(year, month - 1, day).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }).replace(/ /g, '\u00a0')
 }

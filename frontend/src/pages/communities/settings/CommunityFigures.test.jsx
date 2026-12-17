@@ -55,7 +55,7 @@ describe('CommunityFigures (T69c-2)', () => {
   })
 
   it('labels a past week by its Monday', () => {
-    expect(weekLabel('2026-12-14', false)).toMatch(/^14 dic/)
+    expect(weekLabel('2026-12-14', false)).toMatch(/^14\u00a0dic/)
     expect(weekLabel('2026-12-14', true)).toBe('Esta semana')
   })
 })
