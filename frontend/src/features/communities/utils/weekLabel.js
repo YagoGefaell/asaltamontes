@@ -1,0 +1,6 @@
+/** «2026-12-14» (the Monday of an ISO week) → «14 dic»; the current week, «Esta semana» (T69c-2). */
+export function weekLabel(monday, isCurrent) {
+  if (isCurrent) return 'Esta semana'
+  const [year, month, day] = monday.split('-').map(Number)
+  return new Date(year, month - 1, day).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+}

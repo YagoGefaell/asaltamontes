@@ -71,6 +71,8 @@ export default function CommunitySettingsMenu() {
         {isOwner && <SettingsLink label="Verificación" detail={verificationDetail} to={to("verification")} />}
         {/* T76 (D-061.5): how the direction designates the captains of a verified community (Yago, PR 510: here, not on its page) */}
         {community.verified && <SettingsLink label="Cómo se designan las coordinadoras" to="/legal/coordinadoras" />}
+        {/* T69c-2: weekly counts for the captains of a verified community (in its settings, not on its page) */}
+        {community.verified && <SettingsLink label="Cifras de la comunidad" to={to("figures")} />}
       </SettingsGroup>
       <SettingsGroup title="Gestión">
         <SettingsLink label="Miembros" to={to("members")} />

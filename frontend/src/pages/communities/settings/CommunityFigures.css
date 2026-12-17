@@ -1,0 +1,60 @@
+/* Cifras de la comunidad (T69c-2): a table of absolute numbers, no charts. Only tokens. */
+.community-figures__wrap {
+  overflow-x: auto;
+  margin-bottom: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+}
+
+.community-figures__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.community-figures__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.community-figures__table th,
+.community-figures__table td {
+  padding: var(--space-2) var(--space-1);
+  text-align: right;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--text-color);
+}
+
+.community-figures__table thead th {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  vertical-align: bottom;
+}
+
+.community-figures__table th[scope="row"],
+.community-figures__table thead th:first-child {
+  text-align: left;
+  font-weight: 400;
+  white-space: nowrap;
+  padding-left: var(--space-3);
+}
+
+.community-figures__table td:last-child,
+.community-figures__table thead th:last-child {
+  padding-right: var(--space-3);
+}
+
+/* The first figure is the main one (asistentes) */
+.community-figures__table td:nth-child(2) {
+  font-weight: 600;
+}
+
+.community-figures__table tbody tr:last-child th,
+.community-figures__table tbody tr:last-child td {
+  border-bottom: none;
+}
