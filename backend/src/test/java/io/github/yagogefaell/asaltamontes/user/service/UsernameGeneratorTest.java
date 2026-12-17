@@ -52,6 +52,14 @@ class UsernameGeneratorTest {
         assertThat(new UsernameGenerator(repository, new ReservedUsernames(staff)).generate("María José")).isEqualTo("mariajose1");
     }
 
+    @Test
+    void generate_skipsTheUsernamesThatAreRoutesOfTheApi() {
+        UserAccountRepository repository = mock(UserAccountRepository.class);
+
+        // BUG-200: a Google name «Followers» must not end up as an unreachable profile
+        assertThat(new UsernameGenerator(repository, noReserved()).generate("Followers")).isEqualTo("followers1");
+    }
+
     private static ReservedUsernames noReserved() {
         return new ReservedUsernames(new StaffAdminProperties());
     }
