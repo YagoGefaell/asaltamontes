@@ -1,6 +1,6 @@
 # T69 — Medición propia, métricas en el panel y política de privacidad
 
-- **Estado:** en curso (T69a hecha; pendientes T69b y T69c)
+- **Estado:** en curso (T69a y T69b hechas; pendiente T69c)
 - **Fase:** Q1 — La quedada en el centro
 - **Depende de:** T57b (publicar), T62a (asistencia). T69b se puede hacer en paralelo a T69a
 - **Rama sugerida:** `feat/T69a-product-events`, `docs/T69b-privacy-policy-analytics`, `feat/T69c-admin-metrics`
@@ -27,6 +27,8 @@ Saber si el ciclo funciona (criterio de salida de la Fase 1) sin mandar datos a 
 ### T69b — Política de privacidad
 - Actualizar el texto legal (`features/legal/legalDocuments.js`) con la medición propia, la zona aproximada (T59a) y el enlace público (T60). Lo valida Yago (textos de la asociación, BUG-93).
 - «Usar mi ubicación» de Inicio (T59b) manda a Photon (Komoot) la posición **redondeada a 2 decimales (~1 km)** para saber la ciudad; a Asaltamontes solo llega la ciudad y su centro. Añadirlo a la línea de Photon de «Terceros».
+#### Cómo quedó T69b
+- El texto (medición propia, zona aproximada, enlace público y Photon) entró en main el 2026-12-10 sin subir la versión (D-074.7). Esta PR lo ajusta a lo que decidió Yago el 2026-12-17 (13 meses; al borrar la cuenta se anonimizan, `user_id = NULL`, no se borran; la IP de las aperturas sin sesión no se guarda) y sube `TERMS_VERSION` a `2026-12-17` en el front y el back.
 ### T69c — Métricas en el panel (absorbe T81, D-074.4)
 - Pantalla «Métricas» en el panel con **todas** las de [`METRICAS.md`](../METRICAS.md), por ciudad (zona) y semana ISO, últimas 12 semanas, en números absolutos; caché de minutos como `AdminStatsDto`.
 - La métrica principal y las de asistencia **solo con asistencias confirmadas** (D-063.4, T79). Mientras no exista T79, se muestra «Apuntadas (sin confirmar)» con ese nombre, **nunca** como métrica principal.

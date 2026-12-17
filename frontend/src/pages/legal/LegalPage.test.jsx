@@ -42,6 +42,15 @@ describe('Legal pages (T25c)', () => {
     }
   })
 
+  it('privacy explains the own usage measurement, its retention and what happens on deletion (T69b)', () => {
+    open('/legal/privacidad')
+    const text = document.body.textContent
+    expect(text).toContain('Es medición propia: no sale de nuestro servidor')
+    expect(text).toContain('Acciones de uso de la app: 13 meses')
+    expect(text).toContain('se guardan anónimas')
+    expect(text).toContain('Photon recibe tu posición redondeada a un kilómetro')
+  })
+
   it('privacy names the association as controller with a real contact address', () => {
     open('/legal/privacidad')
     const text = document.body.textContent
