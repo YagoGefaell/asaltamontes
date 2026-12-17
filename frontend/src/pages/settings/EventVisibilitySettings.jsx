@@ -25,7 +25,7 @@ export default function EventVisibilitySettings() {
     }
     setError("");
     setSaving(true);
-    const updated = await updateUserProfile({ eventVisibility: value });
+    const updated = await updateUserProfile({ eventVisibility: value }).catch(() => null);
     setSaving(false);
     if (updated) navigate("/settings/privacy");
     else setError("No se ha podido guardar la preferencia");

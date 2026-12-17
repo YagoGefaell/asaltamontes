@@ -1,10 +1,10 @@
 # BUG-200 — Un username «search», «following» o «followers» hace inaccesible su perfil y las rutas devuelven una lista
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código; el patrón de username los permite y solo se reserva el de STAFF)
 - **Área:** backend/user
-- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
+- **Tarea que lo resuelve:** PR `fix/BUG-197-198-200-profile-session-usernames`
 - **Detectado:** 2026-12-17, bug hunt user + frontend-auth (Claude)
 
 ## Dónde

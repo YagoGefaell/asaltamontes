@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../auth/hooks/useAuth.js";
-import { getMeRequest, updateUserProfileRequest, getUsersByUsername, getUserByUsername } from "../services/users.service.js";
+import { getMeRequest, updateUserProfileRequest, clearHomeZoneRequest, getUsersByUsername, getUserByUsername } from "../services/users.service.js";
 import { queryKeys } from "../../../lib/query/queryKeys";
 import { STALE } from "../../../lib/query/queryClient";
 import { UserProfileContext } from "./user.context";
@@ -10,7 +10,7 @@ import { UserProfileContext } from "./user.context";
  * few minutes; following someone or editing the profile refreshes it (lib/query/invalidations.js).
  */
 export function UserProfileProvider({ children }) {
-    const { isAuthenticated } = useAuth();
+    const { isAuthenticated, setCurrentUser } = useAuth();
     const queryClient = useQueryClient();
     const { data, isPending } = useQuery({
       queryKey: queryKeys.me(),
@@ -21,15 +21,23 @@ export function UserProfileProvider({ children }) {
     const userProfile = isAuthenticated ? data ?? null : null;
     const loading = isAuthenticated && isPending;
 
+    /**
+     * Saves her profile and returns it as it is now. Throws when the server refuses it (BUG-197): the error keeps
+     * `status` and `errors` (by field).
+     */
     const updateUserProfile = async (profileData) => {
-      try {
-        const updatedData = await updateUserProfileRequest(profileData);
-        // The answer is the profile as it is now: no need to ask for it again
-        queryClient.setQueryData(queryKeys.me(), updatedData);
-        return updatedData;
-      } catch {
-        return null;
-      }
+      const updatedData = await updateUserProfileRequest(profileData);
+      // The answer is the profile as it is now: no need to ask for it again
+      queryClient.setQueryData(queryKeys.me(), updatedData);
+      // BUG-198: the session keeps its own copy (username, name, photo...) that the rest of the app compares with
+      setCurrentUser((prev) => (prev && updatedData ? { ...prev, ...updatedData } : prev));
+      return updatedData;
+    };
+
+    /** Forgets her zone, city included (T59a): the profile is asked again so «Tu zona» shows it empty. */
+    const clearHomeZone = async () => {
+      await clearHomeZoneRequest();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.me() });
     };
 
     const searchUsersByUsername = async (query) => {
@@ -49,7 +57,7 @@ export function UserProfileProvider({ children }) {
     };
 
   return (
-    <UserProfileContext.Provider value={{ userProfile, loading, updateUserProfile, searchUsersByUsername, getUserProfile }}>
+    <UserProfileContext.Provider value={{ userProfile, loading, updateUserProfile, clearHomeZone, searchUsersByUsername, getUserProfile }}>
       {children}
     </UserProfileContext.Provider>
   );

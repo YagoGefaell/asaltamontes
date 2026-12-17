@@ -1,10 +1,10 @@
 # BUG-196 — `GET /api/users/search?sort=` ordena por cualquier campo de la cuenta (email, hash, teléfono...)
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** alta
 - **Confianza:** confirmado (test MockMvc temporal, descartado después)
 - **Área:** backend/user
-- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
+- **Tarea que lo resuelve:** PR #514 (`fix/BUG-196-user-search-sort-whitelist`)
 - **Detectado:** 2026-12-17, bug hunt user + frontend-auth (Claude)
 
 ## Dónde

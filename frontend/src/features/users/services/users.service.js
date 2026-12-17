@@ -19,7 +19,11 @@ export async function updateUserProfileRequest(profileData) {
     const updatedData = await apiClient.patch('/api/users/me', profileData)
     return updatedData
   } catch (error) {
-    throw new Error(error.message || "Error actualizando perfil")
+    // BUG-197: keep the status and the errors by field, so the form can show them under each field
+    const failure = new Error(error.message || "Error actualizando perfil")
+    failure.status = error.status
+    failure.errors = error.errors
+    throw failure
   }
 }
 
@@ -33,6 +37,11 @@ export async function setHomeZoneRequest({ city, latitude, longitude }) {
   } catch (error) {
     throw new Error(error.message || 'No se ha podido guardar tu zona')
   }
+}
+
+/** Forgets her zone, city included (T59a). */
+export async function clearHomeZoneRequest() {
+  await apiClient.delete('/api/users/me/zone')
 }
 
 /** «Primeros pasos» on Home (T86a): { visible, zone, community, event }. */

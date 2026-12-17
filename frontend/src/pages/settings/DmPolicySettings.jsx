@@ -22,7 +22,7 @@ export default function DmPolicySettings() {
     }
     setError("");
     setSaving(true);
-    const updated = await updateUserProfile({ dmPolicy: value });
+    const updated = await updateUserProfile({ dmPolicy: value }).catch(() => null);
     setSaving(false);
     if (updated) navigate("/settings/privacy");
     else setError("No se ha podido guardar la preferencia");

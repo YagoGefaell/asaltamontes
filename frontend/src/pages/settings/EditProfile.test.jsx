@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const updateUserProfile = vi.fn()
+const clearHomeZone = vi.fn()
 vi.mock('../../features/users/hooks/useUserProfile', () => ({
-  useUserProfile: () => ({ loading: false, updateUserProfile, userProfile: { fullName: 'Ana', username: 'ana', bio: '', city: 'Vigo' } }),
+  useUserProfile: () => ({ loading: false, updateUserProfile, clearHomeZone, userProfile: { fullName: 'Ana', username: 'ana', bio: '', city: 'Vigo' } }),
 }))
 vi.mock('../../features/events/services/places.service.js', () => ({ locateCity: vi.fn() }))
 vi.mock('../../features/users/services/users.service.js', () => ({ setHomeZoneRequest: vi.fn() }))
@@ -19,7 +20,55 @@ beforeEach(() => {
   updateUserProfile.mockResolvedValue({})
 })
 
-const renderPage = (url = '/settings/profile') => render(<MemoryRouter initialEntries={[url]}><EditProfile /></MemoryRouter>)
+const renderPage = (url = '/settings/profile') => render(
+  <MemoryRouter initialEntries={[url]}>
+    <Routes>
+      <Route path="/settings/profile" element={<EditProfile />} />
+      <Route path="/me" element={<p>Mi perfil</p>} />
+    </Routes>
+  </MemoryRouter>
+)
+
+const save = () => fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+
+describe('EditProfile, when the server refuses the changes (BUG-197)', () => {
+  it('shows the error under its field and stays on the form', async () => {
+    updateUserProfile.mockRejectedValue(Object.assign(new Error('Username ya registrado'),
+      { status: 409, errors: { username: 'Username ya registrado' } }))
+    renderPage()
+    fireEvent.change(screen.getByLabelText('Nombre de usuaria'), { target: { value: 'eva' } })
+    save()
+    expect(await screen.findByText('Username ya registrado')).toBeTruthy()
+    expect(screen.queryByText('Mi perfil')).toBeNull()
+    expect(updateUserProfile).toHaveBeenCalledWith({ username: 'eva' })
+  })
+
+  it('shows a general message when the failure is not about a field', async () => {
+    updateUserProfile.mockRejectedValue(new Error('No hay conexión'))
+    renderPage()
+    fireEvent.change(screen.getByLabelText('Biografía'), { target: { value: 'Trail' } })
+    save()
+    expect(await screen.findByText('No hay conexión')).toBeTruthy()
+    expect(screen.queryByText('Mi perfil')).toBeNull()
+  })
+
+  it('goes to her profile once saved', async () => {
+    renderPage()
+    fireEvent.change(screen.getByLabelText('Biografía'), { target: { value: 'Trail' } })
+    save()
+    expect(await screen.findByText('Mi perfil')).toBeTruthy()
+  })
+
+  it('an empty «Tu zona» forgets the zone instead of sending an invalid city', async () => {
+    renderPage()
+    fireEvent.change(screen.getByLabelText('Tu zona'), { target: { value: '  ' } })
+    save()
+    expect(await screen.findByText('Mi perfil')).toBeTruthy()
+    expect(clearHomeZone).toHaveBeenCalled()
+    expect(updateUserProfile).not.toHaveBeenCalled()
+    expect(locateCity).not.toHaveBeenCalled()
+  })
+})
 
 describe('EditProfile, «Tu zona» (T59b)', () => {
   it('saves the centre of a city typed by hand as her zone', async () => {

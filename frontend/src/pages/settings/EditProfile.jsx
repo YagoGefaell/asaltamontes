@@ -34,7 +34,7 @@ function useFocusedField(ready, avatarRef) {
 }
 
 export default function EditProfile() {
-  const { userProfile, loading, updateUserProfile } = useUserProfile();
+  const { userProfile, loading, updateUserProfile, clearHomeZone } = useUserProfile();
   const navigate = useNavigate();
   const avatarRef = useRef(null);
 
@@ -45,6 +45,7 @@ export default function EditProfile() {
   const [bioError, setBioError] = useState("");
   const [cityError, setCityError] = useState("");
   const [profilePictureError, setProfilePictureError] = useState("");
+  const [formError, setFormError] = useState("");
   const [uploadingPicture, setUploadingPicture] = useState(false);
 
   const initialForm = useMemo(() => {
@@ -102,42 +103,51 @@ export default function EditProfile() {
 
     if (form.bio !== userProfile.bio) payload.bio = form.bio.trim();
 
-    if (form.city !== userProfile.city) payload.city = form.city.trim();
+    // An empty «Tu zona» forgets the zone (DELETE /me/zone): the PATCH only accepts a city of 2 to 50 characters
+    const city = form.city.trim();
+    const clearZone = !city && Boolean(userProfile.city);
+    if (city && city !== userProfile.city) payload.city = city;
 
     // A new picture is sent by the id of the uploaded media; "" removes the current one
     if (form.avatarMediaId) payload.avatarMediaId = form.avatarMediaId;
     else if (!form.profilePictureUrl && userProfile.profilePictureUrl)
       payload.profilePictureUrl = "";
 
+    setFullNameError("");
+    setUsernameError("");
+    setBioError("");
+    setCityError("");
+    setProfilePictureError("");
+    setFormError("");
+
     try {
-      await updateUserProfile(payload);
-      // T59b: a city typed by hand gets its centre (never her position), so «Próximas cerca de ti» can use it.
-      // Without it the zone stays a name until she taps «Usar mi ubicación» in Home
-      if (payload.city) {
-        try {
-          const centre = await locateCity(payload.city);
-          if (centre) await setHomeZoneRequest({ city: payload.city, ...centre });
-        } catch {
-          // Photon or the API failed: the city is saved, the centre can come later
-        }
-      }
-      navigate("/me");
+      if (Object.keys(payload).length > 0) await updateUserProfile(payload);
+      if (clearZone) await clearHomeZone();
     } catch (err) {
-      let parsed = {};
-
-      try {
-        parsed = JSON.parse(err.message);
-      } catch {
-        console.error("Respuesta no JSON:", err.message);
-      }
-
-      setFullNameError(parsed.fullName || "");
-      setUsernameError(parsed.username || "");
-      setBioError(parsed.bio || "");
-      setCityError(parsed.city || "");
-      setProfilePictureError(parsed.avatarMediaId || parsed.profilePictureUrl || "");
+      // BUG-197: she stays on the form and sees what was refused
+      const errors = err?.errors || {};
+      setFullNameError(errors.fullName || "");
+      setUsernameError(errors.username || "");
+      setBioError(errors.bio || "");
+      setCityError(errors.city || "");
+      setProfilePictureError(errors.avatarMediaId || errors.profilePictureUrl || "");
+      const shownByField = ["fullName", "username", "bio", "city", "avatarMediaId", "profilePictureUrl"]
+        .some((field) => errors[field]);
+      if (!shownByField) setFormError(err?.message || "No se han podido guardar los cambios");
+      return;
     }
 
+    // T59b: a city typed by hand gets its centre (never her position), so «Próximas cerca de ti» can use it.
+    // Without it the zone stays a name until she taps «Usar mi ubicación» in Home
+    if (payload.city) {
+      try {
+        const centre = await locateCity(payload.city);
+        if (centre) await setHomeZoneRequest({ city: payload.city, ...centre });
+      } catch {
+        // Photon or the API failed: the city is saved, the centre can come later
+      }
+    }
+    navigate("/me");
   };
 
   return (
@@ -191,6 +201,7 @@ export default function EditProfile() {
         de dónde eres, ponlo en tu biografía.
       </p>
 
+      <FormError message={formError} />
       <Button type="submit" disabled={uploadingPicture}>Guardar cambios</Button>
     </form>
   );
