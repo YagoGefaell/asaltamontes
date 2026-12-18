@@ -1,10 +1,10 @@
 # BUG-204 — Chat vacío de quedada o grupo dice «Empieza la conversación con @<nombre del chat>»
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/messages
-- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
+- **Tarea que lo resuelve:** ninguna (PR `fix/ia-203-204`)
 - **Detectado:** 2026-12-17, auditoría de UI
 
 ## Dónde
