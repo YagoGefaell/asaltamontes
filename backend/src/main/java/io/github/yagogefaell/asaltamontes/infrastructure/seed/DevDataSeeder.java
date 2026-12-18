@@ -10,6 +10,9 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import io.github.yagogefaell.asaltamontes.admin.staff.StaffAccountConfigurationException;
+import io.github.yagogefaell.asaltamontes.admin.staff.StaffAccountService;
+import io.github.yagogefaell.asaltamontes.admin.staff.StaffAdminProperties;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.dto.CreateCommunityDto;
@@ -29,6 +32,8 @@ import lombok.extern.slf4j.Slf4j;
  * Fictional demo data (T02b, D-014), created through the real services so passwords, slugs and counters
  * are exactly what the app would produce. Only with the "seed" profile, and only on a database without
  * users unless asaltamontes.seed.force=true. Deterministic: the same data every time. Logins: see README.
+ * It also creates a STAFF account to look at the admin panel (T121), through the same service as the real one
+ * (T45a, D-041), unless the server already configures its own (STAFF_ADMIN_USERNAME): one STAFF account per deployment.
  */
 @Slf4j
 @Component
@@ -38,6 +43,9 @@ public class DevDataSeeder implements CommandLineRunner {
 
     public static final String PASSWORD = "Montana-2026";
     public static final String DEMO_USERNAME = "demo";
+    /** Demo-only STAFF login (T121). Not a secret: the seed profile never runs in production. */
+    public static final String STAFF_USERNAME = "admin_demo";
+    public static final String STAFF_PASSWORD = "Montana-2026-admin";
 
     private static final String[][] PEOPLE = {
         {"demo", "Demo Asaltamontes"}, {"lucia.trail", "Lucía Fernández"}, {"marta_monte", "Marta Iglesias"},
@@ -73,6 +81,8 @@ public class DevDataSeeder implements CommandLineRunner {
     private final CommunityService communityService;
     private final MessageService messageService;
     private final LegalService legal;
+    private final StaffAccountService staffAccountService;
+    private final StaffAdminProperties staffAdminProperties;
 
     @Value("${asaltamontes.seed.force:false}")
     private boolean force;
@@ -81,6 +91,7 @@ public class DevDataSeeder implements CommandLineRunner {
     public void run(String... args) {
         if (userAccountRepository.existsByUsernameIgnoreCase(DEMO_USERNAME)) {
             log.info("Seed: the demo data is already there, nothing to do");
+            seedStaff();
             return;
         }
         if (userAccountRepository.count() > 0 && !force) {
@@ -159,9 +170,26 @@ public class DevDataSeeder implements CommandLineRunner {
         UUID group = messageService.createGroupConversation(users.get(0).getUsername(), "Quedada del domingo", null, null,
                 users.subList(1, 7).stream().map(UserAccount::getUsername).toList()).conversationId();
         sendConversation(group, users.subList(0, 7), random);
+        seedStaff();
 
         log.info("Seed: created {} users, {} communities and {} chats. Login: {} / {}",
                 users.size(), COMMUNITIES.length, pairs.size() + 1, DEMO_USERNAME, PASSWORD);
+    }
+
+    /** Idempotent, so a demo database seeded before T121 also gets it on the next start. */
+    private void seedStaff() {
+        if (staffAdminProperties.isConfigured()) {
+            log.info("Seed: STAFF account not seeded, the server configures its own (STAFF_ADMIN_USERNAME)");
+            return;
+        }
+        try {
+            staffAccountService.ensure(STAFF_USERNAME, STAFF_PASSWORD);
+        } catch (StaffAccountConfigurationException personHasTheName) {
+            // Someone registered the name by hand on this demo database: the demo goes on without the panel login
+            log.warn("Seed: STAFF account not seeded: {}", personHasTheName.getMessage());
+            return;
+        }
+        log.info("Seed: admin panel login: {} / {}", STAFF_USERNAME, STAFF_PASSWORD);
     }
 
     private void sendConversation(UUID conversationId, List<UserAccount> participants, Random random) {
