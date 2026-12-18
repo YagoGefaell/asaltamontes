@@ -20,3 +20,44 @@
   font-size: var(--text-xs);
   color: var(--text-muted);
 }
+
+/* «Publicas en Mi perfil · Cambiar»: one line at the end, not a select as the first field (T107) */
+.post-create__destination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.post-create__destination strong {
+  color: var(--text-color);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.post-create__change {
+  flex-shrink: 0;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.post-create__change:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+}
+
+.post-create__option input {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--primary);
+}

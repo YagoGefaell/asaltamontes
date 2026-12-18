@@ -15,7 +15,7 @@ const TABS = [
 
 // What can be created, each with its icon and one line (UX-9). Achievements and questions come with their phases
 const CREATE_OPTIONS = [
-  { to: "/events/new", title: "Quedada", description: "Organiza una salida y que se apunten", icon: <FiCalendar aria-hidden="true" />, main: true },
+  { to: "/events/new", title: "Quedada", description: "Organiza una salida", icon: <FiCalendar aria-hidden="true" />, main: true },
   { to: "/posts/new", title: "Publicación", description: "Comparte una foto o cuenta algo", icon: <FiImage aria-hidden="true" /> },
 ];
 

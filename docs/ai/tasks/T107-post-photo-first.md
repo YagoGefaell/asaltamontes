@@ -1,6 +1,6 @@
 # T107 — Publicar: foto primero y «Publicar en» al final
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** —
 - **Rama sugerida:** `feat/T107-post-photo-first`
