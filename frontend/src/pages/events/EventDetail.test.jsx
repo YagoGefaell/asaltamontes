@@ -123,17 +123,16 @@ describe('EventDetail (T29m)', () => {
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 
-  it('says what a runner needs at a glance: distance, level, terrain, pace and «Nadie se queda atrás» (A-1)', async () => {
-    renderPage({
+  it('says what a runner needs at a glance in one row of chips, «Nadie se queda atrás» once (A-1, T112)', async () => {
+    const { container } = renderPage({
       level: 'BEGINNER', terrain: 'ROAD', distanceKm: 7, paceMinSPerKm: 420, paceMaxSPerKm: 450, noOneLeftBehind: true,
       durationMin: 50, hostedByCommunity: true, communityName: 'Asaltamontes Vigo', communitySlug: 'vigo', communityVerified: true,
     })
-    const facts = screen.getByRole('list', { name: 'Cómo es' })
-    expect(within(facts).getByText('7 km')).toBeInTheDocument()
-    expect(within(facts).getByText('Principiante')).toBeInTheDocument()
-    expect(within(facts).getByText('Asfalto')).toBeInTheDocument()
-    expect(within(facts).getByText('7:00–7:30')).toBeInTheDocument()
-    expect(screen.getByText('Nadie se queda atrás')).toBeInTheDocument()
+    const chips = container.querySelector('.event-detail__chips')
+    expect(chips).toHaveClass('event-card__chips--scroll')
+    expect([...chips.children].map((chip) => chip.textContent))
+      .toEqual(['7 km', 'Principiante', 'Asfalto', '7:00–7:30 min/km', 'Nadie se queda atrás'])
+    expect(screen.getAllByText('Nadie se queda atrás')).toHaveLength(1)
     expect(screen.getByText(/· unos 50 min/)).toBeInTheDocument()
     expect(screen.getByText(/Quedada de/)).toHaveTextContent('Quedada de Asaltamontes Vigo')
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
@@ -307,12 +306,31 @@ describe('EventDetail (T29m)', () => {
       await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
     })
 
-    it('highlights «Bienvenidas principiantes» only for the beginner level', async () => {
-      renderPage({ level: 'BEGINNER' })
-      expect(screen.getByText('Bienvenidas principiantes')).toBeInTheDocument()
+    it('calls a training without a community just «Entreno» (T112, Q-6)', async () => {
+      renderPage({ type: 'TRAINING', durationMin: 50 })
+      expect(screen.getByText('Entreno · unos 50 min')).toBeInTheDocument()
+      expect(screen.queryByText(/comunidad/)).not.toBeInTheDocument()
+      cleanup()
+      renderPage({ type: 'TRAINING', durationMin: 50, communityName: 'Asaltamontes Vigo', communitySlug: 'vigo' })
+      expect(screen.getByText('Entreno de comunidad · unos 50 min')).toBeInTheDocument()
+      await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+    })
+
+    it('shows who goes before the map (T112, Q-7)', async () => {
+      renderPage()
+      const who = screen.getByRole('heading', { name: 'Quién va' })
+      const where = screen.getByRole('heading', { name: 'Dónde' })
+      expect(who.compareDocumentPosition(where) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+    })
+
+    it('fills «Compartir» only for the organizer, the one main action of the row (T112, Q-8)', async () => {
+      renderPage({ organizerUsername: 'ana', canEdit: true }, 'ana')
+      expect(screen.getByRole('button', { name: 'Compartir la quedada' })).toHaveClass('event-action--primary')
+      expect(document.querySelectorAll('.event-detail__actions .event-action--primary')).toHaveLength(1)
       cleanup()
       renderPage()
-      expect(screen.queryByText('Bienvenidas principiantes')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Compartir la quedada' })).not.toHaveClass('event-action--primary')
       await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
     })
 

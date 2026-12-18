@@ -1,6 +1,6 @@
 # T112 — Ficha de quedada: datos en una fila, «Quién va» antes que el mapa
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** T62b (hecha)
 - **Rama sugerida:** `feat/T112-event-detail-polish`
@@ -26,12 +26,12 @@ Una ficha que no repita lo que ya vio en la tarjeta y que enseñe a quién se va
 Lo no listado en los hallazgos de arriba; los bugs BUG-203 y BUG-204 tienen su propia ficha.
 
 ## Criterios de aceptación
-- [ ] Ninguna quedada sin comunidad muestra la palabra «comunidad» en su tipo.
-- [ ] Los datos clave ocupan una fila de chips; «Nadie se queda atrás» aparece una sola vez.
-- [ ] Al final de la ficha nada queda tapado por la barra fija.
-- [ ] La organizadora ve una sola acción principal en la barra.
-- [ ] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
-- [ ] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
+- [x] Ninguna quedada sin comunidad muestra la palabra «comunidad» en su tipo.
+- [x] Los datos clave ocupan una fila de chips; «Nadie se queda atrás» aparece una sola vez.
+- [x] Al final de la ficha nada queda tapado por la barra fija.
+- [x] La organizadora ve una sola acción principal en la barra.
+- [x] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
+- [x] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
 
 ## Pantalla de referencia (DESIGN)
 DESIGN §4 Ficha de quedada.. Antes de tocar UI: `DESIGN-CHECKLIST.md`.

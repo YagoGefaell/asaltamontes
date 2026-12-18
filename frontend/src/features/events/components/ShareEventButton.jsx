@@ -7,8 +7,9 @@ import './EventActions.css'
 /**
  * Shares the link of the event with the Web Share API; where it does not exist (desktop browsers) the link is
  * copied and the label says so in place (no pop-up, DESIGN «Diálogos y avisos»). Once shared, the server is told (T69a).
+ * `primary` fills it: the main action of the row for the organizer (T112, Q-8).
  */
-export default function ShareEventButton({ event, onError }) {
+export default function ShareEventButton({ event, onError, primary = false }) {
   const [copied, setCopied] = useState(false)
   const timer = useRef(null)
 
@@ -35,7 +36,7 @@ export default function ShareEventButton({ event, onError }) {
   }
 
   return (
-    <button type="button" className="event-action" onClick={handleShare} aria-label="Compartir la quedada">
+    <button type="button" className={primary ? 'event-action event-action--primary' : 'event-action'} onClick={handleShare} aria-label="Compartir la quedada">
       <FaShareAlt aria-hidden="true" />
       <span aria-live="polite">{copied ? 'Enlace copiado' : 'Compartir'}</span>
     </button>

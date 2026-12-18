@@ -12,7 +12,7 @@ import DidYouGoCard from '../../features/events/components/DidYouGoCard.jsx'
 import SeriesRow from '../../features/events/components/SeriesRow.jsx'
 import WhoWentList from '../../features/events/components/WhoWentList.jsx'
 import EventPhotos from '../../features/events/components/EventPhotos.jsx'
-import { EventIcon, LevelBars } from '../../features/events/components/EventIcons.jsx'
+import { EventChips } from '../../features/events/components/EventCard.jsx'
 import AddToCalendarButton from '../../features/events/components/AddToCalendarButton.jsx'
 import EventChatButton from '../../features/events/components/EventChatButton.jsx'
 import ShareEventButton from '../../features/events/components/ShareEventButton.jsx'
@@ -20,8 +20,8 @@ import PublishedPanel from '../../features/events/components/PublishedPanel.jsx'
 import LiveLabel from '../../features/events/components/LiveLabel.jsx'
 import { EVENT_ORIGINS } from '../../features/events/utils/eventOrigins.js'
 import {
-  EVENT_LEVELS, EVENT_TERRAINS, EVENT_TYPES, directionsUrl, formatDateBadge, formatDistance, formatDuration,
-  formatEventDateTime, formatPaceRange, formatTime, formatViewerDateTime, formatWhen,
+  directionsUrl, eventTypeLabel, formatDateBadge, formatDuration, formatEventDateTime, formatTime, formatViewerDateTime,
+  formatWhen,
 } from '../../features/events/utils/eventFormat.js'
 import Avatar from '../../shared/ui/Avatar.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
@@ -46,25 +46,6 @@ import useBack from '../../shared/hooks/useBack'
 const EventMap = lazy(() => import('../../features/events/components/EventMap.jsx'))
 
 const ATTENDEES_PREVIEW = 5
-const TERRAIN_ICONS = { ROAD: 'road', TRACK: 'track', TRAIL: 'mountain', MIXED: 'mixed' }
-
-/** What a runner needs to know if she fits (A-1), each with its icon: distance, level, terrain and pace. */
-function eventFacts(event) {
-  const facts = []
-  const distance = formatDistance(event.distanceKm, null)
-  if (distance) {
-    // The elevation in the small line, so «14,5 km» fits in its box at 360 px
-    const label = event.elevationGainM ? `+${event.elevationGainM} m` : 'distancia'
-    facts.push({ key: 'km', icon: <EventIcon name="route" />, value: distance, label })
-  }
-  if (EVENT_LEVELS[event.level]) facts.push({ key: 'level', icon: <LevelBars level={event.level} />, value: EVENT_LEVELS[event.level], label: 'nivel' })
-  if (EVENT_TERRAINS[event.terrain]) {
-    facts.push({ key: 'terrain', icon: <EventIcon name={TERRAIN_ICONS[event.terrain]} />, value: EVENT_TERRAINS[event.terrain], label: 'terreno' })
-  }
-  const pace = formatPaceRange(event.paceMinSPerKm, event.paceMaxSPerKm)
-  if (pace) facts.push({ key: 'pace', icon: <EventIcon name="clock" />, value: pace.replace(/ ?min\/km$/, ''), label: 'min/km' })
-  return facts
-}
 
 /**
  * «Qué saber» (T87, D-067.1): what someone who comes for the first time wants to know before going. The duration is
@@ -312,7 +293,6 @@ export default function EventDetail() {
   // issue 469: inline after «Quedada de …», instead of a separate «Eres la organizadora» pill
   const organizes = isOrganizer && <span className="event-detail__organizes"> · Organizas</span>
   const barShown = !isOrganizer &&!['DRAFT', 'CANCELLED', 'FINISHED'].includes(event.status)
-  const facts = eventFacts(event)
   // T87: the organizer (or whoever can edit it) chooses the host while it can still change
   const canChooseHost = event.canEdit && !['CANCELLED', 'FINISHED'].includes(event.status)
 
@@ -391,7 +371,7 @@ export default function EventDetail() {
             <p className="event-detail__when">{formatEventDateTime(event.startsAt, event.timezone)}</p>
             {viewerTime && <p className="event-detail__viewer-time">Tu hora: {viewerTime}</p>}
             <p className="event-detail__muted">
-              {[EVENT_TYPES[event.type] ?? event.type, formatDuration(event.durationMin)].filter(Boolean).join(' · ')}
+              {[eventTypeLabel(event.type, event.communityName), formatDuration(event.durationMin)].filter(Boolean).join(' · ')}
             </p>
           </div>
         </section>
@@ -430,58 +410,14 @@ export default function EventDetail() {
           </p>
         )}
 
-        {facts.length > 0 && (
-          <ul className="event-facts" aria-label="Cómo es">
-            {facts.map((fact) => (
-              <li key={fact.key} className="event-fact">
-                {fact.icon}
-                <span><b>{fact.value}</b>{fact.label}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {/* T87: «Bienvenidas principiantes» and «Nadie se queda atrás» highlighted together, for whoever is unsure whether
-            she fits */}
-        {(event.level === 'BEGINNER' || event.noOneLeftBehind) && (
-          <div className="event-nobody">
-            {event.level === 'BEGINNER' && (
-              <div className="event-nobody__row">
-                <EventIcon name="flag" />
-                <div>
-                  <p className="event-nobody__title">Bienvenidas principiantes</p>
-                  <p>Pensada para quien empieza: no hace falta experiencia.</p>
-                </div>
-              </div>
-            )}
-            {event.noOneLeftBehind && (
-              <div className="event-nobody__row">
-                <EventIcon name="heart" />
-                <div>
-                  <p className="event-nobody__title">Nadie se queda atrás</p>
-                  <p>El grupo va al ritmo de la más lenta y se espera en los cruces.</p>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+        {/* T112 (Q-7): the same chips as the card, on one sliding row; «Nadie se queda atrás» among them */}
+        <EventChips event={event} scroll className="event-detail__chips" />
 
-        {/* A-3: the exact point for whoever can see the event (D-056) */}
-        <section className="event-detail__section">
-          <h2 className="event-detail__section-title">Dónde</h2>
-          {hasPoint && (
-            <Suspense fallback={<Skeleton height="220px" />}>
-              <EventMap latitude={event.latitude} longitude={event.longitude} label={event.meetingPointName} />
-            </Suspense>
-          )}
-          <p className="event-detail__where">
-            {[event.meetingPointName, event.city].filter(Boolean).join(' · ') || 'Por confirmar'}
-          </p>
-        </section>
-
-        <PracticalInfo event={event} />
-
+        {/* T112 (Q-7): who she will meet before the map */}
         <section className="event-detail__section">
           <div className="event-detail__section-head">
+            {/* Once it is over the list is who had signed up, not who goes */}
+            <h2 className="event-detail__section-title">{event.attendedCount != null ? 'Apuntadas' : 'Quién va'}</h2>
             {/* No «Van X de Y» (Yago, T80c review): the avatars and «Ver todas» say who goes */}
             {event.attendedCount != null ? (
               <span className="event-detail__muted">{event.attendedCount === 1 ? '1 fue' : `${event.attendedCount} fueron`}</span>
@@ -498,6 +434,21 @@ export default function EventDetail() {
             onHostChanged={setEvent}
           />
         </section>
+
+        {/* A-3: the exact point for whoever can see the event (D-056) */}
+        <section className="event-detail__section">
+          <h2 className="event-detail__section-title">Dónde</h2>
+          {hasPoint && (
+            <Suspense fallback={<Skeleton height="220px" />}>
+              <EventMap latitude={event.latitude} longitude={event.longitude} label={event.meetingPointName} />
+            </Suspense>
+          )}
+          <p className="event-detail__where">
+            {[event.meetingPointName, event.city].filter(Boolean).join(' · ') || 'Por confirmar'}
+          </p>
+        </section>
+
+        <PracticalInfo event={event} />
 
         {/* «N fueron» follows her marks without reloading the page */}
         <WhoWentList event={event} onChanged={() => getEventRequest(event.id).then(setEvent).catch(() => {})} />
@@ -516,7 +467,8 @@ export default function EventDetail() {
         <div className="event-detail__actions" role="group" aria-label="Acciones de la quedada">
           {myStatus === 'GOING' && <EventChatButton event={event} onError={setActionError} />}
           <AddToCalendarButton event={event} onError={setActionError} />
-          <ShareEventButton event={event} onError={setActionError} />
+          {/* T112 (Q-8): what the organizer does here is bring people */}
+          <ShareEventButton event={event} onError={setActionError} primary={isOrganizer} />
           {hasPoint && (
             <a className="event-action" href={directionsUrl(event.latitude, event.longitude)} target="_blank" rel="noopener noreferrer">
               <FaRegMap aria-hidden="true" />

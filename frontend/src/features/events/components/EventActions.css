@@ -22,9 +22,23 @@
   font-size: var(--icon-md);
 }
 
+/* T112 (Q-8): the one main action of the row (Compartir, for the organizer), filled like a primary button */
+.event-action--primary {
+  margin: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--action);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
 @media (hover: hover) {
   .event-action:hover {
     color: var(--text-color);
+  }
+
+  .event-action--primary:hover {
+    color: var(--on-primary);
+    opacity: 0.9;
   }
 }
 

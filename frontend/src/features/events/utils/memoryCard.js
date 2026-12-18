@@ -1,4 +1,4 @@
-import { EVENT_TYPES } from './eventFormat.js'
+import { eventTypeLabel } from './eventFormat.js'
 
 /**
  * T89b (P5, brief D-2): the «Recuerdo» card, a story-sized image (1080×1920) drawn in the browser. Its text comes only
@@ -30,7 +30,7 @@ export function memoryCardText(memory, origin = window.location.origin) {
   const count = Number(memory.attendeeCount) || 0
   const next = memory.next
   return {
-    kicker: [EVENT_TYPES[memory.type], distance].filter(Boolean).join(' · '),
+    kicker: [memory.type && eventTypeLabel(memory.type, memory.communityName), distance].filter(Boolean).join(' · '),
     day: inZone(memory.startsAt, memory.timezone, { day: 'numeric' }),
     month: inZone(memory.startsAt, memory.timezone, { month: 'long', year: 'numeric' }).replace(/ de /, ' '),
     weekday: inZone(memory.startsAt, memory.timezone, { weekday: 'long' }),

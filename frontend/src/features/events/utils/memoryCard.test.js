@@ -51,6 +51,10 @@ describe('memoryCardText (T89b)', () => {
     expect(text.people).toBe('1 apuntada')
     expect(text.kicker).toBe('Salida abierta')
   })
+
+  it('calls a training without a community just «Entreno» (T112)', () => {
+    expect(memoryCardText({ ...memory, type: 'TRAINING', communityName: null, distanceKm: null }, 'https://x').kicker).toBe('Entreno')
+  })
 })
 
 describe('drawMemoryCard (T89b)', () => {

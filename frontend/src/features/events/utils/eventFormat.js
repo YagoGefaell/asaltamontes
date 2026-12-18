@@ -6,6 +6,12 @@ export const EVENT_TYPES = {
   EVENT: 'Evento',
 }
 
+/** T112 (Q-6): the type as an event shows it; a training without a community is just «Entreno». */
+export function eventTypeLabel(type, communityName) {
+  if (type === 'TRAINING' && !communityName) return 'Entreno'
+  return EVENT_TYPES[type] ?? type
+}
+
 export const EVENT_TYPE_HINTS = {
   MEETUP: 'Cualquiera puede apuntarse',
   TRAINING: 'El entreno de tu grupo, abierto a quien quiera probar',

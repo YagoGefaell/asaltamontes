@@ -42,8 +42,11 @@ function Organizer({ event }) {
   )
 }
 
-/** Distance · level · terrain · pace, always icon and text (UX-1, UX-2). The compact card keeps the first two. */
-function Chips({ event, compact }) {
+/**
+ * Distance · level · terrain · pace, always icon and text (UX-1, UX-2). The compact card keeps the first two. `scroll`
+ * keeps them on one sliding row (the compact card and, T112, the detail).
+ */
+export function EventChips({ event, compact = false, scroll = compact, className = '' }) {
   const chips = []
   // Compact (272 px, T59b): without the elevation, so the two chips fit without being cut
   const distance = formatDistance(event.distanceKm, compact ? null : event.elevationGainM)
@@ -61,7 +64,8 @@ function Chips({ event, compact }) {
     shown.push(<span key="nobody" className="event-chip event-chip--nobody"><EventIcon name="heart" />Nadie se queda atrás</span>)
   }
   if (shown.length === 0) return null
-  return <div className={`event-card__chips${compact ? ' event-card__chips--scroll' : ''}`}>{shown}</div>
+  const classes = ['event-card__chips', scroll && 'event-card__chips--scroll', className].filter(Boolean).join(' ')
+  return <div className={classes}>{shown}</div>
 }
 
 /**
@@ -204,7 +208,7 @@ export default function EventCard({ event: given, onChange, grouped = false, dra
           <h3 className="event-card__title">{event.title}</h3>
           <Organizer event={event} />
         </div>
-        <Chips event={event} compact={compact} />
+        <EventChips event={event} compact={compact} />
       </Main>
       <div className="event-card__foot">
         <Who event={event} anon={anon} draft={draft} />
