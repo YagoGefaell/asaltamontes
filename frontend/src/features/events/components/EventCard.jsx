@@ -154,8 +154,12 @@ function CardAction({ event, onChange, origin }) {
  * day in a header, so the block gives the time. `draft` (T57c): one of her drafts. `onChange` gets the event after
  * joining or leaving; without it the card keeps the change itself. Without a session, only the number of people.
  * `origin` (T69a, EVENT_ORIGINS): the surface the card is in, measured when she opens it or joins from it.
+ * `ofOrganizer` (T116, Pf-1): the list is already hers (her profile), so no «Quedada de …» and no place in the when
+ * line; the place stays in the detail.
  */
-export default function EventCard({ event: given, onChange, grouped = false, draft = false, variant = 'full', asLink = true, origin }) {
+export default function EventCard({
+  event: given, onChange, grouped = false, draft = false, variant = 'full', asLink = true, origin, ofOrganizer = false,
+}) {
   const currentUser = useAuth()?.currentUser
   const [own, setOwn] = useState(null)
   const event = !onChange && own?.id === given.id ? own : given
@@ -164,7 +168,7 @@ export default function EventCard({ event: given, onChange, grouped = false, dra
   const cancelled = event.status === 'CANCELLED'
   const badge = formatDateBadge(event.startsAt, event.timezone)
   const time = formatTime(event.startsAt, event.timezone)
-  const place = event.meetingPointName || event.city
+  const place = ofOrganizer ? null : event.meetingPointName || event.city
   const live = event.inProgress
   // In progress: a quiet «● En curso» in the when line, the block stays the date or time (Yago, PR 463)
   const when = grouped ? null : live ? `desde las ${time}` : formatWhen(event.startsAt, event.timezone)
@@ -202,7 +206,7 @@ export default function EventCard({ event: given, onChange, grouped = false, dra
             </p>
           )}
           <h3 className="event-card__title">{event.title}</h3>
-          <Organizer event={event} />
+          {!ofOrganizer && <Organizer event={event} />}
         </div>
         <Chips event={event} compact={compact} />
       </Main>

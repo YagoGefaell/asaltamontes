@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useUserProfile } from "../../features/users/hooks/useUserProfile";
 import ProfileFollowButton from "../../features/users/components/ProfileFollowButton";
+import ShareProfileButton from "../../features/users/components/ShareProfileButton";
 import Button from "../../shared/forms/Button";
 import Loading from "../../shared/components/Loading";
 import Avatar from "../../shared/ui/Avatar";
@@ -34,6 +35,7 @@ function Profile({
   const [openChatLoading, setOpenChatLoading] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [blockError, setBlockError] = useState("");
+  const [shareError, setShareError] = useState("");
   // Local override after (un)blocking; null = what the server said
   const [blockedOverride, setBlockedOverride] = useState(null);
   // T55c (D-049): the private chat with her, to mute it from the «…» (only when there is one)
@@ -220,7 +222,11 @@ function Profile({
 
       <div className="pf-actions">
         {isOwnProfile ? (
-          <Button variant="secondary" onClick={() => navigate("/settings/profile")}>Editar perfil</Button>
+          // T116 (Yago, PR 532): two equal buttons, like Seguir · Mensaje on someone else's profile
+          <>
+            <Button variant="secondary" onClick={() => navigate("/settings/profile")}>Editar</Button>
+            <ShareProfileButton username={username} onError={setShareError} />
+          </>
         ) : (
           !isBlockedByMe && (
             <>
@@ -242,6 +248,8 @@ function Profile({
           )
         )}
       </div>
+
+      {isOwnProfile && <FormError message={shareError} />}
 
       {isOwnProfile && <ProfileFirstSteps />}
 

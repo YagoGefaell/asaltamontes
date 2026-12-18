@@ -138,7 +138,7 @@ export function ProfileEventsSection({ username, isOwn, attendedCount = 0, canVi
           <ul className="pf-events" aria-label={isOwn ? "Quedadas que organizas" : "Quedadas que organiza"}>
             {items.map((event) => (
               <li className="pf-events__item" key={event.id}>
-                <EventCard event={event} variant="compact" origin={EVENT_ORIGINS.PROFILE} />
+                <EventCard event={event} variant="compact" ofOrganizer origin={EVENT_ORIGINS.PROFILE} />
               </li>
             ))}
           </ul>
