@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupByFreshness } from './notificationSections.js'
+import { groupByFreshness, isRecentForFollowBack } from './notificationSections.js'
 
 describe('groupByFreshness (T117)', () => {
   const n = (id, unread) => ({ id, unread })
@@ -27,5 +27,18 @@ describe('groupByFreshness (T117)', () => {
 
   it('returns nothing for an empty list', () => {
     expect(groupByFreshness([], isNew)).toEqual([])
+  })
+})
+
+describe('isRecentForFollowBack (T113)', () => {
+  const now = Date.parse('2026-12-18T12:00:00Z')
+
+  it('is true within the last 30 days and false after', () => {
+    expect(isRecentForFollowBack('2026-12-01T12:00:00Z', now)).toBe(true)
+    expect(isRecentForFollowBack('2026-11-18T11:00:00Z', now)).toBe(false)
+  })
+
+  it('is false without a valid date', () => {
+    expect(isRecentForFollowBack(undefined, now)).toBe(false)
   })
 })

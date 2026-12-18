@@ -14,7 +14,7 @@ import FollowUserButton from "../../shared/components/FollowUserButton";
 import Avatar from "../../shared/ui/Avatar";
 import EmptyState from "../../shared/ui/EmptyState";
 import RowsSkeleton from "../../shared/ui/RowsSkeleton";
-import { groupByFreshness } from "../../features/notifications/utils/notificationSections";
+import { groupByFreshness, isRecentForFollowBack } from "../../features/notifications/utils/notificationSections";
 import PageHeader from "../../shared/ui/PageHeader";
 import LoadMore from "../../shared/ui/LoadMore";
 import useBack from "../../shared/hooks/useBack";
@@ -105,7 +105,7 @@ const Notifications = () => {
                     </span>
                     {unread && <span className="notif-dot" aria-label="Nueva" />}
                   </button>
-                  {notification.type === "NEW_FOLLOWER" && actor && !group && (
+                  {notification.type === "NEW_FOLLOWER" && actor && !group && isRecentForFollowBack(notification.createdAt) && (
                     <div className="notif-action">
                       <FollowUserButton
                         userId={actor.username}

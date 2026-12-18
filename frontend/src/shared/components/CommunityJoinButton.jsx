@@ -10,7 +10,9 @@ function CommunityJoinButton({
   joinLabel = "Unirse",
   memberLabel = "Miembro",
   role = null,
-  ownerLabel = "Propietaria"
+  ownerLabel = "Propietaria",
+  // T113: in a row (Buscar, Inicio) «Unirse» goes in outline; filled only on the community profile
+  outline = false
 }) {
   const isMember = role !== null
   const isOwner = role === 'OWNER'
@@ -71,6 +73,7 @@ function CommunityJoinButton({
   } else {
     buttonText = joinLabel
     buttonClass += ' not-member'
+    if (outline) buttonClass += ' community-join-button--outline'
   }
 
   const isDisabled = isOwner

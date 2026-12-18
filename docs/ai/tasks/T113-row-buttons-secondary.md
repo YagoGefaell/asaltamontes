@@ -1,6 +1,6 @@
 # T113 — Botones de fila secundarios y con verbo claro (Seguir, Unirse)
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** —
 - **Rama sugerida:** `feat/T113-row-buttons-secondary`
@@ -28,11 +28,11 @@ Que en Buscar, Inicio y Notificaciones las filas de personas y comunidades no co
 Lo no listado en los hallazgos de arriba; los bugs BUG-203 y BUG-204 tienen su propia ficha.
 
 ## Criterios de aceptación
-- [ ] En Buscar ninguna fila lleva botón relleno.
-- [ ] No queda ningún «Solicitar» sin objeto en filas ni en perfil ajeno.
-- [ ] Estados «Pendiente»/«Siguiendo» siguen legibles.
-- [ ] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
-- [ ] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
+- [x] En Buscar ninguna fila lleva botón relleno.
+- [x] No queda ningún «Solicitar» sin objeto en filas ni en perfil ajeno.
+- [x] Estados «Pendiente»/«Siguiendo» siguen legibles.
+- [x] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
+- [x] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
 
 ## Pantalla de referencia (DESIGN)
 DESIGN §2 (color) y componentes `UserCard`/`Button`.. Antes de tocar UI: `DESIGN-CHECKLIST.md`.

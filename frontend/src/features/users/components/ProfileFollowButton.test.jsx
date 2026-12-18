@@ -24,7 +24,7 @@ describe('ProfileFollowButton', () => {
   it('asks to follow a private profile, shows "Solicitado" and does not count a follow', async () => {
     followUserRequest.mockResolvedValue({ status: 'REQUESTED' })
     render(<ProfileFollowButton username="ana" isPrivate />)
-    expect(screen.getByText('Solicitar')).toBeTruthy()
+    expect(screen.getByText('Pedir seguir')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Solicitar seguir a ana' }))
 
@@ -39,7 +39,7 @@ describe('ProfileFollowButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar la solicitud a ana' }))
 
     await waitFor(() => expect(unfollowUserRequest).toHaveBeenCalledWith('ana'))
-    expect(await screen.findByText('Solicitar')).toBeTruthy()
+    expect(await screen.findByText('Pedir seguir')).toBeTruthy()
     expect(decrementFollowing).not.toHaveBeenCalled()
   })
 
@@ -60,6 +60,11 @@ describe('ProfileFollowButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Solicitar seguir a ana' }))
 
     expect((await screen.findByRole('alert')).textContent).toBe('Error al seguir a la usuaria')
-    expect(screen.getByText('Solicitar')).toBeTruthy()
+    expect(screen.getByText('Pedir seguir')).toBeTruthy()
+  })
+
+  it('stays filled on the profile, where it is the action of the screen (T113)', () => {
+    render(<ProfileFollowButton username="ana" />)
+    expect(screen.getByRole('button', { name: 'Seguir a ana' })).not.toHaveClass('follow-user-button--outline')
   })
 })

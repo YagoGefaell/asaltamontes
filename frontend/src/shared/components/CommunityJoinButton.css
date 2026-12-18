@@ -34,6 +34,13 @@
   color: var(--on-primary);
 }
 
+/* T113: in a row, «Unirse» in outline; «Miembro» stays neutral */
+.community-join-button.not-member.community-join-button--outline {
+  background-color: transparent;
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
 .community-join-button.member {
   background-color: transparent;
   color: var(--text-color);
@@ -56,6 +63,11 @@
   .community-join-button.not-member:hover:not(:disabled) {
     background-color: var(--pressed-color);
     box-shadow: var(--shadow-sm);
+  }
+
+  .community-join-button.not-member.community-join-button--outline:hover:not(:disabled) {
+    background-color: var(--hover-color);
+    box-shadow: none;
   }
 
   .community-join-button.member:hover:not(:disabled) {
