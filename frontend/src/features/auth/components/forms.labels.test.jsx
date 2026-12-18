@@ -12,7 +12,7 @@ describe('auth forms: fields are found by their label', () => {
 
   it('RegisterForm', () => {
     render(<RegisterForm onSubmit={() => {}} />)
-    for (const label of ['Nombre Completo', 'Nombre de usuaria', 'Email', 'Contraseña', 'Confirmar Contraseña']) {
+    for (const label of ['Nombre completo', 'Nombre de usuaria', 'Email', 'Contraseña', 'Confirmar contraseña']) {
       expect(screen.getByLabelText(label)).toBeInTheDocument()
     }
   })

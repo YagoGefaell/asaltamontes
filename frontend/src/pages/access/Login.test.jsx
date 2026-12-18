@@ -55,3 +55,11 @@ describe('Login from the public page of an event (T60c)', () => {
     expect(screen.getByTestId('where')).toHaveTextContent(`/register ${FROM}`)
   })
 })
+
+describe('Login without Google configured (T105)', () => {
+  it('shows no orphan «o» separator and no dots in the empty password', () => {
+    open(undefined)
+    expect(screen.queryByText('o')).not.toBeInTheDocument()
+    expect(document.querySelector('input[type=password]')).not.toHaveAttribute('placeholder')
+  })
+})

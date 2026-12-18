@@ -39,11 +39,10 @@ export default function RegisterForm({
   return (
     <form className="form" onSubmit={handleSubmit} noValidate>
       <Input
-        label="Nombre Completo"
+        label="Nombre completo"
         type="text"
         value={fullName}
         onChange={(e) => setFullName(e.target.value)}
-        placeholder="Nombre Completo"
         error={fullNameErrorMessage}
         required
       />
@@ -73,17 +72,15 @@ export default function RegisterForm({
         type="password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
-        placeholder="••••••••••"
         error={passwordErrorMessage}
         required
       />
 
       <Input
-        label="Confirmar Contraseña"
+        label="Confirmar contraseña"
         type="password"
         value={confirmPassword}
         onChange={(e) => setConfirmPassword(e.target.value)}
-        placeholder={password ? "" : "••••••••••"}
         error={confirmPasswordErrorMessage}
         required
       />
@@ -91,7 +88,7 @@ export default function RegisterForm({
       {beforeSubmit}
 
       <Button type="submit" variant="primary">
-        Crear Cuenta
+        Crear cuenta
       </Button>
     </form>
   );

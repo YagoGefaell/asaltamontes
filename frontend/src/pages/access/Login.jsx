@@ -5,6 +5,7 @@ import { useGoogleEntry } from "../../features/auth/hooks/useGoogleEntry.js";
 import { keepReturnTo, returnTo } from "../../features/auth/returnTo.js";
 import LoginForm from "../../features/auth/components/LoginForm.jsx";
 import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx';
+import { isGoogleLoginEnabled } from '../../shared/components/googleLogin.js';
 import LegalLinks from "../../features/legal/LegalLinks.jsx";
 import CookieNotice from "../../features/legal/CookieNotice.jsx";
 import "./Login.css";
@@ -31,7 +32,7 @@ function Login() {
 
   return (
     <div className="login-container has-legal-footer">
-      <h2 className="login-title">Iniciar Sesión</h2>
+      <h2 className="login-title">Iniciar sesión</h2>
       <p className="login-subtitle">Bienvenida de nuevo 💖</p>
 
       <LoginForm onSubmit={handleLogin} errorMessage={errorMessage} />
@@ -40,13 +41,16 @@ function Login() {
         <Link to="/forgot-password">¿Olvidaste tu contraseña?</Link>
       </p>
 
-      <div className="login-divider">
-        <span>o</span>
-      </div>
-
-      <div className="google-login-wrapper">
-        <GoogleLoginButton onLoginSuccess={enterWithGoogle} onError={handleGoogleError} />
-      </div>
+      {isGoogleLoginEnabled() && (
+        <>
+          <div className="login-divider">
+            <span>o</span>
+          </div>
+          <div className="google-login-wrapper">
+            <GoogleLoginButton onLoginSuccess={enterWithGoogle} onError={handleGoogleError} />
+          </div>
+        </>
+      )}
 
       <p className="login-register">
         ¿No tienes cuenta?{" "}
