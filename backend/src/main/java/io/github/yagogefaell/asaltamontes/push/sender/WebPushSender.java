@@ -62,6 +62,12 @@ public class WebPushSender implements PushSender {
     private static final Base64.Encoder B64URL = Base64.getUrlEncoder().withoutPadding();
     /** Longest wait for a host name lookup: a slow or dead resolver must not hold a push thread (BUG-137). */
     static final Duration DNS_TIMEOUT = Duration.ofSeconds(3);
+    /**
+     * Lookups still running at once: a lookup that timed out keeps running on its thread, so with the resolver down
+     * they would pile up without limit. Beyond this, a send fails at once as a DNS failure.
+     */
+    static final int MAX_PENDING_LOOKUPS = 16;
+    private static final java.util.concurrent.Semaphore LOOKUPS = new java.util.concurrent.Semaphore(MAX_PENDING_LOOKUPS);
 
     /** Looks a host name up. */
     @FunctionalInterface
@@ -302,15 +308,21 @@ public class WebPushSender implements PushSender {
 
     /**
      * The lookup on a virtual thread of its own, waited for at most {@link #DNS_TIMEOUT} (BUG-137). The JDK lookup
-     * cannot be interrupted: on time-out it is left to finish on that thread, which holds no pool slot.
+     * cannot be interrupted: on time-out it is left to finish on that thread, which holds no pool slot; at most
+     * {@link #MAX_PENDING_LOOKUPS} run at once.
      */
     private InetAddress[] resolveWithin(String host) throws IOException {
+        if (!LOOKUPS.tryAcquire()) {
+            throw new UnknownHostException("Too many pending lookups");
+        }
         CompletableFuture<InetAddress[]> lookup = new CompletableFuture<>();
         Thread.ofVirtual().name("push-dns").start(() -> {
             try {
                 lookup.complete(resolver.resolve(host));
             } catch (Throwable e) {
                 lookup.completeExceptionally(e);
+            } finally {
+                LOOKUPS.release();
             }
         });
         try {
