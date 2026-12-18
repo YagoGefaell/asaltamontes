@@ -141,23 +141,6 @@
   margin-top: var(--space-2);
 }
 
-.events-calendar__day-title {
-  margin: 0;
-  padding: var(--space-2) var(--space-1) 0;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-.events-calendar__day-title::first-letter {
-  text-transform: uppercase;
-}
-
-/* «Hoy · » / «Mañana · »: the word of time in orange text, like «Mañana 19:30» in the cards */
-.events-calendar__soon {
-  color: var(--time-text);
-}
-
 /* Under the day title, aligned with it (T86b: EmptyNote) */
 .events-calendar .events-calendar__empty {
   padding: var(--space-2) var(--space-1);

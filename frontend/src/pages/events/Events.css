@@ -6,7 +6,7 @@
   padding-bottom: var(--space-6); /* el hueco de la barra inferior lo deja MainLayout (T29x) */
 }
 
-/* Calendario · mapa: iconos pequeños junto al + (T51b, T56b); el activo en turquesa */
+/* Lista · calendario · mapa: iconos pequeños en la cabecera (T51b, T56b, T110); el activo en turquesa */
 .page-header__actions > .events-page__view--active {
   color: var(--primary);
 }

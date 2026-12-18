@@ -1,6 +1,6 @@
 # T110 — Quedadas: la lista por delante del calendario
 
-- **Estado:** pendiente (firme; propuesta Q-2 a valorar en la PR)
+- **Estado:** hecho (`feat/T110-events-list-first`; Q-2 queda como pregunta en la PR, la cabecera sigue con iconos + lupa)
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** T51b (hecha)
 - **Rama sugerida:** `feat/T110-events-list-first`

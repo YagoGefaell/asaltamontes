@@ -1,0 +1,18 @@
+.events-list {
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.events-list__day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* Aligned with the day titles (T86b: EmptyNote) */
+.events-list .events-list__empty {
+  padding: var(--space-2) var(--space-1);
+  text-align: left;
+}

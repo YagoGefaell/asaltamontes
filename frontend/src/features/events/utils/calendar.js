@@ -72,6 +72,12 @@ export function defaultDay(buckets, todayKey, prefix) {
   return todayKey.startsWith(prefix) ? todayKey : `${prefix}01`
 }
 
+/** The long name of a day key ('YYYY-MM-DD'): «jueves, 19 de noviembre». */
+export function dayTitle(key) {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
+}
+
 export function monthLabel({ year, month }) {
   const text = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month, 1)))
   return text.charAt(0).toUpperCase() + text.slice(1)

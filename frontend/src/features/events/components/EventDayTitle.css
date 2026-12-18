@@ -1,0 +1,16 @@
+.event-day-title {
+  margin: 0;
+  padding: var(--space-2) var(--space-1) 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.event-day-title::first-letter {
+  text-transform: uppercase;
+}
+
+/* «Hoy · » / «Mañana · »: the word of time in orange text, like «Mañana 19:30» in the cards */
+.event-day-title__soon {
+  color: var(--time-text);
+}
