@@ -74,6 +74,11 @@ const FOCUS_TARGET = {
 }
 const focusTarget = (field) => FOCUS_TARGET[field] ?? `[data-field="${field}"]`
 
+// T104: the field that shows each missing code in red (the map point shows where its errors do)
+const missingFieldErrors = (missing) => Object.fromEntries(
+  Object.entries(missing).map(([code, message]) => [code === 'meetingPoint' ? 'location' : code, message]),
+)
+
 // «Tu última quedada fue un martes a las 19:30.»: the sentence is Spanish, so is the weekday
 const lastSlotHint = (iso, timeZone) => {
   const date = new Date(iso)
@@ -92,8 +97,8 @@ const LocationPicker = lazy(() => import('./LocationPicker.jsx'))
  * submit (mirror of the API) and then live. `serverErrors` are the API's field errors (400).
  * `communities` are the ones she belongs to (create mode only; the community of an event cannot change); with the role
  * OWNER or MODERATOR she can also sign it as the community (D-054).
- * `publishing` (T57c): the submit publishes it, so it says what is still missing (Q-4) and takes her to its step
- * instead of sending; without it (a published event being edited) every step can save.
+ * `publishing` (T57c): the submit publishes it, so it marks in red what is still missing (Q-4, T104) and takes her to
+ * its step instead of sending; without it (a published event being edited) every step can save.
  * `lastEvent` (creating): her last event, for the «Último: …» place and the hint of the slot it starts with.
  * `initialStep` (T64b): a copy opens on its date.
  * Buttons (Yago, PR 434): with nothing missing, only «Publicar» (or «Guardar cambios»), from any step; otherwise only
@@ -108,6 +113,8 @@ export default function EventForm({
   const timeZone = values.timezone || browserTimeZone()
   const [step, setStep] = useState(initialStep)
   const [submitted, setSubmitted] = useState(false)
+  // T104 (Q-5): what is missing to publish shows in red, on its field, once she taps «Publicar»
+  const [publishTried, setPublishTried] = useState(false)
   // The field to scroll to and focus once its step is shown (Q-4)
   const [focusField, setFocusField] = useState(null)
   // Where the map should fly after a place is picked, and the area she is looking at (to rank suggestions)
@@ -117,7 +124,12 @@ export default function EventForm({
   const [locateError, setLocateError] = useState(null)
   // T87: the photo of the meeting point is sent once it is uploaded
   const [uploadingPhoto, setUploadingPhoto] = useState(false)
-  const errors = submitted ? { ...serverErrors, ...validateEventForm(values, { timeZone, original }) } : serverErrors
+  const missing = publishing ? missingToPublish(values) : {}
+  const missingCodes = Object.keys(missing)
+  const missingErrors = publishTried ? missingFieldErrors(missing) : {}
+  const errors = submitted
+    ? { ...missingErrors, ...serverErrors, ...validateEventForm(values, { timeZone, original }) }
+    : { ...missingErrors, ...serverErrors }
   const set = (patch) => onChange({ ...values, ...patch })
   const field = (name) => ({
     value: values[name],
@@ -125,8 +137,6 @@ export default function EventForm({
     error: errors[name],
   })
 
-  const missing = publishing ? missingToPublish(values) : {}
-  const missingCodes = Object.keys(missing)
   const lastStep = step === STEPS.length - 1
   // Complete (nothing missing, nothing to fix) or a published event being edited: it is sent from any step and
   // «Siguiente» is not needed. Otherwise «Siguiente» until the last step
@@ -167,6 +177,7 @@ export default function EventForm({
     }
     if (uploadingPhoto) return
     setSubmitted(true)
+    setPublishTried(true)
     const invalid = Object.keys(validateEventForm(values, { timeZone, original }))
     if (invalid.length > 0) {
       const at = firstStepWith(invalid)
@@ -174,7 +185,7 @@ export default function EventForm({
       return
     }
     if (missingCodes.length > 0) {
-      // Not disabled: the button says what is missing and takes her to the first one, in its step (Q-4)
+      // Not disabled: it takes her to the first one, in its step, marked in red (Q-4, T104)
       goTo(stepOf(missingCodes[0]), missingCodes[0])
       return
     }
@@ -298,8 +309,6 @@ export default function EventForm({
     setPaceMode(null)
     set(isSuggested([min, max]) ? { paceMinSPerKm: '', paceMaxSPerKm: '' } : { paceMinSPerKm: String(min), paceMaxSPerKm: String(max) })
   }
-
-  const stepMissing = missingCodes.filter((code) => lastStep || (submitted && stepOf(code) === step))
 
   return (
     <form className="event-form" onSubmit={handleSubmit} noValidate ref={formRef}>
@@ -477,24 +486,24 @@ export default function EventForm({
             <legend>Nivel</legend>
             <div className="event-form__chips">
               {Object.entries(EVENT_LEVELS).map(([value, label]) => (
-                <Chip key={value} className="event-form__chip" selected={values.level === value}
-                  onClick={() => set({ level: values.level === value ? '' : value })}>
+                <Chip key={value} className="event-form__chip" selected={values.level === value} onClick={() => set({ level: value })}>
                   <LevelBars level={value} />{label}
                 </Chip>
               ))}
             </div>
+            <FormError message={errors.level} />
           </fieldset>
 
           <fieldset className="event-form__group" data-field="terrain">
             <legend>Terreno</legend>
             <div className="event-form__chips">
               {Object.entries(EVENT_TERRAINS).map(([value, label]) => (
-                <Chip key={value} className="event-form__chip" selected={values.terrain === value}
-                  onClick={() => set({ terrain: values.terrain === value ? '' : value })}>
+                <Chip key={value} className="event-form__chip" selected={values.terrain === value} onClick={() => set({ terrain: value })}>
                   <EventIcon name={TERRAIN_ICONS[value]} />{label}
                 </Chip>
               ))}
             </div>
+            <FormError message={errors.terrain} />
           </fieldset>
 
           {/* D-068: optional, suggested by the level, never a warning */}
@@ -601,11 +610,6 @@ export default function EventForm({
 
       <StepActions>
         <FormError message={formError} />
-        {stepMissing.length > 0 && (
-          <p className="event-form__missing" role="status">
-            Falta: {stepMissing.map((code) => missing[code]).join(', ')}
-          </p>
-        )}
         {/* Different keys: if React reused the «Siguiente» button as the submit one, the browser would submit the form
             with the same tap that opens the last step */}
         {submitHere ? (

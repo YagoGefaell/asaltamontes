@@ -79,31 +79,61 @@ beforeEach(() => {
 })
 
 describe('EventForm', () => {
-  it('to publish, says what is missing in the order of the form and does not send (Q-4)', async () => {
+  it('to publish, marks in red what is missing and takes her to the first one, without sending (Q-4, T104)', async () => {
     const onSubmit = await renderForm({
       publishing: true, initial: { ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30', meetingPointName: 'Por definir' },
     })
-    // Creating, the steps lead to «Publicar», on the last one, which says everything that is missing
+    // Creating, the steps lead to «Publicar», on the last one; nothing is marked before she taps it
     expect(screen.queryByRole('button', { name: 'Publicar' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
-    expect(screen.getByText('Falta: punto en el mapa, nombre del punto de encuentro, distancia, nivel, terreno')).toBeInTheDocument()
+    expect(screen.queryByText('Indica la distancia')).toBeNull()
+    expect(screen.queryByText(/^Falta:/)).toBeNull()
+    // T104: level and terrain start chosen, and a chosen one is not unchosen with another tap
+    expect(screen.getByRole('button', { name: 'Todos los niveles' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Mixto' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Mixto' }))
+    expect(screen.getByRole('button', { name: 'Mixto' })).toHaveAttribute('aria-pressed', 'true')
+
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(onSubmit).not.toHaveBeenCalled()
-    // …and takes her to the step of the first one, which says what is missing there
+    // …it takes her to the step of the first one, marked in red on its field
     expect(await screen.findByText('mapa', {}, SLOW)).toBeInTheDocument()
-    expect(screen.getByText('Falta: punto en el mapa, nombre del punto de encuentro')).toBeInTheDocument()
-
+    expect(screen.getByText('Marca el punto en el mapa')).toBeInTheDocument()
+    expect(screen.getByText('Escribe el punto de encuentro')).toBeInTheDocument()
     fireEvent.click(screen.getByText('mapa'))
     fireEvent.change(screen.getByRole('combobox', { name: 'Lugar' }), { target: { value: 'Castrelos' } })
+    expect(screen.queryByText('Marca el punto en el mapa')).toBeNull()
+    expect(screen.queryByText('Escribe el punto de encuentro')).toBeNull()
+
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByLabelText('Distancia')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByText('Indica la distancia')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Distancia'), { target: { value: '5' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Todos los niveles' }))
-    expect(screen.getByText('Falta: terreno')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Mixto' }))
-    expect(screen.queryByText(/^Falta:/)).toBeNull()
+    expect(screen.queryByText('Indica la distancia')).toBeNull()
+    // Without touching level or terrain it publishes with the ones it started with
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ level: 'ALL', terrain: 'MIXED', distanceKm: '5' }))
+  })
+
+  it('a level or terrain left empty (an old draft) is marked in red on «Publicar» (T104)', async () => {
+    const onSubmit = await renderForm({
+      publishing: true,
+      initial: {
+        ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30', meetingPointName: 'Castrelos', latitude: 42.2, longitude: -8.7,
+        distanceKm: '5', level: '', terrain: '',
+      },
+    })
+    await goToStep(3)
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByText('Elige el nivel')).toBeInTheDocument()
+    expect(screen.getByText('Elige el terreno')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Medio' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Trail' }))
+    expect(screen.queryByText('Elige el nivel')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ level: 'INTERMEDIATE', terrain: 'TRAIL' }))
   })
 
   it('creating, chooses in «Cuándo» whether it repeats; editing, it is not offered (T80)', async () => {
@@ -519,7 +549,7 @@ describe('EventForm', () => {
         publishing: true,
         initial: {
           ...EMPTY_FORM, title: 'Rodaje', startsAt: '2999-01-02T09:30', meetingPointName: 'Castrelos', latitude: 42.2, longitude: -8.7,
-          distanceKm: '5', level: 'ALL',
+          distanceKm: '5', level: 'ALL', terrain: '',
         },
       })
       fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))

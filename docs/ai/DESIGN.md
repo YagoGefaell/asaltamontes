@@ -97,7 +97,7 @@ Múltiplos de 4; margen lateral 16 px. Radios: 8 (campos), 14 (tarjetas y bloque
 - Crear quedada en **3 pasos con barra de progreso** y la **vista previa de la tarjeta** arriba en cada paso (UX-6). **Sin botón «Guardar borrador»**: al salir con algo escrito se guarda sola como borrador, y una línea discreta lo dice («Si sales, se guarda como borrador»; D-053.4).
 - **Todo formulario de crear en varios pasos** (crear quedada, crear comunidad) usa la misma estructura: `StepBars` arriba (una barra por paso, sin nombres en pantalla, se pueden pulsar) y `StepActions` fijo abajo con «Siguiente» hasta el último paso; cada paso se valida al pasar al siguiente (`shared/forms/`, Yago PR 454).
 - Lo opcional en una sección **visible** «Más detalles · opcional», nunca plegada (Q-2).
-- **Lo que falta para publicar** se dice encima del botón, en naranja («Falta elegir el terreno»), y el botón lleva a ello (Q-4).
+- **Lo que falta para publicar** se marca en rojo en su campo al tocar «Publicar», y el botón lleva al primero (Q-4, T104). Nivel y terreno empiezan elegidos («Todos los niveles», «Mixto»); la distancia, no.
 
 ### Estados vacíos y carga (UX-10, UX-11)
 - **Solo texto, corto y pequeño** (14 px, gris), con un enlace como acción si hace falta: «Aún no hay quedadas. Organiza la primera». **Sin ilustraciones ni iconos** (Yago, D-053.2). Componente: `shared/ui/EmptyNote` (T86b); el enlace solo si ella puede hacer algo (en el perfil de otra, solo el texto).
