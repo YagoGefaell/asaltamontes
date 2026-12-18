@@ -62,4 +62,9 @@ describe('ProfileFollowButton', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Error al seguir a la usuaria')
     expect(screen.getByText('Solicitar')).toBeTruthy()
   })
+
+  it('stays filled on the profile, where it is the action of the screen (T113)', () => {
+    render(<ProfileFollowButton username="ana" />)
+    expect(screen.getByRole('button', { name: 'Seguir a ana' })).not.toHaveClass('follow-user-button--outline')
+  })
 })

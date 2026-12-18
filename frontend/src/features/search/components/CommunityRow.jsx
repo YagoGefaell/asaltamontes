@@ -22,13 +22,14 @@ export default function CommunityRow({ community }) {
       </Link>
       <div className="community-row__action">
         {community.visibility === 'PRIVATE' && !community.role ? (
-          <CommunityRequestButton communityId={community.id} />
+          <CommunityRequestButton communityId={community.id} outline />
         ) : (
           <CommunityJoinButton
             communityId={community.id}
             role={community.role}
             joinLabel="Unirse"
             memberLabel="Miembro"
+            outline
           />
         )}
       </div>

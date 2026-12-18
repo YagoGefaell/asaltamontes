@@ -20,3 +20,11 @@ export function groupByFreshness(notifications, isNew) {
     { ...SECTIONS[1], items: older },
   ]
 }
+
+const FOLLOW_BACK_DAYS = 30
+
+/** T113: el botón de seguir de vuelta solo sale en los avisos de los últimos 30 días; en los antiguos, sobra. */
+export function isRecentForFollowBack(createdAt, now = Date.now()) {
+  const time = new Date(createdAt).getTime()
+  return Number.isFinite(time) && now - time < FOLLOW_BACK_DAYS * 24 * 60 * 60 * 1000
+}

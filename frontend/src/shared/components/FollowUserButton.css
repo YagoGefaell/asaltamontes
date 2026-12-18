@@ -34,6 +34,13 @@
   color: var(--on-primary);
 }
 
+/* T113: in a row, «Seguir» in outline; «Siguiendo»/«Solicitado» stay neutral */
+.follow-user-button.not-following.follow-user-button--outline {
+  background-color: transparent;
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
 .follow-user-button.following {
   background-color: transparent;
   color: var(--text-color);
@@ -48,6 +55,11 @@
   .follow-user-button.not-following:hover:not(:disabled) {
     background-color: var(--pressed-color);
     box-shadow: var(--shadow-sm);
+  }
+
+  .follow-user-button.not-following.follow-user-button--outline:hover:not(:disabled) {
+    background-color: var(--hover-color);
+    box-shadow: none;
   }
 
   .follow-user-button.following:hover:not(:disabled) {

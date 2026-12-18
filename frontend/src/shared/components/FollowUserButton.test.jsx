@@ -31,4 +31,11 @@ describe('FollowUserButton in a list (BUG-102)', () => {
     render(<FollowUserButton userId="ana" followLabel="Seguir también" />)
     expect(screen.getByRole('button', { name: 'Seguir a ana' })).toHaveTextContent('Seguir también')
   })
+
+  it('goes in outline in a row and says «Solicitar» for a private profile (T113)', () => {
+    render(<FollowUserButton userId="cris" isPrivate />)
+    const button = screen.getByRole('button', { name: 'Solicitar seguir a cris' })
+    expect(button).toHaveTextContent('Solicitar')
+    expect(button).toHaveClass('follow-user-button--outline')
+  })
 })

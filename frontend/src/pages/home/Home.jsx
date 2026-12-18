@@ -65,7 +65,7 @@ function RecommendedCommunities({ items }) {
               <CommunityName name={community.name} verified={community.verified} className="home-rail__name" />
               <span className="home-rail__meta">{community.city || `${community.memberCount} miembros`}</span>
             </Link>
-            <CommunityJoinButton communityId={community.id} role={community.role} joinLabel="Unirse" memberLabel="Miembro" />
+            <CommunityJoinButton communityId={community.id} role={community.role} joinLabel="Unirse" memberLabel="Miembro" outline />
           </li>
         ))}
       </ul>

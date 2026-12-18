@@ -7,9 +7,9 @@ import '../../../shared/components/FollowUserButton.css'
 /**
  * Follow button of another user's profile (T23a). It has three states: follow, requested (private profile waiting
  * for approval, tap to withdraw) and following. It waits for the server (no optimistic change) because the answer
- * decides which one it is.
+ * decides which one it is. `outline` draws «Seguir» in outline: in a row it is not the action of the screen (T113).
  */
-export default function ProfileFollowButton({ username, isFollowing = false, isFollowRequested = false, isPrivate = false, followLabel = 'Seguir', onChange }) {
+export default function ProfileFollowButton({ username, isFollowing = false, isFollowRequested = false, isPrivate = false, followLabel = 'Seguir', outline = false, onChange }) {
   const { incrementFollowing, decrementFollowing } = useAuth()
   const invalidate = useInvalidate()
   const [state, setState] = useState(isFollowing ? 'following' : isFollowRequested ? 'requested' : 'none')
@@ -49,7 +49,7 @@ export default function ProfileFollowButton({ username, isFollowing = false, isF
     <div className="follow-user-button-container">
       <button
         type="button"
-        className={`follow-user-button ${state === 'none' ? 'not-following' : 'following'}`}
+        className={`follow-user-button ${state === 'none' ? 'not-following' : 'following'}${outline ? ' follow-user-button--outline' : ''}`}
         onClick={click}
         disabled={busy}
         aria-label={`${action} ${username}`}

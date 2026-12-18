@@ -152,6 +152,13 @@ describe('Notifications page', () => {
     expect(screen.getAllByText(/Seguir también|Siguiendo/)).toHaveLength(2)
   })
 
+  it('an old new-follower notice has no follow-back button (T113)', () => {
+    const old = { ...follower, id: 'n5', createdAt: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000).toISOString() }
+    renderPage({ items: [old] })
+
+    expect(screen.queryByText(/Seguir también/)).toBeNull()
+  })
+
   it('a follow-back to a private profile already asked for says so (BUG-102)', () => {
     const requested = { ...follower, id: 'n4', actor: { ...follower.actor, username: 'cris', followRequestedByMe: true, privateProfile: true } }
     renderPage({ items: [requested] })
