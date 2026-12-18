@@ -36,12 +36,26 @@ describe('PendingAttendanceCards (T79c)', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('shows the whole title, with Sí and No below it (T120)', async () => {
+    const title = 'Tirada larga Montserrat por la cara norte con desnivel acumulado y vuelta por el valle'
+    getPendingAttendanceRequest.mockResolvedValue([{ id: 'e1', title }])
+    renderRow()
+    const link = await screen.findByRole('link', { name: title })
+    const question = link.closest('p')
+    expect(question).toHaveTextContent(`¿Fuiste a ${title}?`)
+    const answers = screen.getByRole('button', { name: 'Sí' }).parentElement
+    expect(answers).toContainElement(screen.getByRole('button', { name: 'No' }))
+    expect(question.compareDocumentPosition(answers) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(question).not.toContainElement(answers)
+  })
+
   it('says why it could not save in the row, and keeps asking', async () => {
     getPendingAttendanceRequest.mockResolvedValue([{ id: 'e1', title: 'Rodaje' }])
     markMyAttendanceRequest.mockRejectedValue(new Error('Ya no se puede cambiar la asistencia'))
     renderRow()
     fireEvent.click(await screen.findByRole('button', { name: 'No' }))
-    expect(await screen.findByText('Ya no se puede cambiar la asistencia')).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ya no se puede cambiar la asistencia')
+    expect(screen.getByRole('link', { name: 'Rodaje' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sí' })).toBeEnabled()
   })
 })
