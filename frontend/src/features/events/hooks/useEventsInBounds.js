@@ -6,12 +6,14 @@ export const BOUNDS_DEBOUNCE_MS = 400
 /**
  * Events of the visible map area. The search waits for the map to stop moving (debounce) and only the answer to
  * the latest one counts; the previous pins stay on screen meanwhile. `filters` must be memoized; no `bounds` yet = no request.
+ * `loaded`: some search has answered already (the map frames its first view on that answer, T111).
  */
 export function useEventsInBounds(bounds, filters, debounceMs = BOUNDS_DEBOUNCE_MS) {
   const [events, setEvents] = useState([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [loaded, setLoaded] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -26,6 +28,7 @@ export function useEventsInBounds(bounds, filters, debounceMs = BOUNDS_DEBOUNCE_
         setEvents(result.items)
         setTotal(result.total)
         setError(null)
+        setLoaded(true)
       } catch (err) {
         if (!superseded) setError(err.message)
       } finally {
@@ -40,5 +43,5 @@ export function useEventsInBounds(bounds, filters, debounceMs = BOUNDS_DEBOUNCE_
 
   const refetch = useCallback(() => setAttempt((n) => n + 1), [])
 
-  return { events, total, loading, error, refetch }
+  return { events, total, loading, loaded, error, refetch }
 }

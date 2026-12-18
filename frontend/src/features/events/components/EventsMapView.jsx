@@ -25,14 +25,28 @@ function BoundsReporter({ onBoundsChange }) {
   return null
 }
 
+/**
+ * Moves the map once to its first framing (T111, utils/mapFraming.js): the box of the events or her zone. The move
+ * ends in a `moveend`, so the page searches the new area and the list below follows the pins.
+ */
+function Framer({ framing }) {
+  const map = useMap()
+  useEffect(() => {
+    if (framing?.bounds) map.fitBounds(framing.bounds, { maxZoom: framing.maxZoom, padding: [32, 32], animate: false })
+    else if (framing?.center) map.setView(framing.center, framing.zoom, { animate: false })
+  }, [map, framing])
+  return null
+}
+
 /** Map of the events: one pin per event (`events` all have coordinates), hers in turquoise (T56b). Loaded lazily (React.lazy) with Leaflet. */
-export default function EventsMapView({ events, onBoundsChange }) {
+export default function EventsMapView({ events, onBoundsChange, framing }) {
   const { currentUser } = useAuth() ?? {}
   const username = currentUser?.username
   return (
     <MapContainer center={DEFAULT_CENTER} zoom={DEFAULT_ZOOM} scrollWheelZoom={false} className="event-map event-map--list">
       <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_TILES} />
       <BoundsReporter onBoundsChange={onBoundsChange} />
+      <Framer framing={framing} />
       {events.map((event) => (
         <Marker
           key={event.id}
