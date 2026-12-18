@@ -143,14 +143,6 @@
   color: var(--text-muted);
 }
 
-/* Q-4: what is still missing to publish, above the button */
-.event-form__missing {
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--warning-text);
-}
-
 /* T64a: three steps with their progress (UX-6). The form scrolls back to them below the sticky header */
 .event-form {
   scroll-margin-top: calc(56px + var(--space-2));

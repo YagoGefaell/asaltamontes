@@ -44,8 +44,9 @@ export const EMPTY_FORM = {
   communityId: '',
   // T57a/T57c
   durationMin: '',
-  level: '',
-  terrain: '',
+  // T104 (Q-5): still required to publish, but they start chosen; the distance has no default
+  level: 'ALL',
+  terrain: 'MIXED',
   paceMinSPerKm: '',
   paceMaxSPerKm: '',
   noOneLeftBehind: false,
@@ -236,16 +237,17 @@ const isUndefinedPlace = (name) => {
 }
 
 /**
- * What is still missing to publish (Q-4), in the order of the form, as the API's codes (T57b) with the words the button
- * uses: { meetingPoint: 'punto en el mapa', … }. Empty object = it can be published.
+ * What is still missing to publish (Q-4), in the order of the form, as the API's codes (T57b) with the error each
+ * field shows in red once she taps «Publicar» (T104): { meetingPoint: 'Marca el punto en el mapa', … }.
+ * Empty object = it can be published.
  */
 export function missingToPublish(values) {
   const missing = {}
-  if (values.latitude == null || values.longitude == null) missing.meetingPoint = 'punto en el mapa'
-  if (isUndefinedPlace(values.meetingPointName)) missing.meetingPointName = 'nombre del punto de encuentro'
-  if (toNumber(values.distanceKm) == null) missing.distanceKm = 'distancia'
-  if (!values.level) missing.level = 'nivel'
-  if (!values.terrain) missing.terrain = 'terreno'
+  if (values.latitude == null || values.longitude == null) missing.meetingPoint = 'Marca el punto en el mapa'
+  if (isUndefinedPlace(values.meetingPointName)) missing.meetingPointName = 'Escribe el punto de encuentro'
+  if (toNumber(values.distanceKm) == null) missing.distanceKm = 'Indica la distancia'
+  if (!values.level) missing.level = 'Elige el nivel'
+  if (!values.terrain) missing.terrain = 'Elige el terreno'
   return missing
 }
 

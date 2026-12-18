@@ -85,10 +85,11 @@ describe('validateEventForm (mirror of the API)', () => {
 })
 
 describe('payloads', () => {
-  it('create sends the instant, the zone and only the fields she filled', () => {
+  it('create sends the instant, the zone, the level and terrain it starts with and only the fields she filled', () => {
+    // T104 (Q-5): «Todos los niveles» and «Mixto» start chosen
     expect(toCreatePayload(valid, ZONE)).toEqual({
       title: 'Rodaje', type: 'MEETUP', startsAt: '2026-11-02T08:30:00.000Z', timezone: ZONE,
-      noOneLeftBehind: false, hasStop: false,
+      level: 'ALL', terrain: 'MIXED', noOneLeftBehind: false, hasStop: false,
     })
     const full = toCreatePayload({
       ...valid, title: ' Rodaje ', description: 'Suave', endsAt: '2026-11-02T11:30', latitude: 40.1, longitude: -3.7,
