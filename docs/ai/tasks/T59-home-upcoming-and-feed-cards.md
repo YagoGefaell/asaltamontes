@@ -39,6 +39,7 @@ Que una usuaria vea las quedadas próximas sin buscarlas y que la organizadora n
 - `PushPermissionCard` deja de salir al abrir Inicio por primera vez (I-4 queda para la Fase 2; aquí solo no empeorarlo: no se añade nada que pida permisos al abrir).
 
 #### Cómo quedó T59b
+> **2026-12-18 (T102):** la franja deja de ir intercalada y abre Inicio, bajo la cabecera (alternativa aprobada por Yago el 2026-12-17).
 - **Intercalada en el feed** (Yago en la PR 405), no arriba del todo: es un tipo más de fila de `suggestionRows.js`, el primero en los turnos («Próximas cerca de ti» → usuarias → comunidades), tras la 3.ª publicación y cada 7. En un feed corto sale tras la 3.ª o tras la última; con el feed vacío, antes de la fila de usuarias. Tarjetas con borde y sombra suave, como las de sugerencias.
 - `UpcomingNearStrip` (en `features/events`) pinta lo que le pasa Inicio (`useUpcomingNear`): con quedadas, la franja; si falla o no hay quedadas, nada. Sin zona (`radiusKm` null), la línea «Ve las quedadas de tu zona · Usar mi ubicación» (sin geolocalización en el navegador, enlace «Elegir mi zona» a Editar perfil).
 - «Usar mi ubicación»: GPS al pulsar (precisión baja), Photon `reverse` con la posición redondeada a 2 decimales → ciudad → `locateCity` → `PUT /api/users/me/zone` con la ciudad y **su centro**. La posición no llega al servidor.

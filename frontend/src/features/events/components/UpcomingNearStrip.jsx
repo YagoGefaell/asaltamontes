@@ -6,8 +6,8 @@ import '../../../shared/ui/SectionTitle.css'
 import './UpcomingNearStrip.css'
 
 /**
- * «Próximas cerca de ti» (T59b, V-1): a strip of compact cards with «Voy» on each, interleaved in the feed of Home like
- * the suggestions (Yago, PR 405; the data comes from Home, useUpcomingNear). Without events it is not there at all
+ * «Próximas cerca de ti» (T59b, V-1): a strip of compact cards with «Voy» on each, the first block of Home (T102; the
+ * data comes from Home, useUpcomingNear). Without events it is not there at all
  * (D-053.2: no empty state in Home). Without a zone, one line offers «Usar mi ubicación»: the GPS is asked only when
  * she taps it and only the city and its centre are saved (D-052.12, D-055).
  */

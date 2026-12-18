@@ -93,8 +93,9 @@ function SuggestedUsers({ items }) {
   );
 }
 
-// Home is the feed of posts (T22c) with rows interleaved (T29ax, see suggestionRows.js): «Próximas cerca de ti» (T59b),
-// users and communities. With an empty feed, the empty state offers the upcoming events and one row to start following.
+// Home opens with «Próximas cerca de ti» (T59b, first since T102: the event is the centre), then the feed of posts
+// (T22c) with rows of users and communities interleaved (T29ax, see suggestionRows.js). With an empty feed, one row to
+// start following.
 const Home = () => {
   const { totalUnreadCount } = useContext(ConversationsContext);
   const { unreadCount: unreadNotifications } = useNotifications();
@@ -113,13 +114,12 @@ const Home = () => {
   const { items: posts, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(getFeedRequest);
   const hasPeople = !people.loading && people.items.length > 0;
   const hasCommunities = !suggested.loading && suggested.items.length > 0;
-  // T59b: «Próximas cerca de ti» takes its turn among the rows; without events, only the «Usar mi ubicación» line if she has no zone
+  // T102: «Próximas cerca de ti» goes first; without events, only the «Usar mi ubicación» line if she has no zone
   const upcoming = useUpcomingNear();
   const hasUpcoming = !upcoming.loading && !upcoming.error && (upcoming.events.length > 0 || !upcoming.hasZone);
 
-  const available = { events: hasUpcoming, users: hasPeople, communities: hasCommunities };
+  const available = { users: hasPeople, communities: hasCommunities };
   const renderRow = (kind) => {
-    if (kind === 'events') return <UpcomingNearStrip events={upcoming.events} hasZone={upcoming.hasZone} reload={upcoming.reload} />;
     if (kind === 'users') return <SuggestedUsers items={people.items} />;
     return kind === 'communities' ? <RecommendedCommunities items={suggested.items} /> : null;
   };
@@ -148,6 +148,7 @@ const Home = () => {
         }
       />
 
+      {hasUpcoming && <UpcomingNearStrip events={upcoming.events} hasZone={upcoming.hasZone} reload={upcoming.reload} />}
       {!firstVisit && <PushPermissionCard />}
       {/* T79c: «¿Fuiste?» for the events she was going to and has not answered yet */}
       <PendingAttendanceCards />
@@ -165,7 +166,6 @@ const Home = () => {
         </div>
       )}
       {/* T86b (D-053.2): no empty state on Home; an empty feed just shows the rows below */}
-      {!loading && !error && posts.length === 0 && hasUpcoming && renderRow('events')}
       {!loading && !error && posts.length === 0 && renderRow(emptyFeedRow)}
       {!loading && !error && posts.map((post, index) => (
         <Fragment key={post.id}>

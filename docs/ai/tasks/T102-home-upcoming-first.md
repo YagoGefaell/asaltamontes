@@ -1,6 +1,6 @@
 # T102 — Inicio: la quedada al principio
 
-- **Estado:** pendiente (firme; OK de Yago, 2026-12-17)
+- **Estado:** hecho (OK de Yago, 2026-12-17)
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** T59b (hecha), T59c
 - **Rama sugerida:** `feat/T102-home-upcoming-first`
@@ -24,16 +24,20 @@ OK a la **alternativa**: solo cambia el orden de la franja existente (sin tarjet
 - Sin quedadas que mostrar, **no sale nada** (se mantiene la línea discreta «Usar mi ubicación» si no tiene zona). Sin estado vacío en Inicio.
 - «Usuarias para seguir» baja detrás de la franja; sus botones, en T113.
 
+## Cómo quedó
+- «Próximas cerca de ti» abre Inicio, justo bajo la cabecera y por encima de «¿Fuiste a …?» y de la tarjeta de notificaciones; ya no se intercala entre publicaciones ni se repite. Sin zona, la misma línea «Ve las quedadas de tu zona · Usar mi ubicación»; sin quedadas, nada.
+- `suggestionRows.js` solo reparte usuarias y comunidades (tras la 3.ª publicación y cada 7); con el feed vacío, la fila de usuarias va tras la franja.
+
 ## Fuera de alcance
 Lo no listado en los hallazgos de arriba; los bugs BUG-203 y BUG-204 tienen su propia ficha.
 
 ## Criterios de aceptación
-- [ ] Con quedadas próximas, la franja es lo primero que se ve bajo la cabecera, en 390 px y 360 px.
-- [ ] Sin quedadas, Inicio no muestra bloque vacío ni enlace nuevo.
-- [ ] No hay tarjetas de quedada verticales en el feed.
-- [ ] Las sugerencias de usuarias y comunidades siguen apareciendo (tras la franja).
-- [ ] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
-- [ ] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
+- [x] Con quedadas próximas, la franja es lo primero que se ve bajo la cabecera, en 390 px y 360 px.
+- [x] Sin quedadas, Inicio no muestra bloque vacío ni enlace nuevo.
+- [x] No hay tarjetas de quedada verticales en el feed.
+- [x] Las sugerencias de usuarias y comunidades siguen apareciendo (tras la franja).
+- [x] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
+- [x] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
 
 ## Pantalla de referencia (DESIGN)
 DESIGN §4 Inicio y `.section-title`.. Antes de tocar UI: `DESIGN-CHECKLIST.md`.

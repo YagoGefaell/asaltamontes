@@ -27,6 +27,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
   upcoming.events = []
+  upcoming.hasZone = true
   getRecommendedCommunitiesRequest.mockResolvedValue({ items: [], nextBefore: null })
   getRecommendedUsersRequest.mockResolvedValue({ items: [], nextBefore: null })
   getFeedRequest.mockResolvedValue({ items: [], nextBefore: null })
@@ -45,18 +46,45 @@ function renderHome({ notifications = 0, messages = 0 } = {}) {
 }
 
 describe('Home (T59b)', () => {
-  it('puts «Próximas cerca de ti» among the posts, after the 3rd, like the suggestions (PR 405)', async () => {
+  it('opens Home with «Próximas cerca de ti», before the posts, and does not repeat it among them (T102)', async () => {
     upcoming.events = [{ id: 'e1' }]
     getFeedRequest.mockResolvedValue({ items: [1, 2, 3, 4].map((n) => ({ id: `p${n}`, body: `Post ${n}` })), nextBefore: null })
     renderHome()
     const posts = await screen.findAllByTestId('post')
     const strip = screen.getByTestId('upcoming')
-    expect(posts[2].compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(strip.compareDocumentPosition(posts[3]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(strip.compareDocumentPosition(posts[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(strip.compareDocumentPosition(screen.getByTestId('pending-attendance')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getAllByTestId('upcoming')).toHaveLength(1)
   })
 
-  it('with an empty feed, still shows the events near her', async () => {
+  it('with an empty feed, shows the events near her and then the users to follow (T102)', async () => {
     upcoming.events = [{ id: 'e1' }]
+    getRecommendedUsersRequest.mockResolvedValue({ items: [{ username: 'ana', fullName: 'Ana' }], nextBefore: null })
+    renderHome()
+    const users = await screen.findByRole('region', { name: 'Usuarias para seguir' })
+    expect(screen.getByTestId('upcoming').compareDocumentPosition(users) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('with a long feed, the suggestions still come among the posts, after the strip (T102)', async () => {
+    upcoming.events = [{ id: 'e1' }]
+    getRecommendedUsersRequest.mockResolvedValue({ items: [{ username: 'ana', fullName: 'Ana' }], nextBefore: null })
+    getFeedRequest.mockResolvedValue({ items: [1, 2, 3, 4, 5, 6].map((n) => ({ id: `p${n}`, body: `Post ${n}` })), nextBefore: null })
+    renderHome()
+    const users = await screen.findByRole('region', { name: 'Usuarias para seguir' })
+    const posts = screen.getAllByTestId('post')
+    expect(posts[2].compareDocumentPosition(users) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(users.compareDocumentPosition(posts[3]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('without events near her and with a zone, shows no block at all (D-053.2)', async () => {
+    getFeedRequest.mockResolvedValue({ items: [{ id: 'p1', body: 'Post 1' }], nextBefore: null })
+    renderHome()
+    await screen.findAllByTestId('post')
+    expect(screen.queryByTestId('upcoming')).toBeNull()
+  })
+
+  it('without a zone, keeps the strip component for its «Usar mi ubicación» line', async () => {
+    upcoming.hasZone = false
     renderHome()
     expect(await screen.findByTestId('upcoming')).toBeTruthy()
   })
