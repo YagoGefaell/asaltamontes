@@ -27,8 +27,8 @@ describe('SettingsMenu', () => {
     navigate.mockReset()
     pwa.needRefresh = false
     auth.currentUser = { email: 'ana@example.com', isVerified: true }
-    admin.getAdminReportsRequest.mockReset().mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
-    admin.getAdminInvitesRequest.mockReset().mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
+    admin.getAdminReportsRequest.mockReset()
+    admin.getAdminInvitesRequest.mockReset()
   })
 
   it('logs out at once, without a confirmation', async () => {
@@ -119,31 +119,29 @@ describe('SettingsMenu', () => {
     expect(document.querySelector('.settings-menu').firstElementChild).toBe(notice)
   })
 
-  it('has no Moderación section for someone who is not staff', async () => {
-    admin.getAdminReportsRequest.mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
+  it('has no Moderación section for someone who is not staff, and asks nothing to /api/admin (T119)', () => {
+    auth.currentUser = { email: 'ana@example.com', isVerified: true, role: 'USER' }
     render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
-    await waitFor(() => expect(admin.getAdminReportsRequest).toHaveBeenCalled())
     expect(screen.queryByText('Moderación')).toBeNull()
+    expect(admin.getAdminReportsRequest).not.toHaveBeenCalled()
+    expect(admin.getAdminInvitesRequest).not.toHaveBeenCalled()
   })
 
-  it('gives a moderator one row per section, each to its own screen, without the ADMIN ones', async () => {
-    admin.getAdminReportsRequest.mockResolvedValue({ items: [] })
-    admin.getAdminInvitesRequest.mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
+  it('gives a moderator one row per section, each to its own screen, without the ADMIN ones', () => {
+    auth.currentUser = { email: 'ana@example.com', isVerified: true, role: 'MODERATOR' }
     render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
-    expect(await screen.findByRole('link', { name: /Denuncias/ })).toHaveAttribute('href', '/admin/reports')
+    expect(screen.getByRole('link', { name: /Denuncias/ })).toHaveAttribute('href', '/admin/reports')
     expect(screen.getByRole('link', { name: /^Feedback/ })).toHaveAttribute('href', '/admin/feedback')
-    await waitFor(() => expect(admin.getAdminInvitesRequest).toHaveBeenCalled())
     expect(screen.queryByRole('link', { name: /Verificaciones/ })).toBeNull()
     expect(screen.queryByRole('link', { name: /Invitaciones/ })).toBeNull()
     expect(screen.queryByRole('link', { name: /Estado/ })).toBeNull()
     expect(screen.queryByRole('link', { name: /Usuarias/ })).toBeNull()
   })
 
-  it('adds Verificaciones and Invitaciones for an ADMIN', async () => {
-    admin.getAdminReportsRequest.mockResolvedValue({ items: [] })
-    admin.getAdminInvitesRequest.mockResolvedValue({ items: [] })
+  it('adds Verificaciones and Invitaciones for an ADMIN', () => {
+    auth.currentUser = { email: 'ana@example.com', isVerified: true, role: 'ADMIN' }
     render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
-    expect(await screen.findByRole('link', { name: /Verificaciones/ })).toHaveAttribute('href', '/admin/verifications')
+    expect(screen.getByRole('link', { name: /Verificaciones/ })).toHaveAttribute('href', '/admin/verifications')
     expect(screen.getByRole('link', { name: /Invitaciones/ })).toHaveAttribute('href', '/admin/invites')
     expect(screen.getByRole('link', { name: /Estado/ })).toHaveAttribute('href', '/admin/status')
     expect(screen.getByRole('link', { name: /Métricas/ })).toHaveAttribute('href', '/admin/metrics')

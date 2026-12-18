@@ -8,6 +8,8 @@ import AdminUsers from './AdminUsers.jsx'
 import AdminUserDetail from './AdminUserDetail.jsx'
 import * as service from '../../features/admin/services/admin.service.js'
 
+const session = vi.hoisted(() => ({ role: 'ADMIN' }))
+vi.mock('../../features/auth/hooks/useAuth.js', () => ({ useAuth: () => ({ currentUser: { username: 'yago', role: session.role } }) }))
 vi.mock('../../features/admin/services/admin.service.js', () => ({
   getAdminUsersRequest: vi.fn(),
   getAdminUserRequest: vi.fn(),
@@ -61,6 +63,7 @@ function renderUsers(path = '/admin/users') {
 
 describe('Usuarias (T46c)', () => {
   beforeEach(() => {
+    session.role = 'ADMIN'
     vi.clearAllMocks()
     service.getAdminInvitesRequest.mockResolvedValue({ items: [] })
   })
@@ -124,7 +127,7 @@ describe('Usuarias (T46c)', () => {
   })
 
   it('has no «Usuarias» for a moderator', async () => {
-    service.getAdminInvitesRequest.mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
+    session.role = 'MODERATOR'
     renderUsers()
     expect(await screen.findByText('cola de denuncias')).toBeInTheDocument()
     expect(service.getAdminUsersRequest).not.toHaveBeenCalled()
@@ -133,6 +136,7 @@ describe('Usuarias (T46c)', () => {
 
 describe('Detalle de usuaria (T46c)', () => {
   beforeEach(() => {
+    session.role = 'ADMIN'
     vi.clearAllMocks()
     service.getAdminInvitesRequest.mockResolvedValue({ items: [] })
   })
