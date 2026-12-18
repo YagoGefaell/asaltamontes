@@ -79,6 +79,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
     // Chat list by cursor over (last_message_at DESC NULLS LAST, id DESC) (T10b). PostgreSQL starts from the
     // participations of the user (idx_conversation_participants_user) and sorts only her chats: no index on
     // conversations helps here, and one on last_message_at would slow down every message (EXPLAIN in #44).
+    // A private chat is named by her full name, or her username when she has none; the username travels apart (T108).
     // Three queries instead of optional parameters, so PostgreSQL always gets typed ones (as in MessageRepository).
     // Archived chats (T65c) are read from where they belong, not from the list.
     @Query("""
@@ -86,8 +87,9 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             c.publicId,
             CASE 
                 WHEN c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.GROUP THEN c.groupName 
-                ELSE otherUser.username 
+                ELSE COALESCE(NULLIF(TRIM(otherProfile.fullName), ''), otherUser.username)
             END,
+            otherUser.username,
             CASE 
                 WHEN c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.GROUP THEN c.groupImage 
                 ELSE otherProfile.profilePictureUrl 
@@ -117,8 +119,9 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             c.publicId,
             CASE 
                 WHEN c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.GROUP THEN c.groupName 
-                ELSE otherUser.username 
+                ELSE COALESCE(NULLIF(TRIM(otherProfile.fullName), ''), otherUser.username)
             END,
+            otherUser.username,
             CASE 
                 WHEN c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.GROUP THEN c.groupImage 
                 ELSE otherProfile.profilePictureUrl 
@@ -152,8 +155,9 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             c.publicId,
             CASE 
                 WHEN c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.GROUP THEN c.groupName 
-                ELSE otherUser.username 
+                ELSE COALESCE(NULLIF(TRIM(otherProfile.fullName), ''), otherUser.username)
             END,
+            otherUser.username,
             CASE 
                 WHEN c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.GROUP THEN c.groupImage 
                 ELSE otherProfile.profilePictureUrl 

@@ -69,6 +69,26 @@ class ChatListIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void privateChat_isNamedByHerFullName_withHerUsernameApart_andByHerUsernameWithoutOne() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount alba = testData.createUser();
+        UserAccount nameless = testData.createUser();
+        jdbcTemplate.update("UPDATE user_profiles SET full_name = 'Alba Pereira' WHERE user_id = ?", alba.getId());
+        jdbcTemplate.update("UPDATE user_profiles SET full_name = '  ' WHERE user_id = ?", nameless.getId());
+        UUID withName = testData.createPrivateConversation(ana, alba);
+        UUID withoutName = testData.createPrivateConversation(ana, nameless);
+
+        List<ChatSummaryDto> items = fetch(chats(), ana).items();
+
+        ChatSummaryDto named = items.stream().filter(c -> c.conversationId().equals(withName)).findFirst().orElseThrow();
+        assertThat(named.displayName()).isEqualTo("Alba Pereira");
+        assertThat(named.username()).isEqualTo(alba.getUsername());
+        ChatSummaryDto unnamed = items.stream().filter(c -> c.conversationId().equals(withoutName)).findFirst().orElseThrow();
+        assertThat(unnamed.displayName()).isEqualTo(nameless.getUsername());
+        assertThat(unnamed.username()).isEqualTo(nameless.getUsername());
+    }
+
+    @Test
     void unreadChats_countsChatsOutsideThePageToo() throws Exception {
         UserAccount ana = testData.createUser();
         for (int i = 0; i < 5; i++) {

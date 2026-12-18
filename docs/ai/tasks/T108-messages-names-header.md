@@ -1,6 +1,6 @@
 # T108 — Mensajes: nombre completo en los DM y subtítulo del chat de quedada
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** —
 - **Rama sugerida:** `feat/T108-messages-names-header`
@@ -26,11 +26,11 @@ Que las conversaciones se reconozcan por el nombre de la persona y que el chat d
 Lo no listado en los hallazgos de arriba; los bugs BUG-203 y BUG-204 tienen su propia ficha.
 
 ## Criterios de aceptación
-- [ ] Ningún DM muestra el `username` como título si hay nombre.
-- [ ] Título y subtítulo de la cabecera nunca son iguales.
-- [ ] El chat de quedada muestra fecha corta y enlaza a la ficha.
-- [ ] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
-- [ ] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
+- [x] Ningún DM muestra el `username` como título si hay nombre.
+- [x] Título y subtítulo de la cabecera nunca son iguales.
+- [x] El chat de quedada muestra fecha corta y enlaza a la ficha.
+- [x] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
+- [x] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
 
 ## Pantalla de referencia (DESIGN)
 DESIGN §4 Mensajes.. Antes de tocar UI: `DESIGN-CHECKLIST.md`.
@@ -39,4 +39,5 @@ DESIGN §4 Mensajes.. Antes de tocar UI: `DESIGN-CHECKLIST.md`.
 - Tests de la lista de conversaciones y de `ChatHeader`.
 
 ## Notas y riesgos
+- Implementado: la lista (`ChatSummaryDto`) trae `displayName` = nombre completo (o el username si no tiene) y `username` aparte; el `origin` de los detalles del grupo trae `startsAt` y `timezone` de la quedada. En la lista el `@username` va junto al nombre (la segunda línea sigue siendo el último mensaje, DESIGN §4 Listas).
 No se tocan bandeja ni filtros por tipo (T67 descartada); el icono de tipo (T109) se descartó.

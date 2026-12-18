@@ -450,10 +450,11 @@ public class GroupService {
         Long ref = conversation.getManagedRefId();
         return switch (conversation.getManagedBy()) {
             case COMMUNITY -> communityRepository.findById(ref)
-                    .map(community -> new GroupOriginDto(ManagedBy.COMMUNITY, community.getSlug(), null, community.getName()))
+                    .map(community -> new GroupOriginDto(ManagedBy.COMMUNITY, community.getSlug(), null, community.getName(), null, null))
                     .orElse(null);
             case EVENT -> eventRepository.findById(ref)
-                    .map(event -> new GroupOriginDto(ManagedBy.EVENT, null, event.getPublicId(), event.getTitle()))
+                    .map(event -> new GroupOriginDto(ManagedBy.EVENT, null, event.getPublicId(), event.getTitle(),
+                            event.getStartsAt(), event.getTimezone()))
                     .orElse(null);
             case NONE -> null;
         };

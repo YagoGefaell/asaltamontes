@@ -165,7 +165,7 @@ export const ConversationsProvider = ({ children }) => {
   const ensurePrivateConversation = useCallback(async (chat) => {
     if (chat?.id) return chat;
 
-    const recipientUsername = chat?.name;
+    const recipientUsername = chat?.username || chat?.name;
     if (!recipientUsername) {
       throw new Error("Usuaria de destino no válida");
     }
@@ -212,7 +212,8 @@ export const ConversationsProvider = ({ children }) => {
     const mappedChat = {
       id: createdConversationId,
       type: createdConversation?.type || "INDIVIDUAL",
-      name: createdConversation?.displayName || createdConversation?.username || recipientUsername,
+      name: createdConversation?.displayName || chat?.name || recipientUsername,
+      username: recipientUsername,
       avatar: chat?.avatar || recipientUsername.trim().charAt(0).toUpperCase() || "?",
       avatarUrl: createdConversation?.displayImage || chat?.avatarUrl || null,
       unreadCount: 0,
@@ -587,6 +588,7 @@ export const ConversationsProvider = ({ children }) => {
             id: conversationId,
             type: fallbackType,
             name: fallbackUsername,
+            username: fallbackUsername,
             avatar: firstChar || "?",
             avatarUrl: null,
             unreadCount: isCurrentlyReading || isMyOwnMessage ? 0 : 1,

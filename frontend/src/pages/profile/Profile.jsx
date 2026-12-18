@@ -67,6 +67,7 @@ function Profile({
         state: {
           selectedConversation: {
             username: profileData.username,
+            fullName: profileData.fullName?.trim() || null,
             avatarUrl: profileData.profilePictureUrl || null,
           },
         },

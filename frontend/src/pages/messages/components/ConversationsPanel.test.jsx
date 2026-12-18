@@ -20,6 +20,18 @@ function renderPane(props = {}) {
 }
 
 describe('ConversationsPanel', () => {
+  it('names a private chat by her full name, with her @username beside it (T108)', () => {
+    renderPane({ chats: [
+      { id: 'a', type: 'INDIVIDUAL', name: 'Alba Pereira', username: 'alba.montes', lastMsg: 'hola' },
+      { id: 'b', type: 'INDIVIDUAL', name: 'bea', username: 'bea', lastMsg: 'hola' },
+    ] })
+
+    expect(screen.getByText('@alba.montes')).toBeInTheDocument()
+    expect(screen.getByText('Alba Pereira', { exact: false })).toBeInTheDocument()
+    // Without a name the title already is her username: no @ repeating it
+    expect(screen.queryByText('@bea')).not.toBeInTheDocument()
+  })
+
   it('with no conversations, one line whose link creates a group (T86b)', () => {
     const onCreateGroup = vi.fn()
     renderPane({ onCreateGroup })
