@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FaCamera, FaTimes } from "react-icons/fa";
-import Button from "../../../shared/forms/Button";
+import { FaCamera, FaPlus, FaTimes } from "react-icons/fa";
 import { MEDIA_PURPOSE, uploadImage, validateImageFile } from "../../media/services/media.service";
 import { POST_MEDIA_MAX } from "../services/posts.service";
 import "./PostPhotosPicker.css";
@@ -58,9 +57,18 @@ export default function PostPhotosPicker({ photos, onChange, onUploadingChange, 
 
   const full = photos.length + pending >= POST_MEDIA_MAX;
 
+  const choose = () => inputRef.current?.click();
+  const empty = photos.length === 0 && pending === 0;
+
   return (
     <div className="post-photos">
-      {(photos.length > 0 || pending > 0) && (
+      {empty ? (
+        // Photo first, like the other guided creations: the whole zone is the button
+        <button type="button" className="post-photos__zone" onClick={choose} disabled={disabled}>
+          <FaCamera aria-hidden="true" className="post-photos__zone-icon" />
+          Añadir fotos
+        </button>
+      ) : (
         <ul className="post-photos__list">
           {photos.map((photo) => (
             <li key={photo.key} className="post-photos__item">
@@ -73,12 +81,16 @@ export default function PostPhotosPicker({ photos, onChange, onUploadingChange, 
           {Array.from({ length: pending }, (_, index) => (
             <li key={`pending-${index}`} className="post-photos__item post-photos__item--pending" role="progressbar" aria-label="Subiendo foto" />
           ))}
+          {!full && (
+            <li className="post-photos__item">
+              <button type="button" className="post-photos__add" onClick={choose} disabled={disabled} aria-label="Añadir más fotos">
+                <FaPlus aria-hidden="true" />
+              </button>
+            </li>
+          )}
         </ul>
       )}
       <input ref={inputRef} type="file" accept="image/*" multiple hidden data-testid="post-photos-input" onChange={handleFiles} />
-      <Button variant="outline" size="small" onClick={() => inputRef.current?.click()} disabled={disabled || full}>
-        <FaCamera aria-hidden="true" /> {photos.length > 0 ? "Añadir más fotos" : "Añadir fotos"}
-      </Button>
       {error && <p className="post-photos__error" role="alert">{error}</p>}
     </div>
   );

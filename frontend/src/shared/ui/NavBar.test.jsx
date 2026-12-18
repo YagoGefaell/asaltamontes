@@ -29,7 +29,8 @@ describe('NavBar', () => {
     const options = within(sheet).getAllByRole('link')
     expect(options.map((o) => o.getAttribute('href'))).toEqual(['/events/new', '/posts/new'])
     expect(options[0]).toHaveTextContent('Quedada')
-    expect(options[0]).toHaveTextContent('Organiza una salida y que se apunten')
+    expect(options[0]).toHaveTextContent('Organiza una salida')
+    expect(options[0]).not.toHaveTextContent('que se apunten')
     expect(options[1]).toHaveTextContent('Publicación')
   })
 

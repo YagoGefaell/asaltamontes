@@ -3,7 +3,9 @@ import { useNavigate } from "react-router-dom";
 import Button from "../../shared/forms/Button";
 import FormError from "../../shared/forms/FormError";
 import Input from "../../shared/forms/Input";
+import BottomSheet from "../../shared/ui/BottomSheet";
 import PageHeader from "../../shared/ui/PageHeader";
+import { SettingsGroup } from "../../shared/ui/SettingsRows";
 import PostPhotosPicker from "../../features/posts/components/PostPhotosPicker";
 import { POST_BODY_MAX, createPostRequest } from "../../features/posts/services/posts.service";
 import { getOrganizableCommunitiesRequest } from "../../features/communities/services/communities.service";
@@ -22,7 +24,10 @@ function submitError(error) {
   return error.message;
 }
 
-/** Create a publication (T22b) on its own screen: where (her profile or a community she moderates), text and up to 4 photos. */
+/**
+ * Create a publication (T22b) on its own screen: photos first, then the text and, at the end, where it goes
+ * (her profile or a community she moderates; T107). The destination row only shows when there is a choice.
+ */
 export default function PostCreate() {
   const navigate = useNavigate();
   const goBack = useBack("/home");
@@ -34,6 +39,7 @@ export default function PostCreate() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [bodyError, setBodyError] = useState("");
+  const [destinationOpen, setDestinationOpen] = useState(false);
 
   // Only owner and moderators publish in a community (D-025)
   useEffect(() => {
@@ -43,6 +49,13 @@ export default function PostCreate() {
       .catch((loadError) => active && setError(loadError.message));
     return () => { active = false; };
   }, []);
+
+  const destinationName = communities.find((community) => community.slug === destination)?.name ?? "Mi perfil";
+
+  const choose = (slug) => {
+    setDestination(slug);
+    setDestinationOpen(false);
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -72,17 +85,11 @@ export default function PostCreate() {
     <div className="post-create">
       <PageHeader title="Nueva publicación" onBack={goBack} backLabel="Volver" />
       <form className="post-create__form" onSubmit={submit} noValidate>
-        <Input as="select" id="post-destination" label="Publicar en" aria-label="Publicar en" value={destination} onChange={(e) => setDestination(e.target.value)}>
-          <option value={PROFILE}>Mi perfil</option>
-          {communities.map((community) => (
-            <option key={community.id} value={community.slug}>{community.name}</option>
-          ))}
-        </Input>
+        <PostPhotosPicker photos={photos} onChange={setPhotos} onUploadingChange={setUploading} disabled={submitting} />
         <div>
           <Input
             as="textarea"
             id="post-body"
-            label="Texto"
             aria-label="Texto"
             rows={6}
             maxLength={POST_BODY_MAX}
@@ -93,10 +100,29 @@ export default function PostCreate() {
           />
           <p className="post-create__counter" aria-live="polite">{body.length}/{POST_BODY_MAX}</p>
         </div>
-        <PostPhotosPicker photos={photos} onChange={setPhotos} onUploadingChange={setUploading} disabled={submitting} />
+        {communities.length > 0 && (
+          <p className="post-create__destination">
+            <span>Publicas en <strong>{destinationName}</strong></span>
+            <button type="button" className="post-create__change" onClick={() => setDestinationOpen(true)} disabled={submitting}>
+              Cambiar
+            </button>
+          </p>
+        )}
         <FormError message={error} />
         <Button type="submit" variant="primary" loading={submitting} disabled={submitting || uploading}>Publicar</Button>
       </form>
+      <BottomSheet open={destinationOpen} title="Publicar en" onClose={() => setDestinationOpen(false)}>
+        <SettingsGroup>
+          {[{ slug: PROFILE, name: "Mi perfil" }, ...communities].map((option) => (
+            <li key={option.slug}>
+              <label className="settings-row post-create__option">
+                <span className="settings-row__text">{option.name}</span>
+                <input type="radio" name="post-destination" checked={destination === option.slug} onChange={() => choose(option.slug)} />
+              </label>
+            </li>
+          ))}
+        </SettingsGroup>
+      </BottomSheet>
     </div>
   );
 }
