@@ -121,20 +121,6 @@
   font-weight: 600;
 }
 
-/* Her own profile (T116, Pf-2): «Editar perfil» compact, to the left, not as wide as a main action */
-.pf-actions--own > * {
-  flex: none;
-}
-
-.pf-actions--own button.btn {
-  width: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-4);
-  font-size: var(--text-sm);
-}
-
 /* Scrollable profile (D-079, T97): sections one under the other, no tabs */
 .pf-section {
   margin-top: var(--space-4);
