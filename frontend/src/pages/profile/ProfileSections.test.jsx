@@ -9,7 +9,7 @@ import { getUserPostsRequest } from '../../features/posts/services/posts.service
 vi.mock('../../features/events/services/events.service', () => ({ getUserEventsRequest: vi.fn(), getMyDraftsRequest: vi.fn() }))
 vi.mock('../../features/communities/services/communities.service', () => ({ getMyCommunitiesRequest: vi.fn(), getUserCommunitiesRequest: vi.fn() }))
 vi.mock('../../features/posts/services/posts.service', () => ({ getUserPostsRequest: vi.fn() }))
-vi.mock('../../features/events/components/EventCard', () => ({ default: ({ event, variant }) => <article data-variant={variant}>{event.title}</article> }))
+vi.mock('../../features/events/components/EventCard', () => ({ default: ({ event, variant, ofOrganizer }) => <article data-variant={variant} data-of-organizer={String(Boolean(ofOrganizer))}>{event.title}</article> }))
 vi.mock('../../features/posts/components/PostCard', () => ({ default: ({ post }) => <article>{post.text}</article> }))
 
 const page = (items, hasMore = false) => ({ items, hasMore, page: 0 })
@@ -51,6 +51,8 @@ describe('ProfileEventsSection (D-079.3)', () => {
     const { unmount } = renderIn(<ProfileEventsSection username="bea" isOwn={false} attendedCount={0} />)
     const row = await screen.findByRole('list', { name: 'Quedadas que organiza' })
     expect(row.querySelector('article')).toHaveAttribute('data-variant', 'compact')
+    // T116 (Pf-1): her own list, so the card leaves out «Quedada de …» and the place
+    expect(row.querySelector('article')).toHaveAttribute('data-of-organizer', 'true')
     expect(screen.queryByRole('link', { name: 'Ver todas las que organiza' })).toBeNull()
     unmount()
     getUserEventsRequest.mockResolvedValue(page([{ id: 'a', title: 'A' }, { id: 'b', title: 'B' }]))

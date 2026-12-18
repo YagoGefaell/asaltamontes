@@ -43,6 +43,13 @@ describe('EventCard (T58b, UX-1)', () => {
     expect(screen.queryByText('Asaltamontes Vigo')).not.toBeInTheDocument()
   })
 
+  it('in the list of what she organizes, no «Quedada de …» and no place: the detail has it (T116, Pf-1)', () => {
+    card({ hostedByCommunity: false }, { variant: 'compact', ofOrganizer: true })
+    expect(screen.getByText('Escaleras + trote')).toBeInTheDocument()
+    expect(screen.queryByText(/Quedada de/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Castrelos')).not.toBeInTheDocument()
+  })
+
   it('her name carries the ✓ when her account is verified (T77)', () => {
     const { rerender } = card({ hostedByCommunity: false, organizerVerified: true })
     expect(screen.getByRole('img', { name: 'Verificada' })).toBeInTheDocument()

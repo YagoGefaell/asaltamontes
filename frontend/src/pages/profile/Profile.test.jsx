@@ -67,7 +67,10 @@ describe('Profile (own)', () => {
     expect(screen.queryByText('Intermedia')).toBeNull()
     expect(screen.queryByText(/nivel/i)).toBeNull()
     expect(screen.queryByText(/Aquí podrías/)).toBeNull()
-    expect(screen.getByRole('button', { name: 'Editar perfil' })).toBeTruthy()
+    // T116 (Pf-2): a compact secondary button, not a full-width main action
+    const edit = screen.getByRole('button', { name: 'Editar perfil' })
+    expect(edit).toHaveClass('secondary')
+    expect(edit.closest('.pf-actions')).toHaveClass('pf-actions--own')
     // T86a: «Primeros pasos» lives on her own profile
     expect(screen.getByText('primeros-pasos')).toBeTruthy()
     expect(screen.queryByRole('tablist')).toBeNull()

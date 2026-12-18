@@ -2,7 +2,7 @@ import "./Profile.css";
 import { useState, useEffect } from "react";
 import { FaLock } from "react-icons/fa";
 import { VerifiedBadge } from "../../shared/ui/VerifiedBadge";
-import { FiSettings } from "react-icons/fi";
+import { FiEdit2, FiSettings } from "react-icons/fi";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useUserProfile } from "../../features/users/hooks/useUserProfile";
@@ -217,9 +217,13 @@ function Profile({
         <p className="pf-blocked">Has bloqueado a esta usuaria.</p>
       )}
 
-      <div className="pf-actions">
+      <div className={`pf-actions${isOwnProfile ? " pf-actions--own" : ""}`}>
         {isOwnProfile ? (
-          <Button variant="secondary" onClick={() => navigate("/settings/profile")}>Editar perfil</Button>
+          // T116 (Pf-2): compact, it is not the main action of her profile
+          <Button variant="secondary" onClick={() => navigate("/settings/profile")}>
+            <FiEdit2 aria-hidden="true" />
+            Editar perfil
+          </Button>
         ) : (
           !isBlockedByMe && (
             <>
