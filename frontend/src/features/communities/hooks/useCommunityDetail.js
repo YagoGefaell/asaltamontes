@@ -1,58 +1,44 @@
 import { useState, useEffect, useCallback } from 'react'
 import { getCommunityRequest } from '../services/communities.service'
 
+// BUG-203: the result remembers the slug it was asked for. While another slug loads, the previous
+// community is not returned (so the page never shows it nor redirects to it) and late answers are dropped.
 export function useCommunityDetail(slug) {
-  const [community, setCommunity] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
+  const [result, setResult] = useState({ slug: null, community: null, error: null })
+  const [reloads, setReloads] = useState(0)
 
   useEffect(() => {
-    if (!slug) {
-      setError('Nombre de comunidad inválido')
-      setLoading(false)
-      return
+    if (!slug) return undefined
+
+    let current = true
+    getCommunityRequest(slug)
+      .then((communityData) => {
+        if (current) setResult({ slug, community: communityData, error: null })
+      })
+      .catch((err) => {
+        if (current) setResult({ slug, community: null, error: err.message || 'Error cargando comunidad' })
+      })
+    return () => {
+      current = false
     }
+  }, [slug, reloads])
 
-    setLoading(true)
-    setError(null)
+  const refetch = useCallback(() => {
+    setResult((prev) => ({ ...prev, slug: null }))
+    setReloads((n) => n + 1)
+  }, [])
 
-    const fetchCommunityDetail = async () => {
-      try {
-        const communityData = await getCommunityRequest(slug)
-        setCommunity(communityData)
-        setError(null)
-      } catch (err) {
-        setError(err.message || 'Error cargando comunidad')
-        setCommunity(null)
-      } finally {
-        setLoading(false)
-      }
-    }
+  const setCommunity = useCallback((update) => {
+    setResult((prev) => ({
+      ...prev,
+      community: typeof update === 'function' ? update(prev.community) : update,
+    }))
+  }, [])
 
-    fetchCommunityDetail()
-  }, [slug])
-
-  const refetch = useCallback(async () => {
-    if (!slug) {
-      setError('Nombre de comunidad inválido')
-      setLoading(false)
-      return
-    }
-
-    setLoading(true)
-    setError(null)
-
-    try {
-      const communityData = await getCommunityRequest(slug)
-      setCommunity(communityData)
-      setError(null)
-    } catch (err) {
-      setError(err.message || 'Error cargando comunidad')
-      setCommunity(null)
-    } finally {
-      setLoading(false)
-    }
-  }, [slug])
+  const fresh = Boolean(slug) && result.slug === slug
+  const community = fresh ? result.community : null
+  const error = !slug ? 'Nombre de comunidad inválido' : fresh ? result.error : null
+  const loading = Boolean(slug) && !fresh
 
   return { community, setCommunity, loading, error, refetch }
 }

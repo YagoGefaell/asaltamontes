@@ -1,10 +1,10 @@
 # BUG-203 — La ficha de comunidad vuelve a la comunidad anterior al cambiar de slug
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** frontend/communities
-- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
+- **Tarea que lo resuelve:** ninguna (PR `fix/ia-203-204`)
 - **Detectado:** 2026-12-17, auditoría de UI (navegación entre dos comunidades con Playwright)
 
 ## Dónde

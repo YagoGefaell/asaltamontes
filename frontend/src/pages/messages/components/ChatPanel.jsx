@@ -88,6 +88,9 @@ const ChatPane = ({
   websocketStatus = "connected",
 }) => {
   const isGroup = selectedChat.type === "GROUP";
+  // BUG-204: only a private chat has someone to address; a quedada or group chat has a name, not a handle
+  const handle = `@${selectedChat.username || selectedChat.name}`;
+  const emptyTitle = !canWrite ? "Todavía no hay mensajes" : isGroup ? "Aún no hay mensajes" : `Empieza la conversación con ${handle}`;
   const containerRef = useRef(null);
   const topSentinelRef = useRef(null);
   // Scroll height before an older page is added, to keep the same messages on screen afterwards
@@ -297,7 +300,7 @@ const ChatPane = ({
             <span className="chat-status">
               {isGroup
                 ? groupSubtitle(groupParticipants?.names, groupParticipants?.count)
-                : `@${selectedChat.name}`}
+                : handle}
             </span>
           </span>
         </button>
@@ -338,7 +341,7 @@ const ChatPane = ({
         )}
         {historyStatus === "loaded" && currentMessages.length === 0 && (
           <EmptyState
-            title={canWrite ? `Empieza la conversación con @${selectedChat.name}` : "Todavía no hay mensajes"}
+            title={emptyTitle}
             description={canWrite ? "Escribe el primer mensaje abajo." : undefined}
           />
         )}

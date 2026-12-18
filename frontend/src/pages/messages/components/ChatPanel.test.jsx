@@ -102,6 +102,20 @@ describe('ChatPanel', () => {
     expect(screen.getByText('Empieza la conversación con @Bea')).toBeInTheDocument()
   })
 
+  it('addresses the empty private chat by username, not by display name (BUG-204)', () => {
+    renderPanel({ historyStatus: 'loaded', selectedChat: { id: 1, name: 'Bea García', username: 'bea', type: 'INDIVIDUAL' } })
+
+    expect(screen.getByText('Empieza la conversación con @bea')).toBeInTheDocument()
+  })
+
+  it('does not address a quedada or group chat with @ when it is empty (BUG-204)', () => {
+    renderPanel({ historyStatus: 'loaded', selectedChat: { id: 2, name: 'Cuestas en Castrelos', type: 'GROUP' } })
+
+    expect(screen.getByText('Aún no hay mensajes')).toBeInTheDocument()
+    expect(screen.getByText('Escribe el primer mensaje abajo.')).toBeInTheDocument()
+    expect(screen.queryByText(/@Cuestas en Castrelos/)).not.toBeInTheDocument()
+  })
+
   it('announces new messages politely in a labelled log region', () => {
     renderPanel()
 
