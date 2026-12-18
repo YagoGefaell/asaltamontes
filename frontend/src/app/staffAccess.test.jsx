@@ -265,7 +265,7 @@ describe('a private address opened without a session (BUG-140)', () => {
     const chat = '/messages?conversation=01a18240-696f-77af-af2f-ba9d6b6e5e6b'
     renderApp(chat)
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Iniciar Sesión' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Iniciar sesión' }))
     fireEvent.change(await screen.findByLabelText('Nombre de usuaria'), { target: { value: 'someone' } })
     fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'secret-password' } })
     fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
@@ -280,7 +280,7 @@ describe('a private address opened without a session (BUG-140)', () => {
     renderApp('/settings')
 
     fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Iniciar Sesión' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Iniciar sesión' }))
     usersService.getMeRequest.mockResolvedValue(me())
     fireEvent.change(await screen.findByLabelText('Nombre de usuaria'), { target: { value: 'someone' } })
     fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'secret-password' } })
