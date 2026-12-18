@@ -503,7 +503,7 @@ public class GroupService {
 
         conversationRepository.updateLastMessage(conversation.getId(), MessageService.preview(content), at, null);
         participantRepository.incrementUnreadExceptSender(conversation.getId(), actorId);
-        eventPublisher.publishEvent(new MessageSentEvent(new MessageDto(saved.getPublicId(), conversation.getPublicId(),
+        eventPublisher.publishEvent(MessageSentEvent.system(new MessageDto(saved.getPublicId(), conversation.getPublicId(),
                 null, content, at, MessageType.SYSTEM, payload)));
     }
 }

@@ -17,7 +17,9 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import io.github.yagogefaell.asaltamontes.message.dto.MessageDto;
 import io.github.yagogefaell.asaltamontes.message.service.MessageService;
+import io.github.yagogefaell.asaltamontes.push.service.PushDispatcher;
 import io.github.yagogefaell.asaltamontes.push.service.PushMessage;
 import io.github.yagogefaell.asaltamontes.push.service.PushSender.Result;
 import io.github.yagogefaell.asaltamontes.support.StompTestClient;
@@ -41,6 +43,7 @@ class PushDispatcherIT extends AbstractIntegrationTest {
 
     @Autowired private MessageService messageService;
     @Autowired private JdbcTemplate jdbc;
+    @Autowired private PushDispatcher dispatcher;
 
     private String device(UserAccount user) {
         String endpoint = "https://fcm.googleapis.com/fcm/send/" + UUID.randomUUID();
@@ -90,6 +93,25 @@ class PushDispatcherIT extends AbstractIntegrationTest {
         assertThat(push.tag()).isEqualTo("chat:" + chat);
         assertThat(push.kind()).isEqualTo("message");
         assertThat(push.badge()).isEqualTo(1);
+        assertThat(messagesOf(anaDevice)).isEmpty();
+    }
+
+    /** BUG-135: the author goes by her id; a username renamed and taken by someone else before the push changes nothing. */
+    @Test
+    void theAuthorIsKnownByHerId_evenIfHerOldUsernameNowBelongsToTheRecipient() {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UUID chat = testData.createPrivateConversation(ana, bea);
+        String anaDevice = device(ana);
+        String beaDevice = device(bea);
+        String oldName = ana.getUsername();
+        jdbc.update("UPDATE users SET username = ? WHERE id = ?", oldName + "x", ana.getId());
+        jdbc.update("UPDATE users SET username = ? WHERE id = ?", oldName, bea.getId());
+
+        dispatcher.dispatchChatMessage(new MessageDto(UUID.randomUUID(), chat, oldName, "hola", java.time.LocalDateTime.now(),
+                null, "Ana"), ana.getId());
+
+        assertThat(messagesOf(beaDevice)).hasSize(1);
         assertThat(messagesOf(anaDevice)).isEmpty();
     }
 

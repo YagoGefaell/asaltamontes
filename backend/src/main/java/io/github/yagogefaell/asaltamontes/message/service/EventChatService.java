@@ -227,7 +227,7 @@ public class EventChatService {
 
         conversationRepository.updateLastMessage(chatId, MessageService.preview(content), at, null);
         participantRepository.incrementUnreadExceptSender(chatId, actorId);
-        eventPublisher.publishEvent(new MessageSentEvent(new MessageDto(saved.getPublicId(), chat.getPublicId(), null, content, at,
+        eventPublisher.publishEvent(MessageSentEvent.system(new MessageDto(saved.getPublicId(), chat.getPublicId(), null, content, at,
                 MessageType.SYSTEM, payload)));
     }
 

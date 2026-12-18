@@ -1,6 +1,6 @@
 # BUG-135 — El push de chat identifica a la remitente por `username`, que puede cambiar antes del envío asíncrono
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR fix/push-135-137)
 - **Severidad:** baja
 - **Confianza:** probable (lectura de código; security-reviewer de T42b)
 - **Área:** backend (push)
