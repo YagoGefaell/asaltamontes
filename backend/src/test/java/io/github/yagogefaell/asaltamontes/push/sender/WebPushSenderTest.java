@@ -203,6 +203,33 @@ class WebPushSenderTest {
         assertThat(openedFor).isEmpty();
     }
 
+    /** BUG-137: a resolver that hangs costs at most the lookup timeout, not the one of the system. */
+    @Test
+    void aLookupThatHangsIsAFailureWithinItsTimeout() throws Exception {
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        WebPushSender sender = new WebPushSender(key(vapid.getPublic()), privateKey(vapid), "mailto:contacto@asaltamontes.test",
+                objectMapper, transport(3000), host -> {
+                    try {
+                        release.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return dns.get();
+                }, Duration.ofMillis(200));
+
+        long start = System.nanoTime();
+        try {
+            PushSender.Outcome outcome = sender.deliver(target, message);
+
+            assertThat(outcome.result()).isEqualTo(Result.FAILED);
+            assertThat(outcome.reason()).isEqualTo("DNS");
+            assertThat(Duration.ofNanos(System.nanoTime() - start)).isLessThan(Duration.ofSeconds(2));
+            assertThat(openedFor).isEmpty();
+        } finally {
+            release.countDown();
+        }
+    }
+
     @Test
     void anEndpointOutsideTheAllowListIsDroppedWithoutResolvingNorConnecting() throws Exception {
         for (String endpoint : new String[] {"https://evil.example.com/push/1", "http://fcm.googleapis.com/fcm/send/1",
