@@ -7,6 +7,11 @@ public record UserSelfDto(
     String email,
     /** PERSON or STAFF (T45a): the front shows only the administration panel to a STAFF account. */
     String accountType,
+    /**
+     * T119: USER, MODERATOR or ADMIN, the role the backend authorizes with (read from the database on every request).
+     * Only in her own profile: the front uses it to show the moderation rows instead of probing /api/admin.
+     */
+    String role,
     Boolean isVerified,
     /** T77: her account carries the ✓ (set only by the administration). Not the email: that is {@code isVerified}. */
     boolean verified,

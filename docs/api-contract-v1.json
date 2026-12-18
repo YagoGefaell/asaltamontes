@@ -449,6 +449,7 @@
                     "username": { "type": "string", "example": "runner123" },
                     "email": { "type": "string", "example": "runner@example.com" },
                     "accountType": { "type": "string", "enum": ["PERSON", "STAFF"], "example": "PERSON", "description": "T45a (D-041): STAFF es la cuenta de administración oculta creada por el despliegue (rol ADMIN, email marcador @staff.invalid). Solo puede llamar a /auth/login, /auth/refresh, /auth/logout, GET /api/users/me y /api/admin/**; cualquier otra ruta de la API responde 403, no puede abrir el WebSocket y su perfil es 404 para el resto" },
+                    "role": { "type": "string", "enum": ["USER", "MODERATOR", "ADMIN"], "example": "USER", "description": "T119: su propio rol, el que el backend usa para autorizar (leído de la BD en cada petición). Solo en su propio perfil (GET/PATCH /api/users/me), nunca en el de otra persona; el front lo usa para mostrar la moderación sin sondear /api/admin" },
                     "isVerified": { "type": "boolean", "example": true, "description": "Email confirmed (T24a)" },
                     "verified": { "type": "boolean", "example": false, "description": "T77 (D-070, D-077): the account carries the ✓ of a verified account (the same seal as a verified community). Set only by an ADMIN from the panel. Not the email: that is isVerified" },
                     "hasPassword": { "type": "boolean", "example": true, "description": "false en cuentas solo-Google" },

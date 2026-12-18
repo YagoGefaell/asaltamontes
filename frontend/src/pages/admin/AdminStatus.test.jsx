@@ -7,6 +7,8 @@ import { AdminOnlyGuard } from '../../app/guards/AdminOnlyGuard.jsx'
 import AdminStatus from './AdminStatus.jsx'
 import * as service from '../../features/admin/services/admin.service.js'
 
+const session = vi.hoisted(() => ({ role: 'ADMIN' }))
+vi.mock('../../features/auth/hooks/useAuth.js', () => ({ useAuth: () => ({ currentUser: { username: 'yago', role: session.role } }) }))
 vi.mock('../../features/admin/services/admin.service.js', () => ({
   getAdminStatsRequest: vi.fn(),
   getAdminInvitesRequest: vi.fn(),
@@ -42,6 +44,7 @@ function renderStatus() {
 
 describe('Estado (T46c)', () => {
   beforeEach(() => {
+    session.role = 'ADMIN'
     vi.clearAllMocks()
     service.getAdminInvitesRequest.mockResolvedValue({ items: [] })
   })
@@ -88,7 +91,7 @@ describe('Estado (T46c)', () => {
   })
 
   it('has no «Estado» for a moderator: she goes back to the reports', async () => {
-    service.getAdminInvitesRequest.mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
+    session.role = 'MODERATOR'
     renderStatus()
 
     expect(await screen.findByText('cola de denuncias')).toBeInTheDocument()

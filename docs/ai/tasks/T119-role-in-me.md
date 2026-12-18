@@ -1,6 +1,6 @@
 # T119 — Exponer el rol de personal en /api/users/me y quitar el sondeo de moderación
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** —
 - **Rama sugerida:** `feat/T119-role-in-me`
@@ -26,9 +26,9 @@ Ver «Alcance» arriba: los cambios de servidor son los indicados.
 Lo no listado en los hallazgos de arriba; los bugs BUG-203 y BUG-204 tienen su propia ficha.
 
 ## Criterios de aceptación
-- [ ] Visitar Ajustes ya no genera peticiones a `/api/admin/*` para no-staff.
-- [ ] El acceso a `/admin` y a las filas de moderación sigue igual para staff y bloqueado para el resto.
-- [ ] Ninguna otra persona ve el rol de nadie (solo el propio).
+- [x] Visitar Ajustes ya no genera peticiones a `/api/admin/*` para no-staff.
+- [x] El acceso a `/admin` y a las filas de moderación sigue igual para staff y bloqueado para el resto.
+- [x] Ninguna otra persona ve el rol de nadie (solo el propio).
 
 ## Tests requeridos
 - Backend: test de `/api/users/me` con y sin rol.

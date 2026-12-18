@@ -5,6 +5,8 @@ import AdminInvitesScreen from './AdminInvitesScreen.jsx'
 import { AdminOnlyGuard } from '../../app/guards/AdminOnlyGuard.jsx'
 import * as service from '../../features/admin/services/admin.service.js'
 
+const session = vi.hoisted(() => ({ role: 'ADMIN' }))
+vi.mock('../../features/auth/hooks/useAuth.js', () => ({ useAuth: () => ({ currentUser: { username: 'yago', role: session.role } }) }))
 vi.mock('../../features/admin/services/admin.service.js', () => ({
   getAdminReportsRequest: vi.fn(),
   getAdminInvitesRequest: vi.fn(),
@@ -38,12 +40,13 @@ const open = () => render(
 
 describe('Admin invitations screen (T25b, T29af)', () => {
   beforeEach(() => {
+    session.role = 'ADMIN'
     vi.resetAllMocks()
     service.getAdminReportsRequest.mockResolvedValue({ items: [], hasMore: false, nextBefore: null })
   })
 
   it('sends a moderator typing /admin/invites to the reports', async () => {
-    service.getAdminInvitesRequest.mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
+    session.role = 'MODERATOR'
     open()
 
     expect(await screen.findByText('denuncias')).toBeInTheDocument()
@@ -123,7 +126,6 @@ describe('Admin invitations screen (T25b, T29af)', () => {
 
   it('loads the next page with the opaque cursor', async () => {
     service.getAdminInvitesRequest
-      .mockResolvedValueOnce(page([]))
       .mockResolvedValueOnce(page([invite()], 'c1'))
       .mockResolvedValueOnce(page([invite({ id: 'i2', note: 'Otra' })]))
     open()

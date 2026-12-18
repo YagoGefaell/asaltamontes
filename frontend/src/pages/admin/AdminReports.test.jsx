@@ -6,6 +6,8 @@ import AdminReportDetail from './AdminReportDetail.jsx'
 import { AdminGuard } from '../../app/guards/adminGuard.jsx'
 import * as service from '../../features/admin/services/admin.service.js'
 
+const session = vi.hoisted(() => ({ role: 'MODERATOR' }))
+vi.mock('../../features/auth/hooks/useAuth.js', () => ({ useAuth: () => ({ currentUser: { username: 'yago', role: session.role } }) }))
 vi.mock('../../features/admin/services/admin.service.js', () => ({
   getAdminReportsRequest: vi.fn(),
   getAdminReportRequest: vi.fn(),
@@ -225,16 +227,18 @@ describe('AdminGuard', () => {
     )
   }
 
-  it('lets staff in', async () => {
-    service.getAdminReportsRequest.mockResolvedValue(page([]))
+  it('lets staff in, from the role of her own account (T119)', () => {
+    session.role = 'MODERATOR'
     renderGuard()
-    expect(await screen.findByText('panel')).toBeTruthy()
+    expect(screen.getByText('panel')).toBeTruthy()
+    expect(service.getAdminReportsRequest).not.toHaveBeenCalled()
   })
 
-  it('sends everybody else home', async () => {
-    service.getAdminReportsRequest.mockRejectedValue(Object.assign(new Error('Acceso denegado'), { status: 403 }))
+  it('sends everybody else home without asking /api/admin', () => {
+    session.role = 'USER'
     renderGuard()
-    expect(await screen.findByText('inicio')).toBeTruthy()
+    expect(screen.getByText('inicio')).toBeTruthy()
+    expect(service.getAdminReportsRequest).not.toHaveBeenCalled()
   })
 })
 
