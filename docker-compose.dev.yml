@@ -15,6 +15,9 @@ services:
     container_name: asaltamontes-dev-backend
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      # T121: the seed's demo STAFF login (README «Demo data»). Never in the production compose file
+      ASALTAMONTES_SEED_STAFF: ${ASALTAMONTES_SEED_STAFF:-false}
+      ASALTAMONTES_SEED_STAFF_PASSWORD: ${ASALTAMONTES_SEED_STAFF_PASSWORD:-}
     ports: !override
       - "127.0.0.1:8091:8080"
 

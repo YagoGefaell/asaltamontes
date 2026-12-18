@@ -32,8 +32,10 @@ import lombok.extern.slf4j.Slf4j;
  * Fictional demo data (T02b, D-014), created through the real services so passwords, slugs and counters
  * are exactly what the app would produce. Only with the "seed" profile, and only on a database without
  * users unless asaltamontes.seed.force=true. Deterministic: the same data every time. Logins: see README.
- * It also creates a STAFF account to look at the admin panel (T121), through the same service as the real one
- * (T45a, D-041), unless the server already configures its own (STAFF_ADMIN_USERNAME): one STAFF account per deployment.
+ * With asaltamontes.seed.staff=true (off by default, the test stack turns it on) it also creates a STAFF account to look
+ * at the admin panel (T121), through the same service as the real one (T45a, D-041). Only on a database where every
+ * person account is a seed one (email in SEED_EMAIL_DOMAIN) and no other STAFF account is active: a real database that
+ * gets the seed by mistake (prod,seed or force=true) never gets an administrator with a public password.
  */
 @Slf4j
 @Component
@@ -43,7 +45,9 @@ public class DevDataSeeder implements CommandLineRunner {
 
     public static final String PASSWORD = "Montana-2026";
     public static final String DEMO_USERNAME = "demo";
-    /** Demo-only STAFF login (T121). Not a secret: the seed profile never runs in production. */
+    /** Every seeded account has its email here: how the STAFF seed tells a demo-only database (T121). */
+    public static final String SEED_EMAIL_DOMAIN = "ejemplo.test";
+    /** Demo-only STAFF login (T121). Public: override it with asaltamontes.seed.staff-password on a shared stack. */
     public static final String STAFF_USERNAME = "admin_demo";
     public static final String STAFF_PASSWORD = "Montana-2026-admin";
 
@@ -87,6 +91,12 @@ public class DevDataSeeder implements CommandLineRunner {
     @Value("${asaltamontes.seed.force:false}")
     private boolean force;
 
+    @Value("${asaltamontes.seed.staff:false}")
+    private boolean seedStaff;
+
+    @Value("${asaltamontes.seed.staff-password:}")
+    private String staffPassword;
+
     @Override
     public void run(String... args) {
         if (userAccountRepository.existsByUsernameIgnoreCase(DEMO_USERNAME)) {
@@ -103,7 +113,7 @@ public class DevDataSeeder implements CommandLineRunner {
         List<UserAccount> users = new ArrayList<>();
         for (String[] person : PEOPLE) {
             UserAccount user = userService.registerUserWithProfile(
-                    person[1], person[0], person[0].replace('.', '_') + "@ejemplo.test", PASSWORD, PASSWORD,
+                    person[1], person[0], person[0].replace('.', '_') + "@" + SEED_EMAIL_DOMAIN, PASSWORD, PASSWORD,
                     legal.currentVersion());
             // Public, so the demo follows below are immediate and not requests (T23a)
             userProfileRepository.findByUserId(user.getId()).ifPresent(profile -> {
@@ -176,20 +186,36 @@ public class DevDataSeeder implements CommandLineRunner {
                 users.size(), COMMUNITIES.length, pairs.size() + 1, DEMO_USERNAME, PASSWORD);
     }
 
-    /** Idempotent, so a demo database seeded before T121 also gets it on the next start. */
+    /**
+     * Idempotent, so a demo database seeded before T121 also gets it on the next start. Never suspends another STAFF
+     * account: if there is one, the seed adds nothing.
+     */
     private void seedStaff() {
-        if (staffAdminProperties.isConfigured()) {
-            log.info("Seed: STAFF account not seeded, the server configures its own (STAFF_ADMIN_USERNAME)");
+        if (!seedStaff) {
+            log.info("Seed: no STAFF account (set asaltamontes.seed.staff=true to get the admin panel login)");
             return;
         }
+        if (staffAdminProperties.isConfigured() || userAccountRepository.existsActiveStaffOtherThan(STAFF_USERNAME)) {
+            log.warn("Seed: STAFF account not seeded, this database already has its own STAFF account");
+            return;
+        }
+        if (userAccountRepository.countPersonAccountsOutsideEmailDomain(SEED_EMAIL_DOMAIN) > 0) {
+            log.warn("Seed: STAFF account not seeded, this database has accounts the seed did not create");
+            return;
+        }
+        boolean defaultPassword = staffPassword == null || staffPassword.isBlank();
         try {
-            staffAccountService.ensure(STAFF_USERNAME, STAFF_PASSWORD);
-        } catch (StaffAccountConfigurationException personHasTheName) {
-            // Someone registered the name by hand on this demo database: the demo goes on without the panel login
-            log.warn("Seed: STAFF account not seeded: {}", personHasTheName.getMessage());
+            staffAccountService.ensureLeavingOthers(STAFF_USERNAME, defaultPassword ? STAFF_PASSWORD : staffPassword);
+        } catch (StaffAccountConfigurationException notAcceptable) {
+            // A person registered the name by hand, or the override is too short: the demo goes on without the panel login
+            log.warn("Seed: STAFF account not seeded: {}", notAcceptable.getMessage());
             return;
         }
-        log.info("Seed: admin panel login: {} / {}", STAFF_USERNAME, STAFF_PASSWORD);
+        if (defaultPassword) {
+            log.info("Seed: admin panel login: {} / {}", STAFF_USERNAME, STAFF_PASSWORD);
+        } else {
+            log.info("Seed: admin panel login: {} / the value of asaltamontes.seed.staff-password", STAFF_USERNAME);
+        }
     }
 
     private void sendConversation(UUID conversationId, List<UserAccount> participants, Random random) {

@@ -114,6 +114,16 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     @Query("SELECT u FROM UserAccount u WHERE u.accountType = io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF AND u.id <> :keepId AND u.suspendedPermanently = false")
     java.util.List<UserAccount> findActiveStaffExcept(@Param("keepId") Long keepId);
 
+    /** T121: an active STAFF account with another username, so the demo seed never adds a second administrator. */
+    @Query("SELECT CASE WHEN COUNT(u) > 0 THEN true ELSE false END FROM UserAccount u WHERE u.accountType = io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF "
+            + "AND LOWER(u.username) <> LOWER(:username) AND u.suspendedPermanently = false")
+    boolean existsActiveStaffOtherThan(@Param("username") String username);
+
+    /** T121: person accounts whose email is not in {@code domain} (the seed's), i.e. not created by the demo seed. */
+    @Query("SELECT COUNT(u) FROM UserAccount u WHERE u.accountType <> io.github.yagogefaell.asaltamontes.user.domain.UserAccountType.STAFF "
+            + "AND (u.email IS NULL OR LOWER(u.email) NOT LIKE CONCAT('%@', LOWER(:domain)))")
+    long countPersonAccountsOutsideEmailDomain(@Param("domain") String domain);
+
     /** T24g: sets the first password of a Google-only account. 0 if it already has one (two requests at once: one wins). */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE UserAccount u SET u.passwordHash = :hash WHERE u.id = :id AND u.passwordHash IS NULL AND u.deletedAt IS NULL")
