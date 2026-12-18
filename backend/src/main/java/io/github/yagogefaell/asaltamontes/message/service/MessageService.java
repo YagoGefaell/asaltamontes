@@ -155,7 +155,7 @@ public class MessageService {
                 sender.getProfile() == null ? null : sender.getProfile().getFullName()
         ).withAuthorRole(communityChat.authorRole(conversationId, sender.getUsername()));
 
-        eventPublisher.publishEvent(new MessageSentEvent(dto));
+        eventPublisher.publishEvent(new MessageSentEvent(dto, senderId));
         return dto;
     }
 

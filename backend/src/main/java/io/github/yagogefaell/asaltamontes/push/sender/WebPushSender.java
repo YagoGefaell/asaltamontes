@@ -1,7 +1,9 @@
 package io.github.yagogefaell.asaltamontes.push.sender;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -18,7 +20,11 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,6 +60,14 @@ public class WebPushSender implements PushSender {
     private static final Duration VAPID_LIFETIME = Duration.ofHours(12);
     private static final Duration VAPID_REFRESH_MARGIN = Duration.ofHours(1);
     private static final Base64.Encoder B64URL = Base64.getUrlEncoder().withoutPadding();
+    /** Longest wait for a host name lookup: a slow or dead resolver must not hold a push thread (BUG-137). */
+    static final Duration DNS_TIMEOUT = Duration.ofSeconds(3);
+    /**
+     * Lookups still running at once: a lookup that timed out keeps running on its thread, so with the resolver down
+     * they would pile up without limit. Beyond this, a send fails at once as a DNS failure.
+     */
+    static final int MAX_PENDING_LOOKUPS = 16;
+    private static final java.util.concurrent.Semaphore LOOKUPS = new java.util.concurrent.Semaphore(MAX_PENDING_LOOKUPS);
 
     /** Looks a host name up. */
     @FunctionalInterface
@@ -71,6 +85,7 @@ public class WebPushSender implements PushSender {
     private final ObjectMapper objectMapper;
     private final PinnedHttpsTransport transport;
     private final HostResolver resolver;
+    private final Duration dnsTimeout;
     private final Map<String, CachedToken> tokens = new ConcurrentHashMap<>();
 
     @Autowired
@@ -83,9 +98,15 @@ public class WebPushSender implements PushSender {
 
     WebPushSender(String publicKey, String privateKey, String subject, ObjectMapper objectMapper,
                   PinnedHttpsTransport transport, HostResolver resolver) {
+        this(publicKey, privateKey, subject, objectMapper, transport, resolver, DNS_TIMEOUT);
+    }
+
+    WebPushSender(String publicKey, String privateKey, String subject, ObjectMapper objectMapper,
+                  PinnedHttpsTransport transport, HostResolver resolver, Duration dnsTimeout) {
         this.objectMapper = objectMapper;
         this.transport = transport;
         this.resolver = resolver;
+        this.dnsTimeout = dnsTimeout;
         boolean noPublic = publicKey == null || publicKey.isBlank();
         boolean noPrivate = privateKey == null || privateKey.isBlank();
         if (noPublic && noPrivate) {
@@ -273,7 +294,7 @@ public class WebPushSender implements PushSender {
 
     /** Every address the name resolves to must be public (one internal record is enough to refuse), and one is used. */
     private InetAddress publicAddressOf(String host) throws IOException {
-        InetAddress[] addresses = resolver.resolve(host);
+        InetAddress[] addresses = resolveWithin(host);
         if (addresses == null || addresses.length == 0) {
             throw new IOException("No address");
         }
@@ -283,6 +304,40 @@ public class WebPushSender implements PushSender {
             }
         }
         return addresses[0];
+    }
+
+    /**
+     * The lookup on a virtual thread of its own, waited for at most {@link #DNS_TIMEOUT} (BUG-137). The JDK lookup
+     * cannot be interrupted: on time-out it is left to finish on that thread, which holds no pool slot; at most
+     * {@link #MAX_PENDING_LOOKUPS} run at once.
+     */
+    private InetAddress[] resolveWithin(String host) throws IOException {
+        if (!LOOKUPS.tryAcquire()) {
+            throw new UnknownHostException("Too many pending lookups");
+        }
+        CompletableFuture<InetAddress[]> lookup = new CompletableFuture<>();
+        Thread.ofVirtual().name("push-dns").start(() -> {
+            try {
+                lookup.complete(resolver.resolve(host));
+            } catch (Throwable e) {
+                lookup.completeExceptionally(e);
+            } finally {
+                LOOKUPS.release();
+            }
+        });
+        try {
+            return lookup.get(dnsTimeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException e) {
+            throw new UnknownHostException("Lookup timed out");
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof IOException io) {
+                throw io;
+            }
+            throw new IOException("Lookup failed", e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new InterruptedIOException("Lookup interrupted");
+        }
     }
 
     byte[] payload(PushMessage message) {

@@ -1,6 +1,6 @@
 # BUG-136 — Con más de 5000 dispositivos en un despacho, siempre quedan fuera los de id mayor
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR fix/push-135-137)
 - **Severidad:** baja (disponibilidad; no se alcanza con la demo)
 - **Confianza:** confirmado (lectura de código)
 - **Área:** backend (push)

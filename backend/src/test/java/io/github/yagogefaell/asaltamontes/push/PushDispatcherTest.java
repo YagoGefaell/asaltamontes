@@ -51,7 +51,7 @@ class PushDispatcherTest {
                 mock(BlockService.class), mock(AppPresence.class), jdbc, new SimpleMeterRegistry(), mock(PendingCounter.class));
 
         dispatcher.dispatchChatMessage(new MessageDto(UUID.randomUUID(), UUID.randomUUID(), "ana", "hola", LocalDateTime.now(),
-                null, "Ana"));
+                null, "Ana"), 1L);
         dispatcher.dispatchNotifications(List.of());
 
         verifyNoInteractions(devices, jdbc);
@@ -69,7 +69,7 @@ class PushDispatcherTest {
                 mock(BlockService.class), mock(AppPresence.class), jdbc, new SimpleMeterRegistry(), mock(PendingCounter.class));
 
         dispatcher.dispatchChatMessage(new MessageDto(UUID.randomUUID(), UUID.randomUUID(), null, "x", LocalDateTime.now(),
-                MessageType.SYSTEM, java.util.Map.of()));
+                MessageType.SYSTEM, java.util.Map.of()), null);
 
         verifyNoInteractions(devices, jdbc);
     }
@@ -96,7 +96,7 @@ class PushDispatcherTest {
         when(sender.deliver(any(), any())).thenReturn(PushSender.Outcome.of(PushSender.Result.DELIVERED));
         PushDeviceRepository devices = mock(PushDeviceRepository.class);
         List<PushDevice> all = List.of(device(7, "a"), device(7, "b"), device(8, "c"));
-        when(devices.findEligibleByUserIds(any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(all);
+        when(devices.findEligibleByUserIds(any(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(all);
         AppPresence presence = mock(AppPresence.class);
         PendingCounter pending = mock(PendingCounter.class);
         when(pending.forUser(7L)).thenReturn(null); // could not be counted
@@ -139,7 +139,7 @@ class PushDispatcherTest {
                 .thenReturn(new PushSender.Outcome(PushSender.Result.GONE, 410, "fcm.googleapis.com", null));
         PushDeviceRepository devices = mock(PushDeviceRepository.class);
         List<PushDevice> all = List.of(device(7, "a"), device(7, "b"), device(7, "c"));
-        when(devices.findEligibleByUserIds(any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(all);
+        when(devices.findEligibleByUserIds(any(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(all);
         SimpleMeterRegistry meters = new SimpleMeterRegistry();
         PushDispatcher dispatcher = new PushDispatcher(devices, List.of(sender), new PushContentFactory(), new PushThrottle(),
                 mock(BlockService.class), mock(AppPresence.class), mock(JdbcTemplate.class), meters, mock(PendingCounter.class));
@@ -158,7 +158,7 @@ class PushDispatcherTest {
         when(sender.channel()).thenReturn(PushChannel.WEB_PUSH);
         PushDeviceRepository devices = mock(PushDeviceRepository.class);
         List<PushDevice> one = List.of(device(7, "a"));
-        when(devices.findEligibleByUserIds(any(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(one);
+        when(devices.findEligibleByUserIds(any(), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyInt())).thenReturn(one);
         AppPresence presence = mock(AppPresence.class);
         when(presence.isVisible(7L)).thenReturn(true);
         SimpleMeterRegistry meters = new SimpleMeterRegistry();

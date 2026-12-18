@@ -118,5 +118,7 @@ class MessageServiceTest {
         verify(eventPublisher).publishEvent(event.capture());
         assertThat(event.getValue().message().content()).isEqualTo("hola");
         assertThat(event.getValue().message().senderUsername()).isEqualTo("ana");
+        // BUG-135: the push goes by the internal id, not by a username that may change before it runs
+        assertThat(event.getValue().senderId()).isEqualTo(1L);
     }
 }

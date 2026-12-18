@@ -1,6 +1,6 @@
 # BUG-137 — La resolución DNS del Web Push no tiene timeout propio
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR fix/push-135-137)
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** backend (push)
