@@ -2,23 +2,14 @@ import Button from "../../shared/forms/Button";
 import LoadMore from "../../shared/ui/LoadMore";
 import EventCard from "../../features/events/components/EventCard";
 import { EVENT_ORIGINS } from "../../features/events/utils/eventOrigins.js";
-import { getCommunityPastEventsRequest } from "../../features/events/services/events.service";
-import { useSearchSection } from "../../features/search/hooks/useSearchSection";
 import "../../features/events/components/UpcomingNearStrip.css";
 
 /**
- * «Últimas quedadas» (Yago, PR 456): the events the community already held, the most recent first, in a strip of compact
- * cards that scrolls sideways and brings more pages at its end. Nothing while loading or when there are none; someone
- * outside a private community does not get it, as with the wall.
+ * «Últimas quedadas» (Yago, PR 456): a strip of compact cards that scrolls sideways and brings more pages at its end.
+ * Nothing while loading or when there are none. Its list comes from useCommunityPastEvents.
  */
-export default function CommunityPastEvents({ community }) {
-  const slug = community.slug || community.name;
-  const canSee = community.visibility !== "PRIVATE" || Boolean(community.role);
-  const { items, loading, loadingMore, error, hasMore, loadMore, retry } = useSearchSection(
-    (page) => getCommunityPastEventsRequest(slug, { page }),
-    `community-past-events:${community.id}`,
-    canSee,
-  );
+export default function CommunityPastEvents({ section }) {
+  const { canSee, items, loading, loadingMore, error, hasMore, loadMore, retry } = section;
 
   if (!canSee || loading) return null;
   if (error && items.length === 0) {

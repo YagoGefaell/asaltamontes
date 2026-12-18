@@ -15,6 +15,9 @@ vi.mock('../../features/communities/services/communities.service', () => ({
 vi.mock('../../features/reports/components/ReportMenu', () => ({ default: () => null }))
 vi.mock('./CommunityFeed', () => ({ default: () => null }))
 vi.mock('./CommunityPastEvents', () => ({ default: () => null }))
+vi.mock('../../features/communities/hooks/useCommunityPastEvents', () => ({
+  useCommunityPastEvents: () => ({ canSee: false, items: [], loading: false, error: null, hasMore: false }),
+}))
 
 const vigo = { id: 'c1', slug: 'trail-vigo', name: 'Trail Vigo', role: 'OWNER', memberCount: 3 }
 const madrid = { id: 'c2', slug: 'corredoras-de-madrid', name: 'Corredoras de Madrid', role: null, memberCount: 5 }

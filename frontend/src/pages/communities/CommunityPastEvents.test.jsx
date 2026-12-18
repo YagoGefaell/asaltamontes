@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CommunityPastEvents from './CommunityPastEvents.jsx'
+import { useCommunityPastEvents } from '../../features/communities/hooks/useCommunityPastEvents'
 import { getCommunityPastEventsRequest } from '../../features/events/services/events.service'
 
 vi.mock('../../features/events/services/events.service', () => ({ getCommunityPastEventsRequest: vi.fn() }))
@@ -10,7 +11,10 @@ vi.mock('../../features/events/components/EventCard', () => ({
 }))
 
 const community = { id: 'c1', slug: 'cabras', name: 'Cabras', role: 'MEMBER', visibility: 'PUBLIC' }
-const renderStrip = (over = {}) => render(<MemoryRouter><CommunityPastEvents community={{ ...community, ...over }} /></MemoryRouter>)
+function Strip({ community: target }) {
+  return <CommunityPastEvents section={useCommunityPastEvents(target)} />
+}
+const renderStrip = (over = {}) => render(<MemoryRouter><Strip community={{ ...community, ...over }} /></MemoryRouter>)
 
 beforeEach(() => {
   vi.clearAllMocks()

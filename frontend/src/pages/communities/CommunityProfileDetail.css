@@ -132,3 +132,9 @@
   font-size: var(--text-sm);
   font-weight: 400;
 }
+
+/* T114 (C-3): with no events at all, one line in the place of «Próxima quedada» */
+.community-profile-page .cp-none {
+  padding: 0 var(--space-4) var(--space-4);
+  background: var(--background);
+}

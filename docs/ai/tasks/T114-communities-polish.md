@@ -1,6 +1,6 @@
 # T114 — Comunidades: contador claro, fichas ajenas y «Crear quedada» para capitanas
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** —
 - **Rama sugerida:** `feat/T114-communities-polish`

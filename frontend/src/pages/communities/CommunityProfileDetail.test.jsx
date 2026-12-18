@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import CommunityProfileDetail from './CommunityProfileDetail.jsx'
 import { useCommunityDetail } from '../../features/communities/hooks/useCommunityDetail'
@@ -15,9 +15,14 @@ vi.mock('../../features/communities/services/communities.service', () => ({
 }))
 vi.mock('../../features/reports/components/ReportMenu', () => ({ default: () => null }))
 vi.mock('./CommunityFeed', () => ({ default: () => <p>Lista de la comunidad</p> }))
+const past = vi.hoisted(() => ({ items: [] }))
 vi.mock('./CommunityPastEvents', () => ({ default: () => <p>Últimas quedadas</p> }))
+vi.mock('../../features/communities/hooks/useCommunityPastEvents', () => ({
+  useCommunityPastEvents: () => ({ canSee: true, items: past.items, loading: false, error: null, hasMore: false }),
+}))
 
-const open = (role, extra = {}, events = []) => {
+const open = (role, extra = {}, events = [], pastEvents = []) => {
+  past.items = pastEvents
   useSearchSection.mockReturnValue({ items: events, loading: false, error: null, hasMore: false })
   useCommunityDetail.mockReturnValue({
     community: { id: 'c1', slug: 'cabras', name: 'Cabras', role, memberCount: 3, ...extra },
@@ -28,9 +33,15 @@ const open = (role, extra = {}, events = []) => {
       <Routes>
         <Route path="/communities/:slug" element={<CommunityProfileDetail />} />
         <Route path="/communities/:slug/members" element={<p>Pantalla de miembros</p>} />
+        <Route path="/events/new" element={<NewEventProbe />} />
       </Routes>
     </MemoryRouter>,
   )
+}
+
+function NewEventProbe() {
+  const { search } = useLocation()
+  return <p>Nueva quedada {search}</p>
 }
 
 describe('CommunityProfileDetail actions', () => {
@@ -76,6 +87,19 @@ describe('CommunityProfileDetail actions', () => {
   })
 })
 
+describe('CommunityProfileDetail «Crear quedada» (T114, C-4)', () => {
+  it.each(['OWNER', 'MODERATOR'])('a captain (%s) opens the new event with the community chosen', (role) => {
+    open(role)
+    fireEvent.click(screen.getByRole('button', { name: 'Crear quedada' }))
+    expect(screen.getByText('Nueva quedada ?community=c1')).toBeInTheDocument()
+  })
+
+  it.each(['MEMBER', null])('anyone else (%s) does not get it', (role) => {
+    open(role)
+    expect(screen.queryByRole('button', { name: 'Crear quedada' })).toBeNull()
+  })
+})
+
 describe('CommunityProfileDetail highlights (T65a)', () => {
   it('shows the city under the description, no seal line, then the next event and the last ones (Yago, PR 456)', () => {
     open('MEMBER', { city: 'Vigo', province: 'Pontevedra', verified: true, description: 'Corremos los domingos' },
@@ -93,11 +117,25 @@ describe('CommunityProfileDetail highlights (T65a)', () => {
     expect(screen.getByText('Últimas quedadas')).toBeInTheDocument()
   })
 
-  it('without an upcoming event there is no block nor line about it, for members or not (Yago, PR 456)', () => {
-    open('MEMBER')
+  it('without an upcoming event there is no block about it, only the past ones (Yago, PR 456)', () => {
+    open('MEMBER', {}, [], [{ id: 'e0', title: 'Castrove' }])
     expect(screen.queryByRole('region', { name: 'Próxima quedada' })).toBeNull()
+    expect(screen.queryByText('Aún no hay quedadas.')).toBeNull()
     expect(screen.queryByText(/a la vista/)).toBeNull()
     expect(screen.queryByRole('link', { name: '¿Organizas la próxima?' })).toBeNull()
+  })
+
+  it('with no events at all, upcoming or past, one line instead of a gap (T114, C-3)', () => {
+    open(null)
+    expect(screen.getByText('Aún no hay quedadas.')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Próxima quedada' })).toBeNull()
+  })
+
+  it('the counter says it counts the upcoming events, as the list below (T114, C-2)', () => {
+    open('MEMBER', {}, [{ id: 'e1', title: 'Monte Alba' }], [{ id: 'e0', title: 'Castrove' }])
+    const counter = screen.getByText('Próximas').closest('.pf-stat')
+    expect(counter).toHaveTextContent('1Próximas')
+    expect(screen.queryByText('Quedadas')).toBeNull()
   })
 
   it('without a city there is no location line', () => {

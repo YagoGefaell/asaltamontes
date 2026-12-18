@@ -5,6 +5,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { FiSettings } from "react-icons/fi";
 import CommunityJoinButton from "../../shared/components/CommunityJoinButton";
 import Loading from "../../shared/components/Loading";
+import Button from "../../shared/forms/Button";
 import FormError from "../../shared/forms/FormError";
 import PageHeader from "../../shared/ui/PageHeader";
 import Avatar from "../../shared/ui/Avatar";
@@ -29,7 +30,7 @@ function CommunityProfile() {
   const goBack = useBack("/communities");
   const { currentUser } = useAuth();
   const { community, setCommunity, loading, error } = useCommunityDetail(slug);
-  // Shared by the "Quedadas" counter, «Próxima quedada» and the list, so it is requested once
+  // Shared by the "Próximas" counter, «Próxima quedada» and the list, so it is requested once
   const eventsSection = useSearchSection(
     (page) => getCommunityEventsRequest(community.slug || community.name, { page, size: 10 }),
     `community-events:${community?.id}`,
@@ -117,7 +118,8 @@ function CommunityProfile() {
           </button>
           <div className="pf-stat">
             <span className="pf-stat__count">{eventsCount}</span>
-            <span className="pf-stat__label">Quedadas</span>
+            {/* T114 (C-2): it counts the upcoming ones only, so the past ones below do not contradict it */}
+            <span className="pf-stat__label">Próximas</span>
           </div>
         </div>
       </section>
@@ -150,6 +152,12 @@ function CommunityProfile() {
             memberLabel="Miembro"
             onToggle={handleToggleCommunity}
           />
+        )}
+        {/* T114 (C-4): what a captain does most, with the community already chosen in the form */}
+        {canManage && (
+          <Button variant="secondary" onClick={() => navigate(`/events/new?community=${encodeURIComponent(community.id)}`)}>
+            Crear quedada
+          </Button>
         )}
       </div>
 

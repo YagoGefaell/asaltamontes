@@ -1,17 +1,21 @@
 import Button from "../../shared/forms/Button";
+import EmptyNote from "../../shared/ui/EmptyNote";
 import Skeleton from "../../shared/ui/Skeleton";
 import EventCard from "../../features/events/components/EventCard";
 import { EVENT_ORIGINS } from "../../features/events/utils/eventOrigins.js";
 import CommunityPastEvents from "./CommunityPastEvents";
+import { useCommunityPastEvents } from "../../features/communities/hooks/useCommunityPastEvents";
 
 /**
  * T65a (C-1, V-4): what the page says at a glance below the header: the next event (with «Voy») and then the last
- * events it held. Without a next event there is no block at all (Yago, PR 456). The captains, the city and the seal
- * are in the header (CommunityCaptains, CommunityFacts).
+ * events it held. Without a next event there is no block (Yago, PR 456); with none at all, upcoming or past, one line
+ * says so instead of a gap (T114, C-3). The captains, the city and the seal are in the header (CommunityCaptains, CommunityFacts).
  */
 export default function CommunityHighlights({ community, eventsSection }) {
   const { items, loading, error, retry } = eventsSection;
   const next = items[0];
+  const past = useCommunityPastEvents(community);
+  const noEvents = past.canSee && !loading && !error && !next && !past.loading && !past.error && past.items.length === 0;
 
   return (
     <>
@@ -29,7 +33,9 @@ export default function CommunityHighlights({ community, eventsSection }) {
         </section>
       )}
 
-      <CommunityPastEvents community={community} />
+      {noEvents && <EmptyNote text="Aún no hay quedadas." className="cp-none" />}
+
+      <CommunityPastEvents section={past} />
     </>
   );
 }
