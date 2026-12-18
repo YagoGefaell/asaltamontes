@@ -42,7 +42,7 @@ export default function ProfileFollowButton({ username, isFollowing = false, isF
     }
   }
 
-  const label = state === 'following' ? 'Siguiendo' : state === 'requested' ? 'Solicitado' : isPrivate ? 'Pedir seguir' : followLabel
+  const label = state === 'following' ? 'Siguiendo' : state === 'requested' ? 'Solicitado' : isPrivate ? 'Solicitar' : followLabel
   const action = state === 'following' ? 'Dejar de seguir a' : state === 'requested' ? 'Cancelar la solicitud a' : isPrivate ? 'Solicitar seguir a' : 'Seguir a'
 
   return (
