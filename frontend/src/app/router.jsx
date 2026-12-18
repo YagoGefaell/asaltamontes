@@ -76,6 +76,7 @@ import InstallSettings from "../pages/settings/InstallSettings.jsx";
 import AppVersionRow from "../features/pwa/AppVersionRow.jsx";
 import SecuritySettings from "../pages/settings/SecuritySettings.jsx";
 import SettingsMenu from "../pages/settings/SettingsMenu.jsx";
+import LegalSettings from "../pages/settings/LegalSettings.jsx";
 import SettingsPage from "../shared/layouts/SettingsPage.jsx";
 import CommunitySettingsSection from "../pages/communities/settings/CommunitySettingsSection.jsx";
 import CommunitySettingsPage from "../shared/layouts/CommunitySettingsPage.jsx";
@@ -359,6 +360,15 @@ export function AppRouter() {
           element={
             <SettingsPage title="Versión de la app" backTo="/settings">
               <AppVersionRow />
+            </SettingsPage>
+          }
+        />
+
+        <Route
+          path="/settings/legal"
+          element={
+            <SettingsPage title="Legal y normas" backTo="/settings">
+              <LegalSettings />
             </SettingsPage>
           }
         />

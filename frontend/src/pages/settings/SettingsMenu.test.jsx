@@ -5,11 +5,12 @@ import SettingsMenu from './SettingsMenu.jsx'
 import * as admin from '../../features/admin/services/admin.service.js'
 
 const logout = vi.fn()
+const auth = vi.hoisted(() => ({ currentUser: { email: 'ana@example.com', isVerified: true } }))
 const navigate = vi.fn()
 
 const pwa = vi.hoisted(() => ({ needRefresh: false }))
 vi.mock('../../hooks/usePwaUpdate', () => ({ usePwaUpdate: () => pwa }))
-vi.mock('../../features/auth/hooks/useAuth', () => ({ useAuth: () => ({ logout }) }))
+vi.mock('../../features/auth/hooks/useAuth', () => ({ useAuth: () => ({ logout, currentUser: auth.currentUser }) }))
 vi.mock('react-router-dom', async (importOriginal) => ({
   ...(await importOriginal()),
   useNavigate: () => navigate,
@@ -25,6 +26,7 @@ describe('SettingsMenu', () => {
     logout.mockReset()
     navigate.mockReset()
     pwa.needRefresh = false
+    auth.currentUser = { email: 'ana@example.com', isVerified: true }
     admin.getAdminReportsRequest.mockReset().mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
     admin.getAdminInvitesRequest.mockReset().mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))
   })
@@ -71,7 +73,7 @@ describe('SettingsMenu', () => {
     render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
     const expected = {
       Perfil: '/settings/profile', Notificaciones: '/settings/notifications', Privacidad: '/settings/privacy',
-      Seguridad: '/settings/security', 'Verificar email': '/settings/verify-email',
+      Seguridad: '/settings/security', 'Legal y normas': '/settings/legal',
       'Enviar feedback': '/settings/feedback', 'Instalar app': '/settings/install', 'Versión de la app': '/settings/version',
     }
     for (const [label, href] of Object.entries(expected)) {
@@ -91,6 +93,30 @@ describe('SettingsMenu', () => {
     for (const gone of ['Cursos', 'Score en LinkedIn', 'Duolingo for Schools', 'Escoge un plan', 'Centro de ayuda']) {
       expect(screen.queryByText(gone)).toBeNull()
     }
+  })
+
+  it('groups the legal texts in one «Legal y normas» row', () => {
+    render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: /Legal y normas/ })).toHaveAttribute('href', '/settings/legal')
+    for (const gone of ['Términos de uso', 'Normas de la comunidad', 'Legal']) {
+      expect(screen.queryByText(gone)).toBeNull()
+    }
+    expect(screen.getAllByRole('heading').map((h) => h.textContent)).toEqual(['Cuenta', 'Aplicación'])
+  })
+
+  it('shows nothing about verification once the email is verified', () => {
+    render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
+    expect(screen.queryByText(/Verific/)).toBeNull()
+    expect(document.querySelector('a[href="/settings/verify-email"]')).toBeNull()
+  })
+
+  it('puts a notice at the top while the email is not verified', () => {
+    auth.currentUser = { email: 'ana@example.com', isVerified: false }
+    render(<MemoryRouter><SettingsMenu /></MemoryRouter>)
+    const notice = screen.getByRole('link', { name: /Verifica tu email/ })
+    expect(notice).toHaveAttribute('href', '/settings/verify-email')
+    expect(notice).toHaveTextContent('ana@example.com')
+    expect(document.querySelector('.settings-menu').firstElementChild).toBe(notice)
   })
 
   it('has no Moderación section for someone who is not staff', async () => {

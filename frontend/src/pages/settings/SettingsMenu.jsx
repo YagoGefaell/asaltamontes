@@ -1,10 +1,9 @@
 import "./SettingsMenu.css";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useIsAdmin } from "../../features/admin/hooks/useIsAdmin";
 import { useIsStaff } from "../../features/admin/hooks/useIsStaff";
-import { LEGAL_DOCUMENTS, LEGAL_ORDER } from "../../features/legal/legalDocuments";
 import { SettingsAction, SettingsGroup, SettingsLink } from "../../shared/ui/SettingsRows";
 import FormError from "../../shared/forms/FormError";
 import { useInstallApp } from "../../features/pwa/useInstallApp";
@@ -12,7 +11,7 @@ import { usePwaUpdate } from "../../hooks/usePwaUpdate";
 
 export default function SettingsMenu() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { currentUser, logout } = useAuth();
   const [error, setError] = useState("");
   const isStaff = useIsStaff();
   const { standalone } = useInstallApp();
@@ -38,12 +37,7 @@ export default function SettingsMenu() {
         { label: "Notificaciones", path: "/settings/notifications" },
         { label: "Privacidad", path: "/settings/privacy" },
         { label: "Seguridad", path: "/settings/security" },
-        { label: "Verificar email", path: "/settings/verify-email" },
       ],
-    },
-    {
-      title: "Legal",
-      items: LEGAL_ORDER.map((slug) => ({ label: LEGAL_DOCUMENTS[slug].title, path: `/legal/${slug}` })),
     },
     {
       title: "Aplicación",
@@ -51,6 +45,7 @@ export default function SettingsMenu() {
         ...(standalone ? [] : [{ label: "Instalar app", path: "/settings/install" }]),
         { label: "Versión de la app", path: "/settings/version", detail: needRefresh ? "Actualización disponible" : "" },
         { label: "Enviar feedback", path: "/settings/feedback" },
+        { label: "Legal y normas", path: "/settings/legal" },
       ],
     },
     ...(isStaff === "staff"
@@ -71,6 +66,15 @@ export default function SettingsMenu() {
 
   return (
     <div className="settings-menu">
+      {currentUser?.isVerified === false && (
+        <Link to="/settings/verify-email" className="settings-menu__notice">
+          <span className="settings-menu__notice-text">
+            <strong>Verifica tu email</strong>
+            <span>Te enviamos un enlace a {currentUser.email}.</span>
+          </span>
+          <span className="settings-menu__notice-chevron" aria-hidden="true">›</span>
+        </Link>
+      )}
       {sections.map((section) => (
         <SettingsGroup key={section.title} title={section.title}>
           {section.items.map((item) => (
