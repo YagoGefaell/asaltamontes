@@ -56,6 +56,15 @@ public class StaffAccountService {
         return outcome;
     }
 
+    /**
+     * Like {@link #ensure} but never suspends other STAFF accounts: for the demo seed (T121), which must not touch the
+     * account a server configures. The caller checks first that there is no other active one.
+     */
+    public Outcome ensureLeavingOthers(String username, String password) {
+        validate(username, password);
+        return createOrReconcile(username, password);
+    }
+
     private Outcome createOrReconcile(String username, String password) {
         Optional<UserAccount> existing = users.findByUsernameIgnoreCase(username);
         if (existing.isEmpty()) {
