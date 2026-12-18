@@ -273,4 +273,19 @@ describe('a private address opened without a session (BUG-140)', () => {
     expect(await screen.findByText('Pantalla de mensajes')).toBeInTheDocument()
     expect(screen.getByTestId('where')).toHaveTextContent(chat)
   })
+
+  it('but not after closing the session herself: the next one starts at Home', async () => {
+    authService.verifySessionRequest.mockResolvedValue(true)
+    usersService.getMeRequest.mockRejectedValue(new Error('network'))
+    renderApp('/settings')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Iniciar Sesión' }))
+    usersService.getMeRequest.mockResolvedValue(me())
+    fireEvent.change(await screen.findByLabelText('Nombre de usuaria'), { target: { value: 'someone' } })
+    fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'secret-password' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByText('Pantalla de inicio')).toBeInTheDocument()
+  })
 })

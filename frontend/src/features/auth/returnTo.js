@@ -2,7 +2,7 @@ import { isSafeAppPath } from "../push/webPush.js";
 
 // Where she was going when she had to enter: the event she came from (T60b) or the private address she opened without
 // a session (BUG-140). Only a path of the app, never a free address (no open redirect), and never an access page
-const ACCESS_PATH = /^\/(access|login|register|forgot-password)(\/|\?|#|$)/;
+const ACCESS_PATH = /^\/(access|login|register|forgot-password)(\/|\?|#|$)/i;
 
 /** Where to go after entering: the address she came from, if any, or Home. */
 export function returnTo(state) {

@@ -21,7 +21,7 @@ describe('returnTo (T60b, BUG-140)', () => {
 
   it('anything else goes to Home: no open redirect, no access page, no API', () => {
     for (const from of [undefined, null, 42, '', '//evil.example', '/\\evil.example', 'https://evil.example' + EVENT,
-      'javascript:alert(1)', '/api/users/me', '/access', '/login?x=1', '/register', '/forgot-password', '/a\nb']) {
+      'javascript:alert(1)', '/api/users/me', '/access', '/login?x=1', '/register', '/LOGIN', '/forgot-password', '/a\nb']) {
       expect(returnTo({ from })).toBe('/home')
     }
     expect(returnTo(undefined)).toBe('/home')

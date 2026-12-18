@@ -23,6 +23,8 @@ function AuthProvider({ children }) {
   // That /me failed (network, 5xx, the client's timeout): the private screens wait on «Reintentar» (BUG-138, BUG-139)
   const [accountLoadFailed, setAccountLoadFailed] = useState(false);
   const [accountAttempt, setAccountAttempt] = useState(0);
+  // She closed the session herself: the access page does not keep the address she was on (BUG-140)
+  const [signedOut, setSignedOut] = useState(false);
 
   // The hidden administration account (STAFF, D-041) only works with the panel: the API answers 403 to anything else
   // and the STOMP CONNECT is rejected. So, until we know who she is, nothing else than /me is asked or connected.
@@ -101,6 +103,7 @@ function AuthProvider({ children }) {
 
   // ---------------- LOGIN ----------------
   const login = async (username, password) => {
+    setSignedOut(false);
     try {
       await loginRequest({ username, password });
       setIsAuthenticated(true);
@@ -114,6 +117,7 @@ function AuthProvider({ children }) {
   // Resolves with `null` when an existing account got in, or with the pending sign-up of a new email (BUG-112):
   // she is not authenticated until she completes it in the registration form.
   const loginWithGoogle = async (code) => {
+    setSignedOut(false);
     try {
       const pending = await loginWithGoogleRequest(code);
       setIsAuthenticated(!pending);
@@ -125,6 +129,7 @@ function AuthProvider({ children }) {
   };
 
   const completeGoogleSignup = async (data) => {
+    setSignedOut(false);
     try {
       await completeGoogleSignupRequest(data);
       setIsAuthenticated(true);
@@ -136,6 +141,7 @@ function AuthProvider({ children }) {
 
   // ---------------- REGISTER ----------------
   const register = async (fullName, username, email, password, confirmPassword, inviteCode, acceptedTermsVersion) => {
+    setSignedOut(false);
     try {
       await registerRequest({ fullName, username, email, password, confirmPassword, inviteCode, acceptedTermsVersion });
       setIsAuthenticated(true);
@@ -152,6 +158,7 @@ function AuthProvider({ children }) {
       await unregisterThisDevice();
       await logoutRequest();
     } finally {
+      setSignedOut(true);
       setIsAuthenticated(false);
       setCurrentUser(null);
     }
@@ -211,6 +218,7 @@ function AuthProvider({ children }) {
         appDataPaused,
         accountLoadFailed,
         retryAccount,
+        signedOut,
         login,
         loginWithGoogle,
         completeGoogleSignup,

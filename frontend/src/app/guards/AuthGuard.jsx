@@ -6,7 +6,7 @@ import Button from "../../shared/forms/Button.jsx";
 import "./AuthGuard.css";
 
 function AuthGuard() {
-  const { isAuthenticated, checkingAuth, appDataPaused, accountLoadFailed, retryAccount, logout } = useAuth();
+  const { isAuthenticated, checkingAuth, appDataPaused, accountLoadFailed, retryAccount, logout, signedOut } = useAuth();
   const { pathname, search, hash } = useLocation();
 
   if (checkingAuth) {
@@ -14,8 +14,10 @@ function AuthGuard() {
   }
 
   if (!isAuthenticated) {
-    // She comes back here after entering (BUG-140): a push notice or a shared link opened with the session expired
-    return <Navigate to="/access" replace state={{ from: pathname + search + hash }} />;
+    // She comes back here after entering (BUG-140): a push notice or a shared link opened with the session expired.
+    // Not after closing the session herself: whoever enters next on this device starts at Home
+    const state = signedOut ? undefined : { from: pathname + search + hash };
+    return <Navigate to="/access" replace state={state} />;
   }
 
   // Until we know whether she is the administration account (T45b), no private screen is mounted: it would ask for
