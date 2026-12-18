@@ -1,6 +1,6 @@
 # T112 — Ficha de quedada: datos en una fila, «Quién va» antes que el mapa
 
-- **Estado:** pendiente
+- **Estado:** descartada — Yago cerró #529 (2026-12-18): prefiere las tarjetas grandes con la info de terreno, «Nadie se queda atrás» y el orden actual de la ficha. No retomar sin su dirección.
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** T62b (hecha)
 - **Rama sugerida:** `feat/T112-event-detail-polish`

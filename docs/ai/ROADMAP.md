@@ -11,6 +11,7 @@ Contexto (D-080): hay margen de sobra. Fase cerrada en producción hacia el ~21 
 - **WIP: máx. 4 PRs abiertas.** Paralelizar solo tareas independientes (**máx. 2 agentes** a la vez).
 - **T103 y T104 en serie** (tocan los mismos archivos). T105 antes que T103. T102 y T120 van **juntas** (las dos son Inicio).
 - **T113 toca `shared/ui`**: va sola, no a la vez que PRs que cambien filas de usuarias. T115 después de T113.
+- **Descartadas por Yago (2026-12-18), se saltan:** T102, T120, T110 y T112 (prefiere esas pantallas como estaban; motivo en cada ficha). Las demás fichas de la auditoría de UI no son vinculantes: cambios mínimos, sin reordenar pantallas.
 - Una tarea hecha en su ficha (`Estado: hecho`) sale de aquí. Sin decisiones nuevas: lo no decidido se pregunta a Yago.
 
 ### 1. Bugs abiertos

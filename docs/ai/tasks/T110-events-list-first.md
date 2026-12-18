@@ -1,6 +1,6 @@
 # T110 — Quedadas: la lista por delante del calendario
 
-- **Estado:** pendiente (firme; propuesta Q-2 a valorar en la PR)
+- **Estado:** descartada — Yago cerró #526 (2026-12-18): prefiere la lista mezclada con el calendario, sin más opciones de visualización. No retomar sin su dirección.
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** T51b (hecha)
 - **Rama sugerida:** `feat/T110-events-list-first`

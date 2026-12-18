@@ -1,6 +1,6 @@
 # T120 — Inicio: rehacer la tarjeta «¿Fuiste a …?» (legible)
 
-- **Estado:** pendiente (firme; OK de Yago, 2026-12-17)
+- **Estado:** descartada — Yago cerró #530 (2026-12-18): prefiere Inicio como estaba (junto con T102). No retomar sin su dirección.
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** T79 (hecha)
 - **Rama sugerida:** `feat/T120-home-attended-card`
