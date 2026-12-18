@@ -223,7 +223,7 @@ function Profile({
         {isOwnProfile ? (
           // T116 (Yago, PR 532): two equal buttons, like Seguir · Mensaje on someone else's profile
           <>
-            <Button variant="secondary" onClick={() => navigate("/settings/profile")}>Editar perfil</Button>
+            <Button variant="secondary" onClick={() => navigate("/settings/profile")}>Editar</Button>
             <ShareProfileButton username={username} onError={setShareError} />
           </>
         ) : (

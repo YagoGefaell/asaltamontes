@@ -67,9 +67,9 @@ describe('Profile (own)', () => {
     expect(screen.queryByText('Intermedia')).toBeNull()
     expect(screen.queryByText(/nivel/i)).toBeNull()
     expect(screen.queryByText(/Aquí podrías/)).toBeNull()
-    // T116 (PR 532): «Editar perfil» · «Compartir perfil», side by side like Seguir · Mensaje
-    const actions = screen.getByRole('button', { name: 'Editar perfil' }).closest('.pf-actions')
-    expect([...actions.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Editar perfil', 'Compartir perfil'])
+    // T116 (PR 532): «Editar» · «Compartir perfil», side by side like Seguir · Mensaje
+    const actions = screen.getByRole('button', { name: 'Editar' }).closest('.pf-actions')
+    expect([...actions.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Editar', 'Compartir perfil'])
     // T86a: «Primeros pasos» lives on her own profile
     expect(screen.getByText('primeros-pasos')).toBeTruthy()
     expect(screen.queryByRole('tablist')).toBeNull()
@@ -102,7 +102,7 @@ describe('Profile (own)', () => {
     expect(screen.getByText('7')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Ver seguidoras' }))
     expect(navigate).toHaveBeenCalledWith('/me/followers')
-    fireEvent.click(screen.getByRole('button', { name: 'Editar perfil' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
     expect(navigate).toHaveBeenCalledWith('/settings/profile')
     expect(screen.queryByRole('button', { name: 'Nueva publicación' })).toBeNull()
   })
