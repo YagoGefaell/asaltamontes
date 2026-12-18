@@ -323,7 +323,7 @@ Fictional data for local work, the test stack or a demo (T02b): 24 users, 6 comm
 
 - Enable the `seed` profile next to the usual one: `SPRING_PROFILES_ACTIVE=prod,seed` (or `dev,seed`) in the `.env`, then start the backend. It runs once at startup and logs `Seed: created …`.
 - Login: **`demo` / `Montana-2026`** (every seeded user has the same password; e.g. `lucia.trail`, `marta_monte`).
-- Admin panel: **`admin_demo` / `Montana-2026-admin`** (a STAFF account, only `/admin`). Created on every start with `seed`, also on a database seeded before; skipped if `STAFF_ADMIN_USERNAME` is set (one STAFF account per deployment).
+- Admin panel: **`admin_demo` / `Montana-2026-admin`** (a STAFF account, only `/admin`). Only with `ASALTAMONTES_SEED_STAFF=true` (off by default; put it in the test stack env file, `docker-compose.dev.yml` passes it through), and only on a database where every account is a seed one (email `@ejemplo.test`) and no other STAFF account is active: a real database never gets it, and the seed never suspends the server's STAFF account (`STAFF_ADMIN_USERNAME`). Created on every start, also on a database seeded before. On a shared stack set your own password with `ASALTAMONTES_SEED_STAFF_PASSWORD` (16 characters or more; the log then does not print it).
 - It only seeds a database **without users**. To add the demo data to one that already has some (e.g. the test stack), also pass `-Dasaltamontes.seed.force=true` (`BACKEND_JAVA_OPTS=-Xms128m -Xmx512m -Dasaltamontes.seed.force=true`). If the `demo` user exists it does nothing, so restarting is safe.
 - Reset the test stack database: `docker compose -p asaltamontes-dev down -v` (deletes its volumes), then `up` again with the `seed` profile.
 - Never enable `seed` in production.
