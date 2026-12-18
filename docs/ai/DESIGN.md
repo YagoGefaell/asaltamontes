@@ -174,6 +174,7 @@ Inicio · Quedadas · **+** · Comunidades · Perfil, **solo iconos** (con `aria
 
 ### Notificaciones
 - Como Instagram: **al entrar, todas cuentan como vistas** (el contador de Inicio se limpia); durante esa visita las nuevas siguen resaltadas. Sin botón «marcar todas como leídas».
+- Dos grupos como mucho: «Nuevas» (las no leídas al entrar) y «Anteriores»; con uno solo, sin cabecera. No leída = punto naranja, sin fondo. Sin persona detrás, icono gris del tamaño del avatar (calendario en las de quedada), nunca la campana amarilla (T117).
 - Las filas con acción la llevan a la derecha: «Seguir también» / «Siguiendo» en «te ha empezado a seguir»; Aceptar / Rechazar en solicitudes. El resto de la fila abre el destino.
 
 ### Chat
