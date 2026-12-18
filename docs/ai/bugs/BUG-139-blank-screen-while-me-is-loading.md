@@ -1,10 +1,10 @@
 # BUG-139 — Pantalla en blanco sin límite mientras `/api/users/me` no responde
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/auth
-- **Tarea que lo resuelve:** ninguna
+- **Tarea que lo resuelve:** PR `fix/auth-front-138-140`
 - **Detectado:** 2026-11-17, `security-reviewer` sobre T45b
 
 ## Dónde

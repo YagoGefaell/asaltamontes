@@ -63,7 +63,8 @@ vi.mock('../shared/ui/NavBar', () => ({ default: () => <nav aria-label="Barra in
 const me = (over = {}) => ({ username: 'someone', role: 'USER', accountType: 'PERSON', ...over })
 
 function Where() {
-  return <output data-testid="where">{useLocation().pathname}</output>
+  const { pathname, search } = useLocation()
+  return <output data-testid="where">{pathname + search}</output>
 }
 
 function renderApp(path) {
@@ -165,14 +166,6 @@ describe('a regular account is not affected by the STAFF gate (T45b)', () => {
     await waitFor(() => expect(messagesService.getMyConversationsRequest).toHaveBeenCalled())
   })
 
-  it('is not left blocked when /me fails: she is treated as a regular account', async () => {
-    usersService.getMeRequest.mockRejectedValue(new Error('network'))
-    renderApp('/messages')
-
-    expect(await screen.findByText('Pantalla de mensajes')).toBeInTheDocument()
-    await waitFor(() => expect(stompEnabledCalls()).toContain(true))
-  })
-
   it('starts an ADMIN person at Estado, and a moderator at the reports (she has no Estado nor Usuarias)', async () => {
     usersService.getMeRequest.mockResolvedValue(me({ role: 'ADMIN', accountType: 'PERSON' }))
     const first = renderApp('/admin')
@@ -192,5 +185,92 @@ describe('a regular account is not affected by the STAFF gate (T45b)', () => {
     expect(await screen.findByRole('heading', { name: 'Denuncias' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Administración' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Volver atrás' })).toBeInTheDocument()
+  })
+})
+
+/** /me fails until `up` is set (the profile cache asks for it too, so the number of calls is not fixed). */
+function serverComingBack(answer) {
+  const server = { up: false }
+  usersService.getMeRequest.mockImplementation(() => (server.up ? Promise.resolve(answer) : Promise.reject(new Error('network'))))
+  return server
+}
+
+describe('when /me fails or is slow (BUG-138, BUG-139)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    authService.verifySessionRequest.mockResolvedValue(true)
+  })
+
+  it('shows a loading screen, not a blank one, while she waits', async () => {
+    usersService.getMeRequest.mockReturnValue(new Promise(() => {}))
+    renderApp('/messages')
+
+    expect(await screen.findByRole('status', { name: 'Cargando...' })).toBeInTheDocument()
+    expect(screen.queryByText('Pantalla de mensajes')).not.toBeInTheDocument()
+  })
+
+  it('does not open the app of a person: she gets «Reintentar», without STOMP nor data requests', async () => {
+    usersService.getMeRequest.mockRejectedValue(Object.assign(new Error('timeout'), { code: 'TIMEOUT' }))
+    renderApp('/messages')
+
+    expect(await screen.findByText('No se ha podido cargar tu cuenta')).toBeInTheDocument()
+    expect(screen.queryByText('Pantalla de mensajes')).not.toBeInTheDocument()
+    expect(stompEnabledCalls().every((enabled) => enabled === false)).toBe(true)
+    expect(notificationsService.getUnreadCountRequest).not.toHaveBeenCalled()
+    expect(messagesService.getMyConversationsRequest).not.toHaveBeenCalled()
+  })
+
+  it('«Reintentar» takes the STAFF account to its panel', async () => {
+    const server = serverComingBack(me({ role: 'ADMIN', accountType: 'STAFF' }))
+    renderApp('/home')
+
+    const retry = await screen.findByRole('button', { name: 'Reintentar' })
+    server.up = true
+    fireEvent.click(retry)
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/admin/status'))
+    expect(screen.queryByText('Pantalla de inicio')).not.toBeInTheDocument()
+    expect(stompEnabledCalls().every((enabled) => enabled === false)).toBe(true)
+  })
+
+  it('«Reintentar» opens the app of a person where she was going', async () => {
+    const server = serverComingBack(me())
+    renderApp('/messages')
+
+    const retry = await screen.findByRole('button', { name: 'Reintentar' })
+    server.up = true
+    fireEvent.click(retry)
+    expect(await screen.findByText('Pantalla de mensajes')).toBeInTheDocument()
+    await waitFor(() => expect(stompEnabledCalls()).toContain(true))
+  })
+
+  it('«Cerrar sesión» takes her out', async () => {
+    usersService.getMeRequest.mockRejectedValue(new Error('network'))
+    renderApp('/home')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cerrar sesión' }))
+    await waitFor(() => expect(authService.logoutRequest).toHaveBeenCalled())
+    await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/access'))
+  })
+})
+
+describe('a private address opened without a session (BUG-140)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    authService.verifySessionRequest.mockResolvedValue(false)
+    authService.loginRequest.mockResolvedValue(undefined)
+    usersService.getMeRequest.mockResolvedValue(me())
+  })
+
+  it('goes back to it after logging in: a chat opened from a push notice', async () => {
+    const chat = '/messages?conversation=01a18240-696f-77af-af2f-ba9d6b6e5e6b'
+    renderApp(chat)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Iniciar Sesión' }))
+    fireEvent.change(await screen.findByLabelText('Nombre de usuaria'), { target: { value: 'someone' } })
+    fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'secret-password' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByText('Pantalla de mensajes')).toBeInTheDocument()
+    expect(screen.getByTestId('where')).toHaveTextContent(chat)
   })
 })

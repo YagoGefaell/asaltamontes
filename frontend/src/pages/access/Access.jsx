@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useGoogleEntry } from "../../features/auth/hooks/useGoogleEntry.js";
+import { keepReturnTo } from "../../features/auth/returnTo.js";
 import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx';
 import logo from "../../assets/logo01.png";
 import LegalLinks from "../../features/legal/LegalLinks.jsx";
@@ -10,6 +11,8 @@ import "./Access.css";
 const Access = () => {
   const enterWithGoogle = useGoogleEntry();
   const navigate = useNavigate();
+  // The address she opened without a session goes on to the login or the sign-up (BUG-140)
+  const state = keepReturnTo(useLocation().state);
   const [googleError, setGoogleError] = useState("");
 
   // A new email goes to /register, pre-filled from Google (BUG-112)
@@ -34,13 +37,13 @@ const Access = () => {
       <div className="access-buttons">
         <button
           className="btn-primary"
-          onClick={() => navigate("/login")}
+          onClick={() => navigate("/login", { state })}
         >
           Iniciar Sesión
         </button>
         <button
           className="btn-secondary"
-          onClick={() => navigate("/register")}
+          onClick={() => navigate("/register", { state })}
         >
           Crear Cuenta
         </button>

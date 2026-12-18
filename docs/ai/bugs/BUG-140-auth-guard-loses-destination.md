@@ -1,10 +1,10 @@
 # BUG-140 — Entrar sin sesión a una ruta privada pierde el destino tras iniciar sesión
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** frontend/auth
-- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
+- **Tarea que lo resuelve:** PR `fix/auth-front-138-140`
 - **Detectado:** 2026-11-17, T42c
 
 ## Dónde

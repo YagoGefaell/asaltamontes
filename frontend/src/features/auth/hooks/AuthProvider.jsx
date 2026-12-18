@@ -20,6 +20,9 @@ function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   // Whether the first /api/users/me of this session has ended (T45b): until then we do not know the account type
   const [accountResolved, setAccountResolved] = useState(false);
+  // That /me failed (network, 5xx, the client's timeout): the private screens wait on «Reintentar» (BUG-138, BUG-139)
+  const [accountLoadFailed, setAccountLoadFailed] = useState(false);
+  const [accountAttempt, setAccountAttempt] = useState(0);
 
   // The hidden administration account (STAFF, D-041) only works with the panel: the API answers 403 to anything else
   // and the STOMP CONNECT is rejected. So, until we know who she is, nothing else than /me is asked or connected.
@@ -34,23 +37,25 @@ function AuthProvider({ children }) {
     const loadCurrentUser = async () => {
       if (!isAuthenticated) {
         setAccountResolved(false);
+        setAccountLoadFailed(false);
         return;
       }
       if (currentUser) {
         setAccountResolved(true);
+        setAccountLoadFailed(false);
         return;
       }
 
+      setAccountLoadFailed(false);
       try {
         const me = await getMeRequest();
-        if (mounted && me) {
-          setCurrentUser(me);
-        }
+        if (!mounted) return;
+        if (me) setCurrentUser(me);
+        else setAccountLoadFailed(true);
       } catch {
-        // Keep current auth flow resilient; profile can load later.
-      } finally {
-        // Also when it failed: she is then treated as a regular account and the rest of the app does not stay blocked
-        if (mounted) setAccountResolved(true);
+        // Not marked as resolved: without knowing the account type a STAFF account would get the app of a person and
+        // its data requests (BUG-138). She waits on «Reintentar» instead
+        if (mounted) setAccountLoadFailed(true);
       }
     };
 
@@ -59,7 +64,9 @@ function AuthProvider({ children }) {
     return () => {
       mounted = false;
     };
-  }, [isAuthenticated, currentUser]);
+  }, [isAuthenticated, currentUser, accountAttempt]);
+
+  const retryAccount = () => setAccountAttempt((attempt) => attempt + 1);
 
   // ---------------- Verificar sesión al cargar ----------------
   useEffect(() => {
@@ -202,6 +209,8 @@ function AuthProvider({ children }) {
         isStaffAccount,
         accountResolved,
         appDataPaused,
+        accountLoadFailed,
+        retryAccount,
         login,
         loginWithGoogle,
         completeGoogleSignup,
