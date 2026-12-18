@@ -98,10 +98,12 @@ class NotificationsIT extends AbstractIntegrationTest {
         // Within the cooldown it does not ping her again; a different follower still does
         UserAccount dora = testData.createUser();
         follow(dora, bea);
-        // Read: a new group with only dora (ana is still within the cooldown)
-        List<JsonNode> now = awaitItems(bea, 2);
-        assertThat(now.get(0).get("actorCount").asInt()).isEqualTo(1);
+        // T117: read today, so dora joins the same group, unread again (ana is still within the cooldown and does not count)
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(items(bea).get(0).get("actorCount").asInt()).isEqualTo(3));
+        List<JsonNode> now = items(bea);
+        assertThat(now).hasSize(1);
         assertThat(now.get(0).get("actor").get("username").asText()).isEqualTo(dora.getUsername());
+        assertThat(now.get(0).get("readAt").isNull()).isTrue();
     }
 
     @Test

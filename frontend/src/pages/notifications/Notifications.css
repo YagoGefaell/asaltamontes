@@ -76,10 +76,6 @@
   font-size: var(--text-sm);
 }
 
-.notification-item.unread {
-  background: var(--primary-soft);
-}
-
 @media (hover: hover) {
   .notification-item:active,
   .notification-item:hover {
@@ -87,10 +83,17 @@
   }
 }
 
+/* Sin persona detrás (T117): icono gris del tamaño de un avatar, sin amarillo */
 .notif-icon {
-  font-size: var(--text-2xl);
-  min-width: 32px;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--background-alt);
+  color: var(--text-muted);
+  font-size: var(--text-base);
   flex-shrink: 0;
 }
 
@@ -126,7 +129,7 @@
   height: 10px;
   margin-top: 6px;
   border-radius: var(--radius-pill);
-  background: var(--primary);
+  background: var(--secondary); /* naranja, como el contador de la cabecera (T117) */
   flex-shrink: 0;
 }
 
@@ -148,7 +151,7 @@
   }
 }
 
-/* Cabeceras de fecha (T40a) */
+/* Cabeceras «Nuevas» / «Anteriores» (T117) */
 .notif-section__title {
   margin: 0;
   padding: var(--space-4) var(--space-4) var(--space-2);
@@ -180,8 +183,4 @@
 .notif-stack .notif-stack__avatar:last-child {
   bottom: 0;
   left: 0;
-}
-
-.notification-item.unread .notif-stack__avatar {
-  border-color: var(--primary-soft);
 }

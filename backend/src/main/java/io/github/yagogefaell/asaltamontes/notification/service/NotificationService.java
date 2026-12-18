@@ -3,7 +3,9 @@ package io.github.yagogefaell.asaltamontes.notification.service;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.ZonedDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -111,6 +113,40 @@ public class NotificationService {
             SELECT public_id FROM up
             """;
 
+    /** T117: the day of «the same day» is the one of the community, whatever the zone of the server. */
+    private static final ZoneId DAY_ZONE = ZoneId.of("Europe/Madrid");
+
+    /**
+     * T117: a group she already read whose last action was today opens again (unread) when someone else does the same,
+     * so the upsert that follows adds to it instead of starting a new row: one «Ana y 3 más…» a day, not one per visit
+     * to the bell. Only her latest read group of the key; never if there is an unread one already (the upsert adds to
+     * that) nor if the actor is already in it (unlike and like again must not make it unread with nothing new).
+     * {@code n.read_at IS NOT NULL} on the outer row is rechecked after a concurrent reopen, which then skips it.
+     */
+    private static final String REOPEN_TODAY = """
+            UPDATE notifications n SET read_at = NULL
+            WHERE n.recipient_id = ANY(?::bigint[]) AND n.type = ? AND n.target_ref = ? AND n.read_at IS NOT NULL
+              AND n.created_at >= ?
+              AND n.id = (SELECT r.id FROM notifications r
+                          WHERE r.recipient_id = n.recipient_id AND r.type = n.type AND r.target_ref = n.target_ref
+                            AND r.read_at IS NOT NULL
+                          ORDER BY r.created_at DESC, r.id DESC LIMIT 1)
+              AND NOT EXISTS (SELECT 1 FROM notifications u
+                              WHERE u.recipient_id = n.recipient_id AND u.type = n.type AND u.target_ref = n.target_ref
+                                AND u.read_at IS NULL)
+              AND NOT (COALESCE(n.payload->'recentActorIds', '[]'::jsonb) @> to_jsonb(?::bigint))
+              AND NOT EXISTS (SELECT 1 FROM notification_actors na WHERE na.notification_id = n.id AND na.actor_id = ?)
+            """;
+
+    /** T117: recipients whose group read today already has the actor: nothing new to tell them today. */
+    private static final String ALREADY_TOLD_TODAY = """
+            SELECT DISTINCT n.recipient_id FROM notifications n
+            WHERE n.recipient_id = ANY(?::bigint[]) AND n.type = ? AND n.target_ref = ? AND n.read_at IS NOT NULL
+              AND n.created_at >= ?
+              AND (COALESCE(n.payload->'recentActorIds', '[]'::jsonb) @> to_jsonb(?::bigint)
+                   OR EXISTS (SELECT 1 FROM notification_actors na WHERE na.notification_id = n.id AND na.actor_id = ?))
+            """;
+
     private final NotificationRepository notificationRepository;
     private final NotificationPreferenceRepository preferenceRepository;
     private final PushPreferenceRepository pushPreferenceRepository;
@@ -208,15 +244,34 @@ public class NotificationService {
      * T40c: one statement per chunk and no query per recipient. A recipient without an unread group gets a new row;
      * one with it gets {@code created_at} raised, the count incremented and the latest actors rotated (newest first,
      * at most 3), keeping the row's id. If the actor is already among the latest ones nothing changes (follow, unfollow,
-     * follow again; the same person commenting twice). Returns the public ids of the rows inserted or updated.
+     * follow again; the same person commenting twice). A group read today opens again first (T117, {@link #REOPEN_TODAY}).
+     * Returns the public ids of the rows inserted or updated.
      */
     private List<UUID> upsertGrouped(NewNotification notification, List<Slot> slots, Timestamp now) {
         Map<String, Object> payloadMap = new LinkedHashMap<>(notification.payload() == null ? Map.of() : notification.payload());
         payloadMap.put(RECENT_ACTORS, List.of(notification.actorId()));
         String payload = json(payloadMap);
+        Timestamp startOfToday = Timestamp.from(ZonedDateTime.ofInstant(now.toInstant(), DAY_ZONE).truncatedTo(ChronoUnit.DAYS).toInstant());
+        // Unlike and like again after reading it the same day: no new row and no new ping
+        Set<Long> toldToday = new LinkedHashSet<>(jdbcTemplate.queryForList(ALREADY_TOLD_TODAY, Long.class,
+                (Object) slots.stream().map(Slot::recipientId).toArray(Long[]::new), notification.type().name(),
+                notification.targetRef(), startOfToday, notification.actorId(), notification.actorId()));
+        if (!toldToday.isEmpty()) {
+            slots = slots.stream().filter(slot -> !toldToday.contains(slot.recipientId())).toList();
+        }
         List<UUID> affected = new ArrayList<>();
         for (int from = 0; from < slots.size(); from += INSERT_BATCH) {
             List<Slot> chunk = slots.subList(from, Math.min(slots.size(), from + INSERT_BATCH));
+            jdbcTemplate.update(connection -> {
+                var statement = connection.prepareStatement(REOPEN_TODAY);
+                statement.setArray(1, connection.createArrayOf("bigint", chunk.stream().map(Slot::recipientId).toArray()));
+                statement.setString(2, notification.type().name());
+                statement.setString(3, notification.targetRef());
+                statement.setTimestamp(4, startOfToday);
+                statement.setLong(5, notification.actorId());
+                statement.setLong(6, notification.actorId());
+                return statement;
+            });
             affected.addAll(jdbcTemplate.query(connection -> {
                 var statement = connection.prepareStatement(GROUP_UPSERT);
                 statement.setLong(1, notification.actorId());

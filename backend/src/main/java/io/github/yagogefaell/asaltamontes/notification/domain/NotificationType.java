@@ -38,7 +38,8 @@ public enum NotificationType {
 
     /**
      * T40c: while unread, one row per (recipient, type, target) that counts the people who did it. The list must match
-     * the predicate of {@code uk_notifications_group_unread} and the {@code ON CONFLICT} of the service.
+     * the predicate of {@code uk_notifications_group_unread} and the {@code ON CONFLICT} of the service. T117: a group she
+     * read today opens again when someone new does the same, so it is one row per day, not one per visit to the bell.
      */
     public boolean isGrouped() {
         return this == EVENT_JOINED || this == POST_COMMENT || this == COMMUNITY_JOIN_REQUEST || this == NEW_FOLLOWER

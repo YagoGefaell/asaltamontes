@@ -45,14 +45,22 @@ describe('Notifications page', () => {
     getFollowRequestsRequest.mockResolvedValue({ totalElements: 0, content: [] })
   })
 
-  it('groups the notifications under date headers and skips the empty sections (T40a)', () => {
-    const day = 86_400_000
-    const old = { ...cancelled, id: 'n9', createdAt: new Date(Date.now() - 40 * day).toISOString() }
-    renderPage({ items: [follower, cancelled, old] })
+  it('groups them into «Nuevas» and «Anteriores» only when there are both (T117)', () => {
+    const { unmount } = renderPage({ items: [follower, cancelled], unreadCount: 1 })
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Nuevas', 'Anteriores'])
+    expect(screen.getByRole('heading', { name: 'Nuevas' }).closest('section').textContent).toContain('Ana Ruiz ha empezado a seguirte')
+    expect(screen.getByRole('heading', { name: 'Anteriores' }).closest('section').textContent).toContain('«Trail» se ha cancelado')
+    unmount()
 
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Hoy', 'Anteriores'])
-    const today = screen.getByRole('heading', { name: 'Hoy' }).closest('section')
-    expect(today.textContent).toContain('Ana Ruiz ha empezado a seguirte')
+    renderPage({ items: [cancelled] })
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0)
+  })
+
+  it('a quedada with nobody behind it gets a calendar icon, not the yellow bell (T117)', () => {
+    const { container } = renderPage({ items: [cancelled] })
+    const icon = container.querySelector('.notif-icon')
+    expect(icon.querySelector('svg')).toBeTruthy()
+    expect(icon.textContent).not.toContain('🔔')
   })
 
   it('a group shows the count in the text, two avatars and no follow button, and opens the followers list (T40c2)', () => {

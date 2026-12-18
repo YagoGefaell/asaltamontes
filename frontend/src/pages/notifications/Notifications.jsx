@@ -1,6 +1,7 @@
 import "./Notifications.css";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { FiBell, FiCalendar } from "react-icons/fi";
 import { useNotifications } from "../../features/notifications/hooks/useNotifications";
 import {
   formatAge,
@@ -13,7 +14,7 @@ import FollowUserButton from "../../shared/components/FollowUserButton";
 import Avatar from "../../shared/ui/Avatar";
 import EmptyState from "../../shared/ui/EmptyState";
 import RowsSkeleton from "../../shared/ui/RowsSkeleton";
-import { groupByDate } from "../../features/notifications/utils/notificationSections";
+import { groupByFreshness } from "../../features/notifications/utils/notificationSections";
 import PageHeader from "../../shared/ui/PageHeader";
 import LoadMore from "../../shared/ui/LoadMore";
 import useBack from "../../shared/hooks/useBack";
@@ -34,6 +35,8 @@ const Notifications = () => {
   useEffect(() => {
     if (hasUnread) markAllRead();
   }, [hasUnread, markAllRead]);
+
+  const isNew = (notification) => fresh.has(notification.id) || !notification.readAt;
 
   const open = (notification) => {
     markRead(notification);
@@ -63,13 +66,17 @@ const Notifications = () => {
         <EmptyState title="No tienes notificaciones" description="Aquí verás quién te sigue y las novedades de tus quedadas y grupos." />
       )}
 
-      {groupByDate(items).map((section) => (
-        <section key={section.key} className="notif-section" aria-labelledby={`notif-section-${section.key}`}>
-          <h2 id={`notif-section-${section.key}`} className="notif-section__title">{section.label}</h2>
+      {groupByFreshness(items, isNew).map((section) => (
+        <section
+          key={section.key}
+          className="notif-section"
+          aria-labelledby={section.label ? `notif-section-${section.key}` : undefined}
+        >
+          {section.label && <h2 id={`notif-section-${section.key}`} className="notif-section__title">{section.label}</h2>}
           <ul className="notifications-list">
             {section.items.map((notification) => {
               const { text, detail } = notificationText(notification);
-              const unread = fresh.has(notification.id) || !notification.readAt;
+              const unread = isNew(notification);
               const actor = notification.actor;
               // T40c: a group shows its two latest people overlapped
               const group = (notification.actorCount || 1) > 1;
@@ -86,7 +93,10 @@ const Notifications = () => {
                     ) : actor ? (
                       <Avatar src={actor.profilePictureUrl} name={actor.fullName || actor.username} size="sm" />
                     ) : (
-                      <span className="notif-icon" aria-hidden="true">🔔</span>
+                      // T117: with no person behind it, a grey icon the size of an avatar (calendar for quedadas)
+                      <span className="notif-icon" aria-hidden="true">
+                        {notification.target?.type === "EVENT" ? <FiCalendar /> : <FiBell />}
+                      </span>
                     )}
                     <span className="notif-content">
                       <span className="notif-text">{text}</span>

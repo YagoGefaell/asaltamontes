@@ -39,7 +39,7 @@ import io.github.yagogefaell.asaltamontes.notification.service.NotificationServi
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 
-/** T40c1: repeated actions on the same thing are one notification while it is unread. */
+/** T40c1: repeated actions on the same thing are one notification while it is unread, or read but from the same day (T117). */
 class NotificationAggregationIT extends AbstractIntegrationTest {
 
     @Autowired private EventService eventService;
@@ -91,7 +91,7 @@ class NotificationAggregationIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void afterReadingIt_theNextActionOpensANewRow() throws Exception {
+    void afterReadingIt_theNextActionTheSameDay_addsToItAndMakesItUnreadAgain() throws Exception {
         UserAccount organizer = testData.createUser();
         UUID event = newEvent(organizer, 5);
         UserAccount ana = testData.createUser();
@@ -104,14 +104,68 @@ class NotificationAggregationIT extends AbstractIntegrationTest {
 
         join(bea, event);
 
-        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(items(organizer)).hasSize(2));
+        awaitActorCount(organizer, 2);
         List<JsonNode> items = items(organizer);
-        assertThat(items.get(0).get("id").asText()).isNotEqualTo(firstId);
-        assertThat(items.get(0).get("actorCount").asInt()).isEqualTo(1);
+        assertThat(items).hasSize(1);
+        assertThat(items.get(0).get("id").asText()).isEqualTo(firstId);
+        assertThat(items.get(0).get("actorCount").asInt()).isEqualTo(2);
+        assertThat(items.get(0).get("actor").get("username").asText()).isEqualTo(bea.getUsername());
         assertThat(items.get(0).get("readAt").isNull()).isTrue();
-        assertThat(items.get(1).get("id").asText()).isEqualTo(firstId);
-        assertThat(items.get(1).get("readAt").isNull()).isFalse();
         mockMvc.perform(get("/api/notifications/unread-count").with(auth.bearer(organizer))).andExpect(jsonPath("$.count").value(1));
+    }
+
+    @Test
+    void aGroupReadOnAnotherDay_staysAsItIs_andTheNextActionOpensANewRow() {
+        UserAccount organizer = testData.createUser();
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        String event = UUID.randomUUID().toString();
+        UUID first = notificationService.create(joined(ana, event), List.of(organizer.getId())).get(0).notification().id();
+        jdbc.update("UPDATE notifications SET read_at = now(), created_at = now() - interval '2 days' WHERE public_id = ?", first);
+
+        List<Delivery> next = notificationService.create(joined(bea, event), List.of(organizer.getId()));
+
+        assertThat(next).hasSize(1);
+        assertThat(next.get(0).notification().id()).isNotEqualTo(first);
+        assertThat(next.get(0).notification().actorCount()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT read_at IS NOT NULL FROM notifications WHERE public_id = ?", Boolean.class, first)).isTrue();
+    }
+
+    @Test
+    void someoneAlreadyInAGroupReadToday_doesNotMakeItUnreadAgain() {
+        UserAccount author = testData.createUser();
+        UserAccount ana = testData.createUser();
+        String post = UUID.randomUUID().toString();
+        NewNotification like = new NewNotification(NotificationType.POST_LIKED, ana.getId(), NotificationTargetType.POST, post, Map.of());
+        UUID first = notificationService.create(like, List.of(author.getId())).get(0).notification().id();
+        jdbc.update("UPDATE notifications SET read_at = now() WHERE public_id = ?", first);
+
+        // Unlike and like again
+        List<Delivery> again = notificationService.create(like, List.of(author.getId()));
+
+        assertThat(again).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE recipient_id = ? AND read_at IS NULL",
+                Integer.class, author.getId())).isZero();
+    }
+
+    @Test
+    void newFollowersTheSameDay_stayInOneRow_evenIfSheReadItInBetween() {
+        UserAccount owner = testData.createUser();
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UserAccount carol = testData.createUser();
+        UUID first = null;
+        for (UserAccount follower : List.of(ana, bea, carol)) {
+            List<Delivery> made = notificationService.create(new NewNotification(NotificationType.NEW_FOLLOWER, follower.getId(),
+                    NotificationTargetType.USER, owner.getUsername(), Map.of()), List.of(owner.getId()));
+            assertThat(made).hasSize(1);
+            first = first == null ? made.get(0).notification().id() : first;
+            assertThat(made.get(0).notification().id()).isEqualTo(first);
+            jdbc.update("UPDATE notifications SET read_at = now() WHERE public_id = ?", first);
+        }
+
+        assertThat(jdbc.queryForObject("SELECT actor_count FROM notifications WHERE public_id = ?", Integer.class, first)).isEqualTo(3);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM notifications WHERE recipient_id = ?", Integer.class, owner.getId())).isEqualTo(1);
     }
 
     @Test
