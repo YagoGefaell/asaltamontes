@@ -21,6 +21,7 @@ vi.mock('../../features/auth/services/auth.service.js', () => ({
   isTermsError: (e) => e?.code === 'TERMS_REQUIRED',
   isGoogleSignupExpired: (e) => e?.code === 'GOOGLE_SIGNUP_INVALID',
 }))
+vi.mock('../../shared/components/googleLogin.js', () => ({ isGoogleLoginEnabled: () => true }))
 vi.mock('../../shared/components/GoogleLoginButton.jsx', () => ({
   GoogleLoginButton: ({ onLoginSuccess, onError }) => (
     <button type="button" onClick={async () => {
@@ -60,7 +61,7 @@ const open = (start) => render(
 
 const type = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 const tick = () => fireEvent.click(screen.getByRole('checkbox'))
-const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Crear Cuenta' }))
+const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Crear cuenta' }))
 
 async function arriveFromGoogle(path = '/', mode = 'INVITE_ONLY') {
   getRegistrationModeRequest.mockResolvedValue(mode)
@@ -94,7 +95,7 @@ describe('Google sign-up from Access and Login (BUG-112)', () => {
     await arriveFromGoogle(path, 'INVITE_ONLY')
 
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/register$/) // nothing sensitive in the address
-    expect(screen.getByLabelText('Nombre Completo')).toHaveValue('Gema Google')
+    expect(screen.getByLabelText('Nombre completo')).toHaveValue('Gema Google')
     expect(screen.getByLabelText('Nombre de usuaria')).toHaveValue('gema')
     // The email comes verified from Google: it is not shown, there is nothing to edit
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
@@ -145,7 +146,7 @@ describe('Google sign-up from Access and Login (BUG-112)', () => {
 
   it('validates the name and the username before sending', async () => {
     await arriveFromGoogle('/', 'OPEN')
-    type('Nombre Completo', '1234')
+    type('Nombre completo', '1234')
     type('Nombre de usuaria', 'a')
     tick()
     submit()
@@ -190,7 +191,7 @@ describe('Google sign-up from Access and Login (BUG-112)', () => {
     tick()
     submit()
 
-    expect(await screen.findByRole('heading', { name: 'Crear Cuenta' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Crear cuenta' })).toBeInTheDocument()
     expect(screen.getByRole('status')).toHaveTextContent(/La sesión con Google ha caducado/)
     expect(screen.getByText('Continuar con Google')).toBeInTheDocument()
   })
@@ -208,7 +209,7 @@ describe('Google sign-up from Access and Login (BUG-112)', () => {
     await arriveFromGoogle('/', 'OPEN')
     fireEvent.click(screen.getByRole('button', { name: 'Prefiero registrarme con otro email' }))
 
-    expect(await screen.findByRole('heading', { name: 'Crear Cuenta' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Crear cuenta' })).toBeInTheDocument()
     expect(screen.getByLabelText('Email')).toBeInTheDocument()
     expect(screen.queryByRole('status')).toBeNull()
   })
@@ -243,7 +244,7 @@ describe('Google sign-up from Access and Login (BUG-112)', () => {
     tick()
     submit()
 
-    expect(await screen.findByRole('heading', { name: 'Crear Cuenta' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Crear cuenta' })).toBeInTheDocument()
     expect(screen.getByLabelText('Código de invitación')).toHaveValue('K7MQ2XW9TH')
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/register$/)
   })
@@ -252,7 +253,7 @@ describe('Google sign-up from Access and Login (BUG-112)', () => {
     await arriveFromGoogle('/register?invite=K7MQ2XW9TH')
     fireEvent.click(screen.getByRole('button', { name: 'Prefiero registrarme con otro email' }))
 
-    expect(await screen.findByRole('heading', { name: 'Crear Cuenta' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Crear cuenta' })).toBeInTheDocument()
     expect(screen.getByLabelText('Código de invitación')).toHaveValue('K7MQ2XW9TH')
   })
 
@@ -260,7 +261,7 @@ describe('Google sign-up from Access and Login (BUG-112)', () => {
     getRegistrationModeRequest.mockResolvedValue('OPEN')
     open('/register')
 
-    expect(await screen.findByRole('heading', { name: 'Crear Cuenta' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Crear cuenta' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Termina tu registro' })).toBeNull()
   })
 

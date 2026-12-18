@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useGoogleEntry } from "../../features/auth/hooks/useGoogleEntry.js";
 import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx';
+import { isGoogleLoginEnabled } from '../../shared/components/googleLogin.js';
 import logo from "../../assets/logo01.png";
 import LegalLinks from "../../features/legal/LegalLinks.jsx";
 import CookieNotice from "../../features/legal/CookieNotice.jsx";
@@ -36,22 +37,25 @@ const Access = () => {
           className="btn-primary"
           onClick={() => navigate("/login")}
         >
-          Iniciar Sesión
+          Iniciar sesión
         </button>
         <button
           className="btn-secondary"
           onClick={() => navigate("/register")}
         >
-          Crear Cuenta
+          Crear cuenta
         </button>
       </div>
-      <div className="login-divider">
-        <span>o</span>
-      </div>
-
-      <div className="google-login-wrapper">
-        <GoogleLoginButton onLoginSuccess={enterWithGoogle} onError={handleGoogleError} />
-      </div>
+      {isGoogleLoginEnabled() && (
+        <>
+          <div className="login-divider">
+            <span>o</span>
+          </div>
+          <div className="google-login-wrapper">
+            <GoogleLoginButton onLoginSuccess={enterWithGoogle} onError={handleGoogleError} />
+          </div>
+        </>
+      )}
       {googleError && <p className="access-google-error" role="alert">{googleError}</p>}
       <CookieNotice />
       <LegalLinks />

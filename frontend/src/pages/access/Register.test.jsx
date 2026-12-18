@@ -17,6 +17,7 @@ vi.mock('../../features/auth/services/auth.service.js', () => ({
   isGoogleSignupExpired: (e) => e?.code === 'GOOGLE_SIGNUP_INVALID',
 }))
 // The real button opens Google; here "launching" resolves straight to an OAuth code
+vi.mock('../../shared/components/googleLogin.js', () => ({ isGoogleLoginEnabled: () => true }))
 vi.mock('../../shared/components/GoogleLoginButton.jsx', () => ({
   GoogleLoginButton: ({ onLoginSuccess, onError }) => (
     <button type="button" onClick={async () => {
@@ -39,7 +40,7 @@ const open = (url = '/register') => render(<MemoryRouter initialEntries={[url]}>
 
 function fillForm() {
   const change = (el, value) => fireEvent.change(el, { target: { value } })
-  change(screen.getByPlaceholderText('Nombre Completo'), 'Ana Perez')
+  change(screen.getByLabelText('Nombre completo'), 'Ana Perez')
   change(screen.getByPlaceholderText('Usuario'), 'ana_p')
   change(screen.getByPlaceholderText('email@example.com'), 'ana@example.com')
   const [password, confirm] = document.querySelectorAll('input[type=password]')
@@ -83,7 +84,7 @@ describe('Register with invitations (T25b)', () => {
     type('Código de invitación', ' k7mq 2xw9th ')
     fillForm()
     tick()
-    fireEvent.click(screen.getByText('Crear Cuenta', { selector: 'button' }))
+    fireEvent.click(screen.getByText('Crear cuenta', { selector: 'button' }))
 
     await waitFor(() => expect(register).toHaveBeenCalledWith(
       'Ana Perez', 'ana_p', 'ana@example.com', 'Montana-2026', 'Montana-2026', 'k7mq2xw9th', TERMS_VERSION))
@@ -94,7 +95,7 @@ describe('Register with invitations (T25b)', () => {
     open()
     await screen.findByLabelText('Código de invitación')
     fillForm()
-    fireEvent.click(screen.getByText('Crear Cuenta', { selector: 'button' }))
+    fireEvent.click(screen.getByText('Crear cuenta', { selector: 'button' }))
 
     expect(await screen.findByText(/Escribe tu código de invitación/)).toBeInTheDocument()
     expect(register).not.toHaveBeenCalled()
@@ -107,7 +108,7 @@ describe('Register with invitations (T25b)', () => {
     await screen.findByLabelText('Código de invitación')
     fillForm()
     tick()
-    fireEvent.click(screen.getByText('Crear Cuenta', { selector: 'button' }))
+    fireEvent.click(screen.getByText('Crear cuenta', { selector: 'button' }))
 
     expect(await screen.findByText('Código no válido o caducado')).toBeInTheDocument()
   })
@@ -138,7 +139,7 @@ describe('Register with invitations (T25b)', () => {
   it('without router state it is the normal registration, with the Google button', async () => {
     getRegistrationModeRequest.mockResolvedValue('OPEN')
     open()
-    expect(await screen.findByRole('heading', { name: 'Crear Cuenta' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Crear cuenta' })).toBeInTheDocument()
     expect(screen.getByLabelText('Email')).not.toHaveAttribute('readonly')
     expect(screen.getByText('Continuar con Google')).toBeInTheDocument()
   })
@@ -170,7 +171,7 @@ describe('Register with invitations (T25b)', () => {
     open()
     await screen.findByText('Continuar con Google')
     fillForm()
-    fireEvent.click(screen.getByText('Crear Cuenta', { selector: 'button' }))
+    fireEvent.click(screen.getByText('Crear cuenta', { selector: 'button' }))
 
     expect(await screen.findByText(/tienes que aceptar los términos/)).toBeInTheDocument()
     expect(register).not.toHaveBeenCalled()
@@ -183,7 +184,7 @@ describe('Register with invitations (T25b)', () => {
     await screen.findByText('Continuar con Google')
     fillForm()
     tick()
-    fireEvent.click(screen.getByText('Crear Cuenta', { selector: 'button' }))
+    fireEvent.click(screen.getByText('Crear cuenta', { selector: 'button' }))
 
     expect(await screen.findByText('Los términos han cambiado')).toBeInTheDocument()
   })
@@ -196,7 +197,7 @@ describe('Register with invitations (T25b)', () => {
     await waitFor(() => expect(getRegistrationModeRequest).toHaveBeenCalled())
     fillForm()
     tick()
-    fireEvent.click(screen.getByText('Crear Cuenta', { selector: 'button' }))
+    fireEvent.click(screen.getByText('Crear cuenta', { selector: 'button' }))
 
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(from))
   })
@@ -222,8 +223,22 @@ describe('Register with invitations (T25b)', () => {
     await waitFor(() => expect(getRegistrationModeRequest).toHaveBeenCalled())
     fillForm()
     tick()
-    fireEvent.click(screen.getByText('Crear Cuenta', { selector: 'button' }))
+    fireEvent.click(screen.getByText('Crear cuenta', { selector: 'button' }))
 
     await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/home$/))
+  })
+})
+
+describe('Register texts (T105)', () => {
+  it('sentence case, empty password fields and the «o» only before the Google button', async () => {
+    getRegistrationModeRequest.mockResolvedValue('OPEN')
+    open()
+    expect(await screen.findByRole('heading', { name: 'Crear cuenta' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Confirmar contraseña')).toBeInTheDocument()
+    for (const input of document.querySelectorAll('input[type=password]')) {
+      expect(input).not.toHaveAttribute('placeholder')
+    }
+    expect(screen.getByText('o')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Continuar con Google' })).toBeInTheDocument()
   })
 })

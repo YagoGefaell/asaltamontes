@@ -28,7 +28,6 @@ function LoginForm({ onSubmit, errorMessage }) {
         type="password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
-        placeholder="••••••••••"
         error={errorMessage}
         required
       />

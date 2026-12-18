@@ -1,6 +1,6 @@
 # T105 — Acceso y registro: textos en frase, sin placeholders engañosos
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** —
 - **Rama sugerida:** `feat/T105-access-polish`
@@ -26,12 +26,12 @@ Primera impresión limpia: etiquetas y botones como pide DESIGN y campos que no 
 Lo no listado en los hallazgos de arriba; los bugs BUG-203 y BUG-204 tienen su propia ficha.
 
 ## Criterios de aceptación
-- [ ] Ningún botón ni etiqueta del acceso/registro está en Title Case.
-- [ ] Los campos de contraseña vacíos no muestran puntos.
-- [ ] Sin separador «o» huérfano en `/access`, login ni registro.
-- [ ] Sin cambios en validaciones ni en el contrato de auth (D-012).
-- [ ] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
-- [ ] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
+- [x] Ningún botón ni etiqueta del acceso/registro está en Title Case.
+- [x] Los campos de contraseña vacíos no muestran puntos.
+- [x] Sin separador «o» huérfano en `/access`, login ni registro.
+- [x] Sin cambios en validaciones ni en el contrato de auth (D-012).
+- [x] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
+- [x] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
 
 ## Pantalla de referencia (DESIGN)
 DESIGN §4 formularios y acceso.. Antes de tocar UI: `DESIGN-CHECKLIST.md`.

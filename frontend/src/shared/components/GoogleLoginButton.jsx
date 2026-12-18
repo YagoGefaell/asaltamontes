@@ -1,14 +1,14 @@
 import { useGoogleLogin } from '@react-oauth/google';
 import { FcGoogle } from 'react-icons/fc';
-import { readRuntimeConfig } from '../../config/runtimeConfig.js';
+import { isGoogleLoginEnabled } from './googleLogin.js';
 import './GoogleLoginButton.css';
 
 /**
  * `onError` receives what `onLoginSuccess` throws.
  */
 export function GoogleLoginButton(props) {
-  // Without a client id there is no GoogleOAuthProvider (see providers.jsx): hide the button (BUG-075)
-  if (!readRuntimeConfig().googleClientId) {
+  // No client id: hide the button (BUG-075)
+  if (!isGoogleLoginEnabled()) {
     if (import.meta.env.DEV) console.warn('Google client id is not set: Google login is hidden');
     return null;
   }

@@ -124,11 +124,10 @@ export default function RegisterFromGoogle({ pending, initialInviteCode = "", ro
 
       <form className="form" onSubmit={handleSubmit} noValidate>
         <Input
-          label="Nombre Completo"
+          label="Nombre completo"
           type="text"
           value={fullName}
           onChange={(e) => { setFullName(e.target.value); setFieldErrors((prev) => ({ ...prev, fullName: "" })); }}
-          placeholder="Nombre Completo"
           error={fieldErrors.fullName}
           required
         />
@@ -155,7 +154,7 @@ export default function RegisterFromGoogle({ pending, initialInviteCode = "", ro
         <FormError message={formError} />
 
         <Button type="submit" variant="primary" disabled={submitting}>
-          Crear Cuenta
+          Crear cuenta
         </Button>
       </form>
 

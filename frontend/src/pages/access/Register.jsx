@@ -5,6 +5,7 @@ import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { useGoogleEntry } from "../../features/auth/hooks/useGoogleEntry.js";
 import RegisterFromGoogle from "./RegisterFromGoogle.jsx";
 import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx';
+import { isGoogleLoginEnabled } from '../../shared/components/googleLogin.js';
 import Input from "../../shared/forms/Input.jsx";
 import { useEffect, useState } from "react";
 import { useRegistrationMode } from "../../features/auth/hooks/useRegistrationMode.js";
@@ -131,7 +132,7 @@ const PasswordRegister = ({ googleExpired, routerState }) => {
 
   return (
     <div className="register-container has-legal-footer">
-      <h2 className="register-title">Crear Cuenta</h2>
+      <h2 className="register-title">Crear cuenta</h2>
       <p className="register-subtitle">Únete a Asaltamontes Female 💖</p>
 
       {googleExpired && (
@@ -173,13 +174,16 @@ const PasswordRegister = ({ googleExpired, routerState }) => {
         }
       />
 
-      <div className="login-divider">
-        <span>o</span>
-      </div>
-
-      <div className="google-login-wrapper">
-        <GoogleLoginButton onLoginSuccess={handleGoogleSignup} />
-      </div>
+      {isGoogleLoginEnabled() && (
+        <>
+          <div className="login-divider">
+            <span>o</span>
+          </div>
+          <div className="google-login-wrapper">
+            <GoogleLoginButton onLoginSuccess={handleGoogleSignup} />
+          </div>
+        </>
+      )}
       {googleError && <p className="register-google-error" role="alert">{googleError}</p>}
       <p className="register-login">
         ¿Ya tienes cuenta?{" "}
