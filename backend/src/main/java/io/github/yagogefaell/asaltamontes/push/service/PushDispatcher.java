@@ -11,10 +11,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Async;
@@ -53,8 +58,10 @@ public class PushDispatcher {
 
     private static final Logger log = LoggerFactory.getLogger(PushDispatcher.class);
 
-    /** Devices handled per dispatch: a safety net for very large communities, never reached by a normal chat. */
-    static final int MAX_DEVICES_PER_DISPATCH = 5_000;
+    /** Devices read per page: a large chat or community is walked page by page, in id order (BUG-136). */
+    static final int DEVICE_PAGE = 500;
+    /** Deliveries in flight at once in a dispatch: a slow push service does not hold back the rest (BUG-136). */
+    static final int PARALLEL_SENDS = 8;
     /** Time one dispatch may spend sending: a push service that hangs must not hold the worker for hours. */
     static final Duration SEND_BUDGET = Duration.ofSeconds(60);
 
@@ -68,11 +75,20 @@ public class PushDispatcher {
     private final MeterRegistry meters;
     private final PushTelemetry telemetry;
     private final PendingCounter pending;
+    private final int pageSize;
 
+    @Autowired
     public PushDispatcher(PushDeviceRepository devices, List<PushSender> pushSenders, PushContentFactory content,
                           PushThrottle throttle, BlockService blockService, AppPresence presence,
                           JdbcTemplate jdbc, MeterRegistry meters, PendingCounter pending) {
+        this(devices, pushSenders, content, throttle, blockService, presence, jdbc, meters, pending, DEVICE_PAGE);
+    }
+
+    PushDispatcher(PushDeviceRepository devices, List<PushSender> pushSenders, PushContentFactory content,
+                   PushThrottle throttle, BlockService blockService, AppPresence presence,
+                   JdbcTemplate jdbc, MeterRegistry meters, PendingCounter pending, int pageSize) {
         this.devices = devices;
+        this.pageSize = pageSize;
         this.content = content;
         this.throttle = throttle;
         this.blockService = blockService;
@@ -89,7 +105,7 @@ public class PushDispatcher {
     @Async(AsyncConfig.PUSH_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void onMessageSent(MessageSentEvent event) {
-        safely("chat message", () -> dispatchChatMessage(event.message()));
+        safely("chat message", () -> dispatchChatMessage(event.message(), event.senderId()));
     }
 
     @Async(AsyncConfig.PUSH_EXECUTOR)
@@ -100,9 +116,12 @@ public class PushDispatcher {
 
     // ---- the work (synchronous, so tests can call it) ----
 
-    /** A message of a user to the other participants of its chat. System messages never push. */
-    public void dispatchChatMessage(MessageDto message) {
-        if (message.type() != MessageType.USER || message.senderUsername() == null) {
+    /**
+     * A message of a user to the other participants of its chat. System messages never push. The author goes by her
+     * internal id, taken when the message was saved: her username may change before this runs (BUG-135).
+     */
+    public void dispatchChatMessage(MessageDto message, Long senderId) {
+        if (message.type() != MessageType.USER || senderId == null) {
             return;
         }
         if (senders.isEmpty()) {
@@ -111,21 +130,56 @@ public class PushDispatcher {
         }
         List<Map<String, Object>> chat = jdbc.queryForList(
                 "SELECT chat_type, group_name, managed_by FROM conversations WHERE public_id = ?", message.conversationId());
-        List<Long> sender = jdbc.queryForList("SELECT id FROM users WHERE username = ?", Long.class, message.senderUsername());
-        if (chat.isEmpty() || sender.isEmpty()) {
+        if (chat.isEmpty()) {
             return;
         }
-        Long senderId = sender.get(0);
         boolean group = "GROUP".equals(chat.get(0).get("chat_type"));
         boolean community = "COMMUNITY".equals(chat.get(0).get("managed_by"));
 
-        List<PushDevice> candidates = devices.findEligibleByConversation(message.conversationId(), senderId, MAX_DEVICES_PER_DISPATCH);
-        if (candidates.isEmpty()) {
-            telemetry.skipped(Skip.NO_DEVICES, 1);
-            return;
+        String name = blank(message.senderFullName()) ? message.senderUsername() : message.senderFullName();
+        String groupName = group ? (String) chat.get(0).get("group_name") : null;
+        String chatName = group && groupName == null ? "" : groupName;
+        PushMessage withPreview = content.forChatMessage(message.conversationId(), chatName, name, message.content(), true);
+        PushMessage withoutPreview = content.forChatMessage(message.conversationId(), chatName, name, message.content(), false);
+
+        // Decided once per recipient, the first time one of her devices shows up: her devices may span two pages
+        Map<Long, Boolean> pushes = new HashMap<>();
+        Map<Long, Boolean> showPreview = new HashMap<>();
+        Run run = new Run();
+        boolean anyDevice = false;
+        long after = 0;
+        while (true) {
+            List<PushDevice> page = devices.findEligibleByConversation(message.conversationId(), senderId, after, pageSize);
+            if (page.isEmpty()) {
+                break;
+            }
+            anyDevice = true;
+            Set<Long> fresh = page.stream().map(PushDevice::getUserId).filter(id -> !pushes.containsKey(id))
+                    .collect(Collectors.toCollection(HashSet::new));
+            if (!fresh.isEmpty()) {
+                decideChatRecipients(fresh, senderId, message.conversationId(), community, pushes, showPreview);
+            }
+            List<Outgoing> outgoing = new ArrayList<>();
+            for (PushDevice device : page) {
+                if (pushes.get(device.getUserId())) {
+                    outgoing.add(new Outgoing(device, showPreview.getOrDefault(device.getUserId(), true) ? withPreview : withoutPreview));
+                }
+            }
+            send(outgoing, "chat", run);
+            if (!nextPage(page, after, run)) {
+                break;
+            }
+            after = page.get(page.size() - 1).getId();
         }
-        warnIfCapped(candidates);
-        Set<Long> recipients = candidates.stream().map(PushDevice::getUserId).collect(Collectors.toCollection(HashSet::new));
+        if (!anyDevice) {
+            telemetry.skipped(Skip.NO_DEVICES, 1);
+        }
+    }
+
+    /** The filters of a chat push, for recipients seen for the first time in this dispatch. */
+    private void decideChatRecipients(Set<Long> fresh, Long senderId, UUID conversationId, boolean community,
+                                      Map<Long, Boolean> pushes, Map<Long, Boolean> showPreview) {
+        Set<Long> recipients = new HashSet<>(fresh);
         // T13: a block works both ways
         recipients.removeAll(blockService.blockedEitherWayAmong(senderId, recipients));
         // D-048 (replaces D-046.3): not when she has any visible session, even on another screen: the app shows the
@@ -134,38 +188,26 @@ public class PushDispatcher {
         recipients.removeIf(presence::isVisible);
         telemetry.skipped(Skip.PRESENCE, before - recipients.size());
         // T42d: her own switches. Only push: the chat message already reached her inside the app
-        Map<Long, Boolean> showPreview = new HashMap<>();
-        for (Map<String, Object> row : jdbc.queryForList(
-                "SELECT user_id, chat_messages, show_preview FROM push_preferences WHERE user_id = ANY(?)",
-                (Object) recipients.toArray(Long[]::new))) {
-            Long userId = ((Number) row.get("user_id")).longValue();
-            if (Boolean.FALSE.equals(row.get("chat_messages")) && recipients.remove(userId)) {
-                telemetry.skipped(Skip.PREFS, 1);
+        if (!recipients.isEmpty()) {
+            for (Map<String, Object> row : jdbc.queryForList(
+                    "SELECT user_id, chat_messages, show_preview FROM push_preferences WHERE user_id = ANY(?)",
+                    (Object) recipients.toArray(Long[]::new))) {
+                Long userId = ((Number) row.get("user_id")).longValue();
+                if (Boolean.FALSE.equals(row.get("chat_messages")) && recipients.remove(userId)) {
+                    telemetry.skipped(Skip.PREFS, 1);
+                }
+                showPreview.put(userId, !Boolean.FALSE.equals(row.get("show_preview")));
             }
-            showPreview.put(userId, !Boolean.FALSE.equals(row.get("show_preview")));
         }
         if (community) {
             Instant now = Instant.now();
             int beforeThrottle = recipients.size();
-            recipients.removeIf(userId -> !throttle.tryAcquire(userId, message.conversationId(), now));
+            recipients.removeIf(userId -> !throttle.tryAcquire(userId, conversationId, now));
             telemetry.skipped(Skip.THROTTLE, beforeThrottle - recipients.size());
         }
-        if (recipients.isEmpty()) {
-            return;
+        for (Long userId : fresh) {
+            pushes.put(userId, recipients.contains(userId));
         }
-
-        String name = blank(message.senderFullName()) ? message.senderUsername() : message.senderFullName();
-        String groupName = group ? (String) chat.get(0).get("group_name") : null;
-        String chatName = group && groupName == null ? "" : groupName;
-        PushMessage withPreview = content.forChatMessage(message.conversationId(), chatName, name, message.content(), true);
-        PushMessage withoutPreview = content.forChatMessage(message.conversationId(), chatName, name, message.content(), false);
-        List<Outgoing> outgoing = new ArrayList<>();
-        for (PushDevice device : candidates) {
-            if (recipients.contains(device.getUserId())) {
-                outgoing.add(new Outgoing(device, showPreview.getOrDefault(device.getUserId(), true) ? withPreview : withoutPreview));
-            }
-        }
-        send(outgoing, "chat");
     }
 
     /** Notifications already created (preferences and blocks applied) to the devices of their recipients. */
@@ -181,29 +223,43 @@ public class PushDispatcher {
         for (Delivery delivery : deliveries) {
             byUser.computeIfAbsent(delivery.recipientId(), id -> new ArrayList<>()).add(delivery.notification());
         }
-        List<PushDevice> candidates = devices.findEligibleByUserIds(byUser.keySet(), MAX_DEVICES_PER_DISPATCH);
-        warnIfCapped(candidates);
-        Set<Long> withDevices = candidates.stream().map(PushDevice::getUserId).collect(Collectors.toSet());
-        telemetry.skipped(Skip.NO_DEVICES, (int) byUser.keySet().stream().filter(id -> !withDevices.contains(id)).count());
+        Set<Long> withDevices = new HashSet<>();
         // D-044: hiding the preview is global, not only for chats
-        Set<Long> hidePreview = withDevices.isEmpty() ? Set.of() : new HashSet<>(jdbc.queryForList(
-                "SELECT user_id FROM push_preferences WHERE show_preview = false AND user_id = ANY(?)", Long.class,
-                (Object) withDevices.toArray(Long[]::new)));
-        List<Outgoing> outgoing = new ArrayList<>();
+        Set<Long> hidePreview = new HashSet<>();
         Map<Long, Boolean> visible = new HashMap<>();
         // T55e: the hourly limit of like pushes is decided once per user and target, not once per device
         Map<String, Boolean> likesAllowed = new HashMap<>();
-        for (PushDevice device : candidates) {
-            if (visible.computeIfAbsent(device.getUserId(), presence::isVisible)) {
-                continue;
+        Run run = new Run();
+        long after = 0;
+        while (true) {
+            List<PushDevice> page = devices.findEligibleByUserIds(byUser.keySet(), after, pageSize);
+            if (page.isEmpty()) {
+                break;
             }
-            boolean showPreview = !hidePreview.contains(device.getUserId());
-            for (NotificationDto notification : allowedFor(device.getUserId(), byUser.get(device.getUserId()), likesAllowed)) {
-                outgoing.add(new Outgoing(device, content.forNotification(notification, showPreview)));
+            Set<Long> fresh = page.stream().map(PushDevice::getUserId).filter(withDevices::add).collect(Collectors.toSet());
+            if (!fresh.isEmpty()) {
+                hidePreview.addAll(jdbc.queryForList(
+                        "SELECT user_id FROM push_preferences WHERE show_preview = false AND user_id = ANY(?)", Long.class,
+                        (Object) fresh.toArray(Long[]::new)));
             }
+            List<Outgoing> outgoing = new ArrayList<>();
+            for (PushDevice device : page) {
+                if (visible.computeIfAbsent(device.getUserId(), presence::isVisible)) {
+                    continue;
+                }
+                boolean showPreview = !hidePreview.contains(device.getUserId());
+                for (NotificationDto notification : allowedFor(device.getUserId(), byUser.get(device.getUserId()), likesAllowed)) {
+                    outgoing.add(new Outgoing(device, content.forNotification(notification, showPreview)));
+                }
+            }
+            send(outgoing, "notification", run);
+            if (!nextPage(page, after, run)) {
+                break;
+            }
+            after = page.get(page.size() - 1).getId();
         }
+        telemetry.skipped(Skip.NO_DEVICES, (int) byUser.keySet().stream().filter(id -> !withDevices.contains(id)).count());
         telemetry.skipped(Skip.PRESENCE, (int) visible.values().stream().filter(Boolean::booleanValue).count());
-        send(outgoing, "notification");
     }
 
     /** T55e (D-050): like notifications push at most once an hour per user and post or comment. */
@@ -234,56 +290,107 @@ public class PushDispatcher {
     private record Outgoing(PushDevice device, PushMessage message) {
     }
 
-    private void send(List<Outgoing> outgoing, String type) {
+    /**
+     * What one dispatch carries from page to page: the time left for sending (only the sending counts, not the
+     * queries between pages) and the badge of each recipient, counted once even if her devices span two pages.
+     */
+    private static final class Run {
+        private long remainingNanos = SEND_BUDGET.toNanos();
+        private final Map<Long, Integer> badges = new HashMap<>();
+
+        boolean exhausted() {
+            return remainingNanos <= 0;
+        }
+    }
+
+    /** Whether there may be another page: this one was full, ids went forward and there is time left to send. */
+    private boolean nextPage(List<PushDevice> page, long after, Run run) {
+        if (page.size() < pageSize || run.exhausted()) {
+            return false;
+        }
+        Long last = page.get(page.size() - 1).getId();
+        return last != null && last > after;
+    }
+
+    private void send(List<Outgoing> outgoing, String type, Run run) {
         // T49b: the badges first, one count per recipient (a null, "could not count", is kept too), and outside the
         // time budget of the sending: a slow database must not eat the seconds meant for the push services
-        Map<Long, Integer> badges = new HashMap<>();
+        Map<Long, Integer> badges = run.badges;
         for (Outgoing item : outgoing) {
             Long userId = item.device().getUserId();
             if (senders.containsKey(item.device().getChannel()) && !badges.containsKey(userId)) {
                 badges.put(userId, pending.forUser(userId));
             }
         }
-        long deadline = System.nanoTime() + SEND_BUDGET.toNanos();
+        long start = System.nanoTime();
+        long deadline = start + run.remainingNanos;
         int skipped = 0;
-        for (Outgoing item : outgoing) {
-            PushDevice device = item.device();
-            PushSender sender = senders.get(device.getChannel());
-            if (sender == null) {
-                continue; // a channel without sender (Expo until T43): nothing to do
-            }
-            if (System.nanoTime() > deadline) {
-                skipped++;
-                continue;
-            }
-            PushSender.Outcome outcome;
-            try {
-                outcome = sender.deliver(new PushTarget(device.getChannel(), device.getToken(), device.getP256dh(), device.getAuth()),
-                        item.message().withBadge(badges.get(device.getUserId())));
-            } catch (RuntimeException e) {
-                log.warn("Push sender failed ({})", e.getClass().getSimpleName());
-                outcome = PushSender.Outcome.of(PushSender.Result.FAILED);
-            }
-            telemetry.delivery(device.getChannel(), outcome, type);
-            if (outcome.result() == PushSender.Result.GONE) {
-                log.info("Web Push: device removed after HTTP {} from the push service", outcome.status());
-                devices.deleteGone(device.getId(), device.getToken());
+        // BUG-136: a few deliveries at once, each on its own virtual thread; closing the executor waits for them all
+        Semaphore slots = new Semaphore(PARALLEL_SENDS);
+        try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (Outgoing item : outgoing) {
+                PushSender sender = senders.get(item.device().getChannel());
+                if (sender == null) {
+                    continue; // a channel without sender (Expo until T43): nothing to do
+                }
+                if (!acquireBefore(slots, deadline)) {
+                    skipped++;
+                    continue;
+                }
+                Integer badge = badges.get(item.device().getUserId());
+                pool.execute(() -> {
+                    try {
+                        deliver(sender, item, badge, type);
+                    } finally {
+                        slots.release();
+                    }
+                });
             }
         }
+        run.remainingNanos -= System.nanoTime() - start;
         if (skipped > 0) {
             log.warn("Push: time budget exhausted, {} deliveries dropped", skipped);
             meters.counter("asaltamontes.push.failed", "channel", "BUDGET", "status", "0", "host", "none").increment(skipped);
         }
     }
 
-    private static boolean blank(String value) {
-        return value == null || value.isBlank();
+    /** A free sending slot before the deadline; false when the time is up (or the worker is being stopped). */
+    private static boolean acquireBefore(Semaphore slots, long deadline) {
+        long left = deadline - System.nanoTime();
+        if (left <= 0) {
+            return false;
+        }
+        try {
+            return slots.tryAcquire(left, TimeUnit.NANOSECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 
-    private static void warnIfCapped(List<PushDevice> candidates) {
-        if (candidates.size() >= MAX_DEVICES_PER_DISPATCH) {
-            log.warn("Push: more than {} devices for one dispatch, the rest are left out", MAX_DEVICES_PER_DISPATCH);
+    private void deliver(PushSender sender, Outgoing item, Integer badge, String type) {
+        PushDevice device = item.device();
+        PushSender.Outcome outcome;
+        try {
+            outcome = sender.deliver(new PushTarget(device.getChannel(), device.getToken(), device.getP256dh(), device.getAuth()),
+                    item.message().withBadge(badge));
+        } catch (RuntimeException e) {
+            log.warn("Push sender failed ({})", e.getClass().getSimpleName());
+            outcome = PushSender.Outcome.of(PushSender.Result.FAILED);
         }
+        try {
+            telemetry.delivery(device.getChannel(), outcome, type);
+            if (outcome.result() == PushSender.Result.GONE) {
+                log.info("Web Push: device removed after HTTP {} from the push service", outcome.status());
+                devices.deleteGone(device.getId(), device.getToken());
+            }
+        } catch (RuntimeException e) {
+            log.warn("Push: could not record the outcome of a delivery ({})", e.getClass().getSimpleName());
+        }
+    }
+
+    private static boolean blank(String value) {
+        return value == null || value.isBlank();
     }
 
     /** A push that cannot be made is logged, not thrown: it must never undo or break what caused it. */

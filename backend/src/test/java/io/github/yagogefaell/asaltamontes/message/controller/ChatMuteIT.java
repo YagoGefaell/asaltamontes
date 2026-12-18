@@ -53,14 +53,14 @@ class ChatMuteIT extends AbstractIntegrationTest {
         // The app icon badge: one unread chat (the other one is muted), no notifications
         assertThat(pending.forUser(ana.getId())).isEqualTo(1);
         // No push to her devices for the muted chat; the other chat still pushes
-        assertThat(devices.findEligibleByConversation(quiet, bea.getId(), 10)).noneMatch(d -> d.getUserId().equals(ana.getId()));
-        assertThat(devices.findEligibleByConversation(loud, eva.getId(), 10)).anyMatch(d -> d.getUserId().equals(ana.getId()));
+        assertThat(devices.findEligibleByConversation(quiet, bea.getId(), 0L, 10)).noneMatch(d -> d.getUserId().equals(ana.getId()));
+        assertThat(devices.findEligibleByConversation(loud, eva.getId(), 0L, 10)).anyMatch(d -> d.getUserId().equals(ana.getId()));
 
         mockMvc.perform(delete("/api/conversations/{id}/mute", quiet).with(auth.bearer(ana))).andExpect(status().isNoContent());
         mockMvc.perform(get("/api/conversations").with(auth.bearer(ana)))
                 .andExpect(jsonPath("$.unreadChats").value(2))
                 .andExpect(jsonPath("$.items[?(@.conversationId == '" + quiet + "')].mute.muted").value(false));
-        assertThat(devices.findEligibleByConversation(quiet, bea.getId(), 10)).anyMatch(d -> d.getUserId().equals(ana.getId()));
+        assertThat(devices.findEligibleByConversation(quiet, bea.getId(), 0L, 10)).anyMatch(d -> d.getUserId().equals(ana.getId()));
     }
 
     @Test
