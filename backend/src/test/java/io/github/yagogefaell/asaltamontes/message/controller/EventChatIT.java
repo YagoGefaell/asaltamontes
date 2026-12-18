@@ -62,6 +62,9 @@ class EventChatIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.origin.type").value("EVENT"))
                 .andExpect(jsonPath("$.origin.id").value(event.toString()))
                 .andExpect(jsonPath("$.origin.name").isNotEmpty())
+                // T108: the subtitle of the chat says the day of the quedada
+                .andExpect(jsonPath("$.origin.startsAt").isNotEmpty())
+                .andExpect(jsonPath("$.origin.timezone").isNotEmpty())
                 .andExpect(jsonPath("$.participantCount").value(1));
         // The waitlist and strangers get the same 404 as an event that does not exist
         chatRequest(waiting, event).andExpect(status().isNotFound());

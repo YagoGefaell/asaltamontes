@@ -198,10 +198,41 @@ describe('ChatPanel', () => {
   })
 
   it('shows @username instead of a fake "En linea" in private chats (T29q)', () => {
-    renderPanel()
+    renderPanel({ selectedChat: { id: 1, name: 'Bea Souto', username: 'bea', type: 'INDIVIDUAL' } })
 
-    expect(screen.getByText('@Bea')).toBeInTheDocument()
+    expect(screen.getByText('Bea Souto')).toBeInTheDocument()
+    expect(screen.getByText('@bea')).toBeInTheDocument()
     expect(screen.queryByText('En linea')).not.toBeInTheDocument()
+  })
+
+  it('never repeats the title as subtitle when she has no name (T108)', () => {
+    renderPanel({ selectedChat: { id: 1, name: 'bea', username: 'bea', type: 'INDIVIDUAL' } })
+
+    expect(screen.getByText('bea')).toBeInTheDocument()
+    expect(screen.queryByText('@bea', { selector: '.chat-status' })).not.toBeInTheDocument()
+  })
+
+  it('a quedada chat says its day under the name, and that line opens the quedada (T108)', () => {
+    const onOpenEvent = vi.fn()
+    const onOpenGroupInfo = vi.fn()
+    const origin = { type: 'EVENT', id: '0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b', name: 'Cuestas en Castrelos', startsAt: `${new Date().getFullYear()}-12-22T08:30:00Z`, timezone: 'Europe/Madrid' }
+    renderPanel({
+      selectedChat: { id: 3, name: 'Cuestas en Castrelos', type: 'GROUP' },
+      groupOrigin: origin,
+      groupParticipants: { count: 1, names: ['Demo'] },
+      onOpenEvent,
+      onOpenGroupInfo,
+    })
+
+    const link = screen.getByRole('link', { name: /^Quedada · 22 \S+$/ })
+    expect(link).toHaveAttribute('href', `/events/${origin.id}`)
+    expect(screen.queryByText('Demo')).not.toBeInTheDocument()
+    fireEvent.click(link)
+    expect(onOpenEvent).toHaveBeenCalledWith(origin)
+    expect(onOpenGroupInfo).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cuestas en Castrelos' }))
+    expect(onOpenGroupInfo).toHaveBeenCalledTimes(1)
   })
 
   it('builds the group subtitle (T29q)', () => {

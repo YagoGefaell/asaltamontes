@@ -348,6 +348,19 @@ describe('ensurePrivateConversation lookup failure (BUG-054)', () => {
 
     expect(chat.id).toBe('c1')
   })
+
+  it('writes to her username and keeps her full name as the title (T108)', async () => {
+    vi.clearAllMocks()
+    getPrivateConversationRequest.mockResolvedValueOnce(null)
+    createPrivateConversationRequest.mockResolvedValueOnce({ conversationId: 'c1' })
+    const ctx = renderProvider()
+
+    const chat = await ctx.current.ensurePrivateConversation({ id: null, name: 'Bea Souto', username: 'bea' })
+
+    expect(getPrivateConversationRequest).toHaveBeenCalledWith('bea')
+    expect(createPrivateConversationRequest).toHaveBeenCalledWith('bea')
+    expect(chat).toMatchObject({ id: 'c1', name: 'Bea Souto', username: 'bea' })
+  })
 })
 
 describe('createGroupConversation refresh failure (BUG-056)', () => {

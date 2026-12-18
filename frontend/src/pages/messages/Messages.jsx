@@ -69,16 +69,20 @@ const Messages = () => {
       return null;
     }
 
-    const username = selectedConversation.displayName
-      || selectedConversation.username
+    // T108: a private chat is named by her full name; the username is who the chat is with
+    const username = selectedConversation.username
+      || selectedConversation.displayName
       || selectedConversation.name
       || "usuaria";
+    const name = selectedConversation.fullName || selectedConversation.displayName || username;
 
     return {
       id: null,
-      name: username,
-      avatar: username.trim().charAt(0).toUpperCase() || "?",
-      avatarUrl: formatters.avatar(selectedConversation.displayImage || selectedConversation.avatarUrl, username, username),
+      type: "INDIVIDUAL",
+      name,
+      username,
+      avatar: name.trim().charAt(0).toUpperCase() || "?",
+      avatarUrl: formatters.avatar(selectedConversation.displayImage || selectedConversation.avatarUrl, name, username),
       unreadCount: 0,
       lastMsg: selectedConversation.lastMessage || "Empieza la conversación",
     };
@@ -95,6 +99,8 @@ const Messages = () => {
   const [moderationRole, setModerationRole] = useState(null);
   const [writeAccess, setWriteAccess] = useState(OPEN_TO_ALL);
   const [groupParticipants, setGroupParticipants] = useState(null);
+  // T108: the quedada or community the open group belongs to (its subtitle says which quedada)
+  const [groupOrigin, setGroupOrigin] = useState(null);
   const [messageToDelete, setMessageToDelete] = useState(null);
   const [deletingMessage, setDeletingMessage] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -127,8 +133,8 @@ const Messages = () => {
         replace: true,
         state: {
           selectedConversation: selectedChat.id
-            ? { conversationId: selectedChat.id, type: selectedChat.type, displayName: selectedChat.name, displayImage: selectedChat.avatarUrl || null }
-            : { displayName: selectedChat.name, displayImage: selectedChat.avatarUrl || null },
+            ? { conversationId: selectedChat.id, type: selectedChat.type, displayName: selectedChat.name, username: selectedChat.username, displayImage: selectedChat.avatarUrl || null }
+            : { displayName: selectedChat.name, username: selectedChat.username, displayImage: selectedChat.avatarUrl || null },
           openedFromOutside: openedFromOutsideRef.current,
         },
       });
@@ -139,6 +145,12 @@ const Messages = () => {
   const openProfile = useCallback((username) => {
     if (username) leaveChatTo(`/users/${encodeURIComponent(username)}`);
   }, [leaveChatTo]);
+
+  // T108: the subtitle of a quedada chat opens the quedada; «Volver» comes back to this chat
+  const handleOpenChatEvent = useCallback(
+    (origin) => leaveChatTo(`/events/${encodeURIComponent(origin.id)}`),
+    [leaveChatTo]
+  );
 
   // «Denunciar» of the message menu (T68): the report has its own screen, and «Volver» comes back to this chat
   const handleReportMessage = useCallback((message) => leaveChatTo(reportPath("MESSAGE", message.id)), [leaveChatTo]);
@@ -154,9 +166,9 @@ const Messages = () => {
   const handleOpenUserProfile = useCallback((chat, event = null) => {
     event?.stopPropagation();
 
-    if (!chat || chat.type !== "INDIVIDUAL" || !chat.name) return;
+    if (!chat || chat.type !== "INDIVIDUAL") return;
 
-    openProfile(chat.name);
+    openProfile(chat.username || chat.name);
   }, [openProfile]);
 
   const handleOpenAuthorProfile = openProfile;
@@ -167,6 +179,7 @@ const Messages = () => {
     setModerationRole(null);
     setWriteAccess(OPEN_TO_ALL);
     setGroupParticipants(null);
+    setGroupOrigin(null);
     setMessageToDelete(null);
     if (!selectedChatId || !selectedChatIsGroup) return undefined;
 
@@ -176,6 +189,7 @@ const Messages = () => {
         if (cancelled) return;
         setModerationRole(details?.canModerateMessages ? (details.moderationRole ?? "MODERATOR") : null);
         setWriteAccess(writeAccessOf(details));
+        setGroupOrigin(details?.origin ?? null);
         setGroupParticipants({
           count: details?.participantCount ?? 0,
           names: (details?.participants?.content ?? []).map((p) => (p.fullName || p.username || "").trim().split(" ")[0]),
@@ -287,16 +301,19 @@ const Messages = () => {
   const handleOpenParticipantProfile = openProfile;
 
   const handleMessageParticipant = useCallback((participant) => {
-    const existing = chats.find((chat) => chat.type === "INDIVIDUAL" && chat.name === participant.username);
+    const existing = chats.find((chat) => chat.type === "INDIVIDUAL" && (chat.username || chat.name) === participant.username);
     setIsGroupInfoOpen(false);
     if (existing) {
       handleEnterChat(existing);
       return;
     }
+    const name = participant.fullName?.trim() || participant.username;
     setSelectedChat({
       id: null,
-      name: participant.username,
-      avatar: participant.username.trim().charAt(0).toUpperCase() || "?",
+      type: "INDIVIDUAL",
+      name,
+      username: participant.username,
+      avatar: name.charAt(0).toUpperCase() || "?",
       avatarUrl: formatters.avatar(participant.profilePictureUrl, participant.fullName, participant.username),
       unreadCount: 0,
       lastMsg: "Empieza la conversación",
@@ -340,7 +357,8 @@ const Messages = () => {
     if (!selectedChat || selectedChat.id) return;
 
     const matchedChat = chats.find(
-      (chat) => chat.id && String(chat.name).toLowerCase() === String(selectedChat.name).toLowerCase()
+      (chat) => chat.id && chat.type === "INDIVIDUAL"
+        && String(chat.username || chat.name).toLowerCase() === String(selectedChat.username || selectedChat.name).toLowerCase()
     );
 
     if (!matchedChat) return;
@@ -569,6 +587,8 @@ const Messages = () => {
           onOpenGroupInfo={() => setIsGroupInfoOpen(true)}
           onOpenAuthorProfile={handleOpenAuthorProfile}
           groupParticipants={groupParticipants}
+          groupOrigin={groupOrigin}
+          onOpenEvent={handleOpenChatEvent}
           moderationRole={moderationRole}
           onDeleteMessage={setMessageToDelete}
           onReportMessage={handleReportMessage}

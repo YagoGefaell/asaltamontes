@@ -33,6 +33,16 @@ function ReportStub() {
   )
 }
 
+function EventStub() {
+  const navigate = useNavigate()
+  return (
+    <>
+      <p>Ficha de la quedada</p>
+      <button type="button" onClick={() => navigate(-1)}>Atrás</button>
+    </>
+  )
+}
+
 function ProfileStub() {
   const navigate = useNavigate()
   const { username } = useParams()
@@ -278,9 +288,9 @@ describe('Messages (BUG-052)', () => {
   describe('leaving a chat (T29v)', () => {
     const chat = { id: 'c1', type: 'GROUP', name: 'Trail Vigo', avatar: 'T', unreadCount: 0 }
 
-    function renderFrom(entries, index) {
+    function renderFrom(entries, index, details = { canModerateMessages: false }) {
       window.HTMLElement.prototype.scrollIntoView = vi.fn()
-      service.getGroupDetailsRequest.mockResolvedValue({ canModerateMessages: false })
+      service.getGroupDetailsRequest.mockResolvedValue(details)
       const value = {
         chats: [chat],
         setChats: vi.fn(),
@@ -308,6 +318,7 @@ describe('Messages (BUG-052)', () => {
               <Route path="/messages" element={<Messages />} />
               <Route path="/users/:username" element={<ProfileStub />} />
               <Route path="/report" element={<ReportStub />} />
+              <Route path="/events/:eventId" element={<EventStub />} />
             </Routes>
           </ConversationsContext.Provider>
         </MemoryRouter>,
@@ -327,6 +338,17 @@ describe('Messages (BUG-052)', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
       expect(await screen.findByText('Pestaña Comunidades')).toBeInTheDocument()
+    })
+
+    it('a quedada chat opens its quedada from the subtitle, and «Atrás» comes back to the chat (T108)', async () => {
+      const origin = { type: 'EVENT', id: 'e-1', name: 'Trail Vigo', startsAt: '2026-12-22T08:30:00Z', timezone: 'Europe/Madrid' }
+      renderFrom(['/communities', openChat], 1, { canModerateMessages: false, origin })
+
+      fireEvent.click(await screen.findByRole('link', { name: /^Quedada · 22 / }))
+      expect(await screen.findByText('Ficha de la quedada')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Atrás' }))
+      expect(await screen.findByRole('link', { name: /^Quedada · 22 / })).toBeInTheDocument()
     })
 
     it('reports a message from its menu on its own screen and comes back to the same chat (T68)', async () => {
@@ -387,7 +409,7 @@ describe('Messages (BUG-052)', () => {
   })
 
   describe('first message to a user without a conversation (BUG-054)', () => {
-    function renderNewChat(ensurePrivateConversation) {
+    function renderNewChat(ensurePrivateConversation, selectedConversation = { username: 'bea' }) {
       window.HTMLElement.prototype.scrollIntoView = vi.fn()
       const value = {
         chats: [], setChats: vi.fn(), chatMessages: {}, setActiveChatId: vi.fn(),
@@ -398,7 +420,7 @@ describe('Messages (BUG-052)', () => {
         errorChats: null, chatError: null, clearChatError: vi.fn(),
       }
       render(
-        <MemoryRouter initialEntries={[{ pathname: '/messages', state: { selectedConversation: { username: 'bea' } } }]}>
+        <MemoryRouter initialEntries={[{ pathname: '/messages', state: { selectedConversation } }]}>
           <ConversationsContext.Provider value={value}><Messages /></ConversationsContext.Provider>
         </MemoryRouter>,
       )
@@ -428,6 +450,19 @@ describe('Messages (BUG-052)', () => {
 
       await waitFor(() => expect(auth.sendMessage).toHaveBeenCalledTimes(1))
       expect(ensure).toHaveBeenCalledTimes(1)
+    })
+
+    it('opened from a profile, is titled by her full name and still written to her username (T108)', async () => {
+      const ensure = vi.fn().mockResolvedValue({ id: 'c9', type: 'INDIVIDUAL', name: 'Bea Souto', username: 'bea', avatar: 'B', unreadCount: 0 })
+      renderNewChat(ensure, { username: 'bea', fullName: 'Bea Souto' })
+
+      expect(await screen.findByText('Bea Souto')).toBeInTheDocument()
+      expect(screen.getByText('@bea', { selector: '.chat-status' })).toBeInTheDocument()
+      const input = screen.getByLabelText('Mensaje')
+      fireEvent.change(input, { target: { value: 'hola' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }))
+
+      await waitFor(() => expect(ensure).toHaveBeenCalledWith(expect.objectContaining({ username: 'bea', name: 'Bea Souto' })))
     })
   })
 })

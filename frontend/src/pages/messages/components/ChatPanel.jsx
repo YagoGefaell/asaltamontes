@@ -9,6 +9,7 @@ import Skeleton from "../../../shared/ui/Skeleton";
 import { systemMessageText } from "../../../features/messages/utils/systemMessage";
 import { formatDayLabel, formatMessageTime, isSameDay, parseMessageDate } from "../../../features/messages/utils/messageDates";
 import { groupSubtitle } from "../../../features/messages/utils/groupSubtitle";
+import { formatDateBadge } from "../../../features/events/utils/eventFormat";
 import { canDeleteMessage, deletedMessageText } from "../../../features/messages/utils/messageModeration";
 import PopoverMenu, { PopoverMenuItem } from "../../../shared/ui/PopoverMenu";
 import { useLongPress } from "../../../shared/hooks/useLongPress";
@@ -28,6 +29,13 @@ const CONNECTION_NOTICES = {
   reconnecting: "Reconectando…",
   offline: "Sin conexión. Los mensajes llegarán cuando vuelva la red.",
 };
+
+// T108: «Quedada · 22 dic» under the name of a quedada chat (with the year when it is not this one)
+function eventSubtitle(origin) {
+  if (origin?.type !== "EVENT" || !origin.id || !origin.startsAt) return "";
+  const { day, month, year } = formatDateBadge(origin.startsAt, origin.timezone);
+  return `Quedada · ${[day, month, year].filter(Boolean).join(" ")}`;
+}
 
 // One message bubble: long press, right click or Enter opens its menu (T29ac)
 const MessageBubble = ({ message, isSent, active, onOpenMenu, time }) => {
@@ -78,6 +86,8 @@ const ChatPane = ({
   onOpenGroupInfo,
   onOpenAuthorProfile,
   groupParticipants = null,
+  groupOrigin = null,
+  onOpenEvent,
   moderationRole = null,
   onDeleteMessage,
   onReportMessage,
@@ -90,6 +100,10 @@ const ChatPane = ({
   const isGroup = selectedChat.type === "GROUP";
   // BUG-204: only a private chat has someone to address; a quedada or group chat has a name, not a handle
   const handle = `@${selectedChat.username || selectedChat.name}`;
+  // T108: her @username under her full name; nothing when she has no name and the title already is her username
+  const showHandle = Boolean(selectedChat.username)
+    && selectedChat.username.toLowerCase() !== String(selectedChat.name || "").toLowerCase();
+  const originSubtitle = isGroup ? eventSubtitle(groupOrigin) : "";
   const emptyTitle = !canWrite ? "Todavía no hay mensajes" : isGroup ? "Aún no hay mensajes" : `Empieza la conversación con ${handle}`;
   const containerRef = useRef(null);
   const topSentinelRef = useRef(null);
@@ -271,39 +285,65 @@ const ChatPane = ({
     return formatDayLabel(messages[index].sentAt);
   };
 
+  const titleAvatar = (
+    <span className="chat-avatar" aria-hidden="true">
+      {selectedChat.avatarUrl ? (
+        <img
+          src={selectedChat.avatarUrl}
+          alt={selectedChat.name}
+          className="chat-avatar-image"
+          onError={onSelectedAvatarError}
+        />
+      ) : (
+        selectedChat.avatar
+      )}
+    </span>
+  );
+
   return (
     <>
       <PageHeader
         onBack={onLeaveChat}
         backLabel="Volver"
       >
-        {/* BUG-171: a real button, so the profile or the group info is reachable by keyboard and screen reader */}
-        <button
-          type="button"
-          className="chat-title"
-          onClick={(event) => (isGroup && onOpenGroupInfo ? onOpenGroupInfo() : onOpenUserProfile(selectedChat, event))}
-        >
-          <span className="chat-avatar" aria-hidden="true">
-            {selectedChat.avatarUrl ? (
-              <img
-                src={selectedChat.avatarUrl}
-                alt={selectedChat.name}
-                className="chat-avatar-image"
-                onError={onSelectedAvatarError}
-              />
-            ) : (
-              selectedChat.avatar
-            )}
-          </span>
-          <span className="chat-title-text">
-            <span className="chat-name">{selectedChat.name}</span>
-            <span className="chat-status">
-              {isGroup
-                ? groupSubtitle(groupParticipants?.names, groupParticipants?.count)
-                : handle}
+        {originSubtitle ? (
+          // T108: a quedada chat says which quedada it is, and that line opens it. A link cannot live inside the
+          // button, so the button covers the whole title underneath and the link sits on top of it
+          <div className="chat-title chat-title--linked">
+            <button type="button" className="chat-title__hit" aria-label={selectedChat.name} onClick={() => onOpenGroupInfo?.()} />
+            {titleAvatar}
+            <span className="chat-title-text">
+              <span className="chat-name" aria-hidden="true">{selectedChat.name}</span>
+              <a
+                className="chat-status chat-status--link"
+                href={`/events/${encodeURIComponent(groupOrigin.id)}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  onOpenEvent?.(groupOrigin);
+                }}
+              >
+                {originSubtitle}
+              </a>
             </span>
-          </span>
-        </button>
+          </div>
+        ) : (
+          // BUG-171: a real button, so the profile or the group info is reachable by keyboard and screen reader
+          <button
+            type="button"
+            className="chat-title"
+            onClick={(event) => (isGroup && onOpenGroupInfo ? onOpenGroupInfo() : onOpenUserProfile(selectedChat, event))}
+          >
+            {titleAvatar}
+            <span className="chat-title-text">
+              <span className="chat-name">{selectedChat.name}</span>
+              {(isGroup || showHandle) && (
+                <span className="chat-status">
+                  {isGroup ? groupSubtitle(groupParticipants?.names, groupParticipants?.count) : handle}
+                </span>
+              )}
+            </span>
+          </button>
+        )}
       </PageHeader>
 
       <div

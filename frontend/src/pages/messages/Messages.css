@@ -226,6 +226,41 @@ body.chat-open .bottom-nav {
   cursor: pointer;
 }
 
+/* T108: quedada chat. The button lies under the whole title and the subtitle link sits on top of it */
+.chat-title--linked {
+  position: relative;
+}
+
+.chat-title__hit {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
+}
+
+.chat-title--linked .chat-avatar,
+.chat-title--linked .chat-name {
+  pointer-events: none;
+}
+
+.chat-status--link {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  padding: 2px 0;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .chat-status--link:hover {
+    text-decoration: underline;
+  }
+}
+
 .chat-avatar {
   width: 38px;
   height: 38px;

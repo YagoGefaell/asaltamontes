@@ -1472,7 +1472,7 @@
           { "name": "size", "in": "query", "schema": { "type": "integer", "default": 20, "maximum": 50 } }
         ],
         "responses": {
-          "200": { "description": "GroupDetailsDto { id, name, imageUrl, imageMediaId, participantCount, myRole (ADMIN|MEMBER), historyVisibleToNew, managed, canModerateMessages (T20d: owner or moderator of the community that manages the chat), moderationRole (T20e: OWNER|MODERATOR|null, same community), origin (T29r: null in manual groups; { type: COMMUNITY|EVENT, slug (community) | id (event, public uuid), name } for a managed one), writeMode (T37: ALL|STAFF), canChangeWriteMode (T37: she is the staff of the chat, who switches the mode), archived (T65c, D-052.6: the chat is archived read only, as every community chat; canWrite and canChangeWriteMode are then false, sending answers 403 and PUT write-mode 409), canWrite (T37: whether the caller may write with that mode), participants: Spring Page of { username, fullName, profilePictureUrl, role, joinedAt } }" },
+          "200": { "description": "GroupDetailsDto { id, name, imageUrl, imageMediaId, participantCount, myRole (ADMIN|MEMBER), historyVisibleToNew, managed, canModerateMessages (T20d: owner or moderator of the community that manages the chat), moderationRole (T20e: OWNER|MODERATOR|null, same community), origin (T29r: null in manual groups; { type: COMMUNITY|EVENT, slug (community) | id (event, public uuid), name, startsAt and timezone (T108: event only, null for a community) } for a managed one), writeMode (T37: ALL|STAFF), canChangeWriteMode (T37: she is the staff of the chat, who switches the mode), archived (T65c, D-052.6: the chat is archived read only, as every community chat; canWrite and canChangeWriteMode are then false, sending answers 403 and PUT write-mode 409), canWrite (T37: whether the caller may write with that mode), participants: Spring Page of { username, fullName, profilePictureUrl, role, joinedAt } }" },
           "404": { "description": "Unknown, foreign or not a group" }
         }
       },
@@ -4262,9 +4262,15 @@
         "type": "object",
         "properties": {
           "conversationId": { "type": "string", "format": "uuid", "example": "0192f3a4-7c00-7000-8000-000000000001" },
-          "contactUsername": { "type": "string", "example": "runner123" },
+          "displayName": { "type": "string", "example": "Alba Pereira", "description": "Group name; in a private chat (T108) the other one's full name, or her username when she has none" },
+          "username": { "type": "string", "nullable": true, "example": "alba.montes", "description": "T108: the other one's username in a private chat; null in groups" },
+          "displayImage": { "type": "string", "nullable": true },
+          "type": { "type": "string", "enum": ["INDIVIDUAL", "GROUP"] },
           "unreadCount": { "type": "integer", "example": 3 },
-          "lastMessageAt": { "type": "string", "format": "date-time", "example": "2026-03-24T10:15:30" }
+          "lastMessage": { "type": "string", "nullable": true },
+          "lastMessageSenderName": { "type": "string", "nullable": true, "description": "Username of the author of the last message" },
+          "lastMessageAt": { "type": "string", "format": "date-time", "example": "2026-03-24T10:15:30" },
+          "mute": { "type": "object", "description": "T55c: { muted, forever, mutedUntil }" }
         }
       },
       "MessageDto": {

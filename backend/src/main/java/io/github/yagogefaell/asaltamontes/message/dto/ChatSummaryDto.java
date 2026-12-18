@@ -6,9 +6,14 @@ import java.util.UUID;
 
 import io.github.yagogefaell.asaltamontes.message.domain.ChatType;
 
+/**
+ * One chat of the list. In a private chat {@code displayName} is the other one's full name (her username when she has
+ * none) and {@code username} is her username, null in groups (T108).
+ */
 public record ChatSummaryDto(
     UUID conversationId,
     String displayName,
+    String username,
     String displayImage,
     ChatType type,
     int unreadCount,
@@ -20,9 +25,9 @@ public record ChatSummaryDto(
 ) {
 
     /** The projection of the list queries: the raw end of the mute becomes its state now. */
-    public ChatSummaryDto(UUID conversationId, String displayName, String displayImage, ChatType type, int unreadCount,
-            String lastMessage, String lastMessageSenderName, LocalDateTime lastMessageAt, Instant mutedUntil) {
-        this(conversationId, displayName, displayImage, type, unreadCount, lastMessage, lastMessageSenderName, lastMessageAt,
+    public ChatSummaryDto(UUID conversationId, String displayName, String username, String displayImage, ChatType type,
+            int unreadCount, String lastMessage, String lastMessageSenderName, LocalDateTime lastMessageAt, Instant mutedUntil) {
+        this(conversationId, displayName, username, displayImage, type, unreadCount, lastMessage, lastMessageSenderName, lastMessageAt,
                 ChatMuteDto.of(mutedUntil, Instant.now()));
     }
 }
