@@ -5,3 +5,43 @@
   max-width: 500px;
   margin: 0 auto;
 }
+
+/* T118: pending email verification, at the top instead of a fixed row; gone once verified */
+.settings-menu__notice {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  margin: 0 0 var(--space-5);
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-md);
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+.settings-menu__notice-text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.settings-menu__notice-text span {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.settings-menu__notice-chevron {
+  color: var(--text-muted);
+  font-size: var(--icon-md);
+}
+
+.settings-menu__notice:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

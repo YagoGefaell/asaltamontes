@@ -1,6 +1,6 @@
 # T118 — Ajustes: «Legal y normas» en una fila y verificar email como aviso
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** —
 - **Rama sugerida:** `feat/T118-settings-polish`
@@ -24,10 +24,10 @@ Ajustes centrado en Cuenta y Aplicación, con lo legal accesible pero en una sol
 Lo no listado en los hallazgos de arriba; los bugs BUG-203 y BUG-204 tienen su propia ficha.
 
 ## Criterios de aceptación
-- [ ] Los avisos legales siguen a un toque desde Ajustes.
-- [ ] Sin fila de verificación cuando el email ya está verificado.
-- [ ] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
-- [ ] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
+- [x] Los avisos legales siguen a un toque desde Ajustes.
+- [x] Sin fila de verificación cuando el email ya está verificado.
+- [x] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
+- [x] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
 
 ## Pantalla de referencia (DESIGN)
 DESIGN §4 Ajustes (lista agrupada).. Antes de tocar UI: `DESIGN-CHECKLIST.md`.
