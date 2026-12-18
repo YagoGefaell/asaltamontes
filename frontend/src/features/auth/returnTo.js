@@ -1,14 +1,19 @@
-// T60b: after logging in or signing up from the public page of an event she goes back to it. Only an event of the
-// app: never a free address (no open redirect)
-const RETURN_TO = /^\/events\/[0-9a-fA-F-]{36}$/;
+import { isSafeAppPath } from "../push/webPush.js";
 
-/** Where to go after entering: the event she came from, if any, or Home. */
+// Where she was going when she had to enter: the event she came from (T60b) or the private address she opened without
+// a session (BUG-140). Only a path of the app, never a free address (no open redirect), and never an access page
+const ACCESS_PATH = /^\/(access|login|register|forgot-password)(\/|\?|#|$)/i;
+
+/** Where to go after entering: the address she came from, if any, or Home. */
 export function returnTo(state) {
   const from = state?.from;
-  return typeof from === "string" && RETURN_TO.test(from) ? from : "/home";
+  if (!isSafeAppPath(from)) return "/home";
+  const url = new URL(from, window.location.origin);
+  const path = url.pathname + url.search + url.hash;
+  return ACCESS_PATH.test(path) ? "/home" : path;
 }
 
-/** The router state that carries that event on to the other access page (login ↔ register). */
+/** The router state that carries that address on to the other access page (access → login ↔ register). */
 export function keepReturnTo(state) {
   return returnTo(state) === "/home" ? undefined : { from: state.from };
 }
