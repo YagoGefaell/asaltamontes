@@ -1,6 +1,6 @@
 # T121 — Admin: usuaria de personal en el seed y auditoría visual
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** —
 - **Rama sugerida:** `feat/T121-admin-seed-audit`
@@ -25,8 +25,8 @@ Ver «Alcance» arriba: los cambios de servidor son los indicados.
 Lo no listado en los hallazgos de arriba; los bugs BUG-203 y BUG-204 tienen su propia ficha.
 
 ## Criterios de aceptación
-- [ ] El perfil `seed` crea una usuaria de personal; el perfil de producción no.
-- [ ] `docs/ai/ui-audit/11-admin.md` actualizado con capturas y hallazgos.
+- [x] El perfil `seed` crea una usuaria de personal; el perfil de producción no.
+- [x] `docs/ai/ui-audit/11-admin.md` actualizado con capturas y hallazgos.
 
 ## Tests requeridos
 - Test del seed (perfil `seed` crea staff, perfil por defecto no).

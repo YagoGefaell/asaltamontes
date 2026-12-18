@@ -2,7 +2,7 @@
 
 Pedida por Yago: que la app se vea bien, sea intuitiva e interactiva y **sin exceso de opciones**; lo importante, donde toca. Los bugs pesan más que el pulido.
 
-**Cómo se hizo.** Stack `-p asaltamontes-dev` con datos de demo (perfil `seed`), Vite desde esta rama, Chromium móvil 390 px claro (360 px y oscuro en perfil, notificaciones, ajustes, quedadas). Se recorrió como `demo` (organizadora y capitana) y como `lucia.trail` (usuaria sin nada creado). Los datos de demo son escasos (2 quedadas, sin fotos), así que no se vio la app «llena». **No cubierto:** panel de administración (el seed no tiene personal; solo se comprobó que `demo` rebota a `/`), estados de error de red, teclado real de iOS (solo simulado con viewport bajo), subida de fotos.
+**Cómo se hizo.** Stack `-p asaltamontes-dev` con datos de demo (perfil `seed`), Vite desde esta rama, Chromium móvil 390 px claro (360 px y oscuro en perfil, notificaciones, ajustes, quedadas). Se recorrió como `demo` (organizadora y capitana) y como `lucia.trail` (usuaria sin nada creado). Los datos de demo son escasos (2 quedadas, sin fotos), así que no se vio la app «llena». **No cubierto:** estados de error de red, teclado real de iOS (solo simulado con viewport bajo), subida de fotos.
 
 Cada hallazgo está marcado **Bug** (funcional, con archivo `docs/ai/bugs/`) o **Gusto** (propuesta a valorar). Esfuerzo S/M/L; impacto alto/medio/bajo. Respeta lo ya decidido: formularios guiados con «Siguiente» fijo (PR 430/434), sin pop-ups, avisos legales en Ajustes.
 
@@ -35,7 +35,7 @@ Siguen, de menos a más gusto: ficha de quedada (etiqueta «Entreno de comunidad
 | [08-ajustes.md](08-ajustes.md) | Ajustes |
 | [09-publicar.md](09-publicar.md) | Menú «+» y Publicar |
 | [10-acceso.md](10-acceso.md) | Acceso, registro, primeros pasos |
-| [11-admin.md](11-admin.md) | Panel de administración (no auditado visualmente) |
+| [11-admin.md](11-admin.md) | Panel de administración (auditado en T121 con la cuenta de personal del seed) |
 
 ## Lo que ya está bien (no tocar)
 
