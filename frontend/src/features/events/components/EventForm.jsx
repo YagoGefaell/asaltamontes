@@ -1,8 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FiRepeat } from 'react-icons/fi'
-import { FaLocationArrow } from 'react-icons/fa'
-import OrganizerPicker from './OrganizerPicker.jsx'
+import { FaLocationArrow, FaMountain } from 'react-icons/fa'
 import { EventIcon, LevelBars } from './EventIcons.jsx'
 import Input from '../../../shared/forms/Input.jsx'
 import FormError from '../../../shared/forms/FormError.jsx'
@@ -26,6 +25,7 @@ import {
   STEPS, firstStepWith, joinLocal, lastPlaceOf, nextSameSlot, splitLocal, stepOf, suggestedPaces,
 } from '../utils/eventFormSteps.js'
 import { zoneLabel } from '../utils/timeZones.js'
+import { organizerOptions, selectedKey } from '../utils/organizerOptions.js'
 import { useCityCenter, useHomeArea } from '../hooks/useHomeArea.js'
 import PlaceAutocomplete from './PlaceAutocomplete.jsx'
 import SimilarEventNotice from './SimilarEventNotice.jsx'
@@ -191,6 +191,7 @@ export default function EventForm({
   const visibility = mode === 'edit' || values.visibilityCustom ? values.visibility : setting
   const shownCommunity = mode === 'create' ? community?.name : communityName
   const captain = community && (community.role === 'OWNER' || community.role === 'MODERATOR')
+  const organizers = useMemo(() => organizerOptions(communities), [communities])
   // Opening an event of a members-only community is up to its captains, unless it lets any member (the server checks it)
   // Editing, the server says what she may choose (visibilityChoices of the event)
   const choices = mode === 'edit' ? visibilityChoices
@@ -221,10 +222,8 @@ export default function EventForm({
       )}
     </div>
   )
-  // T73: who organizes is chosen once; editing, it is only told
-  const organizedBy = !communityName
-    ? 'Yo, por mi cuenta'
-    : values.hostedByCommunity ? `${communityName}, en nombre de la comunidad` : `Yo, en ${communityName}`
+  // T73: who organizes is chosen once; editing, it is only told (with a community; on her own there is nothing to tell)
+  const organizedBy = values.hostedByCommunity ? `${communityName}, en nombre de la comunidad` : `Yo, en ${communityName}`
 
   // ---------- when ----------
   const [startDate, startTime] = splitLocal(values.startsAt)
@@ -309,45 +308,56 @@ export default function EventForm({
 
       {step === 0 && (
         <>
+          {/* T103 (Q-4): the photo first, then the title; T87 (D-067.1): it is the photo of the meeting point */}
+          <fieldset className="event-form__group" data-field="meetingPointPhotoMediaId">
+            <legend>Foto del punto de encuentro <span className="event-form__optional">· opcional</span></legend>
+            <ImageUploader
+              value={values.meetingPointPhotoUrl}
+              onChange={(url, mediaId) => set({ meetingPointPhotoUrl: url || '', meetingPointPhotoMediaId: mediaId || null })}
+              onUploadingChange={setUploadingPhoto}
+              purpose={MEDIA_PURPOSE.EVENT_IMAGE}
+              shape="wide"
+              label="Foto del punto de encuentro"
+              chooseLabel="Añadir foto"
+              changeLabel="Cambiar foto"
+              disabled={submitting}
+              tapToChoose
+              emptyIcon={<FaMountain />}
+            />
+            <FormError message={errors.meetingPointPhotoMediaId} />
+          </fieldset>
+
           <div data-field="title">
             <Input label="Título" aria-label="Título" maxLength={TITLE_MAX} placeholder="Ej.: Escaleras + trote 25 min" {...field('title')} />
           </div>
 
-          {/* T73 (D-057.2): who organizes, at a glance and with one tap */}
-          <fieldset className="event-form__group" data-field="communityId">
-            <legend>¿Quién la organiza?</legend>
-            {mode === 'create' && communities.length > 0 ? (
-              <OrganizerPicker
-                communities={communities}
-                values={values}
+          {/* T73 (D-057.2), T103: who organizes, only when she has more than one way; one drop-down, not a list */}
+          {mode === 'create' && organizers.length > 1 && (
+            <div data-field="communityId">
+              <Input
+                as="select" label="Organiza" aria-label="Organiza" value={selectedKey(values)} error={errors.communityId}
                 // Another place to organize it has another setting: what she chose for the old one does not carry over
-                onSelect={(option) => {
+                onChange={(e) => {
+                  const option = organizers.find((o) => o.key === e.target.value)
                   set({ communityId: option.communityId, hostedByCommunity: option.hostedByCommunity, visibilityCustom: false })
                   setChoosingVisibility(false)
                 }}
-              />
-            ) : (
-              <p className="event-form__organized-by">{organizedBy}</p>
-            )}
-            {whoSees}
-            <FormError message={errors.communityId} />
-          </fieldset>
+              >
+                {organizers.map((option) => <option key={option.key} value={option.key}>{option.title}</option>)}
+              </Input>
+            </div>
+          )}
+          {mode === 'edit' && communityName && <p className="event-form__organized-by">Organiza: {organizedBy}</p>}
 
-          <fieldset className="event-form__group">
+          <fieldset className="event-form__group" data-field="type">
             <legend>Tipo</legend>
-            <div className="event-form__types" role="radiogroup" aria-label="Tipo">
+            <div className="event-form__chips">
               {Object.entries(EVENT_TYPES).map(([value, label]) => (
-                <label key={value} className={`event-form__type${values.type === value ? ' event-form__type--on' : ''}`}>
-                  <input type="radio" name="type" value={value} checked={values.type === value} onChange={() => set({ type: value })} />
-                  <span>
-                    <span className="event-form__type-name">{label}</span>
-                    <span className="event-form__hint">{EVENT_TYPE_HINTS[value]}</span>
-                  </span>
-                </label>
+                <Chip key={value} selected={values.type === value} onClick={() => set({ type: value })}>{label}</Chip>
               ))}
             </div>
+            <p className="event-form__hint">{EVENT_TYPE_HINTS[values.type]}</p>
           </fieldset>
-
         </>
       )}
 
@@ -550,22 +560,7 @@ export default function EventForm({
                 <Input type="url" inputMode="url" label="Enlace de inscripción" aria-label="Enlace de inscripción" maxLength={LINK_MAX} placeholder="https://…" {...field('externalUrl')} />
               </div>
             )}
-            {/* T87 (D-067.1): «Qué saber», for whoever comes for the first time */}
-            <fieldset className="event-form__group" data-field="meetingPointPhotoMediaId">
-              <legend>Foto del punto de encuentro</legend>
-              <ImageUploader
-                value={values.meetingPointPhotoUrl}
-                onChange={(url, mediaId) => set({ meetingPointPhotoUrl: url || '', meetingPointPhotoMediaId: mediaId || null })}
-                onUploadingChange={setUploadingPhoto}
-                purpose={MEDIA_PURPOSE.EVENT_IMAGE}
-                shape="wide"
-                label="Foto del punto de encuentro"
-                chooseLabel="Añadir foto del punto"
-                changeLabel="Cambiar foto"
-                disabled={submitting}
-              />
-              <FormError message={errors.meetingPointPhotoMediaId} />
-            </fieldset>
+            {/* T87 (D-067.1): «Qué saber», for whoever comes for the first time (its photo is in the first step) */}
             <div data-field="whatToBring">
               <Input
                 as="textarea" rows={2} label="Qué llevar" aria-label="Qué llevar" maxLength={WHAT_TO_BRING_MAX}
@@ -598,6 +593,8 @@ export default function EventForm({
                 placeholder="Material, qué esperar…" {...field('description')}
               />
             </div>
+            {/* T103 (Q-4): who sees it, out of the first step; its default in one line */}
+            <div data-field="visibility">{whoSees}</div>
           </section>
         </>
       )}

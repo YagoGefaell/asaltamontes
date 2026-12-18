@@ -98,47 +98,6 @@
   min-height: var(--touch-min);
 }
 
-.event-form__types {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.event-form__type {
-  display: flex;
-  gap: var(--space-3);
-  align-items: flex-start;
-  padding: var(--space-3);
-  border: 1.5px solid var(--border-soft);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  cursor: pointer;
-}
-
-.event-form__type--on {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-}
-
-.event-form__type input {
-  margin: 2px 0 0;
-  width: 20px;
-  height: 20px;
-  accent-color: var(--primary);
-  flex: none;
-}
-
-.event-form__type > span {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.event-form__type-name {
-  font-weight: 600;
-  color: var(--text-color);
-}
-
 .event-form__switch {
   display: flex;
   align-items: center;
@@ -223,23 +182,6 @@
 .event-form__optional {
   font-weight: 400;
   color: var(--text-muted);
-}
-
-/* T73: who organizes */
-.organizer-picker__avatar {
-  flex: none;
-}
-
-.organizer-picker__more {
-  align-self: flex-start;
-  min-height: var(--touch-min);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--action-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .event-form__organized-by {
