@@ -1,6 +1,6 @@
 # T102 — Inicio: la quedada al principio
 
-- **Estado:** pendiente (firme; OK de Yago, 2026-12-17)
+- **Estado:** descartada — Yago cerró #530 (2026-12-18): los botones quedaban mal y la tarjeta ocupa mucho; prefiere Inicio como estaba. No retomar sin su dirección.
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** T59b (hecha), T59c
 - **Rama sugerida:** `feat/T102-home-upcoming-first`
