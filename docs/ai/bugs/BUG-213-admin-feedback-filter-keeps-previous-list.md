@@ -1,6 +1,6 @@
 # BUG-213 — Panel de feedback: al cambiar de pestaña quedan los comentarios y el cursor de la anterior
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-213-feedback-tab-state`)
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/admin

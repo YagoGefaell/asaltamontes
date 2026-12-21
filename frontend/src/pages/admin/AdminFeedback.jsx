@@ -54,15 +54,12 @@ function FeedbackRow({ item, onSeen }) {
   )
 }
 
-/** Feedback list of the staff (T25d). */
-export default function AdminFeedback() {
-  const [status, setStatus] = useState('NEW')
+/** One tab's list; remounted per tab (`key`) so items and cursor never leak across tabs (BUG-213). */
+function FeedbackList({ status }) {
   const { items, hasMore, loading, error, loadMore, retry, patch } = useAdminFeedback(status === 'ALL' ? undefined : status)
 
   return (
     <>
-      <Tabs tabs={FILTERS} value={status} onChange={setStatus} label="Filtrar comentarios" idPrefix="feedback-tab" />
-
       {error && (
         <div className="admin-error" role="alert">
           <p>{error}</p>
@@ -101,6 +98,18 @@ export default function AdminFeedback() {
           <LoadMore hasMore loading={loading} onLoadMore={loadMore} />
         </div>
       )}
+    </>
+  )
+}
+
+/** Feedback list of the staff (T25d). */
+export default function AdminFeedback() {
+  const [status, setStatus] = useState('NEW')
+
+  return (
+    <>
+      <Tabs tabs={FILTERS} value={status} onChange={setStatus} label="Filtrar comentarios" idPrefix="feedback-tab" />
+      <FeedbackList key={status} status={status} />
     </>
   )
 }
