@@ -8,6 +8,7 @@ import ConfirmSheet from "../../../shared/ui/ConfirmSheet";
 import Skeleton from "../../../shared/ui/Skeleton";
 import FormError from "../../../shared/forms/FormError";
 import {
+  COMMUNITIES_PAGE_SIZE,
   getCommunityMembersPageRequest,
   setMemberRoleRequest,
   muteMemberRequest,
@@ -30,6 +31,8 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
   const isOwner = community.role === "OWNER";
   const [members, setMembers] = useState([]);
   const [page, setPage] = useState(0);
+  // Expelled since the last page: they leave the backend list and shift the next ones back (BUG-214)
+  const [removed, setRemoved] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -50,6 +53,7 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
         setMembers(result.items);
         setHasMore(result.hasMore);
         setPage(0);
+        setRemoved(0);
       })
       .catch((err) => { if (!cancelled) setError(communityErrorMessage(err)); })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -58,14 +62,17 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
 
   const loadMore = async () => {
     setLoadingMore(true);
+    // Re-asks for the pages the expulsions shifted; the repeated ones are filtered out below
+    const next = page + 1 - Math.ceil(removed / COMMUNITIES_PAGE_SIZE);
     try {
-      const result = await getCommunityMembersPageRequest(community.id, page + 1);
+      const result = await getCommunityMembersPageRequest(community.id, next);
       setMembers((prev) => {
         const seen = new Set(prev.map((m) => m.username));
         return [...prev, ...result.items.filter((m) => !seen.has(m.username))];
       });
       setHasMore(result.hasMore);
-      setPage(page + 1);
+      setPage(next);
+      setRemoved(0);
     } catch (err) {
       setActionError(communityErrorMessage(err));
     } finally {
@@ -129,6 +136,7 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
     try {
       await banMemberRequest(community.id, target.username, reason);
       setMembers((prev) => prev.filter((m) => m.username !== target.username));
+      setRemoved((n) => n + 1);
       setBanTarget(null);
       setReason("");
     } catch (err) {
