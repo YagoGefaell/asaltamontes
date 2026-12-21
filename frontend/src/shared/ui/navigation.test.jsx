@@ -66,6 +66,24 @@ describe('Tabs', () => {
     fireEvent.keyDown(list, { key: 'ArrowLeft' })
     expect(screen.getByRole('tab', { name: 'Quedadas' })).toHaveAttribute('aria-selected', 'true')
   })
+
+  it('scrolls the row horizontally to bring the active tab into view', () => {
+    const box = (left, right) => () => ({ left, right, top: 0, bottom: 40, width: right - left, height: 40 })
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+      if (this.getAttribute('role') === 'tablist') return box(0, 390)()
+      const at = { Todo: [0, 100], Personas: [100, 300], Quedadas: [450, 600] }[this.textContent] ?? [0, 0]
+      return box(...at)()
+    })
+    try {
+      const { rerender } = render(<Tabs tabs={tabs} value="events" label="Resultados" />)
+      const list = screen.getByRole('tablist', { name: 'Resultados' })
+      expect(list.scrollLeft).toBe(210)
+      rerender(<Tabs tabs={tabs} value="people" label="Resultados" />)
+      expect(list.scrollLeft).toBe(210)
+    } finally {
+      rect.mockRestore()
+    }
+  })
 })
 
 describe('Chip', () => {

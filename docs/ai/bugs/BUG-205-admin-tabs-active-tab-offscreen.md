@@ -1,6 +1,6 @@
 # BUG-205 — Panel de administración: la pestaña activa queda fuera de la vista
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/admin
