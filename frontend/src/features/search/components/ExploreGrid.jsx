@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
-import { FaImages } from "react-icons/fa";
 import { useEffect, useMemo } from "react";
 import Button from "../../../shared/forms/Button";
-import EmptyState from "../../../shared/ui/EmptyState";
+import EmptyNote from "../../../shared/ui/EmptyNote";
 import Skeleton from "../../../shared/ui/Skeleton";
 import { useExplorePosts } from "../hooks/useExplorePosts";
 import "./ExploreGrid.css";
@@ -68,7 +67,8 @@ export default function ExploreGrid() {
     );
   }
   if (items.length === 0) {
-    return <EmptyState icon={<FaImages />} title="Aún no hay nada que descubrir" description="Cuando haya publicaciones con foto, las verás aquí." />;
+    // T115: not a dead end for a new user, one line and a way out (DESIGN §4 Listas)
+    return <EmptyNote text="Aún no hay nada que descubrir." actionLabel="Mira las quedadas de tu zona" to="/events" />;
   }
 
   return (

@@ -1,6 +1,6 @@
 # T115 — Buscar: explorar vacío con salida y pestañas que no se cortan
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Q1 · UI de la auditoría 2026-12-17
 - **Depende de:** T113
 - **Rama sugerida:** `feat/T115-search-polish`
@@ -24,10 +24,10 @@ Que Buscar no sea un callejón sin salida para una usuaria nueva y que se vea qu
 Lo no listado en los hallazgos de arriba; los bugs BUG-203 y BUG-204 tienen su propia ficha.
 
 ## Criterios de aceptación
-- [ ] Sin explorar, aparece la frase con un enlace a Quedadas.
-- [ ] A 390 px y 360 px ninguna pestaña se corta sin indicio de scroll.
-- [ ] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
-- [ ] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
+- [x] Sin explorar, aparece la frase con un enlace a Quedadas.
+- [x] A 390 px y 360 px ninguna pestaña se corta sin indicio de scroll.
+- [x] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
+- [x] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
 
 ## Pantalla de referencia (DESIGN)
 DESIGN §4 Buscar y `EmptyNote`.. Antes de tocar UI: `DESIGN-CHECKLIST.md`.
