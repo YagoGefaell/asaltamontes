@@ -204,6 +204,36 @@ class CommunityMergeIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void expelledOnlyFromTheAbsorbedOne_withoutARowInTheKeptOne_losesHerPlaceInItsPublicEvents() throws Exception {
+        // BUG-216: she arrives expelled; as on an expulsion from the app (BUG-160, D-078) she leaves its events
+        UserAccount admin = admin();
+        UserAccount keepOwner = testData.createUser();
+        UserAccount fromOwner = testData.createUser();
+        Community keep = testData.createCommunity(keepOwner);
+        Community from = testData.createCommunity(fromOwner);
+        UserAccount ana = testData.createUser();
+        UserAccount stays = testData.createUser(); // expelled from the absorbed one, member of the kept one: she stays
+        communityService.joinCommunity(keep.getPublicId(), stays);
+        for (UserAccount user : new UserAccount[] {ana, stays}) {
+            communityService.joinCommunity(from.getPublicId(), user);
+            mockMvc.perform(post("/api/communities/" + from.getPublicId() + "/members/" + user.getUsername() + "/ban")
+                    .with(auth.bearer(fromOwner)).contentType(MediaType.APPLICATION_JSON).content("{\"reason\":\"spam\"}"))
+                    .andExpect(status().isNoContent());
+        }
+        UUID open = createEvent(keepOwner, keep, 1, "PUBLIC");
+        for (UserAccount user : new UserAccount[] {ana, stays}) {
+            mockMvc.perform(post("/api/events/" + open + "/join").with(auth.bearer(user))).andExpect(status().isOk());
+        }
+
+        merge(admin, keep, from.getSlug(), null).andExpect(status().isNoContent());
+
+        assertThat(role(keep, ana)).isEqualTo("MEMBER/BANNED");
+        assertThat(attendance(open, ana)).isEqualTo("CANCELLED");
+        assertThat(role(keep, stays)).isEqualTo("MEMBER/ACTIVE");
+        assertThat(attendance(open, stays)).isEqualTo("GOING");
+    }
+
+    @Test
     void aPrivateCommunity_isNotMergedIntoAPublicOne_itsPostsWouldBeShown() throws Exception {
         UserAccount admin = admin();
         UserAccount owner = testData.createUser();
@@ -286,7 +316,16 @@ class CommunityMergeIT extends AbstractIntegrationTest {
                 String.class, community.getId(), user.getId());
     }
 
+    private String attendance(UUID event, UserAccount user) {
+        return jdbc.queryForObject("SELECT a.status FROM event_attendees a JOIN events e ON e.id = a.event_id WHERE e.public_id = ? AND a.user_id = ?",
+                String.class, event, user.getId());
+    }
+
     private UUID createEvent(UserAccount organizer, Community community, int dayOffset) throws Exception {
+        return createEvent(organizer, community, dayOffset, "COMMUNITY");
+    }
+
+    private UUID createEvent(UserAccount organizer, Community community, int dayOffset, String visibility) throws Exception {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("title", testData.uniqueName("Salida"));
         body.put("type", "MEETUP");
@@ -295,7 +334,7 @@ class CommunityMergeIT extends AbstractIntegrationTest {
         body.put("meetingPointName", "Punto");
         body.put("city", "Vigo");
         body.put("communityId", community.getPublicId());
-        body.put("visibility", "COMMUNITY");
+        body.put("visibility", visibility);
         String response = mockMvc.perform(post("/api/events").with(auth.bearer(organizer))
                         .contentType(MediaType.APPLICATION_JSON).content(json(io.github.yagogefaell.asaltamontes.support.TestDataFactory.publishable(body))))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();

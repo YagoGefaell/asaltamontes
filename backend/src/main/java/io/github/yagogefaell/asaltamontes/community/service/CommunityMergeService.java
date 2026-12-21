@@ -88,10 +88,17 @@ public class CommunityMergeService {
                   AND NOT EXISTS (SELECT 1 FROM community_members k WHERE k.community_id = :keep
                                   AND k.user_account_id = f.user_account_id AND k.status = 'BANNED')
                 """, ids, Long.class);
+        // BUG-216: also the ones expelled from the absorbed one with no row in the kept one, who arrive expelled; not the
+        // ones expelled there who are members of the kept one, who stay
         List<Long> excluded = jdbc.queryForList("""
                 SELECT f.user_account_id FROM community_members f
                 JOIN community_members k ON k.community_id = :keep AND k.user_account_id = f.user_account_id AND k.status = 'BANNED'
                 WHERE f.community_id = :from AND f.status <> 'BANNED'
+                UNION
+                SELECT f.user_account_id FROM community_members f
+                WHERE f.community_id = :from AND f.status = 'BANNED'
+                  AND NOT EXISTS (SELECT 1 FROM community_members k WHERE k.community_id = :keep
+                                  AND k.user_account_id = f.user_account_id)
                 """, ids, Long.class);
 
         String fromName = from.getName();
@@ -150,7 +157,7 @@ public class CommunityMergeService {
         // One hop: what had been merged into the absorbed one now redirects to the kept one
         jdbc.update("UPDATE communities SET merged_into_id = :keep WHERE merged_into_id = :from", ids);
 
-        // Expelled from the kept community: out of the events she now finds there, as on an expulsion (BUG-074)
+        // Expelled from the kept community (now or by the merge): out of the events she finds there, as on an expulsion (BUG-074)
         for (Long userId : excluded) {
             eventService.withdrawFromCommunityEvents(keep.getId(), userId, true);
         }
