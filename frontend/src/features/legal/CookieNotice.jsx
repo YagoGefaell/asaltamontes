@@ -32,7 +32,7 @@ export default function CookieNotice() {
   return (
     <aside className="cookie-notice" aria-label="Aviso de cookies">
       <p>
-        Solo usamos cookies técnicas, necesarias para mantener tu sesión. Sin publicidad ni seguimiento.{" "}
+        Solo usamos cookies técnicas.{" "}
         <Link to="/legal/cookies">Más información</Link>
       </p>
       <Button variant="outline" size="small" onClick={close}>Entendido</Button>

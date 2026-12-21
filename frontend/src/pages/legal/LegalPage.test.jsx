@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -86,6 +88,33 @@ describe('CookieNotice', () => {
 
     show()
     expect(screen.queryByLabelText('Aviso de cookies')).toBeNull()
+  })
+
+  it('says it in one short sentence, with the link to the cookies text (T106)', () => {
+    show()
+    expect(screen.getByText(/Solo usamos/)).toHaveTextContent(/^Solo usamos cookies técnicas\. Más información$/)
+    expect(screen.getByRole('link', { name: 'Más información' })).toHaveAttribute('href', '/legal/cookies')
+  })
+
+  it('the screen keeps room for it at the bottom only while it is open (T106)', () => {
+    // Vitest does not load the CSS imports: the real stylesheet is added by hand
+    const style = document.createElement('style')
+    style.textContent = fs.readFileSync(path.join(import.meta.dirname, '../../features/legal/Legal.css'), 'utf8')
+    document.head.append(style)
+    try {
+      const { container } = render(
+        <MemoryRouter>
+          <div className="has-legal-footer"><CookieNotice /><LegalLinks /></div>
+        </MemoryRouter>,
+      )
+      const room = () => window.getComputedStyle(container.firstChild).getPropertyValue('--cookie-notice-space')
+      expect(room()).toBe('76px')
+
+      fireEvent.click(screen.getByText('Entendido'))
+      expect(room()).toBe('')
+    } finally {
+      style.remove()
+    }
   })
 
   it('stays closed after a reload, which runs the startup storage cleanup (BUG-95)', () => {
