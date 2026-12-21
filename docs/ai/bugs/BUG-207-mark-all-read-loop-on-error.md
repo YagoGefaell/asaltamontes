@@ -1,6 +1,6 @@
 # BUG-207 — Notificaciones: si «marcar todo como leído» falla, se repite en bucle
 
-- **Estado:** abierto
+- **Estado:** resuelto (`fix/BUG-207-mark-all-read-loop`)
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/notifications

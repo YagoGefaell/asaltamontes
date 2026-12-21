@@ -138,6 +138,27 @@ describe('Notifications page', () => {
     })
   })
 
+  it('does not mark them again when marking failed and the refresh brings the same ones back (BUG-207)', () => {
+    const page = (value) => (
+      <MemoryRouter initialEntries={['/notifications']}>
+        <NotificationsContext.Provider value={{ unreadCount: 0, items: [], hasMore: false, loading: false, error: null, ...actions, ...value }}>
+          <Notifications />
+        </NotificationsContext.Provider>
+      </MemoryRouter>
+    )
+    const { rerender } = render(page({ items: [follower], unreadCount: 1 }))
+    expect(actions.markAllRead).toHaveBeenCalledTimes(1)
+
+    // Optimistic update, then the failed request refreshes and the same unread one is back
+    rerender(page({ items: [{ ...follower, readAt: new Date().toISOString() }], unreadCount: 0 }))
+    rerender(page({ items: [follower], unreadCount: 1 }))
+    expect(actions.markAllRead).toHaveBeenCalledTimes(1)
+
+    // A new one arrives: that one is marked
+    rerender(page({ items: [{ ...follower, id: 'n3' }, follower], unreadCount: 2 }))
+    expect(actions.markAllRead).toHaveBeenCalledTimes(2)
+  })
+
   it('does not mark anything when nothing is unread', () => {
     renderPage({ items: [cancelled] })
     expect(actions.markAllRead).not.toHaveBeenCalled()

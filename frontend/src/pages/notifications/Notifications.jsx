@@ -1,5 +1,5 @@
 import "./Notifications.css";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiBell, FiCalendar } from "react-icons/fi";
 import { useNotifications } from "../../features/notifications/hooks/useNotifications";
@@ -32,9 +32,14 @@ const Notifications = () => {
   const unseen = items.filter((n) => !n.readAt && !fresh.has(n.id)).map((n) => n.id);
   if (unseen.length > 0) setFresh(new Set([...fresh, ...unseen]));
   const hasUnread = unreadCount > 0 || all.some((n) => !n.readAt);
+  // Once per set of unread ones: if marking fails, the refresh brings the same ones back and must not ask again (BUG-207)
+  const unreadKey = hasUnread ? `${unreadCount}:${all.filter((n) => !n.readAt).map((n) => n.id).join(",")}` : null;
+  const markedKey = useRef(null);
   useEffect(() => {
-    if (hasUnread) markAllRead();
-  }, [hasUnread, markAllRead]);
+    if (!unreadKey || markedKey.current === unreadKey) return;
+    markedKey.current = unreadKey;
+    markAllRead();
+  }, [unreadKey, markAllRead]);
 
   const isNew = (notification) => fresh.has(notification.id) || !notification.readAt;
 
