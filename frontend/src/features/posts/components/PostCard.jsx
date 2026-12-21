@@ -20,13 +20,15 @@ import "./PostCard.css";
  * the API says `canDelete`. V-6 (T69c): the API sends `duplicatesEvent` (true/false) only to an ADMIN, who gets
  * «Duplica una quedada» in the ⋯ to mark it (or take the mark away). A community post is signed by the community (T38, D-032): its picture, name and seal;
  * the API sends `author` only to the staff of that community (and to herself), shown as «Publicado por @usuaria». In the feed and the profiles a photo is cropped between 1.91:1 and 4:5 and opens `/posts/:id` (T29ah); with `detail` it shows whole. The comment button opens the comments in a bottom sheet (`openComments`: already open).
+ * `onChange(update)` (optional) gets `(post) => post` with each change of like, comments or mark, so a list with a
+ * cache can keep it (BUG-221); the card itself keeps its own state either way.
  */
 // In the feed the photo leads to the whole post, where it shows uncropped (T29ah)
 function PhotoLink({ to, enabled, children }) {
   return enabled ? <Link to={to} className="post-card__media-link" aria-label="Ver la publicación completa">{children}</Link> : children;
 }
 
-export default function PostCard({ post, openComments = false, detail = false, onDeleted }) {
+export default function PostCard({ post, openComments = false, detail = false, onDeleted, onChange }) {
   const [commentCount, setCommentCount] = useState(post.commentCount);
   const [commentsOpen, setCommentsOpen] = useState(openComments);
   const [likedByMe, setLikedByMe] = useState(post.likedByMe);
@@ -59,6 +61,7 @@ export default function PostCard({ post, openComments = false, detail = false, o
       const state = likedByMe ? await unlikePostRequest(post.id) : await likePostRequest(post.id);
       setLikedByMe(state.likedByMe);
       setLikeCount(state.likeCount);
+      onChange?.((cached) => ({ ...cached, likedByMe: state.likedByMe, likeCount: state.likeCount }));
     } catch (error) {
       setLikeError(error.message);
     } finally {
@@ -72,6 +75,7 @@ export default function PostCard({ post, openComments = false, detail = false, o
     try {
       await setPostDuplicatesEventRequest(post.id, !duplicatesEvent);
       setDuplicatesEvent(!duplicatesEvent);
+      onChange?.((cached) => ({ ...cached, duplicatesEvent: !duplicatesEvent }));
     } catch (error) {
       setMarkError(error.message);
     }
@@ -177,7 +181,10 @@ export default function PostCard({ post, openComments = false, detail = false, o
       <BottomSheet half open={commentsOpen} title="Comentarios" onClose={() => setCommentsOpen(false)}>
         <PostComments
           postId={post.id}
-          onCountChange={(delta) => setCommentCount((count) => Math.max(0, count + delta))}
+          onCountChange={(delta) => {
+            setCommentCount((count) => Math.max(0, count + delta));
+            onChange?.((cached) => ({ ...cached, commentCount: Math.max(0, cached.commentCount + delta) }));
+          }}
         />
       </BottomSheet>
       <ConfirmSheet
