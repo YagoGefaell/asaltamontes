@@ -1,6 +1,6 @@
 # BUG-210 — Denunciar algo ya descartado dice «Lo revisaremos»
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** frontend/reports
