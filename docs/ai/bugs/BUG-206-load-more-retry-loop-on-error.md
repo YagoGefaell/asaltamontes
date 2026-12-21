@@ -1,6 +1,6 @@
 # BUG-206 — «Cargar más» reintenta en bucle cuando falla la página siguiente
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** frontend/shared (visto en notificaciones)
