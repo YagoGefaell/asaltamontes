@@ -1,10 +1,10 @@
 # BUG-216 — Fusionar traslada una expulsión sin sacar a la expulsada de las quedadas públicas de la conservada
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código)
 - **Área:** backend/community
-- **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
+- **Tarea que lo resuelve:** ninguna (PR `fix/BUG-216-merge-ban-withdraw`)
 - **Detectado:** 2026-12-21, lectura de código (bug hunt de métricas, fusión y capitanas)
 
 ## Dónde
