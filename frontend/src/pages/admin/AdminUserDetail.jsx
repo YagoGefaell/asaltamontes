@@ -11,6 +11,7 @@ import {
   formatCount,
   formatDay,
   formatLastActive,
+  formatSuspensionNote,
 } from '../../features/admin/utils/adminLabels.js'
 import StaffMenu from '../../features/admin/components/StaffMenu.jsx'
 import SuspensionFields from '../../features/admin/components/SuspensionFields.jsx'
@@ -194,7 +195,7 @@ export default function AdminUserDetail() {
                   {user.suspensions.map((entry, index) => (
                     <li key={`${entry.at}-${index}`}>
                       <strong>{SUSPENSION_ACTION_LABELS[entry.action] ?? entry.action}</strong> · {formatDay(entry.at)}
-                      {entry.note && <span className="admin-text"> {entry.note}</span>}
+                      {entry.note && <span className="admin-text"> {formatSuspensionNote(entry.note)}</span>}
                     </li>
                   ))}
                 </ul>

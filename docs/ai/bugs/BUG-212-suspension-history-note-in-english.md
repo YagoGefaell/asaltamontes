@@ -1,6 +1,6 @@
 # BUG-212 — El historial de suspensiones muestra «permanent» o «7 days»
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** frontend/admin
