@@ -153,3 +153,8 @@
   color: var(--text-muted);
   cursor: pointer;
 }
+
+/* T115: the four tabs fit at 360 px without cutting «Quedadas» (Tabs.css is shared, so only here) */
+.search-top .tabs__tab {
+  padding: 0 var(--space-2);
+}

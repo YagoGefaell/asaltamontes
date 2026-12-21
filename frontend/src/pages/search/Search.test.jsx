@@ -87,6 +87,12 @@ describe('Search (T29d)', () => {
     expect(screen.getByRole('heading', { name: 'Quedadas' })).toBeInTheDocument()
   })
 
+  it('without posts to discover, offers a link to the events instead of a dead end (T115)', async () => {
+    renderAt()
+    expect(await screen.findByText(/Aún no hay nada que descubrir/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Mira las quedadas de tu zona' })).toHaveAttribute('href', '/events')
+  })
+
   it('starts blank and shows the four tabs as soon as she taps the field, before she types', () => {
     renderAt()
     expect(screen.queryByRole('tab')).not.toBeInTheDocument()
