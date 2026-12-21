@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -80,6 +80,26 @@ describe('Métricas (T69c)', () => {
     const rows = within(screen.getByRole('table', { name: 'Asistentes y quedadas por semana' })).getAllByRole('row')
     expect(within(rows[1]).getAllByRole('cell')[0]).toHaveTextContent('7')
     expect(screen.getByRole('button', { name: 'Sin ciudad' })).toBeInTheDocument()
+  })
+
+  it('keeps the chosen city by name when a refresh reorders the cities, and falls back to every city when it is gone', async () => {
+    service.getAdminMetricsRequest.mockResolvedValueOnce(metrics())
+    renderMetrics()
+    fireEvent.click(await screen.findByRole('button', { name: 'Vigo' }))
+
+    service.getAdminMetricsRequest.mockResolvedValueOnce(metrics({ zones: [zone('Ourense', 9), zone('Vigo', 7)] }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refrescar' }))
+    await screen.findByRole('button', { name: 'Ourense' })
+    expect(screen.getByRole('button', { name: 'Vigo' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Ourense' })).toHaveAttribute('aria-pressed', 'false')
+    const firstCell = () => within(within(screen.getByRole('table', { name: 'Asistentes y quedadas por semana' })).getAllByRole('row')[1]).getAllByRole('cell')[0]
+    expect(firstCell()).toHaveTextContent('7')
+
+    service.getAdminMetricsRequest.mockResolvedValueOnce(metrics({ zones: [zone('Ourense', 9)] }))
+    fireEvent.click(screen.getByRole('button', { name: 'Refrescar' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Vigo' })).toBeNull())
+    expect(screen.getByRole('button', { name: 'Todas' })).toHaveAttribute('aria-pressed', 'true')
+    expect(firstCell()).toHaveTextContent('1.234')
   })
 
   it('says when there is no access, and offers to retry other errors', async () => {
