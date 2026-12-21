@@ -1,49 +1,46 @@
-# T106 — Acceso: banner de cookies y checkbox legal
+# T106 — Crear cuenta: que el aviso de cookies no tape el botón ni los enlaces legales
 
-- **Estado:** propuesta — necesita OK de Yago (solo A-3 y A-4; A-2 decidido, ver abajo)
-- **Fase:** Q1 · UI de la auditoría 2026-12-17
-- **Depende de:** T105
-- **Rama sugerida:** `feat/T106-access-proposals`
+- **Estado:** pendiente (aviso de cookies aprobado por Yago el 2026-12-21; la casilla legal, A-4, sigue sin OK y queda fuera)
+- **Fase:** Arreglos de interfaz aprobados · 1. Lo que ve quien llega
+- **Depende de:** T105 (hecha)
+- **Rama sugerida:** `fix/T106-cookie-notice-overlap`
 - **Cierra bugs:** —
 - **Tamaño:** S
-- **Origen:** auditoría de UI 2026-12-17 ([README](../ui-audit/README.md))
+- **Origen:** auditoría de UI 2026-12-17, A-3 de [10-acceso.md](../ui-audit/10-acceso.md) · ![registro](../ui-audit/img/registro.png)
 
 ## Objetivo
-Reducir ruido en el registro sin perder lo que exige la ley ni el aviso de cookies.
+Que quien se registra pueda ver entero el botón «Crear cuenta» y los enlaces legales aunque no haya cerrado el aviso de cookies.
 
-## Hallazgos que cubre
-- **A-3 (banner)** — [10-acceso.md](../ui-audit/10-acceso.md) · ![registro](../ui-audit/img/registro.png)
-- **A-4** — [10-acceso.md](../ui-audit/10-acceso.md)
+## Contexto
+Aprobado por Yago sobre maquetas el 2026-12-21. Líneas de código de `main` en `07b6bb4c`: compruébalas antes de tocar. Medidas a 390 × 844 px salvo que se diga otra cosa; rutas relativas a `frontend/src/`. Maquetas (consulta opcional, fuera del repo, en el portátil de Yago, carpeta `asaltamontes-ui-redesign/`): `laminas/03.png`, `css/03-b.css`. Sus estilos son orientativos y las clases `maqueta-*` no existen en la app.
 
-## Decisión de Yago (2026-12-17)
-**A-2 queda decidido: NO se quita «Confirmar contraseña».** Al crear la cuenta se pide la contraseña dos veces, sin excepción. Esta tarea no toca ese campo. De A-3 y A-4 Yago no ha dicho nada: siguen como propuesta.
-
-## Choque con decisiones previas (necesita OK de Yago, solo A-3 y A-4)
-A-3 cambia **la única excepción visual aprobada por Yago** (barra fija del aviso, T29u, DESIGN) y A-4 acorta un texto de consentimiento con implicaciones legales (T34/avisos legales). Alternativa: para A-3 dejar la barra fija y añadir margen inferior al formulario mientras el aviso esté visible; dejar A-4 como está hasta la revisión legal.
-
-**A-3 y A-4 no se programan hasta recibir el OK.**
+- Al abrir, el aviso (738–832 px) tapa entero el botón «Crear cuenta» (753–807 px). Al bajar hasta el final, tapa los enlaces legales.
+- Archivos: `features/legal/CookieNotice.jsx`, `features/legal/Legal.css` (`.cookie-notice`, `.has-legal-footer`, `.legal-footer`).
+- El aviso fijo abajo es la excepción aprobada de `DESIGN.md` (T29u) y **se mantiene**: esto no la cambia.
 
 ## Alcance
 ### Frontend
-- **A-3:** el aviso de cookies deja de tapar el final del formulario: resumido en una línea y/o empujando el contenido en vez de fijo.
-- **A-4:** checkbox en una línea: «Acepto los términos y las normas» + enlace a Privacidad.
+- El aviso sigue flotando abajo, más bajo y con este texto: «Solo usamos cookies técnicas. Más información». Se mantienen el enlace y el botón «Entendido».
+- Mientras el aviso está visible, la página reserva sitio al final (76 px en la maqueta) para que se vean los enlaces legales.
 
 ## Fuera de alcance
-Lo no listado en los hallazgos de arriba; los bugs BUG-203 y BUG-204 tienen su propia ficha.
+- **Descartado por Yago:** meter el aviso dentro de la página.
+- **Límite aceptado:** al abrir, el aviso aún tapa 37 de los 54 px del botón. No hay que resolverlo.
+- **A-2, decidido (2026-12-17):** no se quita «Confirmar contraseña»; la contraseña se pide dos veces.
+- **A-4, sin OK de Yago:** casilla legal en una línea («Acepto los términos y las normas» + enlace a Privacidad). Acorta un texto de consentimiento (T34): no se programa; si Yago lo aprueba, en su propia ficha.
 
 ## Criterios de aceptación
-- [ ] Si se aprueba cada punto: el banner no tapa botones / el checkbox cabe en una línea.
-- [ ] El registro mantiene los dos campos de contraseña (contraseña y confirmación).
-- [ ] El texto del consentimiento mantiene lo exigido (edad mínima, términos, normas, privacidad) o se confirma con la revisión legal.
-- [ ] El aviso de cookies sigue sin bloquear nada ni volver a salir tras «Entendido».
-- [ ] Textos de UI en español, concisos, sin anunciar lo que se aprende usando.
-- [ ] Pasa `/ui-review` (390 px claro y oscuro; 360 px si hay riesgo de desborde) antes de abrir la PR.
-
-## Pantalla de referencia (DESIGN)
-DESIGN §4 formularios y la excepción del aviso de cookies.. Antes de tocar UI: `DESIGN-CHECKLIST.md`.
+- [ ] Al bajar hasta el final se ven enteros el botón y los cuatro enlaces legales, con el aviso abierto.
+- [ ] Al cerrar el aviso no queda hueco reservado (la maqueta no cubre este estado): el espacio depende de que el aviso esté visible.
+- [ ] Revisadas las demás pantallas de acceso con pie legal, que comparten estos estilos.
+- [ ] El aviso sigue sin bloquear nada y no vuelve a salir tras «Entendido» (BUG-95).
+- [ ] Sin cambios en el logo, los colores de marca, la barra inferior ni el fondo negro del modo oscuro. Solo componentes, iconos y variables que ya existen.
+- [ ] Textos en español, en femenino, cortos y sin jerga.
+- [ ] A 390 y 360 px, en claro y en oscuro: zonas táctiles de 44 px, contraste de texto de 4,5 y nada que se salga a lo ancho. Pasa `/ui-review` antes de abrir la PR.
 
 ## Tests requeridos
-- Tests de registro y del aviso de cookies actualizados.
+- Aviso de cookies: texto nuevo; el espacio reservado está con el aviso visible y desaparece al cerrarlo.
 
 ## Notas y riesgos
-Solo front (no toca el backend de auth, D-012).
+- Solo front (no toca el backend de auth, D-012).
+- La maqueta solo se probó en un navegador con tamaño de móvil: falta verlo en teléfonos de verdad: depende de la altura real de la pantalla y del teclado.

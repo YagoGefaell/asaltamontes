@@ -55,7 +55,19 @@ Orden: T113 → T115; el resto en cualquier orden (T114, T116, T117, T118, T108)
 |---|---|---|
 | 16 | [T119 Rol de personal en `/api/users/me`, sin sondeo de moderación](tasks/T119-role-in-me.md) | S. Pasa `security-reviewer` |
 | 17 | [T121 Admin: usuaria de personal en el seed y auditoría visual](tasks/T121-admin-seed-audit.md) | S |
-| 18 | [T106 Acceso: banner de cookies y checkbox legal](tasks/T106-access-proposals.md) | S. Espera OK de Yago en A-3 (cookies) y A-4 (consentimiento). **La confirmación de contraseña se queda** (se pide dos veces al crear la cuenta) |
+| 18 | [T106 Crear cuenta: que el aviso de cookies no tape el botón ni los enlaces legales](tasks/T106-access-proposals.md) | S. Aprobada (Yago, 2026-12-21); es la primera del bloque 6. La casilla legal (A-4) sigue esperando su OK y queda fuera. **La confirmación de contraseña se queda** |
+
+### 6. Arreglos de interfaz aprobados (prioridad baja)
+Aprobados por Yago sobre maquetas (2026-12-21). Van **detrás de los bloques 1–5**. Orden: T106 (n.º 18) → T122 → … → T128. De una en una las que comparten archivos: T124, T127 y T128 (ficha), T126 y T128 (contenedores de pantalla).
+| # | Tarea | Depende de | Notas |
+|---|---|---|---|
+| 19 | [T122 Quedada compartida: de quién es la página y qué ha fallado](tasks/T122-shared-event-page-states.md) | — | S. Lo que ve quien llega |
+| 20 | [T123 Textos en español y en el tono de la app](tasks/T123-spanish-copy-fixes.md) | — | S. Pasa `security-reviewer` si toca el mensaje de acceso en el servidor |
+| 21 | [T124 Ficha: título entero y fecha una sola vez](tasks/T124-event-detail-title-and-date.md) | — | M. Lo de cada semana. No reabre T112 |
+| 22 | [T125 Crear y editar quedada: el botón siempre en el mismo sitio](tasks/T125-event-form-fixed-actions.md) | — | S |
+| 23 | [T126 Pantallas cortas sin desplazamiento sobrante](tasks/T126-short-screens-extra-scroll.md) | — | S |
+| 24 | [T127 Sin conexión: un aviso claro con «Reintentar»](tasks/T127-offline-notice.md) | T122 | M. Lo ocasional. Mejor con BUG-219 mergeado |
+| 25 | [T128 Ordenador: la misma columna central](tasks/T128-desktop-central-column.md) | — | S. Después de T124–T126 |
 
 ## Después (lo operativo de Yago y lo diferido)
 
