@@ -70,12 +70,16 @@ function MetricsSkeleton() {
 }
 
 const cityName = (zone) => zone.name ?? 'Sin ciudad'
+// The server sorts the cities by attendees, so a refresh may reorder them: the choice is kept by name, never by position.
+// A city never has a blank name, so '' stands for «Sin ciudad» and null for every city.
+const cityKey = (zone) => zone.name ?? ''
 
 function Metrics({ data }) {
-  // -1 = every city
-  const [selected, setSelected] = useState(-1)
+  const [selected, setSelected] = useState(null)
   const { weeks, months, zones = [], cohorts, gateA, duplicatedAsPost } = data
-  const zone = selected >= 0 && zones[selected] ? zones[selected] : data.total
+  // A city that is gone after a refresh falls back to every city.
+  const chosen = selected === null ? undefined : zones.find((item) => cityKey(item) === selected)
+  const zone = chosen ?? data.total
 
   return (
     <div className="admin-status">
@@ -90,9 +94,9 @@ function Metrics({ data }) {
 
       <Section title="Por ciudad" note="Solo asistencias confirmadas. Activas: con 3 o más.">
         <ChipRow label="Ciudad" className="admin-metrics__chips">
-          <Chip selected={selected === -1} onClick={() => setSelected(-1)}>Todas</Chip>
-          {zones.map((item, index) => (
-            <Chip key={item.name ?? ''} selected={selected === index} onClick={() => setSelected(index)}>{cityName(item)}</Chip>
+          <Chip selected={!chosen} onClick={() => setSelected(null)}>Todas</Chip>
+          {zones.map((item) => (
+            <Chip key={cityKey(item)} selected={chosen === item} onClick={() => setSelected(cityKey(item))}>{cityName(item)}</Chip>
           ))}
         </ChipRow>
         <div className="admin-tiles admin-metrics__months" role="group" aria-label="Asistentes por mes">

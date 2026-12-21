@@ -1,6 +1,6 @@
 # BUG-218 — Al refrescar las métricas, la ciudad elegida puede cambiar sola
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** frontend/admin
