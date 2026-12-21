@@ -93,8 +93,8 @@ function AdminReportDetail() {
     } catch (err) {
       setActionError(err.status === 403
         ? (sheet === 'suspend' ? 'No puedes suspender a esta cuenta.' : 'No tienes permiso para hacer esto.')
-        : err.status === 409 && sheet === 'suspend' ? 'Esta cuenta ya está suspendida.'
-          : err.message || 'No se ha podido completar la acción.')
+        // 409 covers "already suspended" and "already resolved": the backend message tells them apart
+        : err.message || 'No se ha podido completar la acción.')
     } finally {
       setBusy(false)
     }

@@ -176,10 +176,15 @@ describe('Admin report detail', () => {
     await waitFor(() => expect(service.suspendReportedUserRequest).toHaveBeenCalledWith('r1', { days: 0, permanent: true }, ''))
   })
 
-  it.each([[403, 'No puedes suspender a esta cuenta.'], [409, 'Esta cuenta ya está suspendida.']])(
-    'shows the %i error inline and keeps the sheet open', async (status, text) => {
+  it.each([
+    [403, 'x', 'No puedes suspender a esta cuenta.'],
+    // BUG-209: the backend tells "already suspended" from "already resolved" in its message
+    [409, 'Esta cuenta ya está suspendida', 'Esta cuenta ya está suspendida'],
+    [409, 'Esta denuncia ya está resuelta', 'Esta denuncia ya está resuelta'],
+  ])(
+    'shows the %i error inline and keeps the sheet open (%s)', async (status, message, text) => {
       service.getAdminReportRequest.mockResolvedValue(report())
-      service.suspendReportedUserRequest.mockRejectedValue(Object.assign(new Error('x'), { status }))
+      service.suspendReportedUserRequest.mockRejectedValue(Object.assign(new Error(message), { status }))
       renderDetail()
 
       fireEvent.click(await screen.findByRole('button', { name: 'Suspender cuenta' }))
