@@ -3685,7 +3685,7 @@
     "/api/admin/reports": {
       "get": {
         "summary": "Moderation queue (T23c1). ADMIN or MODERATOR only",
-        "description": "Cursor paginated (limit default 20, max 50). With status=OPEN the queue is oldest first; any other filter, or none, newest first. details and contentSnapshot are free text written by users: show them as plain text, never as HTML. Both become null some days after the report is resolved (asaltamontes.reports.retention-days, default 30). target is the username for USER and the public id for the rest. contentAvailable is only filled in the detail.",
+        "description": "Cursor paginated (limit default 20, max 50). With status=OPEN the queue is oldest first; any other filter, or none, newest first. details and contentSnapshot are free text written by users: show them as plain text, never as HTML. Both become null some days after the report is resolved (asaltamontes.reports.retention-days, default 30). target is the username for USER, the slug for COMMUNITY (even once deleted or merged) and the public id for the rest. contentAvailable is only filled in the detail.",
         "tags": ["Admin"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [

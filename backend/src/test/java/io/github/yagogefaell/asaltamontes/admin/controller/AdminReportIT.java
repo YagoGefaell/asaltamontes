@@ -125,6 +125,29 @@ class AdminReportIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void theDetailOfACommunityReport_namesItBySlug_evenOnceDeletedOrMerged() throws Exception {
+        UserAccount mod = staff("ADMIN");
+        UserAccount owner = testData.createUser();
+        Community deleted = testData.createCommunity(owner);
+        Community merged = testData.createCommunity(owner);
+        Community into = testData.createCommunity(owner);
+        String ofDeleted = fileReport(testData.createUser(), "COMMUNITY", deleted.getSlug());
+        String ofMerged = fileReport(testData.createUser(), "COMMUNITY", merged.getSlug());
+
+        mockMvc.perform(get("/api/admin/reports/" + ofDeleted).with(auth.bearer(mod))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.target").value(deleted.getSlug()));
+
+        jdbc.update("UPDATE communities SET deleted_at = now() WHERE id = ?", deleted.getId());
+        jdbc.update("UPDATE communities SET merged_into_id = ? WHERE id = ?", into.getId(), merged.getId());
+
+        mockMvc.perform(get("/api/admin/reports/" + ofDeleted).with(auth.bearer(mod))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.target").value(deleted.getSlug()))
+                .andExpect(jsonPath("$.contentAvailable").value(false));
+        mockMvc.perform(get("/api/admin/reports/" + ofMerged).with(auth.bearer(mod))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.target").value(merged.getSlug()));
+    }
+
+    @Test
     void unknownReport_is404() throws Exception {
         UserAccount mod = staff("MODERATOR");
         mockMvc.perform(get("/api/admin/reports/" + UUID.randomUUID()).with(auth.bearer(mod))).andExpect(status().isNotFound());

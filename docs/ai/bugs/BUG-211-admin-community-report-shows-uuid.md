@@ -1,6 +1,6 @@
 # BUG-211 — La denuncia de una comunidad muestra un uuid en vez de la comunidad
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** backend/admin

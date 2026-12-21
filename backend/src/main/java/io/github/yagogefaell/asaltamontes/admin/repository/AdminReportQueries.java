@@ -18,19 +18,25 @@ import jakarta.persistence.TypedQuery;
 @Repository
 public class AdminReportQueries {
 
-    /** A report with the usernames of the people involved and how many open reports its target has. */
-    public record Row(Report report, String reporterUsername, String reportedUsername, String handledByUsername, long openOnTarget) {
+    /**
+     * A report with the usernames of the people involved, the slug of the reported community (BUG-211: kept even once
+     * deleted or merged) and how many open reports its target has.
+     */
+    public record Row(Report report, String reporterUsername, String reportedUsername, String handledByUsername,
+            String communitySlug, long openOnTarget) {
     }
 
     private static final String SELECT = """
         SELECT new io.github.yagogefaell.asaltamontes.admin.repository.AdminReportQueries$Row(
-            r, rep.username, tu.username, hb.username,
+            r, rep.username, tu.username, hb.username, c.slug,
             (SELECT COUNT(o) FROM Report o WHERE o.status = io.github.yagogefaell.asaltamontes.report.domain.ReportStatus.OPEN
                 AND o.targetType = r.targetType AND o.targetId = r.targetId))
         FROM Report r
         JOIN UserAccount rep ON rep.id = r.reporterId
         LEFT JOIN UserAccount tu ON tu.id = r.reportedUserId
         LEFT JOIN UserAccount hb ON hb.id = r.handledBy
+        LEFT JOIN Community c ON r.targetType = io.github.yagogefaell.asaltamontes.report.domain.ReportTargetType.COMMUNITY
+            AND c.id = r.targetId
         """;
 
     @PersistenceContext

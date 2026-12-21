@@ -296,8 +296,11 @@ public class AdminReportService {
 
     private AdminReportDto toDto(Row row, boolean withAvailability) {
         Report r = row.report();
-        String target = r.getTargetType() == ReportTargetType.USER ? row.reportedUsername()
-                : r.getTargetPublicId() == null ? null : r.getTargetPublicId().toString();
+        String target = switch (r.getTargetType()) {
+            case USER -> row.reportedUsername();
+            case COMMUNITY -> row.communitySlug();
+            default -> r.getTargetPublicId() == null ? null : r.getTargetPublicId().toString();
+        };
         return new AdminReportDto(r.getPublicId(), r.getTargetType(), target, r.getReason(), r.getDetails(), r.getContentSnapshot(),
                 r.getStatus(), r.getCreatedAt(), row.reporterUsername(), row.reportedUsername(), row.openOnTarget(),
                 withAvailability ? available(r) : null, row.handledByUsername(), r.getHandledAt(), r.getResolution());
