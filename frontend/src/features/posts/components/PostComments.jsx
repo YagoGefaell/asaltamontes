@@ -75,6 +75,9 @@ function sendError(error) {
 export default function PostComments({ postId, onCountChange }) {
   const fetchPage = useCallback((after) => getCommentsRequest(postId, after), [postId]);
   const { items, setItems, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(fetchPage);
+  // A failed next page keeps what is loaded, and LoadMore to retry only that page (BUG-219). Without more pages it was the
+  // first one: a comment she has just sent must not pass for the whole list
+  const failed = Boolean(error) && (items.length === 0 || !hasMore);
   const { currentUser } = useAuth();
   const navigate = useNavigate();
   const [text, setText] = useState("");
@@ -160,14 +163,14 @@ export default function PostComments({ postId, onCountChange }) {
           <Skeleton height="48px" />
         </div>
       )}
-      {!loading && error && (
+      {!loading && failed && (
         <div className="post-comments__error" role="alert">
           <p>{error.message || "No se han podido cargar los comentarios"}</p>
           <Button variant="outline" size="small" onClick={reload}>Reintentar</Button>
         </div>
       )}
-      {!loading && !error && items.length === 0 && <p className="post-comments__empty">Sé la primera en comentar.</p>}
-      {!loading && !error && (
+      {!loading && !failed && items.length === 0 && <p className="post-comments__empty">Sé la primera en comentar.</p>}
+      {!loading && !failed && (
         <ul className="post-comments__list">
           {items.map((comment) => {
             const name = comment.author.fullName || comment.author.username;
@@ -201,7 +204,7 @@ export default function PostComments({ postId, onCountChange }) {
           })}
         </ul>
       )}
-      {!loading && !error && (
+      {!loading && !failed && (
         <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} label="Cargar más comentarios" className="post-comments__more" />
       )}
       </div>

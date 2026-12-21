@@ -208,22 +208,24 @@ export function ProfilePostsSection({ username, isOwn }) {
 function ProfilePosts({ username, isOwn }) {
   const fetchPage = useCallback((before) => getUserPostsRequest(username, before), [username]);
   const { items, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(fetchPage);
+  // A failed next page keeps what is loaded, and LoadMore to retry only that page (BUG-219)
+  const failed = Boolean(error) && items.length === 0;
 
-  if (!isOwn && !loading && !error && items.length === 0) return null;
+  if (!isOwn && !loading && !failed && items.length === 0) return null;
 
   return (
     <Section title="Publicaciones" busy={loading}>
       {loading && <Rows height="220px" testId="posts-skeleton" />}
-      {!loading && error && (
+      {!loading && failed && (
         <ErrorBox message={error.message || "No se han podido cargar las publicaciones"} onRetry={reload} />
       )}
-      {!loading && !error && items.length === 0 && (
+      {!loading && !failed && items.length === 0 && (
         <EmptyNote text="Aún no has publicado nada." actionLabel="Publica algo" to="/posts/new" />
       )}
-      {!loading && !error && items.map((post) => (
+      {!loading && !failed && items.map((post) => (
         <PostCard key={post.id} post={post} onDeleted={(deleted) => removeItem((item) => item.id === deleted.id)} />
       ))}
-      {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
+      {!loading && !failed && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
     </Section>
   );
 }

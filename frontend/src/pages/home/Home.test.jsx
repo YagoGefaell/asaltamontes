@@ -227,6 +227,21 @@ describe('Home feed (T22c)', () => {
     expect(getFeedRequest).toHaveBeenLastCalledWith('c1')
   })
 
+  it('keeps the posts when the next page fails, and "Cargar más" retries only that page (BUG-219)', async () => {
+    getFeedRequest.mockResolvedValueOnce({ items: posts(0, 2), nextBefore: 'c1' })
+    getFeedRequest.mockRejectedValueOnce(new Error('Sin conexión'))
+    getFeedRequest.mockResolvedValueOnce({ items: posts(2, 3), nextBefore: null })
+    renderHome()
+    fireEvent.click(await screen.findByRole('button', { name: 'Cargar más' }))
+    await waitFor(() => expect(getFeedRequest).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cargar más' })).toBeEnabled())
+    expect(screen.getAllByTestId('post')).toHaveLength(2)
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
+    await waitFor(() => expect(screen.getAllByTestId('post')).toHaveLength(3))
+    expect(getFeedRequest).toHaveBeenLastCalledWith('c1')
+  })
+
   it('offers to retry when the feed fails', async () => {
     getFeedRequest.mockRejectedValueOnce(new Error('Sin conexión'))
     getFeedRequest.mockResolvedValueOnce({ items: posts(0, 1), nextBefore: null })

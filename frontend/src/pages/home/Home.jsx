@@ -111,6 +111,8 @@ const Home = () => {
   const suggested = useCursorList(fetchRecommended);
 
   const { items: posts, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(getFeedRequest);
+  // A failed next page keeps what is loaded, and LoadMore to retry only that page (BUG-219)
+  const failed = Boolean(error) && posts.length === 0;
   const hasPeople = !people.loading && people.items.length > 0;
   const hasCommunities = !suggested.loading && suggested.items.length > 0;
   // T59b: «Próximas cerca de ti» takes its turn among the rows; without events, only the «Usar mi ubicación» line if she has no zone
@@ -158,22 +160,22 @@ const Home = () => {
           <Skeleton height="260px" />
         </div>
       )}
-      {!loading && error && (
+      {!loading && failed && (
         <div className="home-error" role="alert">
           <p>{error.message || "No se ha podido cargar el inicio"}</p>
           <Button variant="outline" size="small" onClick={reload}>Reintentar</Button>
         </div>
       )}
       {/* T86b (D-053.2): no empty state on Home; an empty feed just shows the rows below */}
-      {!loading && !error && posts.length === 0 && hasUpcoming && renderRow('events')}
-      {!loading && !error && posts.length === 0 && renderRow(emptyFeedRow)}
-      {!loading && !error && posts.map((post, index) => (
+      {!loading && !failed && posts.length === 0 && hasUpcoming && renderRow('events')}
+      {!loading && !failed && posts.length === 0 && renderRow(emptyFeedRow)}
+      {!loading && !failed && posts.map((post, index) => (
         <Fragment key={post.id}>
           <PostCard post={post} onDeleted={(deleted) => removeItem((item) => item.id === deleted.id)} />
           {renderRow(suggestionRowAfter(index, posts.length, available))}
         </Fragment>
       ))}
-      {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="home-more" />}
+      {!loading && !failed && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="home-more" />}
     </div>
   );
 };

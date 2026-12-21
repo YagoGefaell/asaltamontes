@@ -1,6 +1,6 @@
 # BUG-219 — Si falla la página siguiente desaparece todo lo ya cargado (Inicio, comentarios, publicaciones del perfil)
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** frontend/posts

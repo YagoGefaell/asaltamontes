@@ -43,6 +43,35 @@ describe('PostComments', () => {
     expect(getCommentsRequest).toHaveBeenLastCalledWith('p1', 'cur')
   })
 
+  it('keeps the comments when the next page fails, and the button retries only that page (BUG-219)', async () => {
+    getCommentsRequest
+      .mockResolvedValueOnce({ items: [comment('c1')], nextBefore: 'cur' })
+      .mockRejectedValueOnce(new Error('Sin conexión'))
+      .mockResolvedValueOnce({ items: [comment('c2')], nextBefore: null })
+    renderComments()
+    fireEvent.click(await screen.findByRole('button', { name: 'Cargar más comentarios' }))
+    await waitFor(() => expect(getCommentsRequest).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cargar más comentarios' })).toBeEnabled())
+    expect(screen.getByText('texto c1')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Cargar más comentarios' }))
+    expect(await screen.findByText('texto c2')).toBeInTheDocument()
+    expect(screen.getByText('texto c1')).toBeInTheDocument()
+    expect(getCommentsRequest).toHaveBeenLastCalledWith('p1', 'cur')
+  })
+
+  it('when the first page fails, a comment she sends does not hide the retry (BUG-219)', async () => {
+    getCommentsRequest.mockRejectedValueOnce(new Error('Sin conexión'))
+    createCommentRequest.mockResolvedValue(comment('c9'))
+    const onCountChange = vi.fn()
+    renderComments(onCountChange)
+    await screen.findByRole('alert')
+    fireEvent.change(screen.getByLabelText('Escribe un comentario'), { target: { value: 'Hola' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar comentario' }))
+    await waitFor(() => expect(onCountChange).toHaveBeenCalledWith(1))
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+  })
+
   it('a verified author carries the ✓ next to her name (T77)', async () => {
     getCommentsRequest.mockResolvedValueOnce({
       items: [comment('c1', { author: { ...author('oficial'), verified: true } }), comment('c2')], nextBefore: null,

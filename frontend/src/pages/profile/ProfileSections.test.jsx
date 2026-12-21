@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ProfileCommunitiesSection, ProfileEventsSection, ProfilePostsSection } from './ProfileSections.jsx'
@@ -152,6 +152,23 @@ describe('ProfilePostsSection', () => {
     getUserPostsRequest.mockResolvedValue({ items: [], nextBefore: null })
     renderIn(<ProfilePostsSection username="yo" isOwn />)
     expect(await screen.findByRole('link', { name: 'Publica algo' })).toHaveAttribute('href', '/posts/new')
+  })
+
+  it('keeps the publications when the next page fails, and "Cargar más" retries only that page (BUG-219)', async () => {
+    getUserPostsRequest
+      .mockResolvedValueOnce({ items: [{ id: 'p1', text: 'Primera' }], nextBefore: 'c1' })
+      .mockRejectedValueOnce(new Error('Sin conexión'))
+      .mockResolvedValueOnce({ items: [{ id: 'p2', text: 'Segunda' }], nextBefore: null })
+    renderIn(<ProfilePostsSection username="bea" isOwn={false} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Cargar más' }))
+    await waitFor(() => expect(getUserPostsRequest).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cargar más' })).toBeEnabled())
+    expect(screen.getByText('Primera')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
+    expect(await screen.findByText('Segunda')).toBeTruthy()
+    expect(screen.getByText('Primera')).toBeTruthy()
+    expect(getUserPostsRequest).toHaveBeenLastCalledWith('bea', 'c1')
   })
 
   describe('when IntersectionObserver exists (T97b)', () => {
