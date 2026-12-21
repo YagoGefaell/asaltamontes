@@ -45,7 +45,11 @@ function CommunityWall({ community }) {
     <>
       {/* Empty: only the captains, who can do something about it, get a line (DESIGN §4: nothing empty for the rest) */}
       {items.length === 0 && isStaff(community.role) && (
-        <EmptyNote text="Aún no hay publicaciones." actionLabel="Publica la primera" to="/posts/new" />
+        <EmptyNote
+          text="Aún no hay publicaciones."
+          actionLabel="Publica la primera"
+          to={`/posts/new?community=${encodeURIComponent(slug)}`}
+        />
       )}
       {items.map((post) => (
         <PostCard key={post.id} post={post} onDeleted={(deleted) => removeItem((it) => it.id === deleted.id)} />

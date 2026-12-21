@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Button from "../../shared/forms/Button";
 import FormError from "../../shared/forms/FormError";
 import Input from "../../shared/forms/Input";
@@ -27,12 +27,16 @@ function submitError(error) {
 /**
  * Create a publication (T22b) on its own screen: photos first, then the text and, at the end, where it goes
  * (her profile or a community she moderates; T107). The destination row only shows when there is a choice.
+ * `?community=<slug>` starts in that community, if she can publish there (BUG-220).
  */
 export default function PostCreate() {
   const navigate = useNavigate();
   const goBack = useBack("/home");
+  const [searchParams] = useSearchParams();
+  const fromLink = searchParams.get("community") ?? PROFILE;
   const [communities, setCommunities] = useState([]);
-  const [destination, setDestination] = useState(PROFILE);
+  const [loadingCommunities, setLoadingCommunities] = useState(true);
+  const [chosen, setChosen] = useState(null); // null until she picks one in «Cambiar»
   const [body, setBody] = useState("");
   const [photos, setPhotos] = useState([]);
   const [uploading, setUploading] = useState(false);
@@ -46,14 +50,19 @@ export default function PostCreate() {
     let active = true;
     getOrganizableCommunitiesRequest()
       .then((list) => active && setCommunities(list))
-      .catch((loadError) => active && setError(loadError.message));
+      .catch((loadError) => active && setError(loadError.message))
+      .finally(() => active && setLoadingCommunities(false));
     return () => { active = false; };
   }, []);
 
+  const linked = communities.some((community) => community.slug === fromLink) ? fromLink : PROFILE;
+  const destination = chosen ?? linked;
+  // Until her communities arrive the linked one is unknown: publishing now would send it to her profile
+  const resolvingLink = fromLink !== PROFILE && loadingCommunities;
   const destinationName = communities.find((community) => community.slug === destination)?.name ?? "Mi perfil";
 
   const choose = (slug) => {
-    setDestination(slug);
+    setChosen(slug);
     setDestinationOpen(false);
   };
 
@@ -109,7 +118,7 @@ export default function PostCreate() {
           </p>
         )}
         <FormError message={error} />
-        <Button type="submit" variant="primary" loading={submitting} disabled={submitting || uploading}>Publicar</Button>
+        <Button type="submit" variant="primary" loading={submitting} disabled={submitting || uploading || resolvingLink}>Publicar</Button>
       </form>
       <BottomSheet open={destinationOpen} title="Publicar en" onClose={() => setDestinationOpen(false)}>
         <SettingsGroup>

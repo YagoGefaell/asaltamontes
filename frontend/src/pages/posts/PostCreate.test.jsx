@@ -79,6 +79,49 @@ describe('PostCreate', () => {
     await waitFor(() => expect(createPostRequest).toHaveBeenCalledWith({ communitySlug: 'cabras', body: 'Quedada del sábado', mediaIds: [] }))
   })
 
+  it('starts in the community of the link and publishes there (BUG-220)', async () => {
+    createPostRequest.mockResolvedValue({ id: 'p9' })
+    renderAt('/posts/new?community=cabras')
+    fireEvent.change(screen.getByLabelText('Texto'), { target: { value: 'La primera' } })
+    // Her communities have not arrived yet: it cannot slip into her profile
+    expect(screen.getByRole('button', { name: 'Publicar' })).toBeDisabled()
+    expect(await screen.findByText('Cabras')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    await waitFor(() => expect(createPostRequest).toHaveBeenCalledWith({ communitySlug: 'cabras', body: 'La primera', mediaIds: [] }))
+  })
+
+  it('keeps «Mi perfil» when she changes the community of the link', async () => {
+    createPostRequest.mockResolvedValue({ id: 'p9' })
+    renderAt('/posts/new?community=cabras')
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar' }))
+    expect(screen.getByRole('radio', { name: 'Cabras' })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: 'Mi perfil' }))
+    fireEvent.change(screen.getByLabelText('Texto'), { target: { value: 'Hola' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    await waitFor(() => expect(createPostRequest).toHaveBeenCalledWith({ communitySlug: null, body: 'Hola', mediaIds: [] }))
+  })
+
+  it.each([
+    ['she cannot publish in the community of the link', [{ id: 'c1', slug: 'cabras', name: 'Cabras' }]],
+    ['she has no community to publish in', []],
+  ])('publishes on her profile when %s', async (_, communities) => {
+    getOrganizableCommunitiesRequest.mockResolvedValue(communities)
+    createPostRequest.mockResolvedValue({ id: 'p9' })
+    renderAt('/posts/new?community=otra')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Publicar' })).toBeEnabled())
+    if (communities.length > 0) expect(screen.getByText('Mi perfil')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Texto'), { target: { value: 'Hola' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    await waitFor(() => expect(createPostRequest).toHaveBeenCalledWith({ communitySlug: null, body: 'Hola', mediaIds: [] }))
+  })
+
+  it('does not leave her blocked when her communities fail to load', async () => {
+    getOrganizableCommunitiesRequest.mockRejectedValue(new Error('Sin conexión'))
+    renderAt('/posts/new?community=cabras')
+    expect(await screen.findByText('Sin conexión')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Publicar' })).toBeEnabled())
+  })
+
   it('does not send an empty text', () => {
     renderAt('/posts/new')
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
