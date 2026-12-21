@@ -185,7 +185,7 @@ public class ZoneService {
         zones.reassignCommunities();
         long count = zones.countLiveCommunities(zone.getId());
         return new AdminZoneDto(zone.getPublicId(), zone.getSlug(), zone.getName(), zone.getCenterLat(), zone.getCenterLng(),
-                zone.getRadiusKm(), zone.getCountry(), zone.isActive(), count);
+                zone.getRadiusKm(), zone.getCountry(), zone.isActive(), count, !zones.isInUse(zone.getId()));
     }
 
     /** 2 decimals, about 1 km. */

@@ -57,11 +57,12 @@ public interface ZoneRepository extends JpaRepository<Zone, Long> {
         """, nativeQuery = true)
     int reassignCommunities();
 
-    /** Every zone for the panel, with its live communities. */
+    /** Every zone for the panel, with its live communities and whether none at all points at it ({@link #isInUse}). */
     @Query("""
         SELECT new io.github.yagogefaell.asaltamontes.community.dto.AdminZoneDto(
             z.publicId, z.slug, z.name, z.centerLat, z.centerLng, z.radiusKm, z.country, z.active,
-            (SELECT COUNT(c) FROM Community c WHERE c.zoneId = z.id AND c.mergedIntoId IS NULL AND c.deletedAt IS NULL))
+            (SELECT COUNT(c) FROM Community c WHERE c.zoneId = z.id AND c.mergedIntoId IS NULL AND c.deletedAt IS NULL),
+            CASE WHEN EXISTS (SELECT 1 FROM Community u WHERE u.zoneId = z.id) THEN false ELSE true END)
         FROM Zone z
         ORDER BY z.name ASC
     """)
