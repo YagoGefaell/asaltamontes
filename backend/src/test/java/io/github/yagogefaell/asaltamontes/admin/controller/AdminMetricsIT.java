@@ -178,6 +178,33 @@ class AdminMetricsIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void aCity_isOneWhateverItsCase_andIsNamedByItsZone() {
+        // BUG-217: «vigo» written by hand is the zone «Vigo», not another city
+        String zoneName = testData.uniqueName("Zonacaso");
+        jdbc.update("""
+                INSERT INTO zones (public_id, name, slug, center_lat, center_lng, radius_km, country)
+                VALUES (gen_random_uuid(), ?, ?, 10, 10, 5, 'ES')
+                """, zoneName, zoneName.toLowerCase());
+        UserAccount owner = testData.createUser();
+        long community = testData.createCommunity(owner).getId();
+        jdbc.update("UPDATE communities SET zone_id = (SELECT id FROM zones WHERE name = ?) WHERE id = ?", zoneName, community);
+        went(event(owner, "SCHEDULED", wednesday(2), "Otro", community, true), testData.createUser());
+        went(event(owner, "SCHEDULED", wednesday(2), zoneName.toLowerCase(), null, false), testData.createUser());
+        went(event(owner, "SCHEDULED", wednesday(2), " " + zoneName.toUpperCase(), null, false), testData.createUser());
+        // Without a zone: shown capitalized, whichever way it was written first
+        String city = testData.uniqueName("Villacaso");
+        went(event(owner, "SCHEDULED", wednesday(2), city.toLowerCase(), null, false), testData.createUser());
+        went(event(owner, "SCHEDULED", wednesday(2), city, null, false), testData.createUser());
+
+        AdminMetricsDto after = read();
+        assertThat(zone(after, zoneName).uniqueAttendees().get(index(2))).isEqualTo(3);
+        assertThat(zone(after, zoneName).celebratedEvents().get(index(2))).isEqualTo(3);
+        assertThat(zone(after, city).uniqueAttendees().get(index(2))).isEqualTo(2);
+        assertThat(after.zones()).noneMatch(z -> zoneName.equalsIgnoreCase(z.name()) && !zoneName.equals(z.name()));
+        assertThat(after.zones()).noneMatch(z -> city.toLowerCase().equals(z.name()));
+    }
+
+    @Test
     void signUpCohorts_activationAndFirstAttendance() {
         AdminMetricsDto before = read();
         Instant signUp = wednesday(2);
