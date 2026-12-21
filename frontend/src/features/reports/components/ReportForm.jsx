@@ -7,7 +7,8 @@ import { createReportRequest, REPORT_DETAILS_MAX, REPORT_REASONS } from "../serv
 import "./ReportForm.css";
 
 function reportErrorMessage(error) {
-  if (error?.status === 409) return "Ya has denunciado esto. Lo revisaremos.";
+  // 409 covers two cases with their own text: a report still open and one dismissed a few days ago (BUG-210)
+  if (error?.status === 409) return error.message || "Ya has denunciado esto. Lo estamos revisando.";
   if (error?.status === 404) return "Esto ya no está disponible.";
   if (error?.status === 429) {
     const wait = formatWait(error.retryAfter);
