@@ -215,6 +215,7 @@ class CommunityZonesIT extends AbstractIntegrationTest {
         String id = created.get("id").asText();
         assertThat(created.get("country").asText()).isEqualTo("ES");
         assertThat(created.get("communityCount").asLong()).isZero();
+        assertThat(created.get("deletable").asBoolean()).isTrue();
         mockMvc.perform(post("/api/admin/zones").with(auth.bearer(admin)).contentType(MediaType.APPLICATION_JSON)
                 .content(json(zoneBody(name.toUpperCase(), 22.0, -42.0, 20, true)))).andExpect(status().isConflict());
         Map<String, Object> invalid = new HashMap<>(body);
@@ -240,6 +241,7 @@ class CommunityZonesIT extends AbstractIntegrationTest {
         for (JsonNode z : all) {
             if (z.get("slug").asText().equals(used.get("slug").asText())) {
                 assertThat(z.get("communityCount").asLong()).isEqualTo(1);
+                assertThat(z.get("deletable").asBoolean()).isFalse();
                 seen = true;
             }
         }
@@ -247,6 +249,32 @@ class CommunityZonesIT extends AbstractIntegrationTest {
 
         mockMvc.perform(delete("/api/admin/zones/" + id).with(auth.bearer(admin))).andExpect(status().isNoContent());
         mockMvc.perform(delete("/api/admin/zones/" + id).with(auth.bearer(admin))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aZoneWithOnlyADeletedCommunity_showsNoneButIsNotOfferedForDeletion() throws Exception {
+        // BUG-215: the deleted community keeps its zone_id, so the zone cannot be deleted though it counts 0
+        UserAccount admin = admin();
+        JsonNode zone = createZone(admin, testData.uniqueName("Con borrada"), 23.5, -43.5, 20, true);
+        UserAccount owner = testData.createUser();
+        Community gone = at(23.5, -43.5, owner);
+        communityService.deleteCommunity(gone.getPublicId(), owner);
+
+        JsonNode all = read(mockMvc.perform(get("/api/admin/zones").with(auth.bearer(admin))).andExpect(status().isOk()));
+        boolean seen = false;
+        for (JsonNode z : all) {
+            if (z.get("id").asText().equals(zone.get("id").asText())) {
+                assertThat(z.get("communityCount").asLong()).isZero();
+                assertThat(z.get("deletable").asBoolean()).isFalse();
+                seen = true;
+            }
+        }
+        assertThat(seen).isTrue();
+        update(admin, zone.get("id").asText(), zoneBody(zone.get("name").asText(), 23.5, -43.5, 20, true))
+                .andExpect(jsonPath("$.communityCount").value(0))
+                .andExpect(jsonPath("$.deletable").value(false));
+        mockMvc.perform(delete("/api/admin/zones/" + zone.get("id").asText()).with(auth.bearer(admin)))
+                .andExpect(status().isConflict());
     }
 
     @Test

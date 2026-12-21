@@ -1,6 +1,6 @@
 # BUG-215 — «Borrar zona» se ofrece en zonas que nunca se pueden borrar
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** frontend/admin

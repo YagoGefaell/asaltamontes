@@ -13,8 +13,8 @@ vi.mock('../../features/admin/services/zones.service.js', () => ({
 
 vi.mock('../../features/events/services/places.service.js', () => ({ searchPlaces: vi.fn() }))
 
-const VIGO = { id: 'z1', slug: 'vigo', name: 'Vigo', centerLat: 42.24, centerLng: -8.72, radiusKm: 25, country: 'ES', active: true, communityCount: 3 }
-const EMPTY = { id: 'z2', slug: 'ourense', name: 'Ourense', centerLat: 42.33, centerLng: -7.86, radiusKm: 20, country: 'ES', active: false, communityCount: 0 }
+const VIGO = { id: 'z1', slug: 'vigo', name: 'Vigo', centerLat: 42.24, centerLng: -8.72, radiusKm: 25, country: 'ES', active: true, communityCount: 3, deletable: false }
+const EMPTY = { id: 'z2', slug: 'ourense', name: 'Ourense', centerLat: 42.33, centerLng: -7.86, radiusKm: 20, country: 'ES', active: false, communityCount: 0, deletable: true }
 
 describe('AdminZones (T82)', () => {
   beforeEach(() => {
@@ -93,5 +93,13 @@ describe('AdminZones (T82)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Borrar' }))
     await waitFor(() => expect(service.deleteZoneRequest).toHaveBeenCalledWith('z2'))
     await waitFor(() => expect(screen.queryByText('Ourense')).toBeNull())
+  })
+
+  it('a zone with only deleted or merged communities shows 0 but cannot be deleted (BUG-215)', async () => {
+    service.getAdminZonesRequest.mockResolvedValue([{ ...EMPTY, deletable: false }])
+    render(<AdminZones />)
+    await screen.findByText('Ourense')
+    fireEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    expect(screen.queryByRole('button', { name: 'Borrar zona' })).toBeNull()
   })
 })

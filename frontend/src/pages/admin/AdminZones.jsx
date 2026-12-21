@@ -125,7 +125,7 @@ function ZoneRow({ zone, editing, onEdit, onSaved, onCancel, onDelete }) {
       <li className="admin-row">
         <ZoneForm initial={toForm(zone)} submitLabel="Guardar" onCancel={onCancel}
           onSubmit={async (body) => onSaved(await updateZoneRequest(zone.id, body))}>
-          {zone.communityCount === 0 && (
+          {zone.deletable && (
             <Button variant="ghost" size="small" className="admin-zone__delete" onClick={() => onDelete(zone)}>Borrar zona</Button>
           )}
         </ZoneForm>
