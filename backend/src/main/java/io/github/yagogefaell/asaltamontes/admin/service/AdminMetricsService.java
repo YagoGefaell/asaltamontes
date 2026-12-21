@@ -58,8 +58,16 @@ public class AdminMetricsService {
 
     /** Same end as the «¿Fuiste?» job (D-052.11): its duration, else its end, else 3 h. */
     private static final String ENDS = "(e.starts_at + COALESCE(e.duration_min * interval '1 minute', e.ends_at - e.starts_at, interval '3 hours'))";
-    /** The city of an event: the zone of its community, else its own city (blank = none). */
-    private static final String CITY = "COALESCE(z.name, NULLIF(btrim(e.city), ''))";
+    /**
+     * The city of an event: the zone of its community, else its own city (blank = none). It is grouped without case
+     * (the city of an event is free text, BUG-217) and shown by the name of the zone if there is one, else by one of
+     * the names written, capitalized first.
+     */
+    private static final String CITY = """
+            lower(COALESCE(z.name, NULLIF(btrim(e.city), ''))) AS city, z.name AS zone_name,
+            CASE WHEN z.name IS NULL THEN NULLIF(btrim(e.city), '') END AS own_name""";
+    /** The names a city is shown by, aggregated next to {@link #CITY}. */
+    private static final String NAMES = "MIN(zone_name) AS zone_name, MIN(own_name COLLATE \"C\") AS own_name";
     private static final String PLACE = """
             LEFT JOIN communities c ON c.id = e.community_id
             LEFT JOIN zones z ON z.id = c.zone_id
@@ -134,13 +142,13 @@ public class AdminMetricsService {
         // Unique attendees per week and per month
         for (boolean monthly : new boolean[] {false, true}) {
             jdbc.query("""
-                    SELECT city, bucket, GROUPING(city) = 1 AS is_total, COUNT(DISTINCT user_id) AS n FROM (
-                        SELECT a.user_id, %s AS city, date_trunc('%s', e.starts_at AT TIME ZONE %s)::date AS bucket
+                    SELECT city, bucket, GROUPING(city) = 1 AS is_total, %s, COUNT(DISTINCT user_id) AS n FROM (
+                        SELECT a.user_id, %s, date_trunc('%s', e.starts_at AT TIME ZONE %s)::date AS bucket
                         FROM event_attendees a JOIN events e ON e.id = a.event_id
                         %s
                         WHERE %s AND e.starts_at >= ? AND e.starts_at < ?
                     ) x GROUP BY GROUPING SETS ((city, bucket), (bucket))
-                    """.formatted(CITY, monthly ? "month" : "week", TZ, PLACE, CONFIRMED),
+                    """.formatted(NAMES, CITY, monthly ? "month" : "week", TZ, PLACE, CONFIRMED),
                     rs -> {
                         ZoneFigures figures = figures(rs, zones, total);
                         LocalDate bucket = rs.getObject("bucket", LocalDate.class);
@@ -155,15 +163,15 @@ public class AdminMetricsService {
 
         // Events of the week that are over, and those with 3 or more confirmed attendees
         jdbc.query("""
-                SELECT city, week, GROUPING(city) = 1 AS is_total, COUNT(*) AS celebrated,
+                SELECT city, week, GROUPING(city) = 1 AS is_total, %s, COUNT(*) AS celebrated,
                        COUNT(*) FILTER (WHERE confirmed >= ?) AS active FROM (
-                    SELECT %s AS city, date_trunc('week', e.starts_at AT TIME ZONE %s)::date AS week,
+                    SELECT %s, date_trunc('week', e.starts_at AT TIME ZONE %s)::date AS week,
                            (SELECT COUNT(*) FROM event_attendees a WHERE a.event_id = e.id AND a.attended) AS confirmed
                     FROM events e
                     %s
                     WHERE e.status = 'SCHEDULED' AND e.starts_at >= ? AND e.starts_at < ? AND %s <= ?
                 ) x GROUP BY GROUPING SETS ((city, week), (week))
-                """.formatted(CITY, TZ, PLACE, ENDS),
+                """.formatted(NAMES, CITY, TZ, PLACE, ENDS),
                 rs -> {
                     ZoneFigures figures = figures(rs, zones, total);
                     int index = weeks.indexOf(rs.getObject("week", LocalDate.class));
@@ -174,15 +182,15 @@ public class AdminMetricsService {
 
         // Organizers of a published event that was over in the 30 days up to the end of each week (or now)
         jdbc.query("""
-                SELECT city, week, GROUPING(city) = 1 AS is_total, COUNT(DISTINCT organizer_id) AS n FROM (
-                    SELECT %s AS city, w.week, e.organizer_id
+                SELECT city, week, GROUPING(city) = 1 AS is_total, %s, COUNT(DISTINCT organizer_id) AS n FROM (
+                    SELECT %s, w.week, e.organizer_id
                     FROM (SELECT d::date AS week,
                                  LEAST(((d::date + 7)::timestamp AT TIME ZONE %s), ?::timestamptz) AS upto
                           FROM generate_series(?::timestamp, ?::timestamp, interval '7 days') AS d) w
                     JOIN events e ON e.status = 'SCHEDULED' AND %s <= w.upto AND %s > w.upto - interval '30 days'
                     %s
                 ) x GROUP BY GROUPING SETS ((city, week), (week))
-                """.formatted(CITY, TZ, ENDS, ENDS, PLACE),
+                """.formatted(NAMES, CITY, TZ, ENDS, ENDS, PLACE),
                 rs -> {
                     set(figures(rs, zones, total).organizers, weeks.indexOf(rs.getObject("week", LocalDate.class)), rs.getLong("n"));
                 },
@@ -289,8 +297,9 @@ public class AdminMetricsService {
         if (rs.getBoolean("is_total")) {
             return total;
         }
-        String city = rs.getString("city");
-        return zones.computeIfAbsent(city, ZoneFigures::new);
+        ZoneFigures figures = zones.computeIfAbsent(rs.getString("city"), key -> new ZoneFigures(null));
+        figures.offerName(rs.getString("zone_name"), rs.getString("own_name"));
+        return figures;
     }
 
     private static java.sql.Timestamp ts(Instant instant) {
@@ -314,7 +323,9 @@ public class AdminMetricsService {
 
     /** The figures of a city while they are read. */
     private static final class ZoneFigures {
-        final String name;
+        String name;
+        /** Whether {@link #name} is the name of a zone, which wins over any written by hand. */
+        boolean zoneName;
         final long[] attendees = new long[WEEKS];
         final long[] monthlyAttendees = new long[MONTHS];
         final long[] celebrated = new long[WEEKS];
@@ -323,6 +334,17 @@ public class AdminMetricsService {
 
         ZoneFigures(String name) {
             this.name = name;
+        }
+
+        void offerName(String zone, String own) {
+            if (zone != null) {
+                if (!zoneName) {
+                    name = zone;
+                    zoneName = true;
+                }
+            } else if (!zoneName && own != null && (name == null || own.compareTo(name) < 0)) {
+                name = own;
+            }
         }
 
         AdminMetricsDto.Zone toDto() {

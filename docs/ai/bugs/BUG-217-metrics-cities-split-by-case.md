@@ -1,6 +1,6 @@
 # BUG-217 — Las métricas parten una ciudad en dos según las mayúsculas
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado (lectura de código)
 - **Área:** backend/admin
