@@ -43,7 +43,12 @@ describe('ReportForm', () => {
   })
 
   it.each([
-    [{ status: 409 }, 'Ya has denunciado esto. Lo revisaremos.'],
+    [{ status: 409, message: 'Ya has denunciado esto. Lo estamos revisando' }, 'Ya has denunciado esto. Lo estamos revisando'],
+    [
+      { status: 409, message: 'Ya revisamos tu denuncia sobre esto y no encontramos motivo para actuar' },
+      'Ya revisamos tu denuncia sobre esto y no encontramos motivo para actuar',
+    ],
+    [{ status: 409, message: '' }, 'Ya has denunciado esto. Lo estamos revisando.'],
     [{ status: 404 }, 'Esto ya no está disponible.'],
     [{ status: 429, retryAfter: 7200 }, 'Has enviado muchas denuncias hoy. Podrás volver a denunciar en 2 horas.'],
   ])('shows %j inside the form, which stays usable', async (failure, text) => {
