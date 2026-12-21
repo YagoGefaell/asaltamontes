@@ -166,6 +166,23 @@ describe('Detalle de usuaria (T46c)', () => {
     await waitFor(() => expect(service.suspendUserRequest).toHaveBeenCalledWith('ana', { days: 30, permanent: false }, 'Spam'))
     expect(await screen.findByRole('button', { name: 'Reactivar cuenta' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Suspender cuenta' })).toBeNull()
+    expect(screen.getByText('30 días: Spam', { exact: false })).toBeInTheDocument()
+  })
+
+  it('paints the length of past suspensions in Spanish (BUG-212)', async () => {
+    service.getAdminUserRequest.mockResolvedValue(detail({
+      suspensions: [
+        { action: 'USER_SUSPENDED', at: '2026-11-03T10:00:00Z', note: 'permanent: Acoso' },
+        { action: 'USER_SUSPENDED', at: '2026-11-02T10:00:00Z', note: '1 days' },
+        { action: 'USER_SUSPENDED', at: '2026-11-01T10:00:00Z', note: '7 days' },
+      ],
+    }))
+    renderUsers('/admin/users/ana')
+
+    expect(await screen.findByText('Permanente: Acoso', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('1 día', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText('7 días', { exact: false })).toBeInTheDocument()
+    expect(screen.queryByText(/permanent|days/)).toBeNull()
   })
 
   it('a bad number of days is caught before sending, and a refusal is shown in the sheet', async () => {

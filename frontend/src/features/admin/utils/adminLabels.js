@@ -20,6 +20,18 @@ export const SUSPENSION_ACTION_LABELS = {
   USER_UNSUSPENDED: 'Reactivada',
 }
 
+/**
+ * The audit note of a suspension starts with its length in English (`permanent` or `N days`, as AdminReportService
+ * stores it); BUG-212 translates that prefix when painting, so stored entries read right too.
+ */
+export function formatSuspensionNote(note) {
+  if (!note) return note
+  const match = /^(permanent|(\d+) days?)(?=$|: )/.exec(note)
+  if (!match) return note
+  const length = match[2] ? `${match[2]} ${Number(match[2]) === 1 ? 'día' : 'días'}` : 'Permanente'
+  return length + note.slice(match[0].length)
+}
+
 /** Filter chips of the user list; `''` means every status. */
 export const USER_STATUS_FILTERS = [
   { id: '', label: 'Todas' },
