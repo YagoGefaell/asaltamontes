@@ -1,6 +1,6 @@
 # BUG-214 — Gestión de miembros: tras expulsar, «Cargar más» se salta a una persona
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/community

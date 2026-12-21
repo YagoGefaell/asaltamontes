@@ -6,6 +6,7 @@ import CommunityRequestButton from '../../../shared/components/CommunityRequestB
 import * as service from '../../../features/communities/services/communities.service'
 
 vi.mock('../../../features/communities/services/communities.service', () => ({
+  COMMUNITIES_PAGE_SIZE: 20,
   getCommunityMembersPageRequest: vi.fn(),
   setMemberRoleRequest: vi.fn(),
   muteMemberRequest: vi.fn(),
@@ -67,6 +68,31 @@ describe('MemberAdminList', () => {
     fireEvent.click(within_dialog('Expulsar'))
     await waitFor(() => expect(service.banMemberRequest).toHaveBeenCalledWith('c1', 'eva', 'spam'))
     await waitFor(() => expect(screen.queryByText('Eva')).toBeNull())
+  })
+
+  it('after expelling, "Cargar más" asks again for the shifted page and skips nobody (BUG-214)', async () => {
+    const person = (i) => ({ username: `m${i}`, fullName: `Miembro ${i}`, role: 'MEMBER', status: 'ACTIVE' })
+    const all = Array.from({ length: 41 }, (_, i) => person(i))
+    let current = all
+    service.getCommunityMembersPageRequest.mockImplementation(async (_id, page) => ({
+      items: current.slice(page * 20, page * 20 + 20),
+      hasMore: current.length > page * 20 + 20,
+    }))
+    service.banMemberRequest.mockImplementation(async (_id, username) => {
+      current = current.filter((m) => m.username !== username)
+      return null
+    })
+    wrap(<MemberAdminList community={{ id: 'c1', role: 'OWNER' }} />)
+    await screen.findByText('Miembro 0')
+    fireEvent.click(within_dialog_in(openSheet('Miembro 0'), 'Expulsar'))
+    fireEvent.click(within_dialog('Expulsar'))
+    await waitFor(() => expect(screen.queryByText('Miembro 0')).toBeNull())
+    fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
+    expect(await screen.findByText('Miembro 20')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
+    expect(await screen.findByText('Miembro 40')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /^Opciones de/ })).toHaveLength(40)
+    expect(screen.queryByRole('button', { name: 'Cargar más' })).toBeNull()
   })
 
   it('toggles moderation from the sheet and closes it', async () => {
