@@ -55,7 +55,7 @@ Orden: T113 → T115; el resto en cualquier orden (T114, T116, T117, T118, T108)
 |---|---|---|
 | 16 | [T119 Rol de personal en `/api/users/me`, sin sondeo de moderación](tasks/T119-role-in-me.md) | S. Pasa `security-reviewer` |
 | 17 | [T121 Admin: usuaria de personal en el seed y auditoría visual](tasks/T121-admin-seed-audit.md) | S |
-| 18 | [T106 Crear cuenta: que el aviso de cookies no tape el botón ni los enlaces legales](tasks/T106-access-proposals.md) | S. Aprobada (Yago, 2026-12-21); es la primera del bloque 6. La casilla legal (A-4) sigue esperando su OK y queda fuera. **La confirmación de contraseña se queda** |
+| 18 | [T106 Crear cuenta: que el aviso de cookies no tape el botón ni los enlaces legales](tasks/T106-access-proposals.md) | S. Aprobada (Yago, 2026-12-21); es la primera del bloque 6. La casilla legal se queda como está (A-4, descartada). **La confirmación de contraseña se queda** |
 
 ### 6. Arreglos de interfaz aprobados (prioridad baja)
 Aprobados por Yago sobre maquetas (2026-12-21). Van **detrás de los bloques 1–5**. Orden: T106 (n.º 18) → T122 → … → T128. De una en una las que comparten archivos: T124, T127 y T128 (ficha), T126 y T128 (contenedores de pantalla).

@@ -1,6 +1,6 @@
 # T106 — Crear cuenta: que el aviso de cookies no tape el botón ni los enlaces legales
 
-- **Estado:** pendiente (aviso de cookies aprobado por Yago el 2026-12-21; la casilla legal, A-4, sigue sin OK y queda fuera)
+- **Estado:** pendiente (aviso de cookies aprobado por Yago el 2026-12-21; la casilla legal, A-4, descartada)
 - **Fase:** Arreglos de interfaz aprobados · 1. Lo que ve quien llega
 - **Depende de:** T105 (hecha)
 - **Rama sugerida:** `fix/T106-cookie-notice-overlap`
@@ -27,7 +27,7 @@ Aprobado por Yago sobre maquetas el 2026-12-21. Líneas de código de `main` en 
 - **Descartado por Yago:** meter el aviso dentro de la página.
 - **Límite aceptado:** al abrir, el aviso aún tapa 37 de los 54 px del botón. No hay que resolverlo.
 - **A-2, decidido (2026-12-17):** no se quita «Confirmar contraseña»; la contraseña se pide dos veces.
-- **A-4, sin OK de Yago:** casilla legal en una línea («Acepto los términos y las normas» + enlace a Privacidad). Acorta un texto de consentimiento (T34): no se programa; si Yago lo aprueba, en su propia ficha.
+- **A-4, descartada por Yago (2026-12-21):** acortar la casilla legal a una línea. Se queda como está.
 
 ## Criterios de aceptación
 - [ ] Al bajar hasta el final se ven enteros el botón y los cuatro enlaces legales, con el aviso abierto.
