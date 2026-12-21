@@ -1,6 +1,6 @@
 # BUG-209 — Suspender desde una denuncia ya resuelta dice «Esta cuenta ya está suspendida»
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** frontend/admin
