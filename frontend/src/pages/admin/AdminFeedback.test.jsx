@@ -85,6 +85,19 @@ describe('Admin feedback screen (T25d, T29af)', () => {
     expect(feedbackService.getAdminFeedbackRequest).toHaveBeenLastCalledWith({ status: 'SEEN', before: undefined })
   })
 
+  it('drops the previous tab list and cursor when switching tabs, even if the new one fails (BUG-213)', async () => {
+    feedbackService.getAdminFeedbackRequest
+      .mockResolvedValueOnce(page([item()], 'c1'))
+      .mockRejectedValueOnce(new Error('offline'))
+    open()
+    expect(await screen.findByText('No carga el mapa')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Vistos' }))
+    expect(await screen.findByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByText('No carga el mapa')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cargar más' })).toBeNull()
+  })
+
   it('shows an inline error and retries', async () => {
     feedbackService.getAdminFeedbackRequest.mockRejectedValueOnce(new Error('boom')).mockResolvedValueOnce(page([item()]))
     open()
