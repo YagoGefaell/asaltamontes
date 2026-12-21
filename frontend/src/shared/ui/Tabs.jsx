@@ -1,13 +1,25 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import "./Tabs.css";
 
 /**
  * Pestañas de texto deslizables (patrón ARIA tablist). Controlado:
  * `tabs` = [{ id, label }], `value` = id activo, `onChange(id)`.
  * Flechas izquierda/derecha, Inicio y Fin mueven la selección.
+ * Si la fila desborda, la pestaña activa se lleva a la vista (solo en
+ * horizontal: la página no se desplaza).
  */
 export default function Tabs({ tabs, value, onChange, label, idPrefix = "tab", className = "" }) {
   const listRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const active = list?.querySelector('[aria-selected="true"]');
+    if (!active) return;
+    const listBox = list.getBoundingClientRect();
+    const tabBox = active.getBoundingClientRect();
+    if (tabBox.left < listBox.left) list.scrollLeft += tabBox.left - listBox.left;
+    else if (tabBox.right > listBox.right) list.scrollLeft += tabBox.right - listBox.right;
+  }, [value]);
 
   const onKeyDown = (event) => {
     const index = tabs.findIndex((tab) => tab.id === value);
