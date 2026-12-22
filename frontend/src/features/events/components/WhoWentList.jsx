@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Avatar from '../../../shared/ui/Avatar'
 import FormError from '../../../shared/forms/FormError'
 import LoadMore from '../../../shared/ui/LoadMore'
@@ -14,39 +14,49 @@ export default function WhoWentList({ event, onChanged }) {
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(false)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false)
   const [saving, setSaving] = useState(null)
   const [error, setError] = useState('')
   const open = event.canMarkAttendance && event.attendanceOpen
+  // BUG-232 (as BUG-195): each reload from the first page starts a new generation; a «Cargar más» from an older one is dropped
+  const requestRef = useRef(0)
 
   useEffect(() => {
-    if (!open) return undefined
-    let active = true
+    const requestId = ++requestRef.current
+    if (!open) return
+    setLoadingMore(false)
+    setLoadMoreFailed(false)
     getEventAttendeesRequest(event.id, { status: 'GOING', page: 0 })
       .then((result) => {
-        if (!active) return
+        if (requestId !== requestRef.current) return
         setPeople(result.items)
         setHasMore(result.hasMore)
         setPage(0)
       })
-      .catch((e) => active && setError(e.message))
-    return () => {
-      active = false
-    }
+      .catch((e) => requestId === requestRef.current && setError(e.message))
   }, [event.id, open])
 
   if (!open) return null
 
   const loadMore = async () => {
+    if (loadingMore) return
+    const requestId = requestRef.current
     setLoadingMore(true)
+    setLoadMoreFailed(false)
     try {
       const result = await getEventAttendeesRequest(event.id, { status: 'GOING', page: page + 1 })
-      setPeople((prev) => [...prev, ...result.items])
+      if (requestId !== requestRef.current) return
+      // Someone leaving between pages shifts the offset: one row per person
+      setPeople((prev) => {
+        const seen = new Set(prev.map((person) => person.username))
+        return [...prev, ...result.items.filter((person) => !seen.has(person.username))]
+      })
       setHasMore(result.hasMore)
       setPage(result.page)
     } catch {
-      setHasMore(false)
+      if (requestId === requestRef.current) setLoadMoreFailed(true)
     } finally {
-      setLoadingMore(false)
+      if (requestId === requestRef.current) setLoadingMore(false)
     }
   }
 
@@ -93,7 +103,8 @@ export default function WhoWentList({ event, onChanged }) {
           )
         })}
       </ul>
-      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} />
+      <FormError message={loadMoreFailed ? 'No se han podido cargar más.' : ''} />
+      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} label={loadMoreFailed ? 'Reintentar' : undefined} />
       <FormError message={error} />
     </section>
   )

@@ -40,4 +40,28 @@ describe('WhoWentList (T79b)', () => {
     await waitFor(() => expect(bea.querySelector('[aria-pressed="true"]')).toHaveTextContent('No fue'))
     expect(onChanged).toHaveBeenCalled()
   })
+
+  it('keeps «Reintentar» when the next page fails (BUG-232)', async () => {
+    getEventAttendeesRequest
+      .mockResolvedValueOnce({ items: people, hasMore: true, page: 0 })
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({ items: [{ username: 'cris', fullName: 'Cris', attended: null }], hasMore: false, page: 1 })
+    render(<WhoWentList event={event} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Cargar más' }))
+    expect(await screen.findByText('No se han podido cargar más.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByRole('group', { name: '¿Fue Cris?' })).toBeInTheDocument()
+    expect(screen.queryByText('No se han podido cargar más.')).not.toBeInTheDocument()
+    expect(getEventAttendeesRequest).toHaveBeenLastCalledWith('e-1', { status: 'GOING', page: 1 })
+  })
+
+  it('shows once someone repeated by a shifted page (BUG-232)', async () => {
+    getEventAttendeesRequest
+      .mockResolvedValueOnce({ items: people, hasMore: true, page: 0 })
+      .mockResolvedValueOnce({ items: [people[1], { username: 'cris', fullName: 'Cris', attended: null }], hasMore: false, page: 1 })
+    render(<WhoWentList event={event} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Cargar más' }))
+    await screen.findByRole('group', { name: '¿Fue Cris?' })
+    expect(screen.getAllByRole('group', { name: '¿Fue Bea?' })).toHaveLength(1)
+  })
 })

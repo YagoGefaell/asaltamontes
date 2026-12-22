@@ -1,6 +1,6 @@
 # BUG-232 — «¿Quién fue?»: «Cargar más» pierde el botón al fallar y puede duplicar filas
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/events
