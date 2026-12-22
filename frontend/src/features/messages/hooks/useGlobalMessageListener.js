@@ -13,7 +13,9 @@ const safeUnsubscribe = (subscription) => {
 
 // onMessageDeleted ({ conversationId, messageId, reason: "AUTHOR" | "MODERATION" }, T20d, T29ad): a message was deleted
 // onConversationRemoved ({ conversationId, reason: "REMOVED" | "LEFT" }, T12): a chat has to leave the list
-export function useGlobalMessageListener(websocketClient, websocketConnected, onMessageReceived, onError = logChatError, onConversationRemoved = null, onMessageDeleted = null) {
+// T130 (D-083): onRequestMessage (a message of a request to her, same payload as a chat message) and onRequestAccepted
+// ({ conversationId }: a request was accepted, hers or one she sent)
+export function useGlobalMessageListener(websocketClient, websocketConnected, onMessageReceived, onError = logChatError, onConversationRemoved = null, onMessageDeleted = null, onRequestMessage = null, onRequestAccepted = null) {
   const subscriptionRef = useRef(null);
   const errorSubscriptionRef = useRef(null);
   const removedSubscriptionRef = useRef(null);
@@ -23,6 +25,8 @@ export function useGlobalMessageListener(websocketClient, websocketConnected, on
   const savedErrorCallback = useRef(onError);
   const savedRemovedCallback = useRef(onConversationRemoved);
   const savedDeletedCallback = useRef(onMessageDeleted);
+  const savedRequestCallback = useRef(onRequestMessage);
+  const savedAcceptedCallback = useRef(onRequestAccepted);
 
   useEffect(() => {
     savedCallback.current = onMessageReceived;
@@ -39,6 +43,11 @@ export function useGlobalMessageListener(websocketClient, websocketConnected, on
   useEffect(() => {
     savedDeletedCallback.current = onMessageDeleted;
   }, [onMessageDeleted]);
+
+  useEffect(() => {
+    savedRequestCallback.current = onRequestMessage;
+    savedAcceptedCallback.current = onRequestAccepted;
+  }, [onRequestMessage, onRequestAccepted]);
 
   useEffect(() => {
     if (!websocketClient || !websocketConnected) {
@@ -84,7 +93,25 @@ export function useGlobalMessageListener(websocketClient, websocketConnected, on
       }
     });
 
+    const requestSubscription = websocketClient.subscribe("/user/queue/message-requests", (frame) => {
+      try {
+        savedRequestCallback.current?.(JSON.parse(frame.body));
+      } catch (parseError) {
+        console.error("Error parseando solicitud de mensaje", parseError);
+      }
+    });
+
+    const acceptedSubscription = websocketClient.subscribe("/user/queue/request-accepted", (frame) => {
+      try {
+        savedAcceptedCallback.current?.(JSON.parse(frame.body));
+      } catch (parseError) {
+        console.error("Error parseando solicitud aceptada", parseError);
+      }
+    });
+
     return () => {
+      safeUnsubscribe(acceptedSubscription);
+      safeUnsubscribe(requestSubscription);
       safeUnsubscribe(deletedSubscriptionRef.current);
       deletedSubscriptionRef.current = null;
       safeUnsubscribe(removedSubscriptionRef.current);

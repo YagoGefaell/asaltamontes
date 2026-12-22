@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -17,6 +17,9 @@ const service = vi.hoisted(() => ({
   deleteMessageRequest: vi.fn(),
 }))
 vi.mock('../../features/messages/services/messages.service', () => service)
+
+const users = vi.hoisted(() => ({ blockUserRequest: vi.fn() }))
+vi.mock('../../features/users/services/users.service', () => users)
 
 import Messages from './Messages.jsx'
 import { ConversationsContext } from '../../features/messages/hooks/conversations.context'
@@ -463,6 +466,115 @@ describe('Messages (BUG-052)', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Enviar mensaje' }))
 
       await waitFor(() => expect(ensure).toHaveBeenCalledWith(expect.objectContaining({ username: 'bea', name: 'Bea Souto' })))
+    })
+  })
+
+  describe('message requests (T130)', () => {
+    const request = { id: 'r1', type: 'INDIVIDUAL', name: 'Carla Pena', username: 'carla', avatar: 'C', unreadCount: 0, lastMsg: 'hola', request: true }
+    const link = { id: 'm1', senderUsername: 'carla', content: 'mira https://example.com', sentAt: '2026-12-22T10:00:00Z' }
+    const base = (overrides = {}) => ({
+      chats: [], setChats: vi.fn(), chatMessages: {}, setActiveChatId: vi.fn(), upsertConversation: vi.fn(),
+      ensurePrivateConversation: vi.fn(), createGroupConversation: vi.fn(),
+      loadConversationMessages: vi.fn().mockResolvedValue(undefined), loadOlderMessages: vi.fn(),
+      historyPaging: {}, historyError: {}, loadingChats: false,
+      chatsPaging: { hasMore: false, loading: false }, loadMoreChats: vi.fn(), errorChats: null,
+      chatError: null, clearChatError: vi.fn(), markMessageDeleted: vi.fn(),
+      requests: [], requestsPaging: { hasMore: false, loading: false }, loadMoreRequests: vi.fn(), requestCount: 0,
+      requestFlags: {}, acceptRequest: vi.fn().mockResolvedValue(undefined), deleteRequest: vi.fn().mockResolvedValue(undefined),
+      forgetRequest: vi.fn(),
+      ...overrides,
+    })
+    const renderWith = (value, entry = '/messages') => render(
+      <MemoryRouter initialEntries={[entry]}>
+        <Routes>
+          <Route path="/messages" element={<ConversationsContext.Provider value={value}><Messages /></ConversationsContext.Provider>} />
+          <Route path="/report" element={<ReportStub />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    it('shows no Solicitudes row without requests', () => {
+      renderWith(base())
+      expect(screen.queryByText('Solicitudes')).not.toBeInTheDocument()
+    })
+
+    it('lists the requests apart, behind their row, with the same rows as the chats', () => {
+      renderWith(base({ requests: [request], requestCount: 1 }))
+      expect(screen.queryByText('Carla Pena')).not.toBeInTheDocument()
+      expect(screen.getByRole('img', { name: '1 solicitud' })).toBeInTheDocument()
+
+      fireEvent.click(screen.getByText('Solicitudes'))
+      expect(screen.getByRole('heading', { name: 'Solicitudes' })).toBeInTheDocument()
+      expect(screen.getByText('Carla Pena')).toBeInTheDocument()
+    })
+
+    it('opens a request with its actions in place of the composer and the link as text', async () => {
+      window.HTMLElement.prototype.scrollIntoView = vi.fn()
+      const value = base({ requests: [request], requestCount: 1, requestFlags: { r1: { request: true, awaitingAcceptance: false } }, chatMessages: { r1: [link] }, historyPaging: { r1: { hasMore: false } } })
+      renderWith(value, '/messages?conversation=r1')
+
+      expect(await screen.findByRole('button', { name: 'Aceptar' })).toBeInTheDocument()
+      expect(screen.queryByLabelText('Mensaje')).not.toBeInTheDocument()
+      expect(screen.getByText('mira https://example.com')).toBeInTheDocument()
+      expect(screen.queryByRole('link', { name: /example\.com/ })).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Aceptar' }))
+      await waitFor(() => expect(value.acceptRequest).toHaveBeenCalledWith('r1'))
+    })
+
+    it('deletes a request after confirming', async () => {
+      window.HTMLElement.prototype.scrollIntoView = vi.fn()
+      const value = base({ requests: [request], requestCount: 1, requestFlags: { r1: { request: true, awaitingAcceptance: false } }, chatMessages: { r1: [link] }, historyPaging: { r1: { hasMore: false } } })
+      renderWith(value, '/messages?conversation=r1')
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Eliminar' }))
+      const sheet = await screen.findByRole('dialog', { name: '¿Eliminar la solicitud?' })
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Eliminar' }))
+      await waitFor(() => expect(value.deleteRequest).toHaveBeenCalledWith('r1'))
+    })
+
+    it('blocks whoever sent the request from its menu', async () => {
+      window.HTMLElement.prototype.scrollIntoView = vi.fn()
+      users.blockUserRequest.mockResolvedValue(undefined)
+      const value = base({ requests: [request], requestCount: 1, requestFlags: { r1: { request: true, awaitingAcceptance: false } }, chatMessages: { r1: [link] }, historyPaging: { r1: { hasMore: false } } })
+      renderWith(value, '/messages?conversation=r1')
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Más opciones de la solicitud' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Bloquear' }))
+      await waitFor(() => expect(users.blockUserRequest).toHaveBeenCalledWith('carla'))
+      expect(value.forgetRequest).toHaveBeenCalledWith('r1')
+    })
+
+    it('reports whoever sent the request from its menu', async () => {
+      window.HTMLElement.prototype.scrollIntoView = vi.fn()
+      const value = base({ requests: [request], requestCount: 1, requestFlags: { r1: { request: true, awaitingAcceptance: false } }, chatMessages: { r1: [link] }, historyPaging: { r1: { hasMore: false } } })
+      renderWith(value, '/messages?conversation=r1')
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Más opciones de la solicitud' }))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Denunciar' }))
+      expect(await screen.findByText(/Denuncia .*type=USER.*target=carla/)).toBeInTheDocument()
+    })
+
+    it('tells whoever sent it, after her one message, that she will write more once it is accepted', async () => {
+      window.HTMLElement.prototype.scrollIntoView = vi.fn()
+      const mine = { id: 'c2', type: 'INDIVIDUAL', name: 'Bea', username: 'bea', avatar: 'B', unreadCount: 0, awaitingAcceptance: true }
+      const sent = { id: 'm2', senderUsername: 'ana', content: 'hola, ¿corremos?', sentAt: '2026-12-22T10:00:00Z' }
+      const flags = { c2: { request: false, awaitingAcceptance: true } }
+      const tree = (value) => (
+        <MemoryRouter initialEntries={['/messages?conversation=c2']}>
+          <ConversationsContext.Provider value={value}><Messages /></ConversationsContext.Provider>
+        </MemoryRouter>
+      )
+      const { rerender } = render(tree(base({ chats: [mine], requestFlags: flags, chatMessages: { c2: [] }, historyPaging: { c2: { hasMore: false } } })))
+      expect(await screen.findByLabelText('Mensaje')).toBeInTheDocument()
+      expect(screen.queryByText('Podrás escribir más cuando acepte tu mensaje.')).not.toBeInTheDocument()
+
+      rerender(tree(base({ chats: [mine], requestFlags: flags, chatMessages: { c2: [sent] }, historyPaging: { c2: { hasMore: false } } })))
+      expect(await screen.findByText('Podrás escribir más cuando acepte tu mensaje.')).toBeInTheDocument()
+
+      // Accepted: the notice goes away by itself
+      rerender(tree(base({ chats: [mine], requestFlags: { c2: { request: false, awaitingAcceptance: false } }, chatMessages: { c2: [sent] }, historyPaging: { c2: { hasMore: false } } })))
+      await waitFor(() => expect(screen.queryByText('Podrás escribir más cuando acepte tu mensaje.')).not.toBeInTheDocument())
     })
   })
 })

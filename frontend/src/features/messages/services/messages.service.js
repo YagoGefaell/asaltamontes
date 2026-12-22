@@ -64,6 +64,9 @@ export async function getConversationMessagesRequest(conversationId, before = nu
       items: Array.isArray(page?.items) ? page.items : [],
       hasMore: Boolean(page?.hasMore),
       nextBefore: page?.nextBefore ?? null,
+      // T130 (D-083): a request to her she has not decided on, or hers waiting for the other one
+      request: Boolean(page?.request),
+      awaitingAcceptance: Boolean(page?.awaitingAcceptance),
     };
   } catch (error) {
     throw new Error(error.message || "Error cargando mensajes");
@@ -182,5 +185,43 @@ export async function deleteMessageRequest(conversationId, messageId) {
     await apiClient.delete(`/api/conversations/${conversationId}/messages/${messageId}`);
   } catch (error) {
     throw new Error(error.message || "No se pudo eliminar el mensaje");
+  }
+}
+
+// --- Message requests (T130, D-083): chats of strangers wait apart until she accepts them ---
+
+// One page of her requests, most recent first: { items, hasMore, nextBefore } (opaque cursor, D-021)
+export async function getMessageRequestsRequest({ before = null } = {}) {
+  const query = before != null ? `?${new URLSearchParams({ before })}` : "";
+  try {
+    const page = await apiClient.get(`/api/conversations/requests${query}`);
+    return {
+      items: Array.isArray(page?.items) ? page.items : [],
+      hasMore: Boolean(page?.hasMore),
+      nextBefore: page?.nextBefore ?? null,
+    };
+  } catch (error) {
+    throw new Error(error.message || "Error cargando las solicitudes");
+  }
+}
+
+export async function getMessageRequestCountRequest() {
+  const result = await apiClient.get("/api/conversations/requests/count");
+  return Number(result?.count) || 0;
+}
+
+export async function acceptMessageRequestRequest(conversationId) {
+  try {
+    await apiClient.post(`/api/conversations/${conversationId}/request/accept`);
+  } catch (error) {
+    throw new Error(error.message || "No se ha podido aceptar la solicitud");
+  }
+}
+
+export async function deleteMessageRequestRequest(conversationId) {
+  try {
+    await apiClient.delete(`/api/conversations/${conversationId}/request`);
+  } catch (error) {
+    throw new Error(error.message || "No se ha podido eliminar la solicitud");
   }
 }

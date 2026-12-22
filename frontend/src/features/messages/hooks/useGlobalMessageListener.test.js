@@ -52,6 +52,21 @@ describe('useGlobalMessageListener', () => {
     expect(onDeleted).toHaveBeenCalledWith({ conversationId: 'c1', messageId: 'm1' })
   })
 
+  it('delivers the messages of a request and the accepted requests apart (T130)', () => {
+    const client = fakeStompClient()
+    const onMessage = vi.fn()
+    const onRequest = vi.fn()
+    const onAccepted = vi.fn()
+
+    renderHook(() => useGlobalMessageListener(client, true, onMessage, vi.fn(), null, null, onRequest, onAccepted))
+    client.handlers['/user/queue/message-requests']({ body: JSON.stringify({ conversationId: 'c1', content: 'hola' }) })
+    client.handlers['/user/queue/request-accepted']({ body: JSON.stringify({ conversationId: 'c1' }) })
+
+    expect(onRequest).toHaveBeenCalledWith({ conversationId: 'c1', content: 'hola' })
+    expect(onAccepted).toHaveBeenCalledWith({ conversationId: 'c1' })
+    expect(onMessage).not.toHaveBeenCalled()
+  })
+
   it('does not subscribe until the socket is connected and unsubscribes on unmount', () => {
     const client = fakeStompClient()
 
@@ -62,7 +77,7 @@ describe('useGlobalMessageListener', () => {
     expect(client.subscribe).not.toHaveBeenCalled()
 
     rerender({ connected: true })
-    expect(client.subscribe).toHaveBeenCalledTimes(4)
+    expect(client.subscribe).toHaveBeenCalledTimes(6)
 
     unmount()
     client.unsubscribes.forEach((unsubscribe) => expect(unsubscribe).toHaveBeenCalled())

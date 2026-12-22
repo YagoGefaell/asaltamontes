@@ -2,7 +2,7 @@ import { useContext, useEffect } from 'react'
 import { act, render, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const listener = vi.hoisted(() => ({ onMessage: null, onRemoved: null, onDeleted: null }))
+const listener = vi.hoisted(() => ({ onMessage: null, onRemoved: null, onDeleted: null, onRequest: null, onAccepted: null }))
 const auth = vi.hoisted(() => ({ isAuthenticated: true, sendMessage: () => {} }))
 
 vi.mock('../../auth/hooks/useAuth', () => ({
@@ -15,7 +15,9 @@ vi.mock('../../auth/hooks/useAuth', () => ({
   }),
 }))
 vi.mock('../hooks/useGlobalMessageListener', () => ({
-  useGlobalMessageListener: (_client, _connected, onMessage, _onError, onRemoved, onDeleted) => {
+  useGlobalMessageListener: (_client, _connected, onMessage, _onError, onRemoved, onDeleted, onRequest, onAccepted) => {
+    listener.onRequest = onRequest
+    listener.onAccepted = onAccepted
     listener.onMessage = onMessage
     listener.onRemoved = onRemoved
     listener.onDeleted = onDeleted
@@ -29,12 +31,16 @@ vi.mock('../services/messages.service.js', () => ({
   getPrivateConversationRequest: vi.fn(),
   createPrivateConversationRequest: vi.fn(),
   createGroupConversationRequest: vi.fn(),
+  getMessageRequestsRequest: vi.fn().mockResolvedValue({ items: [], hasMore: false, nextBefore: null }),
+  getMessageRequestCountRequest: vi.fn().mockResolvedValue(0),
+  acceptMessageRequestRequest: vi.fn().mockResolvedValue(undefined),
+  deleteMessageRequestRequest: vi.fn().mockResolvedValue(undefined),
 }))
 
 import { ConversationsProvider } from './conversations.provider.jsx'
 import { dismissMessageBanner, getMessageBanner } from '../utils/messageBanner.js'
 import { ConversationsContext } from '../hooks/conversations.context'
-import { createGroupConversationRequest, createPrivateConversationRequest, getConversationMessagesRequest, getMyConversationsRequest, getPrivateConversationRequest, markConversationReadRequest } from '../services/messages.service.js'
+import { acceptMessageRequestRequest, createGroupConversationRequest, createPrivateConversationRequest, deleteMessageRequestRequest, getConversationMessagesRequest, getMessageRequestCountRequest, getMessageRequestsRequest, getMyConversationsRequest, getPrivateConversationRequest, markConversationReadRequest } from '../services/messages.service.js'
 
 function renderProvider() {
   auth.isAuthenticated = true
@@ -449,3 +455,81 @@ describe('ConversationsProvider in-app banner (T55b, D-048)', () => {
   })
 })
 
+
+describe('ConversationsProvider message requests (T130)', () => {
+  const summary = { conversationId: 'r1', displayName: 'Carla', username: 'carla', type: 'INDIVIDUAL', unreadCount: 0, lastMessage: 'hola', lastMessageAt: '2026-12-22T10:00:00Z' }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    getMyConversationsRequest.mockResolvedValue({ items: [], hasMore: false })
+    getMessageRequestsRequest.mockResolvedValue({ items: [summary], hasMore: false, nextBefore: null })
+    getMessageRequestCountRequest.mockResolvedValue(1)
+  })
+
+  it('keeps the requests out of the chat list and its counters', async () => {
+    const ctx = renderProvider()
+    await waitFor(() => expect(ctx.current.requestCount).toBe(1))
+    expect(ctx.current.requests.map((r) => r.id)).toEqual(['r1'])
+    expect(ctx.current.chats).toEqual([])
+    expect(ctx.current.totalUnreadCount).toBe(0)
+  })
+
+  it('reads a request without telling whoever sent it', async () => {
+    getConversationMessagesRequest.mockResolvedValue({ items: [{ id: 'm1', content: 'hola', senderUsername: 'carla' }], hasMore: false, nextBefore: null, request: true })
+    const ctx = renderProvider()
+    await waitFor(() => expect(ctx.current.requests).toHaveLength(1))
+    await act(async () => { await ctx.current.loadConversationMessages('r1') })
+
+    expect(ctx.current.requestFlags.r1).toEqual({ request: true, awaitingAcceptance: false })
+    expect(markConversationReadRequest).not.toHaveBeenCalled()
+    expect(auth.sendMessage).not.toHaveBeenCalled()
+  })
+
+  it('a message of a request goes into its chat, not the chat list', async () => {
+    const ctx = renderProvider()
+    await waitFor(() => expect(ctx.current.requests).toHaveLength(1))
+    act(() => {
+      listener.onRequest({ id: 'm2', conversationId: 'r1', content: 'otra cosa', senderUsername: 'carla', sentAt: '2026-12-22T10:05:00Z' })
+    })
+
+    expect(ctx.current.chatMessages.r1.map((m) => m.id)).toEqual(['m2'])
+    expect(ctx.current.requests[0].lastMsg).toBe('otra cosa')
+    expect(ctx.current.chats).toEqual([])
+  })
+
+  it('accepting moves the request to the chat list and marks it as read', async () => {
+    const ctx = renderProvider()
+    await waitFor(() => expect(ctx.current.requests).toHaveLength(1))
+    getMessageRequestCountRequest.mockResolvedValue(0)
+    await act(async () => { await ctx.current.acceptRequest('r1') })
+
+    expect(acceptMessageRequestRequest).toHaveBeenCalledWith('r1')
+    expect(ctx.current.requests).toEqual([])
+    expect(ctx.current.chats.map((c) => c.id)).toEqual(['r1'])
+    expect(ctx.current.requestFlags.r1).toEqual({ request: false, awaitingAcceptance: false })
+    expect(markConversationReadRequest).toHaveBeenCalledWith('r1')
+    await waitFor(() => expect(ctx.current.requestCount).toBe(0))
+  })
+
+  it('deleting forgets the request', async () => {
+    const ctx = renderProvider()
+    await waitFor(() => expect(ctx.current.requests).toHaveLength(1))
+    await act(async () => { await ctx.current.deleteRequest('r1') })
+
+    expect(deleteMessageRequestRequest).toHaveBeenCalledWith('r1')
+    expect(ctx.current.requests).toEqual([])
+    expect(ctx.current.chats).toEqual([])
+  })
+
+  it('her own request accepted by the other one stops waiting', async () => {
+    getMessageRequestsRequest.mockResolvedValue({ items: [], hasMore: false, nextBefore: null })
+    getMyConversationsRequest.mockResolvedValue({ items: [{ ...summary, conversationId: 'c2', awaitingAcceptance: true }], hasMore: false })
+    const ctx = renderProvider()
+    await waitFor(() => expect(ctx.current.chats).toHaveLength(1))
+    expect(ctx.current.chats[0].awaitingAcceptance).toBe(true)
+
+    act(() => { listener.onAccepted({ conversationId: 'c2' }) })
+    expect(ctx.current.chats[0].awaitingAcceptance).toBe(false)
+    expect(ctx.current.requestFlags.c2).toEqual({ request: false, awaitingAcceptance: false })
+  })
+})

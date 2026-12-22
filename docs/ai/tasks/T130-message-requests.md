@@ -1,6 +1,6 @@
 # T130 — Solicitudes de mensaje: las desconocidas no entran directas a la bandeja
 
-- **Estado:** en curso (T130a hecha, falta T130b)
+- **Estado:** hecho (T130a y T130b)
 - **Fase:** 6 — arreglos aprobados
 - **Depende de:** —
 - **Rama sugerida:** `feat/T130a-message-requests-backend`, `feat/T130b-message-requests-front`
@@ -66,6 +66,13 @@ Brief M-3 y guía de producto («bandeja de solicitudes para mensajes de descono
 - Notificación «X quiere hablarte» que abre la solicitud.
 - Ajustes: el texto de la opción «Todas» de mensajes pasa a «Todas (las desconocidas, como solicitud)», o el texto más corto que valga (preferencia de Yago por textos de una línea).
 - Textos de una línea; nada que explique lo que se aprende usándolo.
+#### Cómo quedó T130b (PR de T130b)
+- **Bandeja:** fila «Solicitudes» arriba, solo con alguna, con el número en gris (no es «no leído» y no suma al punto de Mensajes). Abre la lista con las mismas filas que la bandeja.
+- **Chat de una solicitud:** en lugar del campo, «Eliminar» (con confirmación, es irreversible) y «Aceptar»; «Denunciar» y «Bloquear» en el ⋯ de esa barra (DESIGN: denunciar siempre en un menú). Los mensajes ya se pintaban como texto, así que los enlaces no son clicables en ningún chat. Leerla no manda `chat.read` ni `POST /read` (el proveedor lo bloquea para cualquier chat marcado como solicitud).
+- **Emisora:** con `awaitingAcceptance` y su mensaje ya enviado, «Podrás escribir más cuando acepte tu mensaje.» bajo el campo y el botón de enviar apagado; desaparece con `/user/queue/request-accepted`.
+- **Notificación** «X quiere hablarte» → `/messages?conversation=<id>`, que busca también entre las solicitudes cargadas (la primera página se carga al entrar, con el número).
+- **Ajustes:** «Cualquier usuaria (las desconocidas, como solicitud)».
+
 ### Infra / BD
 - La migración de T130a. Nada más.
 

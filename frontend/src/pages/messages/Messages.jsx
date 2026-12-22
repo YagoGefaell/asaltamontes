@@ -11,6 +11,8 @@ import ConversationsPane from "./components/ConversationsPanel";
 import ChatPane from "./components/ChatPanel";
 import GroupCreatorPanel from "./components/GroupCreatorPanel";
 import GroupInfoPanel from "./components/GroupInfoPanel";
+import RequestsPane from "./components/RequestsPanel";
+import { blockUserRequest } from "../../features/users/services/users.service";
 
 import { ConversationsContext } from "../../features/messages/hooks/conversations.context";
 import useBack from "../../shared/hooks/useBack";
@@ -25,6 +27,9 @@ const LOCKED_TEXT = {
 const ARCHIVED_TEXT = "Este chat está archivado";
 const GROUP_LOCKED_TEXT = "Solo las administradoras pueden escribir en este chat";
 const PUSH_LINK_WAIT_MS = 6000;
+// T130 (D-083): her request waits for the other one, after her one message (the server's 403 says the same)
+const AWAITING_TEXT = "Podrás escribir más cuando acepte tu mensaje.";
+const sameId = (a, b) => String(a) === String(b);
 const OPEN_TO_ALL = { canWrite: true, lockedText: "" };
 const writeAccessOf = (details) => ({
   // An older server sends no canWrite: everybody writes, as before T37
@@ -59,8 +64,21 @@ const Messages = () => {
     clearChatError,
     removedChat,
     clearRemovedChat,
-    markMessageDeleted
+    markMessageDeleted,
+    requests = [],
+    requestsPaging = {},
+    loadMoreRequests,
+    requestCount = 0,
+    requestFlags = {},
+    acceptRequest,
+    deleteRequest,
+    forgetRequest,
   } = useContext(ConversationsContext);
+  // T130: the list of her message requests is open instead of the chat list
+  const [showRequests, setShowRequests] = useState(false);
+  const [requestBusy, setRequestBusy] = useState(false);
+  const [confirmDeleteRequest, setConfirmDeleteRequest] = useState(false);
+  const [deleteRequestError, setDeleteRequestError] = useState("");
 
   const [selectedChat, setSelectedChat] = useState(() => {
     const selectedConversation = location.state?.selectedConversation;
@@ -253,7 +271,8 @@ const Messages = () => {
       return;
     }
 
-    const existing = chats.find((c) => String(c.id) === String(conversationId));
+    const existing = chats.find((c) => sameId(c.id, conversationId))
+      || requests.find((request) => sameId(request.id, conversationId));
     const targetChat = existing || upsertConversation(selectedConversation);
 
     if (targetChat) {
@@ -265,6 +284,7 @@ const Messages = () => {
   }, [
     location.state, 
     chats, 
+    requests,
     selectedChat, 
     upsertConversation,
     navigate, 
@@ -281,14 +301,16 @@ const Messages = () => {
       navigate(location.pathname, { replace: true, state: {} });
       return undefined;
     }
-    const target = chats.find((chat) => String(chat.id) === conversationParam);
+    // T130: «X quiere hablarte» opens the request the same way
+    const target = chats.find((chat) => String(chat.id) === conversationParam)
+      || requests.find((request) => String(request.id) === conversationParam);
     if (target) {
       handleEnterChat(target);
       return undefined;
     }
     const giveUp = setTimeout(() => navigate(location.pathname, { replace: true, state: {} }), PUSH_LINK_WAIT_MS);
     return () => clearTimeout(giveUp);
-  }, [conversationParam, selectedChat, chats, navigate, location.pathname, handleEnterChat]);
+  }, [conversationParam, selectedChat, chats, requests, navigate, location.pathname, handleEnterChat]);
 
   // T12: the group info changed the name or image, or I left: keep the open chat and the list in step
   const handleGroupChanged = useCallback((details) => {
@@ -482,6 +504,58 @@ const Messages = () => {
     setDraftMessage("");
   };
 
+  // T130 (D-083): what the open private chat is as a request, for her or for whoever sent it
+  const chatFlags = selectedChatId ? requestFlags[selectedChatId] : null;
+  const isRequest = Boolean(chatFlags?.request);
+  const awaitingAcceptance = chatFlags ? chatFlags.awaitingAcceptance : Boolean(selectedChat?.awaitingAcceptance);
+  const sentHerMessage = currentMessages.some((message) => message.type !== "SYSTEM" && message.senderUsername === currentUser?.username);
+  const awaitingNotice = !selectedChatIsGroup && awaitingAcceptance && sentHerMessage ? AWAITING_TEXT : "";
+
+  const runRequestAction = useCallback(async (action) => {
+    setRequestBusy(true);
+    setSendError(null);
+    try {
+      await action();
+    } catch (error) {
+      setSendError(error.message);
+    } finally {
+      setRequestBusy(false);
+    }
+  }, []);
+
+  const handleAcceptRequest = useCallback(
+    () => runRequestAction(() => acceptRequest(selectedChatId)),
+    [runRequestAction, acceptRequest, selectedChatId]
+  );
+
+  const handleBlockRequest = useCallback(() => runRequestAction(async () => {
+    await blockUserRequest(selectedChat.username || selectedChat.name);
+    forgetRequest(selectedChatId);
+    handleLeaveChat();
+  }), [runRequestAction, selectedChat, selectedChatId, forgetRequest, handleLeaveChat]);
+
+  const confirmRequestDeletion = useCallback(async () => {
+    setRequestBusy(true);
+    setDeleteRequestError("");
+    try {
+      await deleteRequest(selectedChatId);
+      setConfirmDeleteRequest(false);
+      handleLeaveChat();
+    } catch (error) {
+      setDeleteRequestError(error.message);
+    } finally {
+      setRequestBusy(false);
+    }
+  }, [deleteRequest, selectedChatId, handleLeaveChat]);
+
+  const requestActions = isRequest ? {
+    busy: requestBusy,
+    onAccept: handleAcceptRequest,
+    onDelete: () => setConfirmDeleteRequest(true),
+    onBlock: handleBlockRequest,
+    onReport: () => leaveChatTo(reportPath("USER", selectedChat.username || selectedChat.name)),
+  } : null;
+
   const closeGroupCreator = useCallback(() => {
     if (creatingGroup) return;
     setIsGroupCreatorOpen(false);
@@ -521,8 +595,23 @@ const Messages = () => {
         <p className="messages-page__notice" role="status">{removedNotice}</p>
       )}
 
-      {!selectedChat && !isGroupCreatorOpen && (
+      {!selectedChat && !isGroupCreatorOpen && showRequests && (
+        <RequestsPane
+          requests={requests}
+          onEnterChat={handleEnterChat}
+          onBack={() => setShowRequests(false)}
+          hasMore={Boolean(requestsPaging.hasMore)}
+          loadingMore={Boolean(requestsPaging.loading)}
+          onLoadMore={loadMoreRequests}
+          onAvatarError={() => {}}
+          formatMessageTime={formatChatListTime}
+        />
+      )}
+
+      {!selectedChat && !isGroupCreatorOpen && !showRequests && (
         <ConversationsPane
+          requestCount={requestCount}
+          onOpenRequests={() => setShowRequests(true)}
           loadingChats={loadingChats}
           errorChats={errorChats}
           chats={chats}
@@ -574,7 +663,9 @@ const Messages = () => {
           currentUsername={currentUser?.username}
           draftMessage={draftMessage}
           onDraftChange={handleDraftChange}
-          sendError={sendError}
+          sendError={awaitingNotice && sendError === AWAITING_TEXT ? null : sendError}
+          requestActions={requestActions}
+          awaitingNotice={awaitingNotice}
           hasMoreHistory={Boolean(selectedChat && historyPaging[selectedChat.id]?.hasMore)}
           loadingOlder={Boolean(selectedChat && historyPaging[selectedChat.id]?.loading)}
           olderError={Boolean(selectedChat && historyPaging[selectedChat.id]?.error)}
@@ -614,6 +705,17 @@ const Messages = () => {
         destructive
         onConfirm={confirmDeleteMessage}
         onCancel={() => { if (!deletingMessage) { setMessageToDelete(null); setDeleteError(""); } }}
+      />
+
+      <ConfirmSheet
+        open={confirmDeleteRequest}
+        title="¿Eliminar la solicitud?"
+        confirmLabel="Eliminar"
+        loading={requestBusy}
+        error={deleteRequestError}
+        destructive
+        onConfirm={confirmRequestDeletion}
+        onCancel={() => { if (!requestBusy) { setConfirmDeleteRequest(false); setDeleteRequestError(""); } }}
       />
     </div>
   );
