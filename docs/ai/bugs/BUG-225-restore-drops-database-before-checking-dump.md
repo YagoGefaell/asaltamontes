@@ -1,6 +1,6 @@
 # BUG-225 — `restore.sh --force` borra la base de datos antes de comprobar el volcado
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/bug-225-restore-validate-dump`)
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** infra
