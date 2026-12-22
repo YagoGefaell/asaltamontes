@@ -1,6 +1,6 @@
 # BUG-228 — Buscar con un solo carácter (o más de 80) deja la sección «Quedadas» en error
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** frontend/search

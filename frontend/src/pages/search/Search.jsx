@@ -22,6 +22,9 @@ import LoadMore from "../../shared/ui/LoadMore";
 
 const DEBOUNCE_MS = 300;
 const ALL_PREVIEW = 3;
+// The events search accepts 2 to 80 characters (EventService Q_MIN/Q_MAX): shorter, it is not asked for (BUG-228)
+const EVENTS_Q_MIN = 2;
+const QUERY_MAX = 80;
 
 const SEARCH_TABS = [
   { id: "all", label: "Todo" },
@@ -127,6 +130,9 @@ const Search = () => {
     );
 
   const searching = query.length > 0;
+  const eventsSearchable = query.length >= EVENTS_Q_MIN;
+  // A longer ?q= in the URL is cut, so it does not reach the backend over its limit
+  const eventsQuery = query.slice(0, QUERY_MAX).trim();
   const wantsUsers = tab === "all" || tab === "users";
   const wantsCommunities = tab === "all" || tab === "communities";
   const wantsEvents = tab === "all" || tab === "events";
@@ -145,9 +151,9 @@ const Search = () => {
     searching && wantsCommunities,
   );
   const events = useSearchSection(
-    (page) => getEventsRequest({ page, q: query, from: new Date().toISOString(), size: 20 }),
-    query,
-    searching && wantsEvents,
+    (page) => getEventsRequest({ page, q: eventsQuery, from: new Date().toISOString(), size: 20 }),
+    eventsQuery,
+    eventsSearchable && wantsEvents,
   );
 
   const myUsername = currentUser?.username;
@@ -201,7 +207,7 @@ const Search = () => {
 
   const settledEmpty = (s) => !s.loading && !s.error && s.items.length === 0;
   const nothingFound =
-    searching && (tab === "all" ? [users, communities, events].every(settledEmpty) : settledEmpty({ users, communities, events }[tab]));
+    searching && (tab !== "events" || eventsSearchable) && (tab === "all" ? [users, communities, events].every(settledEmpty) : settledEmpty({ users, communities, events }[tab]));
 
   const sectionProps = (preview) => ({ preview, showTitle: tab === "all", hideWhenEmpty: tab === "all" });
 
@@ -217,6 +223,7 @@ const Search = () => {
             onSubmit={onSubmit}
             onFocus={() => setActive(true)}
             onKeyDown={(e) => e.key === "Escape" && cancel()}
+            maxLength={QUERY_MAX}
           />
           {(active || text) && (
             <Button variant="ghost" className="search-bar__cancel" onClick={cancel}>Cancelar</Button>
@@ -287,7 +294,8 @@ const Search = () => {
                   {...sectionProps(tab === "all" ? ALL_PREVIEW : undefined)}
                 />
               )}
-              {wantsEvents && (
+              {tab === "events" && !eventsSearchable && <p className="search-hint">Escribe al menos 2 letras.</p>}
+              {wantsEvents && eventsSearchable && (
                 <ResultSection
                   title="Quedadas"
                   section={events}
