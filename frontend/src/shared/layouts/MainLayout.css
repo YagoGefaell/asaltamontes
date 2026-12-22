@@ -3,3 +3,10 @@
 .main-layout--with-nav {
   padding-bottom: calc(var(--bottom-nav-height) + var(--space-4));
 }
+
+/* T126: con barra inferior, una pantalla en la que todo cabe no se desplaza. Su alto mínimo es lo que queda libre
+   encima de la barra; esta regla gana a los min-height: 100dvh de cada pantalla por especificidad, no por orden.
+   Mensajes queda fuera: fija su alto con --vv-height por el teclado (BUG-147) y un min-height mayor lo rompería. */
+.main-layout--with-nav > main > :not(.messages-page) {
+  min-height: calc(100dvh - var(--bottom-nav-height) - var(--space-4));
+}

@@ -1,6 +1,6 @@
 # T126 — Pantallas cortas: quitar el desplazamiento sobrante
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Arreglos de interfaz aprobados · 2. Lo de cada semana
 - **Depende de:** —
 - **Rama sugerida:** `fix/T126-short-screens-extra-scroll`
