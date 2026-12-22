@@ -52,7 +52,7 @@ export default function RegisterForm({
         type="text"
         value={username}
         onChange={(e) => setUsername(e.target.value)}
-        placeholder="Usuario"
+        placeholder="Ej.: lucia_corre"
         error={usernameErrorMessage}
         required
       />

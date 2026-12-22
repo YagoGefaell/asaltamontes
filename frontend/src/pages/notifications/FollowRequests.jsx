@@ -43,7 +43,7 @@ const FollowRequests = () => {
 
   return (
     <div className="follow-requests-page">
-      <PageHeader title="Solicitudes de seguimiento" onBack={goBack} />
+      <PageHeader title="Solicitudes" onBack={goBack} />
 
       {loading && <RowsSkeleton count={3} avatar={32} action="below" label="Cargando solicitudes" />}
 

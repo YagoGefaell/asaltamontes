@@ -72,7 +72,7 @@ const CommunityCreatorPanel = ({
   const next = () => {
     if (uploadingImage) return;
     if (!communityName.trim()) {
-      setNameError("El nombre de la comunidad es requerido.");
+      setNameError("Escribe el nombre de la comunidad");
       nameRef.current?.focus();
       return;
     }

@@ -4,14 +4,14 @@ import { REGISTER_RULES, validateForm, validators } from './validation.js'
 describe('validators', () => {
   it('email accepts a valid address and rejects malformed ones', () => {
     expect(validators.email('ana@example.com')).toBeNull()
-    expect(validators.email('')).toBe('El email es requerido')
+    expect(validators.email('')).toBe('Escribe tu email')
     expect(validators.email('ana@')).toBe('Formato de email inválido')
   })
 
   it('username follows the backend rules: 3-30, letters, digits, dots and underscores', () => {
     expect(validators.username('ana_trail')).toBeNull()
     expect(validators.username('ana.trail')).toBeNull()
-    expect(validators.username('')).toBe('El nombre de usuaria es requerido')
+    expect(validators.username('')).toBe('Escribe tu nombre de usuaria')
     expect(validators.username('an')).toBe('Debe tener entre 3 y 30 caracteres')
     expect(validators.username('a'.repeat(31))).toBe('Debe tener entre 3 y 30 caracteres')
     expect(validators.username('ana trail')).toMatch(/Solo letras/)
@@ -20,7 +20,7 @@ describe('validators', () => {
   })
 
   it('password must have 8 to 100 characters', () => {
-    expect(validators.password('')).toBe('La contraseña es requerida')
+    expect(validators.password('')).toBe('Escribe tu contraseña')
     expect(validators.password('1234567')).toBe('Debe tener entre 8 y 100 caracteres')
     expect(validators.password('12345678')).toBeNull()
   })

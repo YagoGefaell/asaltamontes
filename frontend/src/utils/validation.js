@@ -8,7 +8,7 @@ export const validators = {
    * Validate email format
    */
   email: (email) => {
-    if (!email) return 'El email es requerido'
+    if (!email) return 'Escribe tu email'
     if (!VALIDATION.EMAIL.PATTERN.test(email)) {
       return 'Formato de email inválido'
     }
@@ -19,7 +19,7 @@ export const validators = {
    * Validate username
    */
   username: (username) => {
-    if (!username) return 'El nombre de usuaria es requerido'
+    if (!username) return 'Escribe tu nombre de usuaria'
     if (username.length < VALIDATION.USERNAME.MIN_LENGTH || username.length > VALIDATION.USERNAME.MAX_LENGTH) {
       return `Debe tener entre ${VALIDATION.USERNAME.MIN_LENGTH} y ${VALIDATION.USERNAME.MAX_LENGTH} caracteres`
     }
@@ -33,7 +33,7 @@ export const validators = {
    * Validate password
    */
   password: (password) => {
-    if (!password) return 'La contraseña es requerida'
+    if (!password) return 'Escribe tu contraseña'
     if (password.length < VALIDATION.PASSWORD.MIN_LENGTH || password.length > VALIDATION.PASSWORD.MAX_LENGTH) {
       return `Debe tener entre ${VALIDATION.PASSWORD.MIN_LENGTH} y ${VALIDATION.PASSWORD.MAX_LENGTH} caracteres`
     }
@@ -44,7 +44,7 @@ export const validators = {
    * Validate password confirmation
    */
   confirmPassword: (password, confirmPassword) => {
-    if (!confirmPassword) return 'La confirmación de contraseña es requerida'
+    if (!confirmPassword) return 'Repite tu contraseña'
     if (password !== confirmPassword) {
       return 'Las contraseñas no coinciden'
     }
@@ -75,7 +75,7 @@ export const validators = {
    * Validate full name
    */
   fullName: (fullName) => {
-    if (!fullName || !fullName.trim()) return 'El nombre completo es requerido'
+    if (!fullName || !fullName.trim()) return 'Escribe tu nombre completo'
     const name = fullName.trim()
     if (name.length < VALIDATION.FULL_NAME.MIN_LENGTH || name.length > VALIDATION.FULL_NAME.MAX_LENGTH) {
       return `Debe tener entre ${VALIDATION.FULL_NAME.MIN_LENGTH} y ${VALIDATION.FULL_NAME.MAX_LENGTH} caracteres`

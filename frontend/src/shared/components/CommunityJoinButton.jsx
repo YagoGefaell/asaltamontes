@@ -10,7 +10,7 @@ function CommunityJoinButton({
   joinLabel = "Unirse",
   memberLabel = "Miembro",
   role = null,
-  ownerLabel = "Propietaria",
+  ownerLabel = "Capitana",
   // T113: in a row (Buscar, Inicio) «Unirse» goes in outline; filled only on the community profile
   outline = false
 }) {
@@ -84,7 +84,7 @@ function CommunityJoinButton({
         className={buttonClass}
         onClick={handleClick}
         disabled={isDisabled}
-        aria-label={isOwner ? 'Eres propietaria de esta comunidad' : `${isMember ? 'Salir de' : 'Unirse a'} la comunidad`}
+        aria-label={isOwner ? 'Eres capitana de esta comunidad' : `${isMember ? 'Salir de' : 'Unirse a'} la comunidad`}
       >
         {buttonText}
       </button>
