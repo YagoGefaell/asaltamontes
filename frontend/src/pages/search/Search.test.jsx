@@ -10,7 +10,7 @@ vi.mock('../../features/events/services/events.service', () => ({ getEventsReque
 vi.mock('../../features/posts/services/posts.service', () => ({ getExplorePostsRequest: vi.fn() }))
 vi.mock('../../features/auth/hooks/useAuth', () => ({ useAuth: () => ({ currentUser: { username: 'yo' } }) }))
 vi.mock('../../shared/ui/UserCard', () => ({
-  default: ({ username }) => <div data-testid="user-row">@{username}</div>,
+  default: ({ username }) => <div data-testid="user-row"><a href={`/${username}`}>@{username}</a></div>,
 }))
 vi.mock('../../features/search/components/CommunityRow', () => ({
   default: ({ community }) => <div data-testid="community-row">{community.name}</div>,
@@ -193,6 +193,24 @@ describe('Search (T29d)', () => {
     getEventsRequest.mockResolvedValue(events(0))
     renderAt('/search?q=zzz')
     expect(await screen.findByText('No hay resultados para «zzz»')).toBeInTheDocument()
+  })
+
+  it('"Borrar búsqueda" does not keep the term in her recents (BUG-230)', async () => {
+    getAllUsersRequest.mockResolvedValue(users(0))
+    getCommunitiesRequest.mockResolvedValue(communities(0))
+    getEventsRequest.mockResolvedValue(events(0))
+    renderAt('/search?q=xyzq')
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar búsqueda' }))
+    expect(window.localStorage.getItem(RECENT_KEY)).toBeNull()
+  })
+
+  it('opening a result keeps the term in her recents, "Ver todas" does not (BUG-230)', async () => {
+    renderAt('/search?q=ana')
+    await waitFor(() => expect(screen.getAllByTestId('user-row').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Ver todas' })[0])
+    expect(window.localStorage.getItem(RECENT_KEY)).toBeNull()
+    fireEvent.click(screen.getByRole('link', { name: '@ana0' }))
+    expect(JSON.parse(window.localStorage.getItem(RECENT_KEY))).toEqual(['ana'])
   })
 
   it('shows skeletons while loading', () => {
