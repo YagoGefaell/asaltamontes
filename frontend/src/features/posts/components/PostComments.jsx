@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FaHeart, FaPaperPlane, FaRegHeart } from "react-icons/fa";
 import { VerifiedBadge } from "../../../shared/ui/VerifiedBadge";
@@ -61,6 +61,13 @@ function CommentBody({ comment, name, hasMenu, active, onOpenMenu }) {
   );
 }
 
+/** The server's order (`createdAt`, then public id): a comment she sends goes after the pages still to load (BUG-222). */
+function byCreatedAt(a, b) {
+  const diff = Date.parse(a.createdAt) - Date.parse(b.createdAt);
+  if (diff) return diff;
+  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+}
+
 function sendError(error) {
   if (error.status === 429) return "Estás comentando muy rápido. Inténtalo de nuevo en un rato.";
   if (error.status === 403) return "No puedes comentar en esta publicación.";
@@ -78,6 +85,7 @@ export default function PostComments({ postId, onCountChange }) {
   // A failed next page keeps what is loaded, and LoadMore to retry only that page (BUG-219). Without more pages it was the
   // first one: a comment she has just sent must not pass for the whole list
   const failed = Boolean(error) && (items.length === 0 || !hasMore);
+  const comments = useMemo(() => [...items].sort(byCreatedAt), [items]);
   const { currentUser } = useAuth();
   const navigate = useNavigate();
   const [text, setText] = useState("");
@@ -172,7 +180,7 @@ export default function PostComments({ postId, onCountChange }) {
       {!loading && !failed && items.length === 0 && <p className="post-comments__empty">Sé la primera en comentar.</p>}
       {!loading && !failed && (
         <ul className="post-comments__list">
-          {items.map((comment) => {
+          {comments.map((comment) => {
             const name = comment.author.fullName || comment.author.username;
             return (
               <li key={comment.id} className="post-comment">
