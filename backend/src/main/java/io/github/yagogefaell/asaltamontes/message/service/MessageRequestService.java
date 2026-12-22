@@ -21,7 +21,6 @@ import io.github.yagogefaell.asaltamontes.message.dto.ChatSummaryDto;
 import io.github.yagogefaell.asaltamontes.message.dto.RequestPageDto;
 import io.github.yagogefaell.asaltamontes.message.repository.ConversationParticipantRepository;
 import io.github.yagogefaell.asaltamontes.message.repository.ConversationRepository;
-import io.github.yagogefaell.asaltamontes.message.repository.MessageRepository;
 import io.github.yagogefaell.asaltamontes.message.repository.RequestRow;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
 import io.github.yagogefaell.asaltamontes.user.service.UserBlocked;
@@ -68,7 +67,6 @@ public class MessageRequestService {
 
     private final ConversationRepository conversationRepository;
     private final ConversationParticipantRepository participantRepository;
-    private final MessageRepository messageRepository;
     private final BlockService blockService;
     private final JdbcTemplate jdbc;
     private final ApplicationEventPublisher eventPublisher;
@@ -134,12 +132,15 @@ public class MessageRequestService {
         if (other.state() == RequestState.DELETED) {
             throw new ForbiddenException(AWAITING_ACCEPTANCE);
         }
-        // Two messages at once from her: the second waits here, then sees the first one and is refused
-        conversationRepository.lockById(conversationId);
-        if (messageRepository.existsSentSince(conversationId, senderId, other.at())) {
-            throw new ForbiddenException(AWAITING_ACCEPTANCE);
+        if (participantRepository.useRequestMessage(conversationId, otherId) == 1) {
+            return true;
         }
-        return true;
+        // Already used, or she accepted (or deleted) it meanwhile: the row lock above waited for her decision
+        RequestState current = participantRepository.findRequest(conversationId, otherId).map(RequestRow::state).orElse(null);
+        if (current == null) {
+            return false;
+        }
+        throw new ForbiddenException(AWAITING_ACCEPTANCE);
     }
 
     /** Her pending requests, most recent first; for the next page, before = nextBefore (opaque, D-021). */

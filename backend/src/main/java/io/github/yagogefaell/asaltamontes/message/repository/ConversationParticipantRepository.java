@@ -163,13 +163,24 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
     // One statement that only moves from the expected state: two decisions at once cannot both win
     @Modifying
     @Query("""
-        UPDATE ConversationParticipant p SET p.requestState = :to, p.requestAt = :at
+        UPDATE ConversationParticipant p SET p.requestState = :to, p.requestAt = :at, p.requestMessageSent = false
         WHERE p.conversation.id = :conversationId AND p.user.id = :userId AND p.requestState = :from
     """)
     int moveRequestState(@Param("conversationId") Long conversationId, @Param("userId") Long userId,
                          @Param("from") io.github.yagogefaell.asaltamontes.message.domain.RequestState from,
                          @Param("to") io.github.yagogefaell.asaltamontes.message.domain.RequestState to,
                          @Param("at") java.time.LocalDateTime at);
+
+    // The one message of a pending request: 1 = this is it, 0 = already used (or no longer pending). Row lock: two
+    // messages at once from her cannot both get it
+    @Modifying
+    @Query("""
+        UPDATE ConversationParticipant p SET p.requestMessageSent = true
+        WHERE p.conversation.id = :conversationId AND p.user.id = :recipientId
+          AND p.requestState = io.github.yagogefaell.asaltamontes.message.domain.RequestState.PENDING
+          AND p.requestMessageSent = false
+    """)
+    int useRequestMessage(@Param("conversationId") Long conversationId, @Param("recipientId") Long recipientId);
 
     // Her pending requests with a message, from accounts still there (the list shows the same ones). Partial index
     @Query("""

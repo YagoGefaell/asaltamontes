@@ -188,6 +188,21 @@ class MessageRequestsIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void deletingHerOwnMessage_doesNotGiveTheMessageBack() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        JsonNode opened = open(ana, bea);
+        UUID chat = UUID.fromString(opened.get("conversationId").asText());
+        MessageDto sent = messageService.processIncomingMessage(chat, ana.getId(), "hola");
+
+        mockMvc.perform(delete("/api/conversations/{c}/messages/{m}", chat, sent.id()).with(auth.bearer(ana)))
+                .andExpect(status().isNoContent());
+
+        assertThat(refusal(chat, ana)).isEqualTo(MessageRequestService.AWAITING_ACCEPTANCE);
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(notifications(bea, "MESSAGE_REQUEST")).isEqualTo(1));
+    }
+
+    @Test
     void answeringTheRequest_acceptsIt() throws Exception {
         UserAccount ana = testData.createUser();
         UserAccount bea = testData.createUser();

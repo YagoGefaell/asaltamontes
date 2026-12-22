@@ -60,4 +60,8 @@ public class ConversationParticipant {
     // When the request started (PENDING) or when she deleted it (DELETED); null with no request
     @Column(name = "request_at")
     private LocalDateTime requestAt;
+
+    // T130a: whoever sent this PENDING request already used her one message (deleting it does not give it back)
+    @Column(name = "request_message_sent", nullable = false)
+    private boolean requestMessageSent = false;
 }

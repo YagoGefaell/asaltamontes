@@ -32,14 +32,6 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
 
     Optional<Message> findFirstByConversationIdOrderByIdDesc(Long conversationId);
 
-    /** T130a: whether she already sent something in this chat since {@code since} (the one message of a request). */
-    @Query("""
-        SELECT COUNT(m) > 0 FROM Message m
-        WHERE m.conversation.id = :conversationId AND m.sender.id = :senderId AND m.sentAt >= :since
-    """)
-    boolean existsSentSince(@Param("conversationId") Long conversationId, @Param("senderId") Long senderId,
-                            @Param("since") java.time.LocalDateTime since);
-
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("DELETE FROM Message m WHERE m.id = :id")
     int deleteByIdReturningCount(@Param("id") Long id);
