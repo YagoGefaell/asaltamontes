@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -56,10 +56,38 @@ describe('PublicEvent (T60b)', () => {
     expect(await screen.findByText('Trail Vigo')).toBeInTheDocument()
   })
 
-  it('says it is not available when it is not public', async () => {
-    getPublicEventRequest.mockRejectedValue(new Error('Evento no encontrado'))
+  it('says it is not available when it is not public (404)', async () => {
+    getPublicEventRequest.mockRejectedValue(Object.assign(new Error('Evento no encontrado'), { status: 404 }))
     renderAt()
-    expect(await screen.findByText('Esta quedada no está disponible.')).toBeInTheDocument()
+    expect(await screen.findByText('Esta quedada no está disponible')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ir a Asaltamontes Female' })).toHaveAttribute('href', '/access')
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+
+  it('T122: a network failure is a connection notice, not «no disponible»', async () => {
+    getPublicEventRequest.mockRejectedValue(new TypeError('Failed to fetch'))
+    renderAt()
+    expect(await screen.findByText('No se ha podido cargar la quedada')).toBeInTheDocument()
+    expect(screen.getByText('Revisa tu conexión e inténtalo de nuevo.')).toBeInTheDocument()
+    expect(screen.queryByText(/no está disponible/)).toBeNull()
+  })
+
+  it('T122: a server error does not say it is not available either', async () => {
+    getPublicEventRequest.mockRejectedValue(Object.assign(new Error('Error del servidor'), { status: 503 }))
+    renderAt()
+    expect(await screen.findByText('No se ha podido cargar la quedada')).toBeInTheDocument()
+    expect(screen.getByText('Inténtalo de nuevo en un rato.')).toBeInTheDocument()
+    expect(screen.queryByText(/no está disponible/)).toBeNull()
+  })
+
+  it('T122: «Reintentar» asks again without reloading and shows the event', async () => {
+    getPublicEventRequest
+      .mockRejectedValueOnce(Object.assign(new Error('timeout'), { code: 'TIMEOUT' }))
+      .mockResolvedValueOnce(event)
+    renderAt()
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Rodaje por Castrelos')).toBeInTheDocument()
+    expect(getPublicEventRequest).toHaveBeenCalledTimes(2)
   })
 
   it('with a session, goes straight to the event', () => {
