@@ -1,6 +1,6 @@
 # T122 — Quedada compartida: decir de quién es la página y distinguir los fallos
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Arreglos de interfaz aprobados · 1. Lo que ve quien llega
 - **Depende de:** —
 - **Rama sugerida:** `feat/T122-shared-event-page-states`
@@ -44,3 +44,4 @@ Aprobado por Yago sobre maquetas el 2026-12-21. Líneas de código de `main` en 
 - No distinguir por el texto del error: `lib/api-client.js` pone `error.status` en las respuestas del servidor y `error.code` (`TIMEOUT`, `NETWORK_ERROR`) en algunos fallos de red; el «Failed to fetch» del navegador llega sin ninguno de los dos.
 - Lo aprobado no dice qué sale con un error del servidor (5xx, 429). No debe decir «no está disponible»; proponer el texto en la PR.
 - `EmptyState` se usa en muchas pantallas: no cambiar su aspecto por defecto.
+- Hecho: con 5xx o 429 sale el aviso de conexión con el texto «Inténtalo de nuevo en un rato.» (propuesto en la PR). El aviso es `shared/ui/ConnectionNotice.jsx` (`title`, `description` opcional, `onRetry`).
