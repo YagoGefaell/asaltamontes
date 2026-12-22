@@ -60,7 +60,7 @@ describe('CommunityFeed (T65b)', () => {
     unmount()
 
     renderFeed({ community: { ...community, role: 'MODERATOR' } })
-    expect(await screen.findByRole('link', { name: 'Publica la primera' })).toHaveAttribute('href', '/posts/new')
+    expect(await screen.findByRole('link', { name: 'Publica la primera' })).toHaveAttribute('href', '/posts/new?community=cabras')
     expect(screen.queryByRole('button', { name: 'Publicar' })).toBeNull()
   })
 

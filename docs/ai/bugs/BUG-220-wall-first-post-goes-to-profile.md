@@ -1,6 +1,6 @@
 # BUG-220 — «Publica la primera» del muro de una comunidad publica en el perfil
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-220-wall-first-post-community`)
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/posts
