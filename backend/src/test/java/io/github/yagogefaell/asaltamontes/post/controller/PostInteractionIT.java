@@ -472,6 +472,22 @@ class PostInteractionIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void explore_leavesOutHerOwnPostsInAPublicCommunitySheLeft() throws Exception {
+        UserAccount owner = testData.createUser();
+        UserAccount me = testData.createUser();
+        Community open = testData.createCommunity(owner);
+        join(open, me);
+        makeModerator(owner, open, me);
+        String mine = postWithPhoto(me, open.getSlug());
+        mockMvc.perform(post("/api/communities/" + open.getPublicId() + "/leave").with(auth.bearer(me)))
+                .andExpect(status().is2xxSuccessful());
+
+        // BUG-229: she is no longer a member and the community is public, but Explore is what is not hers
+        assertThat(ids(body(explore(me, null, 50)))).doesNotContain(mine);
+        assertThat(ids(body(explore(testData.createUser(), null, 50)))).contains(mine);
+    }
+
+    @Test
     void explore_putsFirstWhatSheLikes_aPostFromHerCityLikedByPeopleSheFollows_beforeANewerOneWithNothing() throws Exception {
         String city = testData.uniqueName("Ciudad");
         UserAccount me = testData.createUser();
