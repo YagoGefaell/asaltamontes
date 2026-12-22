@@ -8,7 +8,7 @@ vi.mock('../../../lib/api-client.js', () => ({
 }))
 
 import {
-  completeGoogleSignupRequest, getRegistrationModeRequest, loginWithGoogleRequest, registerRequest, refreshTokenRequest,
+  completeGoogleSignupRequest, getRegistrationModeRequest, loginRequest, loginWithGoogleRequest, registerRequest, refreshTokenRequest,
 } from './auth.service.js'
 import { clearAccessToken, getAccessToken } from './auth-token.js'
 
@@ -35,6 +35,17 @@ describe('refreshTokenRequest (BUG-055)', () => {
     post.mockRejectedValueOnce(new Error('Failed to fetch'))
 
     await expect(refreshTokenRequest()).resolves.toBe(false)
+  })
+})
+
+describe('loginRequest (T123)', () => {
+  beforeEach(() => post.mockReset())
+
+  it('falls back to the same message as the server when the error has none', async () => {
+    post.mockRejectedValueOnce(Object.assign(new Error(''), { status: 401 }))
+
+    await expect(loginRequest({ username: 'ana_p', password: 'x' }))
+      .rejects.toThrow('La usuaria o la contraseña no son correctas')
   })
 })
 

@@ -27,7 +27,7 @@ function open(state) {
 }
 
 function logIn() {
-  fireEvent.change(screen.getByPlaceholderText('Usuario'), { target: { value: 'ana_p' } })
+  fireEvent.change(screen.getByPlaceholderText('Ej.: lucia_corre'), { target: { value: 'ana_p' } })
   fireEvent.change(document.querySelector('input[type=password]'), { target: { value: 'Montana-2026' } })
   fireEvent.click(screen.getByRole('button', { name: 'Entrar' }))
 }

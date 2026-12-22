@@ -41,7 +41,7 @@ const open = (url = '/register') => render(<MemoryRouter initialEntries={[url]}>
 function fillForm() {
   const change = (el, value) => fireEvent.change(el, { target: { value } })
   change(screen.getByLabelText('Nombre completo'), 'Ana Perez')
-  change(screen.getByPlaceholderText('Usuario'), 'ana_p')
+  change(screen.getByPlaceholderText('Ej.: lucia_corre'), 'ana_p')
   change(screen.getByPlaceholderText('email@example.com'), 'ana@example.com')
   const [password, confirm] = document.querySelectorAll('input[type=password]')
   change(password, 'Montana-2026')

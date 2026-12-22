@@ -137,7 +137,7 @@ export default function RegisterFromGoogle({ pending, initialInviteCode = "", ro
           type="text"
           value={username}
           onChange={(e) => { setUsername(e.target.value); setFieldErrors((prev) => ({ ...prev, username: "" })); }}
-          placeholder="Usuario"
+          placeholder="Ej.: lucia_corre"
           error={fieldErrors.username}
           autoCapitalize="none"
           autoCorrect="off"

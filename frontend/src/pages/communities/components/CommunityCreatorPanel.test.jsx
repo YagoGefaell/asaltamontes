@@ -65,7 +65,7 @@ describe('CommunityCreatorPanel (D-081)', () => {
   it('does not continue without a name, neither with «Siguiente» nor with the second bar', () => {
     renderPanel()
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
-    expect(screen.getByText('El nombre de la comunidad es requerido.')).toBeInTheDocument()
+    expect(screen.getByText('Escribe el nombre de la comunidad')).toBeInTheDocument()
     expect(screen.getByLabelText('Nombre de la comunidad')).toHaveFocus()
     fireEvent.click(screen.getByRole('button', { name: /^Paso 2:/ }))
     expect(screen.queryByLabelText('Lugar')).toBeNull()

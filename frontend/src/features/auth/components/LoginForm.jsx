@@ -19,7 +19,7 @@ function LoginForm({ onSubmit, errorMessage }) {
         type="text"
         value={username}
         onChange={(e) => setUsername(e.target.value.toLowerCase())}
-        placeholder="Usuario"
+        placeholder="Ej.: lucia_corre"
         required
       />
 

@@ -1,6 +1,6 @@
 # T123 — Textos: todo en español y en el tono de la app
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Arreglos de interfaz aprobados · 1. Lo que ve quien llega
 - **Depende de:** —
 - **Rama sugerida:** `fix/T123-spanish-copy-fixes`
@@ -42,12 +42,12 @@ Aprobado por Yago sobre maquetas el 2026-12-21. Líneas de código de `main` en 
 - El botón «Moderadora» de `CommunityJoinButton`: no se ha aprobado cambiarlo.
 
 ## Criterios de aceptación
-- [ ] Ningún texto de la primera columna aparece en las pantallas indicadas.
-- [ ] El error de acceso es el mismo con una usuaria que no existe y con una contraseña mala.
-- [ ] «Solicitudes» se lee entero a 390 y a 360 px.
-- [ ] Sin cambios en el logo, los colores de marca, la barra inferior ni el fondo negro del modo oscuro. Solo componentes, iconos y variables que ya existen.
-- [ ] Textos en español, en femenino, cortos y sin jerga.
-- [ ] A 390 y 360 px, en claro y en oscuro: zonas táctiles de 44 px, contraste de texto de 4,5 y nada que se salga a lo ancho. Pasa `/ui-review` antes de abrir la PR.
+- [x] Ningún texto de la primera columna aparece en las pantallas indicadas.
+- [x] El error de acceso es el mismo con una usuaria que no existe y con una contraseña mala.
+- [x] «Solicitudes» se lee entero a 390 y a 360 px.
+- [x] Sin cambios en el logo, los colores de marca, la barra inferior ni el fondo negro del modo oscuro. Solo componentes, iconos y variables que ya existen.
+- [x] Textos en español, en femenino, cortos y sin jerga.
+- [x] A 390 y 360 px, en claro y en oscuro: zonas táctiles de 44 px, contraste de texto de 4,5 y nada que se salga a lo ancho. Pasa `/ui-review` antes de abrir la PR.
 
 ## Tests requeridos
 - Actualizar `validation.test.js`, `CommunityCreatorPanel.test.jsx` y `auth.service.test.js`; revisar `Notifications.test.jsx` (no debería cambiar).

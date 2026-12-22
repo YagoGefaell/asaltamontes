@@ -74,4 +74,19 @@ class AuthValidationIT extends AbstractIntegrationTest {
                         .content(json(new LoginRequest(legacy.getUsername(), "123456"))))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void login_failure_answersTheSameSpanishMessage_forAnUnknownUserAndAWrongPassword() throws Exception {
+        UserAccount ana = testData.createUser();
+        String message = "La usuaria o la contraseña no son correctas";
+
+        mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(json(new LoginRequest(ana.getUsername(), "wrong-password"))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value(message));
+        mockMvc.perform(post("/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(json(new LoginRequest("nobody_here", "wrong-password"))))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value(message));
+    }
 }

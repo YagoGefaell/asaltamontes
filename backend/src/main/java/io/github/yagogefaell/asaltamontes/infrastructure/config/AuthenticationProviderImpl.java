@@ -31,7 +31,7 @@ public class AuthenticationProviderImpl implements AuthenticationProvider {
         UserAccount user = (UserAccount) userService.loadUserByUsername(username);
         if (user.getDeletedAt() != null) {
             // A purged account is an anonymous tombstone: nobody logs in to it
-            throw new BadCredentialsException("Invalid username or password");
+            throw new BadCredentialsException("La usuaria o la contraseña no son correctas");
         }
 
         if (passwordEncoder.matches(password, user.getPassword())) {
@@ -42,7 +42,7 @@ public class AuthenticationProviderImpl implements AuthenticationProvider {
             return new UsernamePasswordAuthenticationToken(
                     user, password, user.getAuthorities());
         } else {
-            throw new BadCredentialsException("Invalid username or password");
+            throw new BadCredentialsException("La usuaria o la contraseña no son correctas");
         }
     }
 

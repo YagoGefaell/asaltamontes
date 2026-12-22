@@ -27,7 +27,7 @@ export async function loginRequest({ username, password }) {
     }
     return response
   } catch (error) {
-    throw new Error(error.message || "Usuario o contraseña incorrectos")
+    throw new Error(error.message || "La usuaria o la contraseña no son correctas")
   }
 }
 
