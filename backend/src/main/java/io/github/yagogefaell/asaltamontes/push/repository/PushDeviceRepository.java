@@ -54,6 +54,8 @@ public interface PushDeviceRepository extends JpaRepository<PushDevice, Long> {
         WHERE c.public_id = :conversationId AND d.user_id <> :excludedUserId
           -- T55c: not to whoever muted this chat (D-049)
           AND (cp.muted_until IS NULL OR cp.muted_until <= now())
+          -- T130a (D-083): no push per message of a request; she gets one notice per request
+          AND cp.request_state IS NULL
           AND u.deletion_requested_at IS NULL AND u.deleted_at IS NULL
           AND NOT (u.suspended_permanently OR (u.suspended_until IS NOT NULL AND u.suspended_until > now()))
           AND d.id > :afterId

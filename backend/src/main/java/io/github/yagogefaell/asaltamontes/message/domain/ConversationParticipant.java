@@ -51,4 +51,13 @@ public class ConversationParticipant {
     // T55c (D-049): muted until this moment (9999-12-31 = for good); null or past = not muted
     @Column(name = "muted_until")
     private java.time.Instant mutedUntil;
+
+    // T130a (D-083): her side of a private chat a stranger opened; null = an ordinary chat
+    @Enumerated(EnumType.STRING)
+    @Column(name = "request_state", length = 10)
+    private RequestState requestState;
+
+    // When the request started (PENDING) or when she deleted it (DELETED); null with no request
+    @Column(name = "request_at")
+    private LocalDateTime requestAt;
 }

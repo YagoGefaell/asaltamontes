@@ -10,6 +10,9 @@ import io.github.yagogefaell.asaltamontes.message.dto.CreateGroupDto;
 import io.github.yagogefaell.asaltamontes.message.dto.PrivateRequestDto;
 import io.github.yagogefaell.asaltamontes.message.dto.MessagePageDto;
 import io.github.yagogefaell.asaltamontes.message.service.MessageService;
+import io.github.yagogefaell.asaltamontes.message.service.MessageRequestService;
+import io.github.yagogefaell.asaltamontes.message.dto.RequestCountDto;
+import io.github.yagogefaell.asaltamontes.message.dto.RequestPageDto;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 
 import java.util.UUID;
@@ -46,12 +49,14 @@ public class ConversationController {
     private final MessageService messageService;
     private final GroupService groupService;
     private final UpdateGroupReader updateGroupReader;
+    private final MessageRequestService requestService;
 
     public ConversationController(MessageService messageService, GroupService groupService,
-                                  UpdateGroupReader updateGroupReader) {
+                                  UpdateGroupReader updateGroupReader, MessageRequestService requestService) {
         this.messageService = messageService;
         this.groupService = groupService;
         this.updateGroupReader = updateGroupReader;
+        this.requestService = requestService;
     }
 
     @GetMapping("/private/{recipientUsername}")
@@ -103,6 +108,37 @@ public class ConversationController {
 
         ChatPageDto page = messageService.getUserConversations(currentUser.getUsername(), before, limit);
         return ResponseEntity.ok(page);
+    }
+
+    // --- Message requests (T130a, D-083): only the recipient decides; anything else is a 404 ---
+
+    @GetMapping("/requests")
+    public RequestPageDto getRequests(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @RequestParam(required = false) String before,
+            @RequestParam(defaultValue = "30") int limit) {
+        return requestService.requests(currentUser.getId(), before, limit);
+    }
+
+    @GetMapping("/requests/count")
+    public RequestCountDto countRequests(@AuthenticationPrincipal UserAccount currentUser) {
+        return new RequestCountDto(requestService.countRequests(currentUser.getId()));
+    }
+
+    @PostMapping("/{conversationId}/request/accept")
+    public ResponseEntity<Void> acceptRequest(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable UUID conversationId) {
+        requestService.accept(conversationId, currentUser.getId());
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{conversationId}/request")
+    public ResponseEntity<Void> deleteRequest(
+            @AuthenticationPrincipal UserAccount currentUser,
+            @PathVariable UUID conversationId) {
+        requestService.delete(conversationId, currentUser.getId());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{conversationId}/messages")

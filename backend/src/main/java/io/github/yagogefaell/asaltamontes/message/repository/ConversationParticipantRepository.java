@@ -43,6 +43,8 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
         WHERE id IN (
             SELECT p.id FROM conversation_participants p
             WHERE p.conversation_id = :conversationId AND p.user_id <> :senderId
+              -- T130a: a request does not add to her unread (D-083 rule 4)
+              AND p.request_state IS NULL
               AND NOT EXISTS (SELECT 1 FROM user_blocks b
                               WHERE (b.blocker_id = p.user_id AND b.blocked_id = :senderId)
                                  OR (b.blocker_id = :senderId AND b.blocked_id = p.user_id))
@@ -115,7 +117,7 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
     @Query("""
         SELECT COUNT(p) FROM ConversationParticipant p WHERE p.user.username = :username AND p.unreadCount > 0
           AND (p.mutedUntil IS NULL OR p.mutedUntil <= :now)
-          AND p.conversation.archivedAt IS NULL
+          AND p.conversation.archivedAt IS NULL AND p.requestState IS NULL
     """)
     long countUnreadChats(@Param("username") String username, @Param("now") java.time.Instant now);
 
@@ -123,7 +125,7 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
     @Query("""
         SELECT COUNT(p) FROM ConversationParticipant p WHERE p.user.id = :userId AND p.unreadCount > 0
           AND (p.mutedUntil IS NULL OR p.mutedUntil <= :now)
-          AND p.conversation.archivedAt IS NULL
+          AND p.conversation.archivedAt IS NULL AND p.requestState IS NULL
     """)
     long countUnreadChatsByUserId(@Param("userId") Long userId, @Param("now") java.time.Instant now);
 
@@ -135,6 +137,51 @@ public interface ConversationParticipantRepository extends JpaRepository<Convers
     """)
     int setMutedUntil(@Param("conversationId") Long conversationId, @Param("userId") Long userId,
                       @Param("until") java.time.Instant until);
+
+    // --- Message requests (T130a, D-083) ---
+
+    // Who has a request state in this chat (only private chats can): the live copy goes elsewhere for them
+    @Query("""
+        SELECT p.user.id, p.requestState FROM ConversationParticipant p
+        WHERE p.conversation.publicId = :conversationPublicId AND p.requestState IS NOT NULL
+    """)
+    List<Object[]> findRequestStatesByConversationPublicId(@Param("conversationPublicId") UUID conversationPublicId);
+
+    @Query("""
+        SELECT p.user.id, p.requestState FROM ConversationParticipant p
+        WHERE p.conversation.id = :conversationId AND p.requestState IS NOT NULL
+    """)
+    List<Object[]> findRequestStatesByConversationId(@Param("conversationId") Long conversationId);
+
+    // Read from the database, not from the entity: the statements below change it behind any loaded one
+    @Query("""
+        SELECT new io.github.yagogefaell.asaltamontes.message.repository.RequestRow(p.requestState, p.requestAt)
+        FROM ConversationParticipant p WHERE p.conversation.id = :conversationId AND p.user.id = :userId
+    """)
+    Optional<RequestRow> findRequest(@Param("conversationId") Long conversationId, @Param("userId") Long userId);
+
+    // One statement that only moves from the expected state: two decisions at once cannot both win
+    @Modifying
+    @Query("""
+        UPDATE ConversationParticipant p SET p.requestState = :to, p.requestAt = :at
+        WHERE p.conversation.id = :conversationId AND p.user.id = :userId AND p.requestState = :from
+    """)
+    int moveRequestState(@Param("conversationId") Long conversationId, @Param("userId") Long userId,
+                         @Param("from") io.github.yagogefaell.asaltamontes.message.domain.RequestState from,
+                         @Param("to") io.github.yagogefaell.asaltamontes.message.domain.RequestState to,
+                         @Param("at") java.time.LocalDateTime at);
+
+    // Her pending requests with a message, from accounts still there (the list shows the same ones). Partial index
+    @Query("""
+        SELECT COUNT(p) FROM ConversationParticipant p JOIN p.conversation c
+        WHERE p.user.id = :userId
+          AND p.requestState = io.github.yagogefaell.asaltamontes.message.domain.RequestState.PENDING
+          AND c.lastMessageAt IS NOT NULL AND c.archivedAt IS NULL
+          AND EXISTS (SELECT 1 FROM ConversationParticipant o JOIN o.user ou
+                      WHERE o.conversation = c AND o.user.id <> :userId
+                        AND ou.deletionRequestedAt IS NULL AND ou.deletedAt IS NULL)
+    """)
+    long countPendingRequests(@Param("userId") Long userId);
 
     // --- Chats managed by a community (T20) ---
 

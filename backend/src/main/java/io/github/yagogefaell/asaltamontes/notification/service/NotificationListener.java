@@ -35,6 +35,7 @@ import io.github.yagogefaell.asaltamontes.event.service.EventNotificationSource.
 import io.github.yagogefaell.asaltamontes.event.service.EventUpdated;
 import io.github.yagogefaell.asaltamontes.infrastructure.config.AsyncConfig;
 import io.github.yagogefaell.asaltamontes.message.service.AddedToGroup;
+import io.github.yagogefaell.asaltamontes.message.service.MessageRequested;
 import io.github.yagogefaell.asaltamontes.notification.domain.NotificationTargetType;
 import io.github.yagogefaell.asaltamontes.notification.domain.NotificationType;
 import io.github.yagogefaell.asaltamontes.notification.service.NotificationService.Delivery;
@@ -291,6 +292,15 @@ public class NotificationListener {
             deliver(new NewNotification(NotificationType.ADDED_TO_GROUP, event.actorId(), NotificationTargetType.CONVERSATION,
                     event.conversationId().toString(), payload), event.recipientIds());
         });
+    }
+
+    /** T130a (D-083): one «X quiere hablarte» per request; the messages of a request push nothing by themselves. */
+    @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onMessageRequested(MessageRequested event) {
+        safely("MESSAGE_REQUEST", () -> deliver(new NewNotification(NotificationType.MESSAGE_REQUEST, event.senderId(),
+                NotificationTargetType.CONVERSATION, event.conversationId().toString(), new LinkedHashMap<>()),
+                List.of(event.recipientId())));
     }
 
     @Async(AsyncConfig.NOTIFICATIONS_EXECUTOR)

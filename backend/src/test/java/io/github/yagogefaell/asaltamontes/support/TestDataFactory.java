@@ -131,8 +131,17 @@ public class TestDataFactory {
                 java.util.Arrays.stream(members).map(UserAccount::getUsername).toList()).conversationId();
     }
 
+    /**
+     * An ordinary private chat, as one opened before T130 or already accepted: tests about message requests (T130a)
+     * open theirs through the API, so a stranger's chat stays a request there.
+     */
     public UUID createPrivateConversation(UserAccount user1, UserAccount user2) {
-        return messageService.createOrGetPrivateConversation(user1.getUsername(), user2.getUsername()).conversationId();
+        UUID chat = messageService.createOrGetPrivateConversation(user1.getUsername(), user2.getUsername()).conversationId();
+        jdbc.update("""
+                UPDATE conversation_participants SET request_state = NULL, request_at = NULL
+                WHERE conversation_id = (SELECT id FROM conversations WHERE public_id = ?)
+                """, chat);
+        return chat;
     }
 
     /**

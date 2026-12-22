@@ -16,6 +16,7 @@ import io.github.yagogefaell.asaltamontes.message.domain.ManagedBy;
 import io.github.yagogefaell.asaltamontes.message.domain.Message;
 import io.github.yagogefaell.asaltamontes.message.domain.MessageType;
 import io.github.yagogefaell.asaltamontes.message.domain.ParticipantRole;
+import io.github.yagogefaell.asaltamontes.message.domain.RequestState;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatPageDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatResponseDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatMuteDto;
@@ -62,6 +63,7 @@ public class MessageService {
     private final CommunityChatService communityChat;
     private final EventChatService eventChat;
     private final ChatWritePolicy writePolicy;
+    private final MessageRequestService requests;
     private final int maxGroupSize;
 
     public static final int MAX_CONTENT_LENGTH = 2000;
@@ -83,6 +85,7 @@ public class MessageService {
                           CommunityChatService communityChat,
                           EventChatService eventChat,
                           ChatWritePolicy writePolicy,
+                          MessageRequestService requests,
                           @Value("${asaltamontes.chat.max-group-size:100}") int maxGroupSize) {
         this.messageRepository = messageRepository;
         this.conversationRepository = conversationRepository;
@@ -96,6 +99,7 @@ public class MessageService {
         this.communityChat = communityChat;
         this.eventChat = eventChat;
         this.writePolicy = writePolicy;
+        this.requests = requests;
         this.maxGroupSize = maxGroupSize;
     }
 
@@ -123,14 +127,17 @@ public class MessageService {
         // "Solo la moderación puede escribir" (T37): with the mode on only the staff of the chat writes
         writePolicy.requireCanWrite(conversationId, senderId);
         // A block closes the private chat in both directions; groups keep working (T13)
-        participantRepository.findOtherUserIdInPrivateChat(conversationId, senderId)
-                .ifPresent(otherId -> {
-                    blockService.requireNotBlocked(senderId, otherId);
-                    // The other account asked to be deleted (or is gone): nobody would read it
-                    if (userService.loadUserById(otherId).isDeactivated()) {
-                        throw new NotFoundException("Esta usuaria ya no está disponible");
-                    }
-                });
+        Long otherId = participantRepository.findOtherUserIdInPrivateChat(conversationId, senderId).orElse(null);
+        boolean newRequest = false;
+        if (otherId != null) {
+            blockService.requireNotBlocked(senderId, otherId);
+            // The other account asked to be deleted (or is gone): nobody would read it
+            if (userService.loadUserById(otherId).isDeactivated()) {
+                throw new NotFoundException("Esta usuaria ya no está disponible");
+            }
+            // T130a (D-083): one message per request; answering one accepts it
+            newRequest = requests.beforeSend(conversationId, conversationPublicId, senderId, otherId);
+        }
 
         UserAccount sender = userService.loadUserById(senderId);
 
@@ -156,6 +163,10 @@ public class MessageService {
         ).withAuthorRole(communityChat.authorRole(conversationId, sender.getUsername()));
 
         eventPublisher.publishEvent(new MessageSentEvent(dto, senderId));
+        if (newRequest) {
+            // One «X quiere hablarte» per request (rule 8), instead of a push per message
+            eventPublisher.publishEvent(new MessageRequested(conversationPublicId, senderId, otherId));
+        }
         return dto;
     }
 
@@ -253,9 +264,18 @@ public class MessageService {
     @Transactional(readOnly = true)
     public java.util.Optional<ChatResponseDto> getPrivateConversation(String currentUsername, String recipientUsername) {
         return conversationRepository.findPrivateConversation(currentUsername, recipientUsername)
-            .map(conv -> new ChatResponseDto(conv.getPublicId(), muteOf(
-                    participantRepository.findByConversationIdAndLowerUsername(conv.getId(),
-                            currentUsername.toLowerCase(Locale.ROOT)))));
+            .map(conv -> {
+                Optional<ConversationParticipant> me = participantRepository.findByConversationIdAndLowerUsername(conv.getId(),
+                        currentUsername.toLowerCase(Locale.ROOT));
+                return response(conv.getId(), conv.getPublicId(), me);
+            });
+    }
+
+    /** A private chat for her: her mute and, T130a, whether it is a request to her or hers waiting for the other. */
+    private ChatResponseDto response(Long conversationId, UUID publicId, Optional<ConversationParticipant> me) {
+        MessageRequestService.View view = me.map(p -> requests.view(conversationId, p.getUser().getId()))
+                .orElse(MessageRequestService.View.NONE);
+        return new ChatResponseDto(publicId, muteOf(me), view.request(), view.awaitingAcceptance());
     }
 
     private static ChatMuteDto muteOf(Optional<ConversationParticipant> me) {
@@ -288,16 +308,20 @@ public class MessageService {
             // An existing chat survives dm_policy but not a block
             blockService.requireNotBlocked(me.getId(), other.getId());
             Conversation conv = existingChat.get();
-            return new ChatResponseDto(conv.getPublicId(),
-                    muteOf(participantRepository.findByConversationIdAndUserId(conv.getId(), me.getId())));
+            // T130a: once the 30 days of a deleted request are over, she may start again
+            requests.reopen(conv.getId(), me.getId(), other.getId());
+            return response(conv.getId(), conv.getPublicId(),
+                    participantRepository.findByConversationIdAndUserId(conv.getId(), me.getId()));
         }
 
         // Opening a new chat needs a verified email; an existing one keeps working
         verifiedGuard.require(me);
         blockService.requireCanStartPrivateChat(me.getId(), other.getId());
+        // T130a (D-083): a stranger's chat reaches her as a request; an acquaintance's goes straight to her list
+        boolean asRequest = !requests.knows(other.getId(), me.getId());
 
-        Conversation newConv = createPrivateConversation(me, other);
-        return new ChatResponseDto(newConv.getPublicId());
+        Conversation newConv = createPrivateConversation(me, other, asRequest);
+        return new ChatResponseDto(newConv.getPublicId(), ChatResponseDto.NOT_MUTED, false, asRequest);
     }
 
     @Transactional
@@ -383,7 +407,9 @@ public class MessageService {
         Collections.reverse(page);
         String nextBefore = hasMore ? page.get(0).cursor() : null;
 
-        return new MessagePageDto(page, hasMore, nextBefore);
+        // T130a: a request to her keeps its links inert in her app; reading it tells the other side nothing
+        MessageRequestService.View view = requests.view(conversationId, userId);
+        return new MessagePageDto(page, hasMore, nextBefore, view.request(), view.awaitingAcceptance());
     }
 
     /**
@@ -499,7 +525,7 @@ public class MessageService {
                 .orElseThrow(() -> new BadRequestException("Cursor no válido"));
     }
 
-    private Conversation createPrivateConversation(UserAccount user1, UserAccount user2) {
+    private Conversation createPrivateConversation(UserAccount user1, UserAccount user2, boolean asRequest) {
         Conversation conv = new Conversation();
         conv.setType(ChatType.INDIVIDUAL);
         conv.setCreatedAt(LocalDateTime.now());
@@ -512,6 +538,10 @@ public class MessageService {
         ConversationParticipant p2 = new ConversationParticipant();
         p2.setConversation(savedConv);
         p2.setUser(user2);
+        if (asRequest) {
+            p2.setRequestState(RequestState.PENDING);
+            p2.setRequestAt(OpaqueCursor.truncate(LocalDateTime.now()));
+        }
 
         participantRepository.saveAll(List.of(p1, p2));
 

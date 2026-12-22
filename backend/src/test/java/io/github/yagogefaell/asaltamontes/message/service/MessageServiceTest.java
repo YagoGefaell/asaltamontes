@@ -56,6 +56,8 @@ class MessageServiceTest {
     private EventChatService eventChat;
     @Mock
     private ChatWritePolicy writePolicy;
+    @Mock
+    private MessageRequestService requests;
 
     private static final UUID CHAT = UUID.fromString("0192f3a4-7c00-7000-8000-000000000001");
 
@@ -64,7 +66,7 @@ class MessageServiceTest {
     @BeforeEach
     void setUp() {
         messageService = new MessageService(messageRepository, conversationRepository, participantRepository,
-                userService, blockService, eventPublisher, mediaReferences, limiter, verifiedGuard, communityChat, eventChat, writePolicy, 100);
+                userService, blockService, eventPublisher, mediaReferences, limiter, verifiedGuard, communityChat, eventChat, writePolicy, requests, 100);
     }
 
     @Test

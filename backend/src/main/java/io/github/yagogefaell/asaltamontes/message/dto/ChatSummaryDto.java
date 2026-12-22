@@ -21,13 +21,16 @@ public record ChatSummaryDto(
     String lastMessageSenderName,
     LocalDateTime lastMessageAt,
     // T55c (D-049): muted for her; the list greys its unread count and leaves it out of the counters
-    ChatMuteDto mute
+    ChatMuteDto mute,
+    // T130a (D-083): her private chat is a request the other has not accepted yet; she may send one message
+    boolean awaitingAcceptance
 ) {
 
     /** The projection of the list queries: the raw end of the mute becomes its state now. */
     public ChatSummaryDto(UUID conversationId, String displayName, String username, String displayImage, ChatType type,
-            int unreadCount, String lastMessage, String lastMessageSenderName, LocalDateTime lastMessageAt, Instant mutedUntil) {
+            int unreadCount, String lastMessage, String lastMessageSenderName, LocalDateTime lastMessageAt, Instant mutedUntil,
+            Boolean awaitingAcceptance) {
         this(conversationId, displayName, username, displayImage, type, unreadCount, lastMessage, lastMessageSenderName, lastMessageAt,
-                ChatMuteDto.of(mutedUntil, Instant.now()));
+                ChatMuteDto.of(mutedUntil, Instant.now()), Boolean.TRUE.equals(awaitingAcceptance));
     }
 }
