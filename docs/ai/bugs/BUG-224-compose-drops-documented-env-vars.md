@@ -1,6 +1,6 @@
 # BUG-224 — El compose no pasa al backend varias variables que `.env.example` documenta
 
-- **Estado:** abierto
+- **Estado:** resuelto (compose pasa las cinco con los defaults literales de la app; comprobación en `scripts/ci/check-compose-env.sh`, falta engancharla en `ci.yml`)
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** infra
