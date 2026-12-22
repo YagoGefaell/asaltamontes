@@ -1,6 +1,6 @@
 # BUG-229 — Explorar muestra sus propias publicaciones de comunidades públicas que ya ha dejado
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** backend/recommendation

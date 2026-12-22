@@ -38,11 +38,12 @@ public class ExploreRecommendationRepository {
             WHERE p.deleted_at IS NULL
               AND {active}
               AND EXISTS (SELECT 1 FROM post_media pm WHERE pm.post_id = p.id AND pm.media_id IS NOT NULL)
+              AND p.author_id <> :user
               AND (
                   (p.community_id IS NOT NULL AND c.visibility = 'PUBLIC'
                    AND NOT EXISTS (SELECT 1 FROM community_members m
                                    WHERE m.community_id = p.community_id AND m.user_account_id = :user))
-                  OR (p.community_id IS NULL AND pr.is_public_profile = true AND p.author_id <> :user
+                  OR (p.community_id IS NULL AND pr.is_public_profile = true
                       AND NOT EXISTS (SELECT 1 FROM user_follow f WHERE f.follower_id = :user AND f.following_id = p.author_id)
                       AND NOT EXISTS (SELECT 1 FROM user_blocks b
                                       WHERE (b.blocker_id = :user AND b.blocked_id = p.author_id)
