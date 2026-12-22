@@ -1,6 +1,6 @@
 # T130 — Solicitudes de mensaje: las desconocidas no entran directas a la bandeja
 
-- **Estado:** pendiente
+- **Estado:** en curso (T130a hecha, falta T130b)
 - **Fase:** 6 — arreglos aprobados
 - **Depende de:** —
 - **Rama sugerida:** `feat/T130a-message-requests-backend`, `feat/T130b-message-requests-front`
@@ -49,6 +49,16 @@ Brief M-3 y guía de producto («bandeja de solicitudes para mensajes de descono
 - Notificación `MESSAGE_REQUEST` (una por solicitud) en vez de la de mensaje. Sin push por mensaje mientras está pendiente.
 - WebSocket: los mensajes de una solicitud llegan a la receptora por el canal de solicitudes, no por el de la bandeja (o con una marca que el front respete). Aceptar avisa a la emisora (desaparece el aviso de la regla 3).
 - Pasar `security-reviewer` (permisos y datos personales).
+#### Cómo quedó T130a (PR de T130a)
+- **Estado en `conversation_participants`** (V71): `request_state` (`PENDING` | `DELETED`) y `request_at`. No hace falta una tabla aparte para la regla 6: el chat privado entre las dos es único, así que «eliminada» es un estado de la participación de la receptora y el veto se mide desde `request_at`.
+- **Eliminar es invisible para la emisora:** sigue viendo su chat «esperando» (`awaitingAcceptance`) y, si escribe, el mismo 403 que mientras está pendiente («Podrás escribir más cuando acepte tu mensaje.»). `POST /private` le devuelve el mismo chat con 200. Así no distingue «pendiente», «eliminada» ni el paso del tiempo. Pasados los 30 días, al escribir o abrir el chat empieza una solicitud nueva (o un chat normal si ya se conocen), con su aviso; si un bloqueo o la política lo impiden, sigue igual sin decir nada.
+- **Regla 1** en `MessageRequestService.knows` (una consulta al abrir el chat). Las quedadas cuentan si no están canceladas ni en borrador y terminaron hace 30 días o menos (inicio + `duration_min`, o `ends_at`, o 3 h, como el resto del código).
+- **Contadores:** una solicitud no suma `unread_count` ni entra en `unreadChats` ni en el badge del icono; `GET /requests/count` es aparte. Sin push por mensaje (`PushDeviceRepository.findEligibleByConversation`); el aviso es la notificación `MESSAGE_REQUEST` (con su push, título «X», cuerpo «quiere hablarte»).
+- **Leer** no cambia nada para la emisora (ya era así: `chat.read` solo pone a cero el contador propio). `GET /messages` y `GET/POST /private` llevan `request` y `awaitingAcceptance`.
+- **Bloquear** desde la solicitud la pasa a `DELETED` (listener de `UserBlocked`, sin tocar `BlockService`). Si es la emisora quien bloquea, la solicitud sigue en la lista de la receptora, como un chat normal con bloqueo (D-022.2: no se le avisa).
+- **WebSocket:** los mensajes de una solicitud pendiente van a `/user/queue/message-requests` (nada si está eliminada); aceptar envía `{conversationId}` a `/user/queue/request-accepted` a las dos.
+- **Para T130b:** texto de la notificación `MESSAGE_REQUEST` en el front («X quiere hablarte», abre `/messages?conversation=<id>`); suscribirse a las dos colas nuevas; `request` en el detalle para el modo solicitud.
+
 ### T130b — Frontend
 - Mensajes: fila «Solicitudes (n)» arriba de la lista, solo si hay alguna. Lista de solicitudes con el mismo diseño de fila que la bandeja.
 - Chat en modo solicitud: barra inferior con «Aceptar», «Eliminar», «Bloquear» y «Denunciar» en lugar del campo de texto (o el campo de texto con «Aceptar» encima: lo que mejor encaje con DESIGN.md §4 de Mensajes; se valida con `/ui-review`). Enlaces como texto, no clicables.
