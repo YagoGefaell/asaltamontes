@@ -1,6 +1,6 @@
 # BUG-226 — nginx corta con 413 HTML una subida que el backend aceptaría (10 MB exactos)
 
-- **Estado:** abierto
+- **Estado:** resuelto (PR `fix/BUG-226-nginx-body-limit`)
 - **Severidad:** baja
 - **Confianza:** probable
 - **Área:** infra
@@ -18,3 +18,6 @@ El backend admite un fichero de hasta 10 MB y una petición de hasta 11 MB, pero
 
 ## Arreglo propuesto
 `client_max_body_size 12m` (algo por encima de `max-request-size`) para que el rechazo lo haga siempre el backend con su error JSON; o bajar `max-file-size` a 9MB.
+
+## Resolución
+Confirmado: el front no reduce la imagen antes de subirla (solo rechaza más de 10 MiB en `validateImageFile`), así que una foto de casi 10 MiB pasaba la validación del cliente y nginx la cortaba con un 413 en HTML. No hay otro límite en la cadena: Caddy (`docker-compose.public.yml`) no limita el cuerpo y no hay más configs de nginx en el repo. `client_max_body_size` sube a `12m`, por encima de `max-request-size=11MB`, y `frontend/scripts/test-nginx-pwa.sh` comprueba que nginx supera el límite del backend y que un POST de 10,5 MB a `/api/media` llega al backend (falla con el `10m` anterior).
