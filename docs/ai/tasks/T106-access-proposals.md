@@ -1,6 +1,6 @@
 # T106 — Crear cuenta: que el aviso de cookies no tape el botón ni los enlaces legales
 
-- **Estado:** pendiente (aviso de cookies aprobado por Yago el 2026-12-21; la casilla legal, A-4, descartada)
+- **Estado:** hecho (aviso de cookies aprobado por Yago el 2026-12-21; la casilla legal, A-4, descartada)
 - **Fase:** Arreglos de interfaz aprobados · 1. Lo que ve quien llega
 - **Depende de:** T105 (hecha)
 - **Rama sugerida:** `fix/T106-cookie-notice-overlap`
@@ -30,13 +30,13 @@ Aprobado por Yago sobre maquetas el 2026-12-21. Líneas de código de `main` en 
 - **A-4, descartada por Yago (2026-12-21):** acortar la casilla legal a una línea. Se queda como está.
 
 ## Criterios de aceptación
-- [ ] Al bajar hasta el final se ven enteros el botón y los cuatro enlaces legales, con el aviso abierto.
-- [ ] Al cerrar el aviso no queda hueco reservado (la maqueta no cubre este estado): el espacio depende de que el aviso esté visible.
-- [ ] Revisadas las demás pantallas de acceso con pie legal, que comparten estos estilos.
-- [ ] El aviso sigue sin bloquear nada y no vuelve a salir tras «Entendido» (BUG-95).
-- [ ] Sin cambios en el logo, los colores de marca, la barra inferior ni el fondo negro del modo oscuro. Solo componentes, iconos y variables que ya existen.
-- [ ] Textos en español, en femenino, cortos y sin jerga.
-- [ ] A 390 y 360 px, en claro y en oscuro: zonas táctiles de 44 px, contraste de texto de 4,5 y nada que se salga a lo ancho. Pasa `/ui-review` antes de abrir la PR.
+- [x] Al bajar hasta el final se ven enteros el botón y los cuatro enlaces legales, con el aviso abierto.
+- [x] Al cerrar el aviso no queda hueco reservado (la maqueta no cubre este estado): el espacio depende de que el aviso esté visible.
+- [x] Revisadas las demás pantallas de acceso con pie legal, que comparten estos estilos.
+- [x] El aviso sigue sin bloquear nada y no vuelve a salir tras «Entendido» (BUG-95).
+- [x] Sin cambios en el logo, los colores de marca, la barra inferior ni el fondo negro del modo oscuro. Solo componentes, iconos y variables que ya existen.
+- [x] Textos en español, en femenino, cortos y sin jerga.
+- [x] A 390 y 360 px, en claro y en oscuro: zonas táctiles de 44 px, contraste de texto de 4,5 y nada que se salga a lo ancho. Pasa `/ui-review` antes de abrir la PR.
 
 ## Tests requeridos
 - Aviso de cookies: texto nuevo; el espacio reservado está con el aviso visible y desaparece al cerrarlo.
