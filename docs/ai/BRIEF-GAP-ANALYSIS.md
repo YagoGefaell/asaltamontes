@@ -98,7 +98,7 @@ E-1…E-10 🆕. Hoy: Buscar con mosaico (T53) y Quedadas con calendario + mapa 
 P-1 🆕 · P-2 🔧 · P-3 🔧 · P-4 🔧 (perfil privado y solicitudes en Notificaciones ya existen; quitar «Solicitado» de las listas, BUG-102) · P-5 Fase 4.
 
 ### 6.9 Mensajes
-M-1 🔧 (T67) · M-2 🔧 (T67) · M-3 🆕 Fase 2 (hoy, `dm_policy`, D-018) · M-4 → archivar (D-052.6), en T65.
+M-1 🔧 (T67) · M-2 🔧 (T67) · M-3 → T130 (D-083) · M-4 → archivar (D-052.6), en T65.
 
 ### 6.10–6.11 — Fase 3
 R-1 🔧 (`RACE` existe) · R-2, R-3, L-1…L-6 🆕.
