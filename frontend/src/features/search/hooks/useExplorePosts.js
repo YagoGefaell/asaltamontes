@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { STALE } from "../../../lib/query/queryClient.js";
 import { queryKeys } from "../../../lib/query/queryKeys.js";
 import { getExplorePostsRequest } from "../../posts/services/posts.service";
@@ -9,6 +9,7 @@ import { getExplorePostsRequest } from "../../posts/services/posts.service";
  * again for what is loaded, and what the viewer loads at its end is in the mosaic when she goes back.
  */
 export function useExplorePosts() {
+  const queryClient = useQueryClient();
   const query = useInfiniteQuery({
     queryKey: queryKeys.explorePosts(),
     queryFn: ({ pageParam }) => getExplorePostsRequest(pageParam),
@@ -29,5 +30,15 @@ export function useExplorePosts() {
     hasMore: Boolean(query.hasNextPage),
     loadMore: () => (query.hasNextPage && !query.isFetchingNextPage ? query.fetchNextPage() : undefined),
     reload: () => query.refetch(),
+    // A like or a comment in the viewer stays in the cache (BUG-221): same place, nothing asked again, same freshness
+    updatePost: (id, update) =>
+      queryClient.setQueryData(
+        queryKeys.explorePosts(),
+        (data) => data && {
+          ...data,
+          pages: data.pages.map((page) => ({ ...page, items: page.items.map((post) => (post.id === id ? update(post) : post)) })),
+        },
+        { updatedAt: query.dataUpdatedAt },
+      ),
   };
 }

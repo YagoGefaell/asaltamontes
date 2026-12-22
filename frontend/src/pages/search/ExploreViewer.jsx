@@ -17,7 +17,7 @@ import "./ExploreViewer.css";
 export default function ExploreViewer() {
   const { postId } = useParams();
   const goBack = useBack("/search");
-  const { items, loading, loadingMore, error, hasMore, loadMore, reload } = useExplorePosts();
+  const { items, loading, loadingMore, error, hasMore, loadMore, reload, updatePost } = useExplorePosts();
   const start = items.findIndex((post) => post.id === postId);
 
   // Always at the top of the tapped post when it opens, not where the mosaic was
@@ -49,7 +49,7 @@ export default function ExploreViewer() {
         <>
           <ul className="explore-viewer__list" aria-label="Publicaciones para descubrir">
             {items.slice(start).map((post) => (
-              <li key={post.id}><PostCard post={post} onDeleted={reload} /></li>
+              <li key={post.id}><PostCard post={post} onDeleted={reload} onChange={(update) => updatePost(post.id, update)} /></li>
             ))}
           </ul>
           <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="explore-more" />
