@@ -12,6 +12,7 @@ import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.dto.CreateCommunityDto;
 import io.github.yagogefaell.asaltamontes.community.dto.PlaceInputDto;
 import io.github.yagogefaell.asaltamontes.community.service.CommunityService;
+import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
 import io.github.yagogefaell.asaltamontes.message.service.MessageService;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.repository.UserProfileRepository;
@@ -52,6 +53,8 @@ public class TestDataFactory {
         UserAccount user = createPrivateUser(username);
         profileRepository.findByUserId(user.getId()).ifPresent(profile -> {
             profile.setIsPublicProfile(true);
+            // A public account that opened her events (T129: a new account starts with her followers)
+            profile.setEventVisibility(EventVisibility.PUBLIC);
             profileRepository.save(profile);
         });
         return user;
