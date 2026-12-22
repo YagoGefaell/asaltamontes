@@ -75,7 +75,7 @@ describe('DmPolicySettings', () => {
   it('marks the current option, saves the chosen one and goes back to Privacidad', async () => {
     updateUserProfile.mockResolvedValue({ dmPolicy: 'NOBODY' })
     renderIn(<DmPolicySettings />)
-    expect(screen.getByRole('radio', { name: 'Cualquier usuaria' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Cualquier usuaria (las desconocidas, como solicitud)' })).toHaveAttribute('aria-checked', 'true')
 
     fireEvent.click(screen.getByRole('radio', { name: 'Nadie' }))
 

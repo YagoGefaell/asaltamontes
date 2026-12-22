@@ -10,6 +10,10 @@ import {
   getPrivateConversationRequest,
   createPrivateConversationRequest,
   createGroupConversationRequest,
+  getMessageRequestsRequest,
+  getMessageRequestCountRequest,
+  acceptMessageRequestRequest,
+  deleteMessageRequestRequest,
 } from "../services/messages.service.js";
 import { mergeMessages } from "../utils/mergeMessages.js";
 import { setPresenceChat } from "../utils/presence.js";
@@ -18,6 +22,8 @@ import { isMuted } from "../utils/chatMute.js";
 import { dismissMessageBanner, showMessageBanner } from "../utils/messageBanner.js";
 
 const INITIAL_CHATS_PAGING = { hasMore: false, nextBefore: null, loading: false, pages: 0 };
+const INITIAL_REQUESTS_PAGING = { hasMore: false, nextBefore: null, loading: false };
+const NOT_A_REQUEST = { request: false, awaitingAcceptance: false };
 
 export const ConversationsProvider = ({ children }) => {
   const { websocketClient, websocketConnected, isAuthenticated: signedIn, appDataPaused, sendMessage, currentUser } = useAuth();
@@ -50,6 +56,27 @@ export const ConversationsProvider = ({ children }) => {
     chatsRef.current = chats;
   }, [chats]);
 
+  // T130 (D-083): message requests to her, apart from the chat list and its counters
+  const [requests, setRequests] = useState([]);
+  const [requestsPaging, setRequestsPaging] = useState(INITIAL_REQUESTS_PAGING);
+  const [requestCount, setRequestCount] = useState(0);
+  const requestsRef = useRef(requests);
+  useEffect(() => {
+    requestsRef.current = requests;
+  }, [requests]);
+  // Per chat: { request, awaitingAcceptance }. A request to her is read without read receipts; one she sent waits.
+  // The ref changes at once, so a chat accepted just now is marked as read in the same tick
+  const [requestFlags, setRequestFlags] = useState({});
+  const requestFlagsRef = useRef(requestFlags);
+  const setChatRequestFlags = useCallback((conversationId, flags) => {
+    if (!conversationId) return;
+    const next = { request: Boolean(flags?.request), awaitingAcceptance: Boolean(flags?.awaitingAcceptance) };
+    const current = requestFlagsRef.current[conversationId];
+    if (current && current.request === next.request && current.awaitingAcceptance === next.awaitingAcceptance) return;
+    requestFlagsRef.current = { ...requestFlagsRef.current, [conversationId]: next };
+    setRequestFlags(requestFlagsRef.current);
+  }, []);
+
   const clearUnreadCount = useCallback((conversationId) => {
     setChats((prevChats) => prevChats.map((chat) => (
       String(chat.id) === String(conversationId)
@@ -67,6 +94,8 @@ export const ConversationsProvider = ({ children }) => {
 
   const sendReadReceipt = useCallback((conversationId, lastMessageId = null) => {
     if (!conversationId) return;
+    // T130: reading a request tells nothing to whoever sent it
+    if (requestFlagsRef.current[conversationId]?.request) return;
 
     // Reading the history no longer marks the chat as read on the server: without WebSocket, use REST
     if (!websocketConnected) {
@@ -136,6 +165,8 @@ export const ConversationsProvider = ({ children }) => {
       lastMessageAt: conversation?.lastMessageAt || null,
       // T55c: muted for her (null when the server did not say, e.g. a chat created over the WebSocket)
       mute: conversation?.mute ?? null,
+      // T130: her private chat waits until the other one accepts it
+      awaitingAcceptance: Boolean(conversation?.awaitingAcceptance),
     };
   }, [buildLastMessagePreview]);
 
@@ -174,6 +205,7 @@ export const ConversationsProvider = ({ children }) => {
     const existingConversation = await getPrivateConversationRequest(recipientUsername);
 
     if (existingConversation?.conversationId) {
+      setChatRequestFlags(existingConversation.conversationId, existingConversation);
       const mappedExistingChat = {
         ...chat,
         id: existingConversation.conversationId,
@@ -208,6 +240,7 @@ export const ConversationsProvider = ({ children }) => {
     if (!createdConversationId) {
       throw new Error("No se pudo crear la conversación");
     }
+    setChatRequestFlags(createdConversationId, createdConversation);
 
     const mappedChat = {
       id: createdConversationId,
@@ -238,7 +271,7 @@ export const ConversationsProvider = ({ children }) => {
     });
 
     return mappedChat;
-  }, [buildLastMessagePreview]);
+  }, [buildLastMessagePreview, setChatRequestFlags]);
 
   /**
    * Puts a page of the chat list in place. mode: "replace" (first load), "fresh" (the first page again, on top
@@ -282,6 +315,78 @@ export const ConversationsProvider = ({ children }) => {
       setChatsPaging((prev) => ({ ...prev, loading: false }));
     }
   }, [chatsPaging, applyChatPage]);
+
+  const mapRequest = useCallback((conversation) => ({ ...mapConversationToChat(conversation), request: true }), [mapConversationToChat]);
+
+  const refreshRequestCount = useCallback(() => {
+    getMessageRequestCountRequest().then(setRequestCount).catch(() => {});
+  }, []);
+
+  // T130: the first page of her requests (on top of what is loaded) and how many there are
+  const refreshRequests = useCallback(async () => {
+    refreshRequestCount();
+    const page = await getMessageRequestsRequest();
+    const mapped = page.items.map(mapRequest);
+    mapped.forEach((request) => setChatRequestFlags(request.id, { request: true }));
+    setRequests((current) => mergeChatPages(current, mapped, { fresh: true }));
+    setRequestsPaging((prev) => (prev.nextBefore ? prev : { hasMore: page.hasMore, nextBefore: page.nextBefore, loading: false }));
+  }, [refreshRequestCount, mapRequest, setChatRequestFlags]);
+
+  const loadMoreRequests = useCallback(async () => {
+    if (!requestsPaging.hasMore || requestsPaging.loading) return;
+    setRequestsPaging((prev) => ({ ...prev, loading: true }));
+    try {
+      const page = await getMessageRequestsRequest({ before: requestsPaging.nextBefore });
+      const mapped = page.items.map(mapRequest);
+      mapped.forEach((request) => setChatRequestFlags(request.id, { request: true }));
+      setRequests((current) => mergeChatPages(current, mapped));
+      setRequestsPaging({ hasMore: page.hasMore, nextBefore: page.nextBefore, loading: false });
+    } catch {
+      setRequestsPaging((prev) => ({ ...prev, loading: false }));
+    }
+  }, [requestsPaging, mapRequest, setChatRequestFlags]);
+
+  /** The request left her requests (deleted, or she blocked whoever sent it): nothing is said to the other side. */
+  const forgetRequest = useCallback((conversationId) => {
+    setRequests((current) => current.filter((request) => String(request.id) !== String(conversationId)));
+    setChatRequestFlags(conversationId, NOT_A_REQUEST);
+    refreshRequestCount();
+  }, [setChatRequestFlags, refreshRequestCount]);
+
+  /**
+   * A request was accepted (here, in another session, or the other one accepted hers): it is a normal chat for both.
+   * Hers goes from her requests to the top of the chat list.
+   */
+  const applyRequestAccepted = useCallback((conversationId) => {
+    if (!conversationId) return;
+    const wasRequest = requestFlagsRef.current[conversationId]?.request;
+    const request = requestsRef.current.find((item) => String(item.id) === String(conversationId));
+    setChatRequestFlags(conversationId, NOT_A_REQUEST);
+    setChats((prevChats) => {
+      const existing = prevChats.some((chat) => String(chat.id) === String(conversationId));
+      if (existing) {
+        return prevChats.map((chat) => (String(chat.id) === String(conversationId) ? { ...chat, awaitingAcceptance: false } : chat));
+      }
+      return request ? [{ ...request, request: false }, ...prevChats] : prevChats;
+    });
+    if (wasRequest || request) {
+      setRequests((current) => current.filter((item) => String(item.id) !== String(conversationId)));
+      refreshRequestCount();
+      if (!request) refreshChats().catch(() => {});
+    }
+  }, [setChatRequestFlags, refreshRequestCount, refreshChats]);
+
+  // Accepting it from the open chat: she has read it, as in any chat
+  const acceptRequest = useCallback(async (conversationId) => {
+    await acceptMessageRequestRequest(conversationId);
+    applyRequestAccepted(conversationId);
+    markConversationAsRead(conversationId, chatMessages[conversationId]);
+  }, [applyRequestAccepted, markConversationAsRead, chatMessages]);
+
+  const deleteRequest = useCallback(async (conversationId) => {
+    await deleteMessageRequestRequest(conversationId);
+    forgetRequest(conversationId);
+  }, [forgetRequest]);
 
   const createGroupConversation = useCallback(async ({ groupName, groupMediaId = null, users = [] }) => {
     const normalizedUsers = Array.isArray(users)
@@ -348,6 +453,7 @@ export const ConversationsProvider = ({ children }) => {
     setHistoryError((prev) => (prev[conversationId] ? { ...prev, [conversationId]: false } : prev));
     try {
       const page = await getConversationMessagesRequest(conversationId);
+      setChatRequestFlags(conversationId, page);
       const merged = mergeMessages(chatMessages[conversationId], page.items);
 
       // Messages that arrived by WebSocket while the page was loading are kept (and deduplicated)
@@ -364,7 +470,7 @@ export const ConversationsProvider = ({ children }) => {
       // The user has not seen any message: do not mark as read, let the chat offer a retry (BUG-061)
       setHistoryError((prev) => ({ ...prev, [conversationId]: true }));
     }
-  }, [chatMessages, historyPaging, markConversationAsRead]);
+  }, [chatMessages, historyPaging, markConversationAsRead, setChatRequestFlags]);
 
   const loadOlderMessages = useCallback(async (conversationId) => {
     const paging = historyPaging[conversationId];
@@ -391,6 +497,11 @@ export const ConversationsProvider = ({ children }) => {
     if (!isAuthenticated) {
       setChats([]);
       setChatsPaging(INITIAL_CHATS_PAGING);
+      setRequests([]);
+      setRequestsPaging(INITIAL_REQUESTS_PAGING);
+      setRequestCount(0);
+      requestFlagsRef.current = {};
+      setRequestFlags({});
       setUnreadElsewhere(0);
       setChatMessages({});
       setHistoryPaging({});
@@ -424,16 +535,17 @@ export const ConversationsProvider = ({ children }) => {
     };
 
     loadConversations();
+    refreshRequests().catch(() => {});
 
     return () => {
       mounted = false;
     };
-  }, [isAuthenticated, applyChatPage]);
+  }, [isAuthenticated, applyChatPage, refreshRequests]);
 
   // Latest values for the reconnection catch-up, which must not restart when they change
   const catchUpStateRef = useRef({});
   useEffect(() => {
-    catchUpStateRef.current = { chatMessages, activeChatId, markConversationAsRead, applyChatPage };
+    catchUpStateRef.current = { chatMessages, activeChatId, markConversationAsRead, applyChatPage, refreshRequests };
   });
   const wasConnectedRef = useRef(false);
 
@@ -453,7 +565,8 @@ export const ConversationsProvider = ({ children }) => {
     let cancelled = false;
 
     const catchUp = async () => {
-      const { chatMessages: cached, applyChatPage: applyPage } = catchUpStateRef.current;
+      const { chatMessages: cached, applyChatPage: applyPage, refreshRequests: refreshPendingRequests } = catchUpStateRef.current;
+      refreshPendingRequests().catch(() => {});
 
       try {
         const page = await getMyConversationsRequest();
@@ -619,6 +732,45 @@ export const ConversationsProvider = ({ children }) => {
     });
   }, [activeChatId, sendReadReceipt, buildLastMessagePreview, refreshChats, currentUser?.username]);
 
+  // T130: a message of a request to her. Into the chat (no read receipt), and the request moves up; no banner or
+  // unread count: the only notice is the notification «X quiere hablarte»
+  const handleRequestMessage = useCallback((payload) => {
+    const conversationId = payload?.conversationId;
+    if (!conversationId) return;
+    setChatRequestFlags(conversationId, { request: true });
+    setChatMessages((prev) => ({
+      ...prev,
+      [conversationId]: mergeMessages(prev[conversationId], [{
+        id: payload.id,
+        content: payload.content,
+        senderUsername: payload.senderUsername,
+        senderAvatarUrl: payload.senderAvatarUrl,
+        senderFullName: payload.senderFullName,
+        sentAt: payload.sentAt,
+        cursor: payload.cursor,
+        type: payload.type,
+        systemPayload: payload.systemPayload,
+      }]),
+    }));
+    const known = requestsRef.current.some((request) => String(request.id) === String(conversationId));
+    if (!known) {
+      refreshRequests().catch(() => {});
+      return;
+    }
+    setRequests((current) => {
+      const existing = current.find((request) => String(request.id) === String(conversationId));
+      if (!existing) return current;
+      const updated = {
+        ...existing,
+        lastMsg: buildLastMessagePreview(payload, payload.senderUsername, "INDIVIDUAL"),
+        lastMessageAt: payload.sentAt || existing.lastMessageAt,
+      };
+      return [updated, ...current.filter((request) => request !== existing)];
+    });
+  }, [setChatRequestFlags, refreshRequests, buildLastMessagePreview]);
+
+  const handleRequestAccepted = useCallback((event) => applyRequestAccepted(event?.conversationId), [applyRequestAccepted]);
+
   const handleChatError = useCallback((error) => {
     setChatError({ detail: error?.detail || "No se ha podido enviar el mensaje", at: Date.now() });
   }, []);
@@ -672,7 +824,9 @@ export const ConversationsProvider = ({ children }) => {
     handleNewMessage,
     handleChatError,
     handleConversationRemoved,
-    handleMessageDeleted
+    handleMessageDeleted,
+    handleRequestMessage,
+    handleRequestAccepted
   );
 
   const totalUnreadCount = countUnreadChats(chats) + unreadElsewhere;
@@ -703,7 +857,15 @@ export const ConversationsProvider = ({ children }) => {
         removedChat,
         clearRemovedChat,
         markMessageDeleted: handleMessageDeleted,
-        setChatMute
+        setChatMute,
+        requests,
+        requestsPaging,
+        loadMoreRequests,
+        requestCount,
+        requestFlags,
+        acceptRequest,
+        deleteRequest,
+        forgetRequest
       }}
     >
       {children}

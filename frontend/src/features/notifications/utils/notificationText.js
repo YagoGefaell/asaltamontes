@@ -131,6 +131,9 @@ export function notificationText(notification, options = {}) {
     // T80c (D-065.4b): several occurrences of her series in a row without confirming she went
     case 'EVENT_SERIES_STILL_IN':
       return { text: `¿Sigues en ${quoted(payload.title)}?`, detail: '' }
+    // T130 (D-083): one per request, never per message
+    case 'MESSAGE_REQUEST':
+      return { text: `${who} quiere hablarte`, detail: '' }
     case 'ADDED_TO_GROUP':
       return { text: `${who} te ha añadido al grupo «${payload.groupName || 'sin nombre'}»`, detail: '' }
     case 'POST_COMMENT':
@@ -186,6 +189,8 @@ export function notificationDestination(notification) {
     case 'USER':
       return { to: `/users/${ref}` }
     case 'CONVERSATION':
+      // T130: a request is not in the chat list; Messages finds it among her requests, as from a push
+      if (notification.type === 'MESSAGE_REQUEST') return { to: `/messages?conversation=${ref}` }
       // Messages opens the chat from this state
       return {
         to: '/messages',

@@ -11,6 +11,7 @@ vi.mock('../../../lib/api-client.js', () => ({
 const {
   getMessagesAfterRequest, getMyConversationsRequest, getConversationMessagesRequest, getGroupDetailsRequest, updateGroupRequest,
   addParticipantsRequest, removeParticipantRequest, changeParticipantRoleRequest, leaveGroupRequest,
+  getMessageRequestsRequest, getMessageRequestCountRequest, acceptMessageRequestRequest, deleteMessageRequestRequest,
 } = await import('./messages.service.js')
 
 const page = (ids, hasMore) => ({ items: ids.map((id) => ({ id, cursor: `c${id}` })), hasMore, nextBefore: null })
@@ -104,5 +105,31 @@ describe('group management requests (T12)', () => {
     patch.mockRejectedValue(new Error('Solo las administradoras del grupo pueden hacerlo'))
 
     await expect(updateGroupRequest('g1', {})).rejects.toThrow('Solo las administradoras')
+  })
+})
+
+describe('message requests (T130)', () => {
+  beforeEach(() => { get.mockReset(); post.mockReset(); del.mockReset() })
+
+  it('asks for a page of requests with the opaque cursor, and for how many there are', async () => {
+    get.mockResolvedValueOnce({ items: [{ conversationId: 'r1' }], hasMore: true, nextBefore: 'tok' })
+    expect(await getMessageRequestsRequest({ before: 'tok 0' })).toEqual({ items: [{ conversationId: 'r1' }], hasMore: true, nextBefore: 'tok' })
+    expect(get).toHaveBeenCalledWith('/api/conversations/requests?before=tok+0')
+
+    get.mockResolvedValueOnce({ count: 3 })
+    expect(await getMessageRequestCountRequest()).toBe(3)
+    expect(get).toHaveBeenLastCalledWith('/api/conversations/requests/count')
+  })
+
+  it('accepts and deletes a request by the public id of its chat', async () => {
+    await acceptMessageRequestRequest('r1')
+    await deleteMessageRequestRequest('r1')
+    expect(post).toHaveBeenCalledWith('/api/conversations/r1/request/accept')
+    expect(del).toHaveBeenCalledWith('/api/conversations/r1/request')
+  })
+
+  it('reads whether an opened chat is a request from its history', async () => {
+    get.mockResolvedValueOnce({ items: [], hasMore: false, nextBefore: null, request: true, awaitingAcceptance: false })
+    expect(await getConversationMessagesRequest('r1')).toMatchObject({ request: true, awaitingAcceptance: false })
   })
 })

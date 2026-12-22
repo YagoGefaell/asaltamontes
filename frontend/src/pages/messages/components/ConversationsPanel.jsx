@@ -1,4 +1,4 @@
-import { FiBellOff, FiPlus } from "react-icons/fi";
+import { FiBellOff, FiInbox, FiPlus } from "react-icons/fi";
 import { isMuted } from "../../../features/messages/utils/chatMute";
 import Skeleton from "../../../shared/ui/Skeleton";
 import PageHeader from "../../../shared/ui/PageHeader";
@@ -12,7 +12,7 @@ import LoadMore from "../../../shared/ui/LoadMore";
  * One chat of the list. A muted chat (T55c, D-049; muted from the group info or the profile) shows a crossed bell and
  * its unread count in grey.
  */
-const ChatRow = ({ chat, avatarUrl, initial, onEnterChat, onAvatarError, formatMessageTime }) => {
+export const ChatRow = ({ chat, avatarUrl, initial, onEnterChat, onAvatarError, formatMessageTime }) => {
   const muted = isMuted(chat);
 
   return (
@@ -64,6 +64,23 @@ const ChatRow = ({ chat, avatarUrl, initial, onEnterChat, onAvatarError, formatM
   );
 };
 
+/** T130 (D-083): the row that opens her message requests, like a chat; its count is grey, it is not unread. */
+const RequestsRow = ({ count, onOpen }) => (
+  <button type="button" className="contact-item" onClick={onOpen}>
+    <div className="avatar-wrapper">
+      <div className="contact-avatar contact-avatar--icon" aria-hidden="true">
+        <FiInbox />
+      </div>
+    </div>
+    <div className="contact-info">
+      <span className="contact-name">Solicitudes</span>
+    </div>
+    <span className="unread-count unread-count--muted" role="img" aria-label={`${count} ${count === 1 ? "solicitud" : "solicitudes"}`}>
+      {count > 99 ? "99+" : count}
+    </span>
+  </button>
+);
+
 const ConversationsPane = ({
   loadingChats,
   errorChats,
@@ -77,6 +94,8 @@ const ConversationsPane = ({
   hasMoreChats = false,
   loadingMoreChats = false,
   onLoadMoreChats,
+  requestCount = 0,
+  onOpenRequests,
 }) => {
   return (
     <>
@@ -105,6 +124,8 @@ const ConversationsPane = ({
         {!loadingChats && errorChats && (
           <EmptyState title="No se pudieron cargar las conversaciones." description={errorChats} />
         )}
+
+        {!loadingChats && requestCount > 0 && <RequestsRow count={requestCount} onOpen={onOpenRequests} />}
 
         {!loadingChats && !errorChats && chats.length === 0 && (
           <EmptyNote text="Aún no tienes conversaciones." actionLabel="Crea un grupo" onAction={onCreateGroup} />

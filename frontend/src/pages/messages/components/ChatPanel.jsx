@@ -11,7 +11,7 @@ import { formatDayLabel, formatMessageTime, isSameDay, parseMessageDate } from "
 import { groupSubtitle } from "../../../features/messages/utils/groupSubtitle";
 import { formatDateBadge } from "../../../features/events/utils/eventFormat";
 import { canDeleteMessage, deletedMessageText } from "../../../features/messages/utils/messageModeration";
-import PopoverMenu, { PopoverMenuItem } from "../../../shared/ui/PopoverMenu";
+import PopoverMenu, { OverflowMenu, PopoverMenuItem } from "../../../shared/ui/PopoverMenu";
 import { useLongPress } from "../../../shared/hooks/useLongPress";
 
 // Show the counter only when it matters
@@ -93,6 +93,10 @@ const ChatPane = ({
   onReportMessage,
   canWrite = true,
   lockedText = "Solo la moderación puede escribir en este chat",
+  // T130 (D-083): a request to her: { onAccept, onDelete, onBlock, onReport, busy } in place of the composer
+  requestActions = null,
+  // T130: her request waits for the other one; she already sent her one message
+  awaitingNotice = "",
   onSelectedAvatarError,
   websocketConnected,
   websocketStatus = "connected",
@@ -481,7 +485,16 @@ const ChatPane = ({
       {sendError && (
         <p className="message-send-error" role="alert">{sendError}</p>
       )}
-      {!canWrite ? (
+      {requestActions ? (
+        <div className="message-input message-request-bar" role="group" aria-label="Solicitud de mensaje">
+          <Button variant="outline" disabled={requestActions.busy} onClick={requestActions.onDelete}>Eliminar</Button>
+          <Button variant="primary" disabled={requestActions.busy} onClick={requestActions.onAccept}>Aceptar</Button>
+          <OverflowMenu label="Más opciones de la solicitud" buttonClassName="message-request-more">
+            <PopoverMenuItem onClick={requestActions.onReport}>Denunciar</PopoverMenuItem>
+            <PopoverMenuItem danger onClick={requestActions.onBlock}>Bloquear</PopoverMenuItem>
+          </OverflowMenu>
+        </div>
+      ) : !canWrite ? (
         // T37: "Solo la moderación puede escribir": she reads, and the composer gives way to the reason
         <p className="message-input message-input--locked" role="status">{lockedText}</p>
       ) : (
@@ -508,11 +521,12 @@ const ChatPane = ({
             onPointerDown={(event) => event.preventDefault()}
             onMouseDown={(event) => event.preventDefault()}
             onClick={onSendMessage}
-            disabled={!draftMessage.trim() || !websocketConnected}
+            disabled={!draftMessage.trim() || !websocketConnected || Boolean(awaitingNotice)}
             aria-label="Enviar mensaje"
           >
             <FaPaperPlane aria-hidden="true" />
           </button>
+          {awaitingNotice && <p className="message-awaiting-notice" role="status">{awaitingNotice}</p>}
         </div>
       )}
     </>

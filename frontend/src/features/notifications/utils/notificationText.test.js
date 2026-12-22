@@ -115,6 +115,10 @@ describe('notificationText', () => {
       .toBe('Ana Ruiz te ha añadido al grupo «Domingueras»')
   })
 
+  it('a message request (T130)', () => {
+    expect(notificationText({ type: 'MESSAGE_REQUEST', actor: ana }).text).toBe('Ana Ruiz quiere hablarte')
+  })
+
   it('comment on a post', () => {
     expect(notificationText({ type: 'POST_COMMENT', actor: ana, payload: { excerpt: '¡Qué bonita ruta!' } }))
       .toEqual({ text: 'Ana Ruiz ha comentado tu publicación', detail: '¡Qué bonita ruta!' })
@@ -145,6 +149,11 @@ describe('notificationDestination', () => {
     const destination = notificationDestination({ target: { type: 'CONVERSATION', ref: 'c-1' }, payload: { groupName: 'G' } })
     expect(destination.to).toBe('/messages')
     expect(destination.state.selectedConversation).toEqual({ conversationId: 'c-1', name: 'G' })
+  })
+
+  it('opens a message request by its link, as a push does (T130)', () => {
+    expect(notificationDestination({ type: 'MESSAGE_REQUEST', target: { type: 'CONVERSATION', ref: 'c-1' } }))
+      .toEqual({ to: '/messages?conversation=c-1' })
   })
 
   it('has nowhere to go without a target', () => {
