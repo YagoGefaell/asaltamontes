@@ -202,8 +202,10 @@ const Search = () => {
 
   const showRecents = active && !text.trim();
 
-  // Tapping any result keeps the term in her recents
-  const rememberOnResultClick = () => addRecent(query);
+  // Opening a result keeps the term in her recents; "Reintentar", "Ver todas" or "Borrar búsqueda" do not (BUG-230)
+  const rememberOnResultClick = (e) => {
+    if (e.target.closest("a")) addRecent(query);
+  };
 
   const settledEmpty = (s) => !s.loading && !s.error && s.items.length === 0;
   const nothingFound =

@@ -1,6 +1,6 @@
 # BUG-230 — Buscar guarda el término en recientes con cualquier clic dentro de los resultados
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/search
