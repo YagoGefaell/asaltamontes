@@ -57,24 +57,26 @@ function EventSkeleton() {
  */
 function ResultSection({ title, showTitle, section, render, skeleton, preview, onSeeAll, hideWhenEmpty }) {
   const { items, loading, loadingMore, hasMore, error, loadMore, retry } = section;
-  if (hideWhenEmpty && !loading && !error && items.length === 0) return null;
+  // A failed next page keeps what is loaded, and LoadMore to retry only that page (BUG-223)
+  const failed = Boolean(error) && items.length === 0;
+  if (hideWhenEmpty && !loading && !failed && items.length === 0) return null;
   const shown = preview ? items.slice(0, preview) : items;
 
   return (
     <section className="search-section" aria-label={title} aria-busy={loading || undefined}>
       {showTitle && <h2 className="search-section__title">{title}</h2>}
       {loading && [0, 1, 2].slice(0, preview || 3).map((i) => <div key={i}>{skeleton}</div>)}
-      {!loading && error && (
+      {!loading && failed && (
         <div className="search-error" role="alert">
           <p>{error}</p>
           <Button variant="outline" size="small" onClick={retry}>Reintentar</Button>
         </div>
       )}
-      {!loading && !error && shown.map(render)}
-      {!loading && !error && preview && (items.length > preview || hasMore) && (
+      {!loading && !failed && shown.map(render)}
+      {!loading && !failed && preview && (items.length > preview || hasMore) && (
         <Button variant="ghost" className="search-section__more" onClick={onSeeAll}>Ver todas</Button>
       )}
-      {!loading && !error && !preview && (
+      {!loading && !failed && !preview && (
         <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="search-section__more" />
       )}
     </section>

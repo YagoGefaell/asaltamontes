@@ -169,7 +169,9 @@ const Communities = () => {
     return () => { cancelled = true; };
   }, []);
 
-  const empty = !mine.loading && !mine.error && mine.items.length === 0;
+  // A failed next page keeps what is loaded, and LoadMore to retry only that page (BUG-223)
+  const mineFailed = Boolean(mine.error) && mine.items.length === 0;
+  const empty = !mine.loading && !mineFailed && mine.items.length === 0;
 
   return (
     <div className="communities-page">
@@ -205,14 +207,14 @@ const Communities = () => {
           </ul>
         )}
 
-        {!mine.loading && mine.error && (
+        {!mine.loading && mineFailed && (
           <div className="communities-error" role="alert">
             <p>{mine.error}</p>
             <Button variant="secondary" onClick={mine.retry}>Reintentar</Button>
           </div>
         )}
 
-        {!mine.loading && !mine.error && mine.items.length > 0 && (
+        {!mine.loading && !mineFailed && mine.items.length > 0 && (
           <ul className="my-communities">
             {mine.items.map((community) => (
               <MyCommunityRow key={community.id} community={community} />
@@ -220,7 +222,7 @@ const Communities = () => {
           </ul>
         )}
 
-        {!mine.loading && !mine.error && (
+        {!mine.loading && !mineFailed && (
           <LoadMore hasMore={mine.hasMore} loading={mine.loadingMore} onLoadMore={mine.loadMore} className="communities-load-more" />
         )}
       </section>

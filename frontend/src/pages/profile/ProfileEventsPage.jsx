@@ -55,6 +55,8 @@ function ProfileEventsPage() {
     `organized:${username}`,
     Boolean(username),
   );
+  // A failed next page keeps what is loaded, and LoadMore to retry only that page (BUG-223)
+  const failed = Boolean(error) && items.length === 0;
 
   return (
     <div className="profile-page">
@@ -62,18 +64,18 @@ function ProfileEventsPage() {
       <div className="pf-panel" aria-busy={loading || undefined}>
         {isOwn && <OwnDrafts />}
         {loading && <Rows height="104px" />}
-        {!loading && error && <ErrorBox message={error} onRetry={retry} />}
-        {!loading && !error && items.length === 0 && (
+        {!loading && failed && <ErrorBox message={error} onRetry={retry} />}
+        {!loading && !failed && items.length === 0 && (
           isOwn
             ? <EmptyNote text="No organizas ninguna quedada." actionLabel="Organiza una" to="/events/new" />
             : <EmptyNote text="No hay quedadas a la vista." />
         )}
-        {!loading && !error && items.map((event) => (
+        {!loading && !failed && items.map((event) => (
           <div className="pf-item" key={event.id}>
             <EventCard event={event} origin={EVENT_ORIGINS.PROFILE} />
           </div>
         ))}
-        {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
+        {!loading && !failed && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
       </div>
     </div>
   );
