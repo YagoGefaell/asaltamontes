@@ -460,7 +460,7 @@ export default function EventForm({
           )}
           {hasPoint && (
             <div className="event-form__point">
-              <span>{values.latitude.toFixed(5)}, {values.longitude.toFixed(5)}</span>
+              <span>Punto marcado en el mapa</span>
               <Button variant="ghost" size="small" onClick={() => set({ latitude: null, longitude: null })}>Quitar punto</Button>
             </div>
           )}

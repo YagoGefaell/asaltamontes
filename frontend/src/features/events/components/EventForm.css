@@ -1,8 +1,22 @@
 .event-form {
+  /* T125: it fills the screen so «Siguiente» / «Publicar» / «Guardar cambios» sit at the bottom in every step, as in
+     «Crear comunidad» (Yago, PR 454) */
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-4) var(--space-6);
+  padding: var(--space-3) var(--space-4) 0;
+}
+
+.event-form > .step-actions {
+  margin-top: auto;
+}
+
+/* The page of «Crear / Editar quedada» (EventEditor): a column the form can fill, without a gap under the button */
+.event-detail.event-editor {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
 }
 
 .event-form__row {
@@ -60,6 +74,12 @@
   gap: var(--space-2);
   font-size: var(--text-sm);
   color: var(--text-muted);
+}
+
+/* «Quitar punto» on one line at 360 px, next to «Punto marcado en el mapa» */
+.event-form__point > .btn {
+  flex: none;
+  white-space: nowrap;
 }
 
 .btn.event-form__locate {
