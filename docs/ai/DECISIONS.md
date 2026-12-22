@@ -82,7 +82,8 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Decisión (Yago):** de 20 a 50 testers, **sin fecha**: prima la calidad sobre la velocidad.
 - **Consecuencias:** objetivos de T28 para la Pi: 100 usuarias virtuales concurrentes con p95 < 500 ms en REST y entrega de mensajes < 1 s, con margen sobre las 50 reales. No se recorta alcance para llegar antes.
 
-## D-018 · Mensajes privados abiertos por defecto (2026-10-21)
+## D-018 · Mensajes privados abiertos por defecto (2026-10-21) ⚠
+- ⚠ **Matizada por D-083 (2026-12-22):** «Todas» sigue siendo el valor por defecto, pero las desconocidas llegan como solicitud.
 - **Decisión (Yago):** `dm_policy` por defecto = `EVERYONE` (T13). Cada usuaria puede restringirlo en Ajustes; la seguridad se apoya en bloquear (T13) y denunciar (T23).
 
 ## D-019 · La plataforma será internacional (2026-10-23)
@@ -702,3 +703,8 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
   1. En el feed de Inicio **no hay tarjetas de quedada verticales** intercaladas entre publicaciones, ni al publicarse ni el día antes («Mañana»). Las quedadas solo salen en la franja horizontal de recomendadas (T59b).
   2. «Es mañana» va en la pestaña Quedadas, delante del título del día («Mañana · martes, 16 de diciembre»).
 - **Consecuencias:** `GET /api/feed` no cambia (sin `events`) y no existe `events.published_at` (la V65 de la PR se retira). Si más adelante se quiere avisar de una quedada nueva en Inicio, se hace dentro de la franja, no en el feed.
+
+## D-083 · Solicitudes de mensaje: las desconocidas no entran directas a la bandeja (2026-12-22)
+- **Contexto:** brief M-3 y guía de producto («bandeja de solicitudes para mensajes de desconocidas»), aplazados a fase 2 (BRIEF-GAP-ANALYSIS). Hoy, con «Todas» (D-018), cualquier chat privado entra directo con aviso por mensaje. Yago (2026-12-22) lo propone al hablar de T129: lo más restrictivo por defecto.
+- **Decisión (Yago):** con `dm_policy = EVERYONE`, un chat privado nuevo de una **desconocida** llega como **solicitud**. Es conocida si ella la sigue, si comparten comunidad o si comparten quedada; en esos casos el chat entra directo. Mientras es solicitud: la emisora manda **un solo mensaje**; ella lo lee sin confirmación de lectura y sin enlaces activos, y puede **aceptar**, **eliminar** (sin aviso, y esa persona no puede volver a escribirle durante **30 días**, con el mismo 403 neutro que un bloqueo), **bloquear** o **denunciar**. Llega **un** aviso por solicitud («X quiere hablarte»), no uno por mensaje.
+- **Consecuencias:** sustituye a D-018 en lo que significa «Todas» (el valor por defecto sigue siendo `EVERYONE`). `FOLLOWING`, `MUTUALS` y `NOBODY` no cambian. Los chats existentes no cambian. Los grupos siguen con `dm_policy` (T13). Se implementa en T130 (T130a backend, T130b frontend).
