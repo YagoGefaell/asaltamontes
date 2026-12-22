@@ -1,0 +1,78 @@
+# T131 — Cambiar el idioma de la aplicación (español e inglés, base para más)
+
+- **Estado:** pendiente (🔍 preguntas abiertas para Yago abajo)
+- **Fase:** 7 — idiomas
+- **Depende de:** — (mejor después del bloque 6: T124–T128 tocan textos de las mismas pantallas)
+- **Rama sugerida:** `feat/T131a-i18n-base`, `feat/T131b-i18n-screens`, `feat/T131c-i18n-server`
+- **Cierra bugs:** —
+- **Tamaño:** L (tres PRs: T131a base y ajustes, T131b resto de pantallas, T131c servidor)
+
+## Objetivo
+Pedido por Yago el 2026-12-22: poder cambiar el idioma de la aplicación, con al menos lo básico. Hoy todo el texto está escrito a mano en español dentro de los componentes (D-011), así que añadir un idioma exige sacar los textos a diccionarios. Esta tarea deja esa base, un selector en Ajustes y el inglés completo en las pantallas de uso diario. Añadir otro idioma después (p. ej. gallego) debe ser solo traducir un archivo.
+
+## Contexto
+- **Frontend:** ~207 componentes `.jsx` (sin tests) con los textos en línea; ninguna librería de i18n. Unos 18 archivos formatean fechas y números con `toLocale*`/`Intl` y `es-ES` fijo (p. ej. `features/events/utils/eventFormat.js`, `features/messages/utils/messageDates.js`). Textos fuera de componentes: `features/notifications/utils/notificationText.js`, `utils/validation.js`, `pages/settings/dmPolicyOptions.js`, `eventVisibilityOptions.js`, `features/events/utils/eventFormat.js` (`EVENT_TYPES`). `index.html` tiene `lang="es"`.
+- **Ajustes:** `pages/settings/SettingsMenu.jsx` y pantallas hermanas (`PrivacySettings`, `NotificationSettings`…), modelo para la nueva.
+- **Servidor:** los mensajes de error para la usuaria salen en español desde las excepciones de dominio (`common/exceptions`, ~376 `new …Exception("…")`) y la app los muestra tal cual (precedente BUG-046, T123). Los textos de push se montan en `push/service/PushContentFactory.java`. El correo va por `infrastructure/mail/`. No hay `MessageSource` ni `messages.properties`.
+- **Usuaria:** `user/domain/UserAccount.java` / `UserProfile.java`. Sin campo de idioma.
+- **Textos legales** (`features/legal/legalDocuments.js`, `infoDocuments.js`, `TERMS_VERSION`): en español con valor jurídico.
+
+## Decisión propuesta (D-084, sustituye a D-011 solo en lo de la interfaz)
+1. La interfaz admite varios idiomas; **español** es el idioma por defecto y el de referencia (los textos nuevos se escriben primero en español). Código, identificadores, commits y `docs/ai/` siguen como en D-011.
+2. Idiomas de esta tarea: **español e inglés**. Más idiomas, cuando Yago los pida, como un archivo de traducción más.
+3. **Idioma inicial:** el del navegador si es uno de los admitidos; si no, español. La elección en Ajustes manda sobre el navegador y se guarda en la cuenta (para que el servidor escriba push y correos en ese idioma) y en `localStorage` (para las pantallas sin sesión).
+4. Los textos legales se quedan en español en todos los idiomas, con una línea que lo diga en inglés, hasta tener una traducción revisada.
+5. El contenido de las usuarias (publicaciones, nombres de quedadas, mensajes) no se traduce.
+
+## Alcance
+### T131a — Base y Ajustes (frontend + columna de idioma)
+- Librería: **`i18next` + `react-i18next`** (plurales, interpolación, carga perezosa por idioma). Alternativa si Yago prefiere no añadir dependencias: un `t()` propio sobre JSON con `Intl.PluralRules`. Diccionarios en `frontend/src/i18n/{es,en}.json`, claves por pantalla (`settings.language.title`).
+- `index.html` y `<html lang>` siguen al idioma elegido.
+- Fechas y números: una utilidad (`shared/utils/locale.js`) que da el locale activo a `Intl`; sustituir los `es-ES` fijos.
+- **Ajustes → Idioma:** fila nueva en `SettingsMenu` («Idioma · Español») que abre una lista de opción única con el nombre de cada idioma en su propio idioma («Español», «English»). Cambia al momento, sin recargar.
+- Persistencia en la cuenta: migración Flyway (`/new-migration`) con `user_profile.locale varchar(8) not null default 'es'` (o en `user_account`, lo que encaje con el resto de preferencias); `GET /api/users/me` lo devuelve y el endpoint de ajustes existente lo cambia (validar contra la lista de admitidos). Sin endpoint nuevo si el de preferencias ya vale.
+- Pantallas traducidas en esta PR: navegación (barra inferior, cabeceras), acceso (login, registro, recuperar contraseña), Ajustes y `validation.js`.
+- Un test o script que falle si una clave existe en `es.json` y no en `en.json` (o al revés).
+### T131b — Resto de pantallas (frontend)
+- Inicio, Quedadas (lista, calendario, ficha, crear/editar), Mensajes (incluidas solicitudes), Comunidades, Perfil, Buscar/Explorar, Notificaciones (`notificationText.js`), avisos y estados vacíos.
+- Puede dividirse en varias PRs por dominio si pasa de ~1 día. El panel de administración queda fuera.
+### T131c — Servidor
+- Errores para la usuaria: `MessageSource` de Spring con `messages_es.properties` / `messages_en.properties` y `Accept-Language` (el front lo envía desde `lib/api-client.js` con el idioma activo). Las excepciones de dominio pasan una clave en lugar del texto; el manejador global resuelve el texto. Hacerlo por dominios, sin tocar el diseño de la autenticación (D-012): en `auth` solo cambia de dónde sale el texto; el mensaje de acceso sigue sin distinguir usuaria inexistente de contraseña mala (pasar `security-reviewer`).
+- Push y correos: `PushContentFactory` y las plantillas de correo usan el `locale` guardado de la destinataria.
+### Infra / BD
+- La migración de T131a. Nada más.
+
+## Fuera de alcance
+- Traducir los textos legales (requiere revisión jurídica).
+- El panel de administración y los mensajes de moderación internos.
+- Traducir contenido de usuarias.
+- Idiomas distintos de español e inglés (se añaden después con otro archivo).
+- Detectar el idioma por IP o región.
+
+## Criterios de aceptación
+- [ ] En Ajustes → Idioma se elige «English» y la interfaz cambia al momento, sin recargar; al volver a entrar sigue en inglés, también en otro dispositivo con la misma cuenta.
+- [ ] Sin sesión, la app sale en el idioma del navegador (si es inglés) o en español.
+- [ ] Fechas («Este domingo», horas, meses del calendario) y plurales salen bien en los dos idiomas.
+- [ ] `<html lang>` coincide con el idioma activo.
+- [ ] No queda texto visible en español en inglés en las pantallas del alcance de cada PR (salvo legales y contenido de usuarias).
+- [ ] Los errores del servidor y los push salen en el idioma de la usuaria (T131c).
+- [ ] El español se ve exactamente igual que antes (mismos textos).
+- [ ] Ningún texto se sale a lo ancho en inglés a 360 px (el inglés suele ser más corto, pero no siempre).
+
+## Tests requeridos
+- T131a: test del selector de idioma (cambia los textos y `lang`), del idioma inicial (navegador / guardado / por defecto), de la utilidad de locale; IT del campo `locale` en `/api/users/me` y de que rechaza un idioma no admitido; comprobación de claves iguales en `es.json` y `en.json`.
+- T131b: los tests existentes siguen pasando en español (el idioma de los tests es `es`); un test por dominio que monte una pantalla en inglés.
+- T131c: IT de un error de dominio con `Accept-Language: en` y sin cabecera (español); test de `PushContentFactory` en inglés.
+- `/ui-review` de Ajustes → Idioma y de las pantallas tocadas en inglés, 390 y 360 px, claro y oscuro.
+
+## Preguntas abiertas para Yago
+1. ¿Español e inglés bastan para «los básicos», o quieres también **gallego** desde el principio (la demo está en Santiago)?
+2. ¿Te vale `i18next` como dependencia, o prefieres el `t()` propio sin librerías?
+3. ¿Los textos legales se quedan en español con un aviso en inglés (propuesta) o hace falta traducirlos ya?
+4. ¿Push y correos en el idioma de la usuaria (T131c) entran ahora o basta con la interfaz?
+
+## Notas y riesgos
+- Es el cambio más extenso de la app en número de archivos: conviene hacerlo con pocas PRs abiertas a la vez y después del bloque 6 para no chocar con T124–T128.
+- Los tests actuales buscan textos en español (`getByText('…')`): fijar `es` en el setup de vitest para que no cambien.
+- El tono de la app (femenino, cercano, frases cortas) también vale en inglés; los plurales y el género los resuelven los diccionarios, no el código.
+- `TERMS_VERSION` no cambia por traducir la interfaz.
