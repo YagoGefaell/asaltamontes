@@ -67,6 +67,7 @@ Aprobados por Yago sobre maquetas (2026-12-21). Van **detrás de los bloques 1�
 | 23 | [T126 Pantallas cortas sin desplazamiento sobrante](tasks/T126-short-screens-extra-scroll.md) | — | S |
 | 24 | [T127 Sin conexión: un aviso claro con «Reintentar»](tasks/T127-offline-notice.md) | T122 | M. Lo ocasional. Mejor con BUG-219 mergeado |
 | 25 | [T128 Ordenador: la misma columna central](tasks/T128-desktop-central-column.md) | — | S. Después de T124–T126 |
+| 26 | [T129 Cuenta privada: sus quedadas, «Seguidoras» por defecto](tasks/T129-private-account-followers-default.md) | — | S. Privacidad: va antes de T122 (Yago, 2026-12-22). Migración Flyway |
 
 ## Después (lo operativo de Yago y lo diferido)
 
