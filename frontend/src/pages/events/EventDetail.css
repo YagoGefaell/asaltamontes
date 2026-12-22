@@ -20,6 +20,14 @@
   padding: var(--space-4);
 }
 
+.event-detail__title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
 .event-detail__cancelled {
   margin: 0;
   padding: var(--space-3);

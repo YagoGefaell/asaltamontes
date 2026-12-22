@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDateBadge, formatEventDateTime, formatPaceRange, formatViewerDateTime, formatWhen } from './eventFormat.js'
+import { formatDateBadge, formatEventDateTime, formatPaceRange, formatViewerDateTime, formatWhen, formatSoon, eventTypeLabel } from './eventFormat.js'
 
 // Monday 1 December 2026, 10:00 in Madrid
 const NOW = Date.parse('2026-12-01T09:00:00Z')
@@ -52,5 +52,29 @@ describe('formatPaceRange', () => {
     expect(formatPaceRange(390, 420)).toBe('6:30–7:00 min/km')
     expect(formatPaceRange(390, null)).toBe('6:30 min/km')
     expect(formatPaceRange(null, null)).toBe('')
+  })
+})
+
+describe('formatSoon (T124)', () => {
+  const soon = (iso) => formatSoon(iso, 'Europe/Madrid', 'es-ES', NOW)
+
+  it('only says it when it adds to the full date: within the next week', () => {
+    expect(soon('2026-12-01T18:30:00Z')).toBe('Hoy 19:30')
+    expect(soon('2026-12-02T08:30:00Z')).toBe('Mañana 9:30')
+    expect(soon('2026-12-06T08:00:00Z')).toBe('Este domingo 9:00')
+    expect(soon('2026-12-07T07:00:00Z')).toBe('En 6 días · 8:00')
+  })
+
+  it('is null for a past event or one a week or more ahead', () => {
+    expect(soon('2026-11-30T09:00:00Z')).toBeNull()
+    expect(soon('2026-12-08T09:00:00Z')).toBeNull()
+  })
+})
+
+describe('eventTypeLabel (T124, Q-6)', () => {
+  it('says «Entreno» when no community organizes it', () => {
+    expect(eventTypeLabel({ type: 'TRAINING', hostedByCommunity: false })).toBe('Entreno')
+    expect(eventTypeLabel({ type: 'TRAINING', hostedByCommunity: true })).toBe('Entreno de comunidad')
+    expect(eventTypeLabel({ type: 'MEETUP' })).toBe('Salida abierta')
   })
 })

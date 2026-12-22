@@ -20,8 +20,8 @@ import PublishedPanel from '../../features/events/components/PublishedPanel.jsx'
 import LiveLabel from '../../features/events/components/LiveLabel.jsx'
 import { EVENT_ORIGINS } from '../../features/events/utils/eventOrigins.js'
 import {
-  EVENT_LEVELS, EVENT_TERRAINS, EVENT_TYPES, directionsUrl, formatDateBadge, formatDistance, formatDuration,
-  formatEventDateTime, formatPaceRange, formatTime, formatViewerDateTime, formatWhen,
+  EVENT_LEVELS, EVENT_TERRAINS, directionsUrl, eventTypeLabel, formatDateBadge, formatDistance, formatDuration,
+  formatEventDateTime, formatPaceRange, formatSoon, formatTime, formatViewerDateTime,
 } from '../../features/events/utils/eventFormat.js'
 import Avatar from '../../shared/ui/Avatar.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
@@ -206,6 +206,28 @@ function Attendees({ event, count, refreshKey, canChooseHost, onHostChanged }) {
   )
 }
 
+/**
+ * T124: whether the header's one-line title is cut, measured (not counted in letters) and again on every resize. Returns
+ * the ref to put on the title and the answer.
+ */
+function useTruncated(text) {
+  const [node, setNode] = useState(null)
+  const [truncated, setTruncated] = useState(false)
+  useEffect(() => {
+    if (!node) return undefined
+    const check = () => setTruncated(node.scrollWidth > node.clientWidth)
+    check()
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', check)
+      return () => window.removeEventListener('resize', check)
+    }
+    const observer = new ResizeObserver(check)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [node, text])
+  return [setNode, truncated]
+}
+
 export default function EventDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -218,6 +240,7 @@ export default function EventDetail() {
   // T69a: where she came from (the link's router state), measured on the first load and with her «Voy»; OTHER without one
   const [origin] = useState(() => location.state?.origin || EVENT_ORIGINS.OTHER)
   const { event, setEvent, loading, error, refetch } = useEvent(id, { origin })
+  const [titleRef, titleCut] = useTruncated(event?.title)
   // T64a (UX-8): right after publishing, the final card and «Compartir por WhatsApp» on top. Only that first time: the
   // mark is taken out of the history entry, so going back to it or reloading shows the plain event
   const [justPublished] = useState(() => Boolean(location.state?.published))
@@ -309,6 +332,7 @@ export default function EventDetail() {
   const viewerTime = formatViewerDateTime(event.startsAt, event.timezone)
   const isOrganizer = Boolean(username) && event.organizerUsername === username
   const badge = formatDateBadge(event.startsAt, event.timezone)
+  const soon = formatSoon(event.startsAt, event.timezone)
   // issue 469: inline after «Quedada de …», instead of a separate «Eres la organizadora» pill
   const organizes = isOrganizer && <span className="event-detail__organizes"> · Organizas</span>
   const barShown = !isOrganizer &&!['DRAFT', 'CANCELLED', 'FINISHED'].includes(event.status)
@@ -348,12 +372,14 @@ export default function EventDetail() {
           </>
         )}
       >
-        <h1 className="event-detail__header-title">{event.title}</h1>
+        <h1 ref={titleRef} className="event-detail__header-title">{event.title}</h1>
       </PageHeader>
 
       {event.imageUrl && <img className="event-detail__cover" src={event.imageUrl} alt="" />}
 
       <div className="event-detail__content">
+        {/* T124: the whole title when the header cuts it; the heading already says it to a screen reader */}
+        {titleCut && <p className="event-detail__title" aria-hidden="true">{event.title}</p>}
         {justPublished && event.status === 'SCHEDULED' && <PublishedPanel event={event} />}
 
         {event.status === 'DRAFT' && (
@@ -387,11 +413,11 @@ export default function EventDetail() {
             {badge.year && <span className="event-hero__year">{badge.year}</span>}
           </div>
           <div className="event-hero__text">
-            <p className="event-hero__soon">{formatWhen(event.startsAt, event.timezone)}</p>
+            {soon && <p className="event-hero__soon">{soon}</p>}
             <p className="event-detail__when">{formatEventDateTime(event.startsAt, event.timezone)}</p>
             {viewerTime && <p className="event-detail__viewer-time">Tu hora: {viewerTime}</p>}
             <p className="event-detail__muted">
-              {[EVENT_TYPES[event.type] ?? event.type, formatDuration(event.durationMin)].filter(Boolean).join(' · ')}
+              {[eventTypeLabel(event), formatDuration(event.durationMin)].filter(Boolean).join(' · ')}
             </p>
           </div>
         </section>
@@ -483,8 +509,11 @@ export default function EventDetail() {
         <section className="event-detail__section">
           <div className="event-detail__section-head">
             {/* No «Van X de Y» (Yago, T80c review): the avatars and «Ver todas» say who goes */}
+            {/* T124: no «0 fueron» */}
             {event.attendedCount != null ? (
-              <span className="event-detail__muted">{event.attendedCount === 1 ? '1 fue' : `${event.attendedCount} fueron`}</span>
+              event.attendedCount > 0 && (
+                <span className="event-detail__muted">{event.attendedCount === 1 ? '1 fue' : `${event.attendedCount} fueron`}</span>
+              )
             ) : (
               event.maybeCount > 0 && <span className="event-detail__muted">{event.maybeCount} puede que sí</span>
             )}

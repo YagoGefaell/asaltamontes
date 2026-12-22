@@ -131,6 +131,21 @@ export function formatWhen(iso, timeZone, locale, now = Date.now()) {
   return `${parts.join(' ')} · ${time}`
 }
 
+/**
+ * T124: the detail's orange line, only when it adds to the full date below: «Hoy», «Mañana», «Este domingo», «En 5 días».
+ * Null for a past event or one a week or more ahead.
+ */
+export function formatSoon(iso, timeZone, locale, now = Date.now()) {
+  const days = daysBetween(new Date(now), new Date(iso), timeZone)
+  return days >= 0 && days < 7 ? formatWhen(iso, timeZone, locale, now) : null
+}
+
+/** T124 (Q-6): the type in the detail; a training no community organizes is just «Entreno». */
+export function eventTypeLabel(event) {
+  if (event.type === 'TRAINING' && !event.hostedByCommunity) return 'Entreno'
+  return EVENT_TYPES[event.type] ?? event.type
+}
+
 /** "sábado, 25 de octubre · 09:30" at the event's place (with the year when it is not this year); adds the zone when it differs from the viewer's. */
 export function formatEventDateTime(iso, timeZone, locale, viewerZone = browserZone(), now = Date.now()) {
   const date = new Date(iso)
