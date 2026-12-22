@@ -1,6 +1,6 @@
 # BUG-231 — Las tarjetas de quedadas ya pasadas ofrecen «Ya vas» y salir da 409
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado
 - **Área:** frontend/events

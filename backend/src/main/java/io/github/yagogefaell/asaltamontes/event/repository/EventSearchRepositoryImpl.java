@@ -299,6 +299,7 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
     private static void selectSummary(CriteriaBuilder cb, CriteriaQuery<EventSummaryDto> query, Root<Event> e,
             Join<Object, Object> community) {
         Join<Object, Object> organizer = e.join("organizer");
+        Instant now = Instant.now();
         query.select(cb.construct(EventSummaryDto.class,
                 e.get("publicId"), e.get("title"), e.get("type"), e.get("startsAt"), e.get("timezone"),
                 e.get("meetingPointName"), e.get("city"), e.get("distanceKm"), e.get("elevationGainM"),
@@ -310,7 +311,7 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
                 organizer.get("username"),
                 cb.<Boolean>selectCase().when(cb.isNotNull(organizer.get("verifiedAt")), true).otherwise(false),
                 e.get("imageUrl"),
-                e.get("latitude"), e.get("longitude"), inProgress(cb, e, Instant.now()),
+                e.get("latitude"), e.get("longitude"), inProgress(cb, e, now), finished(cb, e, now),
                 e.get("level"), e.get("terrain"), e.get("paceMinSPerKm"), e.get("paceMaxSPerKm"),
                 e.get("noOneLeftBehind"), e.get("hostedByCommunity")));
     }
@@ -329,6 +330,16 @@ public class EventSearchRepositoryImpl implements EventSearchRepository {
     private static Expression<Boolean> inProgress(CriteriaBuilder cb, Root<Event> e, Instant now) {
         return cb.<Boolean>selectCase()
                 .when(cb.and(cb.lessThanOrEqualTo(e.get("startsAt"), now), endsAtOrAfter(cb, e, now)), true)
+                .otherwise(false);
+    }
+
+    /** Over at {@code now} (BUG-231), as {@link EventSchedule#isOver}: its end, or its start plus the default duration, is before it. */
+    private static Expression<Boolean> finished(CriteriaBuilder cb, Root<Event> e, Instant now) {
+        return cb.<Boolean>selectCase()
+                .when(cb.or(
+                        cb.lessThan(e.get("endsAt"), now),
+                        cb.and(cb.isNull(e.get("endsAt")),
+                                cb.lessThan(e.get("startsAt"), now.minus(EventSchedule.DEFAULT_DURATION)))), true)
                 .otherwise(false);
     }
 
