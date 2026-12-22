@@ -322,23 +322,8 @@
   border: 1px dashed var(--text-muted);
 }
 
-.event-card__state--cancel {
-  background: var(--danger-soft);
-  color: var(--danger);
-}
-
 .event-card--draft {
   border-style: dashed;
-}
-
-.event-card--cancel .event-card__title {
-  text-decoration: line-through;
-  color: var(--text-muted);
-}
-
-.event-card--cancel .event-card__date {
-  background: var(--surface-2);
-  color: var(--text-muted);
 }
 
 .event-card__error {

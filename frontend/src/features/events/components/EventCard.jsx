@@ -111,7 +111,8 @@ function CardAction({ event, onChange, origin }) {
     setError('')
     return action()
   }
-  if (event.status === 'FINISHED') return null
+  // BUG-231: over, nothing to do from the card, not even leaving for whoever went (the detail returns FINISHED)
+  if (event.finished || event.status === 'FINISHED') return null
   if (currentUser?.username && event.organizerUsername === currentUser.username) {
     return <span className="event-card__tag"><EventIcon name="flag" />Organizas</span>
   }
@@ -165,20 +166,18 @@ export default function EventCard({
   const event = !onChange && own?.id === given.id ? own : given
   const anon = !currentUser
   const compact = variant === 'compact'
-  const cancelled = event.status === 'CANCELLED'
   const badge = formatDateBadge(event.startsAt, event.timezone)
   const time = formatTime(event.startsAt, event.timezone)
   const place = ofOrganizer ? null : event.meetingPointName || event.city
   const live = event.inProgress
   // In progress: a quiet «● En curso» in the when line, the block stays the date or time (Yago, PR 463)
   const when = grouped ? null : live ? `desde las ${time}` : formatWhen(event.startsAt, event.timezone)
-  const className = ['event-card', compact && 'event-card--compact', draft && 'event-card--draft', cancelled && 'event-card--cancel']
+  const className = ['event-card', compact && 'event-card--compact', draft && 'event-card--draft']
     .filter(Boolean)
     .join(' ')
 
   let action = null
   if (draft) action = <span className="event-card__state event-card__state--draft">Borrador</span>
-  else if (cancelled) action = <span className="event-card__state event-card__state--cancel">Cancelada</span>
   else if (!anon) action = <CardAction event={event} onChange={onChange ?? setOwn} origin={origin} />
 
   return (

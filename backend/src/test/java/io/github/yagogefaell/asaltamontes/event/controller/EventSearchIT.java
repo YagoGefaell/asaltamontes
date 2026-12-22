@@ -287,6 +287,7 @@ class EventSearchIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.content[0].inProgress").value(true))
                 .andExpect(jsonPath("$.content[1].inProgress").value(true))
                 .andExpect(jsonPath("$.content[2].inProgress").value(false))
+                .andExpect(jsonPath("$.content[*].finished").value(contains(false, false, false)))
                 .andExpect(jsonPath("$.totalElements").value(3));
         // Mis quedadas and the organizer's own listing
         titles(ana, "city", city, "organizer", "me").andExpect(jsonPath("$.totalElements").value(3));
@@ -321,7 +322,8 @@ class EventSearchIT extends AbstractIntegrationTest {
         // reaching back: the ones she organized or went to, not somebody else's
         titles(ana, "city", city, "attending", "me", "from", from, "to", to)
                 .andExpect(jsonPath("$.content[*].title").value(contains(t(city, "organizada"), t(city, "fui"))))
-                .andExpect(jsonPath("$.content[*].inProgress").value(contains(false, false)));
+                .andExpect(jsonPath("$.content[*].inProgress").value(contains(false, false)))
+                .andExpect(jsonPath("$.content[*].finished").value(contains(true, true)));
         // she does not see what she has no part in, even reaching back
         titles(ana, "city", city, "attending", "me", "from", from)
                 .andExpect(jsonPath("$.content[*].title").value(not(hasItem(t(city, "ajena")))));

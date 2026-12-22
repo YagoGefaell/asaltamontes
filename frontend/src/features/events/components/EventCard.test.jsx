@@ -159,6 +159,15 @@ describe('EventCard (T58b, UX-1)', () => {
     expect(screen.queryByRole('button', { name: 'Voy' })).not.toBeInTheDocument()
   })
 
+  it('over: no action, not even «Ya vas» or «En espera» for whoever went (BUG-231)', () => {
+    const past = { finished: true, startsAt: new Date(Date.now() - 86400000).toISOString() }
+    const { unmount } = card({ ...past, myStatus: 'GOING' })
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    unmount()
+    card({ ...past, myStatus: 'WAITLIST' })
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
   it('in progress in a day section: the block gives the time, so the line does not repeat it', () => {
     const { container } = card({ inProgress: true, startsAt: new Date(Date.now() - 600000).toISOString() }, { grouped: true })
     expect(container.querySelector('.event-card__when').textContent).not.toMatch(/desde/)
