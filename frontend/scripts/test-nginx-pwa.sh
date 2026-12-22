@@ -16,6 +16,15 @@ fi
 grep -qE '^\s*access_log /var/log/nginx/access.log no_query;' nginx.conf || { echo "FAIL falta el access_log no_query del servidor"; exit 1; }
 echo "ok   log de acceso sin query string"
 
+# BUG-226: nginx debe dejar pasar todo lo que el backend acepta (multipart max-request-size), para que el rechazo
+# por tamaño lo haga siempre el backend con su JSON y no nginx con un 413 en HTML.
+NGINX_MB=$(sed -nE 's/^\s*client_max_body_size ([0-9]+)m;.*/\1/p' nginx.conf | head -1)
+BACKEND_MB=$(sed -nE 's/^spring\.servlet\.multipart\.max-request-size=([0-9]+)MB.*/\1/p' \
+  ../backend/src/main/resources/application.properties)
+[ -n "$NGINX_MB" ] && [ -n "$BACKEND_MB" ] && [ "$NGINX_MB" -gt "$BACKEND_MB" ] \
+  || { echo "FAIL client_max_body_size (${NGINX_MB:-?}m) no supera max-request-size (${BACKEND_MB:-?}MB)"; exit 1; }
+echo "ok   client_max_body_size ${NGINX_MB}m > max-request-size ${BACKEND_MB}MB"
+
 docker run --rm \
   --add-host backend:127.0.0.1 \
   -v "$PWD/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
@@ -39,5 +48,10 @@ docker run --rm \
     check /index.html "Cache-Control: no-cache" "no-cache"
     check /manifest.webmanifest "Content-Type: application/manifest\+json" "tipo manifest"
     check /assets/'"$ASSET"' "Cache-Control: public, max-age=31536000, immutable" "inmutable"
+    # BUG-226: una subida de 10.5 MB pasa nginx hacia el backend (aqui no hay backend: 502, no 413)
+    head -c 11010048 /dev/zero > /tmp/big
+    # curl y no wget: el wget de busybox no manda Content-Length y nginx no llega a aplicar el limite
+    st=$(curl -s -o /dev/null -w "%{http_code}" --data-binary @/tmp/big "http://127.0.0.1/api/media" || true)
+    if [ "$st" = 413 ]; then echo "FAIL /api/media 10.5 MB cortado por nginx ($st)"; fail=1; else echo "ok   /api/media 10.5 MB llega al backend ($st)"; fi
     exit $fail
   '
