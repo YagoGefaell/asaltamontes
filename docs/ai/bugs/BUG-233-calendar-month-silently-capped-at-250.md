@@ -1,6 +1,6 @@
 # BUG-233 — El calendario de Quedadas corta el mes en 250 quedadas sin avisar
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
 - **Confianza:** confirmado
 - **Área:** frontend/events
@@ -18,3 +18,6 @@ Con más de 250 quedadas visibles en un mes (script de datos), abrir el calendar
 
 ## Arreglo propuesto
 Pedir solo el día elegido (`from`/`to` de ese día, paginado como una lista) y los puntos del mes con un endpoint de recuentos por día, o al menos usar `size: 50` y avisar cuando `hasMore` siga siendo true tras la última página. Ajustar el comentario.
+
+## Resolución
+Arreglo mínimo en el frontend (sin endpoint nuevo ni cambios visuales): `useMonthEvents` pide páginas de 50 (el máximo del servidor) y sigue paginando hasta `hasMore = false`. El tope de páginas sube a 100 (5000 quedadas al mes) y solo frena un bucle desbocado; también se corta si una página llega vacía. Test: `useMonthEvents.test.jsx`. Si algún día el volumen lo pide, el paso siguiente es el endpoint de recuentos por día que proponía la ficha.
