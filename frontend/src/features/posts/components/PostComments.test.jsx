@@ -100,6 +100,23 @@ describe('PostComments', () => {
     expect(onCountChange).toHaveBeenCalledWith(1)
   })
 
+  it('a comment sent before the next page loads stays after the older ones (BUG-222)', async () => {
+    const at = (minute) => `2026-12-01T10:${String(minute).padStart(2, '0')}:00Z`
+    getCommentsRequest
+      .mockResolvedValueOnce({ items: [comment('c1', { createdAt: at(1) })], nextBefore: 'cur' })
+      .mockResolvedValueOnce({ items: [comment('c2', { createdAt: at(2) }), comment('c9', { body: 'Mío', createdAt: at(9) })], nextBefore: null })
+    createCommentRequest.mockResolvedValue(comment('c9', { body: 'Mío', createdAt: at(9) }))
+    renderComments()
+    await screen.findByText('texto c1')
+    fireEvent.change(screen.getByLabelText('Escribe un comentario'), { target: { value: 'Mío' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar comentario' }))
+    await screen.findByText('Mío')
+    fireEvent.click(screen.getByRole('button', { name: 'Cargar más comentarios' }))
+    await screen.findByText('texto c2')
+    const texts = screen.getAllByRole('listitem').map((li) => li.querySelector('.post-comment__text').textContent)
+    expect(texts).toEqual([expect.stringContaining('texto c1'), expect.stringContaining('texto c2'), expect.stringContaining('Mío')])
+  })
+
   it('shows why she cannot comment, in place', async () => {
     getCommentsRequest.mockResolvedValue({ items: [], nextBefore: null })
     createCommentRequest.mockRejectedValue(Object.assign(new Error('x'), { status: 403 }))

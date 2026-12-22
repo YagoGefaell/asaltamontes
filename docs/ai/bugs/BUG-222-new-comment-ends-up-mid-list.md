@@ -1,8 +1,8 @@
 # BUG-222 — Un comentario enviado con páginas sin cargar queda en medio de la conversación
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** baja
-- **Confianza:** probable
+- **Confianza:** confirmado (test que lo reproduce en `PostComments.test.jsx`)
 - **Área:** frontend/posts
 - **Tarea que lo resuelve:** ninguna (PR `fix/` propia)
 - **Detectado:** 2026-12-21, bug hunt de publicaciones y feed
