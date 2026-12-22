@@ -81,7 +81,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
     // conversations helps here, and one on last_message_at would slow down every message (EXPLAIN in #44).
     // A private chat is named by her full name, or her username when she has none; the username travels apart (T108).
     // Three queries instead of optional parameters, so PostgreSQL always gets typed ones (as in MessageRepository).
-    // Archived chats (T65c) are read from where they belong, not from the list.
+    // Archived chats (T65c) are read from where they belong, not from the list, and so are her requests (T130a).
+    // awaitingAcceptance: her private chat is a request the other has not accepted (or deleted: she must not know).
     @Query("""
         SELECT new io.github.yagogefaell.asaltamontes.message.dto.ChatSummaryDto(
             c.publicId,
@@ -99,7 +100,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             c.lastMessage,
             lastSender.username,
             c.lastMessageAt,
-            me.mutedUntil
+            me.mutedUntil,
+            CASE WHEN other.requestState IS NOT NULL THEN true ELSE false END
         )
         FROM Conversation c
         JOIN c.participants me ON me.user.username = :username
@@ -109,7 +111,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             AND c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.INDIVIDUAL
         LEFT JOIN other.user otherUser
         LEFT JOIN otherUser.profile otherProfile
-        WHERE me.user.username = :username AND c.archivedAt IS NULL
+        WHERE me.user.username = :username AND c.archivedAt IS NULL AND me.requestState IS NULL
         ORDER BY c.lastMessageAt DESC NULLS LAST, c.id DESC
     """)
     List<ChatSummaryDto> findChatsForUser(@Param("username") String username, Limit limit);
@@ -131,7 +133,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             c.lastMessage,
             lastSender.username,
             c.lastMessageAt,
-            me.mutedUntil
+            me.mutedUntil,
+            CASE WHEN other.requestState IS NOT NULL THEN true ELSE false END
         )
         FROM Conversation c
         JOIN c.participants me ON me.user.username = :username
@@ -141,7 +144,7 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             AND c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.INDIVIDUAL
         LEFT JOIN other.user otherUser
         LEFT JOIN otherUser.profile otherProfile
-        WHERE me.user.username = :username AND c.archivedAt IS NULL
+        WHERE me.user.username = :username AND c.archivedAt IS NULL AND me.requestState IS NULL
           AND (c.lastMessageAt < :beforeAt
                OR (c.lastMessageAt = :beforeAt AND c.id < :beforeId)
                OR c.lastMessageAt IS NULL)
@@ -167,7 +170,8 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             c.lastMessage,
             lastSender.username,
             c.lastMessageAt,
-            me.mutedUntil
+            me.mutedUntil,
+            CASE WHEN other.requestState IS NOT NULL THEN true ELSE false END
         )
         FROM Conversation c
         JOIN c.participants me ON me.user.username = :username
@@ -177,13 +181,81 @@ public interface ConversationRepository extends JpaRepository<Conversation, Long
             AND c.type = io.github.yagogefaell.asaltamontes.message.domain.ChatType.INDIVIDUAL
         LEFT JOIN other.user otherUser
         LEFT JOIN otherUser.profile otherProfile
-        WHERE me.user.username = :username AND c.archivedAt IS NULL
+        WHERE me.user.username = :username AND c.archivedAt IS NULL AND me.requestState IS NULL
           AND c.lastMessageAt IS NULL AND c.id < :beforeId
         ORDER BY c.lastMessageAt DESC NULLS LAST, c.id DESC
     """)
     // The cursor is already among the chats without messages (they go last)
     List<ChatSummaryDto> findChatsWithoutMessagesForUserBefore(@Param("username") String username, @Param("beforeId") Long beforeId,
                                                                Limit limit);
+
+    // T130a (D-083): her pending requests, by cursor over (last_message_at DESC, id DESC). Only those with a message
+    // (an opened chat with nothing in it is no request yet) and from accounts still there. Starts from the partial index
+    // of her pending participations, so it only sorts her requests.
+    @Query("""
+        SELECT new io.github.yagogefaell.asaltamontes.message.dto.ChatSummaryDto(
+            c.publicId,
+            COALESCE(NULLIF(TRIM(otherProfile.fullName), ''), otherUser.username),
+            otherUser.username,
+            otherProfile.profilePictureUrl,
+            c.type,
+            me.unreadCount,
+            c.lastMessage,
+            lastSender.username,
+            c.lastMessageAt,
+            me.mutedUntil,
+            false
+        )
+        FROM Conversation c
+        JOIN c.participants me
+        LEFT JOIN c.lastSender lastSender
+        JOIN c.participants other ON other.conversation.id = c.id AND other.user.id <> :userId
+        JOIN other.user otherUser
+        LEFT JOIN otherUser.profile otherProfile
+        WHERE me.user.id = :userId
+          AND me.requestState = io.github.yagogefaell.asaltamontes.message.domain.RequestState.PENDING
+          AND c.archivedAt IS NULL AND c.lastMessageAt IS NOT NULL
+          AND otherUser.deletionRequestedAt IS NULL AND otherUser.deletedAt IS NULL
+        ORDER BY c.lastMessageAt DESC, c.id DESC
+    """)
+    List<ChatSummaryDto> findRequestsForUser(@Param("userId") Long userId, Limit limit);
+
+    @Query("""
+        SELECT new io.github.yagogefaell.asaltamontes.message.dto.ChatSummaryDto(
+            c.publicId,
+            COALESCE(NULLIF(TRIM(otherProfile.fullName), ''), otherUser.username),
+            otherUser.username,
+            otherProfile.profilePictureUrl,
+            c.type,
+            me.unreadCount,
+            c.lastMessage,
+            lastSender.username,
+            c.lastMessageAt,
+            me.mutedUntil,
+            false
+        )
+        FROM Conversation c
+        JOIN c.participants me
+        LEFT JOIN c.lastSender lastSender
+        JOIN c.participants other ON other.conversation.id = c.id AND other.user.id <> :userId
+        JOIN other.user otherUser
+        LEFT JOIN otherUser.profile otherProfile
+        WHERE me.user.id = :userId
+          AND me.requestState = io.github.yagogefaell.asaltamontes.message.domain.RequestState.PENDING
+          AND c.archivedAt IS NULL AND c.lastMessageAt IS NOT NULL
+          AND otherUser.deletionRequestedAt IS NULL AND otherUser.deletedAt IS NULL
+          AND (c.lastMessageAt < :beforeAt OR (c.lastMessageAt = :beforeAt AND c.id < :beforeId))
+        ORDER BY c.lastMessageAt DESC, c.id DESC
+    """)
+    List<ChatSummaryDto> findRequestsForUserBefore(@Param("userId") Long userId, @Param("beforeAt") LocalDateTime beforeAt,
+                                                   @Param("beforeId") Long beforeId, Limit limit);
+
+    // A chat of the requests cursor: it must be one she takes part in, so a cursor cannot probe other people's chats
+    @Query("""
+        SELECT c.id FROM Conversation c JOIN c.participants p
+        WHERE c.publicId = :publicId AND p.user.id = :userId
+    """)
+    Optional<Long> findIdByPublicIdAndParticipantId(@Param("publicId") UUID publicId, @Param("userId") Long userId);
 
     // One statement, and never overwritten by a message sent earlier that commits later
     @Modifying

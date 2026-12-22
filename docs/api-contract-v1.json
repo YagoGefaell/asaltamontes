@@ -99,7 +99,7 @@
               }
             }
           },
-          "403": { "description": "T13 (POST /api/conversations/private, same path): neutral 403 when there is a block between both, or when the recipient's dmPolicy does not allow a NEW chat. Sending in an existing chat after a block also gives 403 (WebSocket error queue)" },
+          "403": { "description": "T13 (POST /api/conversations/private, same path): neutral 403 when there is a block between both, or when the recipient's dmPolicy does not allow a NEW chat. Sending in an existing chat after a block also gives 403 (WebSocket error queue). T130a (D-083): with dmPolicy EVERYONE a NEW chat from someone she does not know (she follows her, or both are in a community, not banned, or signed up, waitlist included, to an event not cancelled that ended at most 30 days ago) is created as a request: 200 with awaitingAcceptance true. The other policies are unchanged" },
           "404": { "description": "Conversation not found" }
         }
       }
@@ -1111,7 +1111,7 @@
     "/api/notifications": {
       "get": {
         "summary": "One page of the caller's notifications (T18)",
-        "description": "Newest first (createdAt DESC, id DESC). No text: the client composes the message from type + payload. Event payloads carry title, startsAt (UTC instant) and timeZone (the event's IANA zone, D-019). Notifications whose actor was blocked by the caller are hidden when reading (list and unread-count) and come back if she unblocks (T18); nothing is deleted. Types: NEW_FOLLOWER, EVENT_JOINED (waitlisted), EVENT_UPDATED (changed: startsAt | timezone | city | meetingPoint), EVENT_CANCELLED (reason) (T62a: both also to MAYBE), WAITLIST_PROMOTED, EVENT_REMINDER (hoursBefore: 24 or 2; to the people going, T62a: the 24 h one also to MAYBE, no actor, created by a job every 5 minutes, once per event and kind; moving the start re-arms them), ADDED_TO_GROUP (groupName), COMMUNITY_JOIN_REQUEST / COMMUNITY_JOIN_APPROVED / COMMUNITY_JOIN_REJECTED (communityName; target COMMUNITY with the slug; a rejection carries no actor), POST_COMMENT (excerpt: the first 80 characters of the comment; target POST with the post id; to the author of the post, never to herself). T55e (D-050): POST_LIKED (target POST) and COMMENT_LIKED (target COMMENT with the comment id; payload postId and excerpt), to the author, only for a new like and never to herself; unliking keeps the notification; the push of each goes at most once an hour per recipient and post or comment. T79a (D-063): EVENT_DID_YOU_GO (target EVENT; payload title, startsAt, timeZone), no actor, to those GOING when the event is celebrated (start + durationMin, or 3 h without it), once per event, by a job every 5 minutes; only events celebrated in the last day are asked about, and moving the start asks again after the new one. T59d (V-3): COMMUNITY_EVENT_PUBLISHED (target EVENT; payload title, startsAt, timeZone, communityName, communitySlug), to the members of a community (not banned, not who published it, no blocks) when one of its captains (owner or moderator) publishes an event in it, signed or not (T75, D-077; payload hosted says which), on creation or from a draft; one unread per person and community, the newest replaces it; it has its own switch. T87a (D-067.1): EVENT_FIRST_TIMER (actor: the newcomer; target EVENT; payload title, startsAt, timeZone), «X viene por primera vez», only to the organizer and the host, when someone whose first event this is gets a place (joining or from the waitlist); grouped per event while unread like EVENT_JOINED (T40c), which still goes to the organizer as before. EVENT_HOST_LEFT (no actor; target EVENT), to the organizer when the host leaves (the event has no host then). T80c (D-065.4b): EVENT_REMINDER of 24 h of an occurrence of a series carries skipWeek true, except for its organizer («Esta semana no puedo»: the app opens it with ?week=ask; the push has a button that opens ?week=skip). EVENT_SERIES_STILL_IN (no actor; target EVENT: the next occurrence; payload title, startsAt, timeZone), «¿Sigues en la serie?», to a member of a series whose last 3 occurrences she was GOING to (each over for 2 days) were all without confirming she went; once per question, by the daily series job; without an answer in 7 days she leaves the series and the occurrences still to start (values in the configuration). T66: COMMUNITY_MERGED (target COMMUNITY with the slug of the kept community; payload fromName, communityName), no actor, to the members of a community merged into another who are now in it. T40c: EVENT_JOINED, POST_COMMENT, COMMUNITY_JOIN_REQUEST, NEW_FOLLOWER, POST_LIKED, COMMENT_LIKED and (T87a) EVENT_FIRST_TIMER are grouped while unread: one notification per recipient, type and target (NEW_FOLLOWER targets the recipient's own username) with `actorCount` and `recentActors`. A new action updates the same notification (same `id`, newer `createdAt`, also over WebSocket); once read, the next one opens a new group. The unread counter counts groups.",
+        "description": "Newest first (createdAt DESC, id DESC). No text: the client composes the message from type + payload. Event payloads carry title, startsAt (UTC instant) and timeZone (the event's IANA zone, D-019). Notifications whose actor was blocked by the caller are hidden when reading (list and unread-count) and come back if she unblocks (T18); nothing is deleted. Types: NEW_FOLLOWER, EVENT_JOINED (waitlisted), EVENT_UPDATED (changed: startsAt | timezone | city | meetingPoint), EVENT_CANCELLED (reason) (T62a: both also to MAYBE), WAITLIST_PROMOTED, EVENT_REMINDER (hoursBefore: 24 or 2; to the people going, T62a: the 24 h one also to MAYBE, no actor, created by a job every 5 minutes, once per event and kind; moving the start re-arms them), ADDED_TO_GROUP (groupName), COMMUNITY_JOIN_REQUEST / COMMUNITY_JOIN_APPROVED / COMMUNITY_JOIN_REJECTED (communityName; target COMMUNITY with the slug; a rejection carries no actor), POST_COMMENT (excerpt: the first 80 characters of the comment; target POST with the post id; to the author of the post, never to herself). T55e (D-050): POST_LIKED (target POST) and COMMENT_LIKED (target COMMENT with the comment id; payload postId and excerpt), to the author, only for a new like and never to herself; unliking keeps the notification; the push of each goes at most once an hour per recipient and post or comment. T79a (D-063): EVENT_DID_YOU_GO (target EVENT; payload title, startsAt, timeZone), no actor, to those GOING when the event is celebrated (start + durationMin, or 3 h without it), once per event, by a job every 5 minutes; only events celebrated in the last day are asked about, and moving the start asks again after the new one. T59d (V-3): COMMUNITY_EVENT_PUBLISHED (target EVENT; payload title, startsAt, timeZone, communityName, communitySlug), to the members of a community (not banned, not who published it, no blocks) when one of its captains (owner or moderator) publishes an event in it, signed or not (T75, D-077; payload hosted says which), on creation or from a draft; one unread per person and community, the newest replaces it; it has its own switch. T87a (D-067.1): EVENT_FIRST_TIMER (actor: the newcomer; target EVENT; payload title, startsAt, timeZone), «X viene por primera vez», only to the organizer and the host, when someone whose first event this is gets a place (joining or from the waitlist); grouped per event while unread like EVENT_JOINED (T40c), which still goes to the organizer as before. EVENT_HOST_LEFT (no actor; target EVENT), to the organizer when the host leaves (the event has no host then). T80c (D-065.4b): EVENT_REMINDER of 24 h of an occurrence of a series carries skipWeek true, except for its organizer («Esta semana no puedo»: the app opens it with ?week=ask; the push has a button that opens ?week=skip). EVENT_SERIES_STILL_IN (no actor; target EVENT: the next occurrence; payload title, startsAt, timeZone), «¿Sigues en la serie?», to a member of a series whose last 3 occurrences she was GOING to (each over for 2 days) were all without confirming she went; once per question, by the daily series job; without an answer in 7 days she leaves the series and the occurrences still to start (values in the configuration). T66: COMMUNITY_MERGED (target COMMUNITY with the slug of the kept community; payload fromName, communityName), no actor, to the members of a community merged into another who are now in it. T40c: EVENT_JOINED, POST_COMMENT, COMMUNITY_JOIN_REQUEST, NEW_FOLLOWER, POST_LIKED, COMMENT_LIKED and (T87a) EVENT_FIRST_TIMER are grouped while unread: one notification per recipient, type and target (NEW_FOLLOWER targets the recipient's own username) with `actorCount` and `recentActors`. A new action updates the same notification (same `id`, newer `createdAt`, also over WebSocket); once read, the next one opens a new group. The unread counter counts groups. T130a (D-083): MESSAGE_REQUEST (actor: whoever sent it; target CONVERSATION with the chat id; no payload), «X quiere hablarte», once per request (its first message), with its push; the messages of a request send no push of their own.",
         "tags": ["Notifications"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -1299,7 +1299,7 @@
     "/api/conversations": {
       "get": {
         "summary": "Get one page of the authenticated user's conversations (cursor)",
-        "description": "Most recent first: by lastMessageAt DESC (chats without messages last), then id DESC. For the next page, call again with before = nextBefore (opaque token). unreadChats counts every chat with unread messages, not only this page (navigation badge). T55c: each item has mute {muted, forever, mutedUntil}; muted chats are left out of unreadChats. GET /api/conversations/private/{username} answers {conversationId, mute} too.",
+        "description": "Most recent first: by lastMessageAt DESC (chats without messages last), then id DESC. For the next page, call again with before = nextBefore (opaque token). unreadChats counts every chat with unread messages, not only this page (navigation badge). T55c: each item has mute {muted, forever, mutedUntil}; muted chats are left out of unreadChats. GET /api/conversations/private/{username} answers {conversationId, mute} too. T130a (D-083): her pending message requests are not here nor in unreadChats (GET /api/conversations/requests); each item has awaitingAcceptance.",
         "tags": ["Messages"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -1344,6 +1344,75 @@
         }
       }
     },
+    "/api/conversations/requests": {
+      "get": {
+        "summary": "T130a: one page of her pending message requests (cursor)",
+        "description": "D-083. Private chats from strangers she has neither accepted nor deleted, with at least one message, from accounts still there; most recent first (lastMessageAt DESC, id DESC). Same item as GET /api/conversations. They never add to unreadChats; reading them marks nothing.",
+        "tags": ["Messages"],
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          { "name": "before", "in": "query", "required": false, "schema": { "type": "string" }, "description": "Opaque token: the nextBefore of the previous page. It must name a chat of the caller: anything else is 400" },
+          { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "default": 30, "minimum": 1, "maximum": 50 }, "description": "Page size (values above 50 are capped)" }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": { "type": "array", "items": { "$ref": "#/components/schemas/ChatSummary" } },
+                    "hasMore": { "type": "boolean" },
+                    "nextBefore": { "type": "string", "nullable": true, "description": "Opaque token for the next page" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Invalid cursor (ProblemDetail)" },
+          "401": { "description": "Not authenticated" }
+        }
+      }
+    },
+    "/api/conversations/requests/count": {
+      "get": {
+        "summary": "T130a: how many pending message requests she has",
+        "description": "The same requests GET /api/conversations/requests lists. Apart from unreadChats: never part of the badge of Messages.",
+        "tags": ["Messages"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "{ count }", "content": { "application/json": { "schema": { "type": "object", "properties": { "count": { "type": "integer", "format": "int64" } } } } } },
+          "401": { "description": "Not authenticated" }
+        }
+      }
+    },
+    "/api/conversations/{conversationId}/request/accept": {
+      "post": {
+        "summary": "T130a: accept a message request",
+        "description": "Only the recipient. The chat moves to her list and the sender may write again; both get { conversationId } on /user/queue/request-accepted. Also accepts one she had deleted. Answering a request (sending a message in it) accepts it too.",
+        "tags": ["Messages"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "204": { "description": "Accepted" },
+          "401": { "description": "Not authenticated" },
+          "404": { "description": "Not a request to her: unknown chat, not a participant, a group, an ordinary chat, or she is the one who sent it (same answer)" }
+        }
+      }
+    },
+    "/api/conversations/{conversationId}/request": {
+      "delete": {
+        "summary": "T130a: delete a message request",
+        "description": "Only the recipient. It leaves every list of hers and the sender is not told: she keeps seeing her chat waiting, with the same 403 if she writes again. For 30 days she cannot start again; after that, writing or opening the chat makes it a new request (or an ordinary chat if they know each other by then). Blocking from a request deletes it too. Idempotent on a deleted request (its 30 days do not start again).",
+        "tags": ["Messages"],
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "204": { "description": "Deleted" },
+          "401": { "description": "Not authenticated" },
+          "404": { "description": "Not a request to her (same answer as accept)" }
+        }
+      }
+    },
     "/api/conversations/{conversationId}/messages/{messageId}": {
       "delete": {
         "summary": "Delete a message of a chat (T20c, T29ad)",
@@ -1365,7 +1434,7 @@
     "/api/conversations/{conversationId}/messages": {
       "get": {
         "summary": "Get one page of the conversation history (opaque cursor)",
-        "description": "Returns the `limit` messages before `before` (or the latest ones), oldest first. To load older messages, call again with before = nextBefore. In manual groups, a member who joined later sees only the messages sent since she joined (T12), unless an admin enabled historyVisibleToNew; private chats and chats managed by a community or event show everything. Does not mark the conversation as read (use POST .../read or the chat.read STOMP frame). With `after` instead (T11), returns the `limit` messages newer than that message, oldest first; hasMore then means there are newer ones (call again with after = cursor of the last item) and nextBefore is null.",
+        "description": "Returns the `limit` messages before `before` (or the latest ones), oldest first. To load older messages, call again with before = nextBefore. In manual groups, a member who joined later sees only the messages sent since she joined (T12), unless an admin enabled historyVisibleToNew; private chats and chats managed by a community or event show everything. Does not mark the conversation as read (use POST .../read or the chat.read STOMP frame). With `after` instead (T11), returns the `limit` messages newer than that message, oldest first; hasMore then means there are newer ones (call again with after = cursor of the last item) and nextBefore is null. T130a: each page has `request` (a request to her not accepted yet: links as plain text; reading it marks nothing and tells the sender nothing) and `awaitingAcceptance` (hers, waiting for the other one).",
         "tags": ["Messages"],
         "security": [{ "bearerAuth": [] }],
         "parameters": [
@@ -1408,7 +1477,9 @@
                   "properties": {
                     "items": { "type": "array", "items": { "$ref": "#/components/schemas/MessageDto" } },
                     "hasMore": { "type": "boolean" },
-                    "nextBefore": { "type": "string", "nullable": true, "description": "Opaque token for the previous page" }
+                    "nextBefore": { "type": "string", "nullable": true, "description": "Opaque token for the previous page" },
+                    "request": { "type": "boolean" },
+                    "awaitingAcceptance": { "type": "boolean" }
                   }
                 }
               }
@@ -2803,6 +2874,16 @@
               }
             },
             {
+              "destination": "/user/queue/message-requests",
+              "description": "T130a (D-083): the messages of a request to her that she has not accepted come here instead of /user/queue/messages (none for one she deleted). Same payload.",
+              "payload": { "$ref": "#/components/schemas/PrivateMessage" }
+            },
+            {
+              "destination": "/user/queue/request-accepted",
+              "description": "T130a: a request was accepted, to whoever sent it (she may write again) and to the sessions of whoever accepted it (the chat moves to her list): { conversationId }",
+              "payload": { "type": "object", "properties": { "conversationId": { "type": "string", "format": "uuid" } } }
+            },
+            {
               "destination": "/user/queue/conversations",
               "description": "A chat has to leave the list (T12): { conversationId, reason: REMOVED (expelled) | LEFT (she left, other sessions) }",
               "payload": { "type": "object", "properties": { "conversationId": { "type": "string", "format": "uuid" }, "reason": { "type": "string", "enum": ["REMOVED", "LEFT"] } } }
@@ -4184,14 +4265,16 @@
         "type": "object",
         "properties": {
           "conversationId": { "type": "string", "format": "uuid", "example": "0192f3a4-7c00-7000-8000-000000000001" },
-          "contactUsername": { "type": "string", "example": "runner123" }
+          "contactUsername": { "type": "string", "example": "runner123" },
+          "request": { "type": "boolean", "description": "T130a (D-083): a request to her that she has not accepted. The app keeps links as plain text and offers accept / delete / block / report; answering accepts it" },
+          "awaitingAcceptance": { "type": "boolean", "description": "T130a: she opened it and the other one has not accepted it (see ChatSummary.awaitingAcceptance)" }
         }
       },
       "Notification": {
         "type": "object",
         "properties": {
           "id": { "type": "string", "format": "uuid" },
-          "type": { "type": "string", "enum": ["NEW_FOLLOWER", "EVENT_JOINED", "EVENT_UPDATED", "EVENT_CANCELLED", "WAITLIST_PROMOTED", "EVENT_REMINDER", "ADDED_TO_GROUP", "COMMUNITY_JOIN_REQUEST", "COMMUNITY_JOIN_APPROVED", "COMMUNITY_JOIN_REJECTED", "POST_COMMENT", "COMMUNITY_EVENT_PUBLISHED", "EVENT_DID_YOU_GO", "COMMUNITY_MERGED", "EVENT_FIRST_TIMER", "EVENT_HOST_LEFT", "EVENT_SERIES_STILL_IN"] },
+          "type": { "type": "string", "enum": ["NEW_FOLLOWER", "EVENT_JOINED", "EVENT_UPDATED", "EVENT_CANCELLED", "WAITLIST_PROMOTED", "EVENT_REMINDER", "ADDED_TO_GROUP", "COMMUNITY_JOIN_REQUEST", "COMMUNITY_JOIN_APPROVED", "COMMUNITY_JOIN_REJECTED", "POST_COMMENT", "COMMUNITY_EVENT_PUBLISHED", "EVENT_DID_YOU_GO", "COMMUNITY_MERGED", "EVENT_FIRST_TIMER", "EVENT_HOST_LEFT", "EVENT_SERIES_STILL_IN", "MESSAGE_REQUEST"] },
           "actor": {
             "type": "object",
             "nullable": true,
@@ -4271,7 +4354,8 @@
           "lastMessage": { "type": "string", "nullable": true },
           "lastMessageSenderName": { "type": "string", "nullable": true, "description": "Username of the author of the last message" },
           "lastMessageAt": { "type": "string", "format": "date-time", "example": "2026-03-24T10:15:30" },
-          "mute": { "type": "object", "description": "T55c: { muted, forever, mutedUntil }" }
+          "mute": { "type": "object", "description": "T55c: { muted, forever, mutedUntil }" },
+          "awaitingAcceptance": { "type": "boolean", "description": "T130a (D-083): her private chat is a request the other one has not accepted (also once she deleted it: the sender is never told). She may send one message until then; the next answers 403 «Podrás escribir más cuando acepte tu mensaje.» on /user/queue/errors. Always false in groups and in GET /api/conversations/requests" }
         }
       },
       "MessageDto": {

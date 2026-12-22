@@ -8,14 +8,18 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import io.github.yagogefaell.asaltamontes.message.dto.ConversationRemovedDto;
 import io.github.yagogefaell.asaltamontes.message.dto.MessageDto;
 import io.github.yagogefaell.asaltamontes.message.dto.MessageDeletedDto;
+import io.github.yagogefaell.asaltamontes.message.dto.MessageRequestAcceptedDto;
+import io.github.yagogefaell.asaltamontes.message.domain.RequestState;
 import io.github.yagogefaell.asaltamontes.message.repository.ConversationParticipantRepository;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.repository.UserAccountRepository;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -51,9 +55,30 @@ public class ChatMessageBroadcaster {
         Set<Long> blockers = authorId == null ? Set.of() : blockService.blockersAmong(authorId, participants);
         Set<Long> muted = participants.isEmpty() ? Set.of() : new HashSet<>(participantRepository
                 .findMutedUserIdsByConversationPublicId(event.message().conversationId(), Instant.now()));
+        // T130a (D-083): a request to her goes to her requests, not to her chat list; one she deleted, nowhere
+        Map<Long, RequestState> requests = new HashMap<>();
+        if (!participants.isEmpty()) {
+            for (Object[] row : participantRepository.findRequestStatesByConversationPublicId(event.message().conversationId())) {
+                requests.put((Long) row[0], (RequestState) row[1]);
+            }
+        }
         for (Long userId : participants) {
-            messagingTemplate.convertAndSendToUser(String.valueOf(userId), "/queue/messages",
+            RequestState request = requests.get(userId);
+            if (request == RequestState.DELETED) {
+                continue;
+            }
+            messagingTemplate.convertAndSendToUser(String.valueOf(userId),
+                    request == RequestState.PENDING ? "/queue/message-requests" : "/queue/messages",
                     event.message().forRecipient(muted.contains(userId), blockers.contains(userId)));
+        }
+    }
+
+    /** T130a: whoever sent the request may write again; the other sessions of whoever accepted it move the chat. */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onRequestAccepted(MessageRequestAccepted event) {
+        MessageRequestAcceptedDto dto = new MessageRequestAcceptedDto(event.conversationId());
+        for (Long userId : List.of(event.senderId(), event.recipientId())) {
+            messagingTemplate.convertAndSendToUser(String.valueOf(userId), "/queue/request-accepted", dto);
         }
     }
 

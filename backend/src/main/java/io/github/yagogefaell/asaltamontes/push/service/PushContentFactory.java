@@ -142,6 +142,11 @@ public class PushContentFactory {
                 title = showPreview ? text(payload.get("groupName"), "Grupo") : "Grupo";
                 body = who + " te ha añadido al grupo";
             }
+            // T130a (D-083): the message itself stays off the lock screen, as with any stranger's
+            case MESSAGE_REQUEST -> {
+                title = who;
+                body = "quiere hablarte";
+            }
             case COMMUNITY_JOIN_REQUEST -> {
                 title = community;
                 body = who + (plural ? " quieren unirse" : " quiere unirse");
