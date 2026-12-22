@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AttendedEvents from './AttendedEvents.jsx'
@@ -50,5 +50,21 @@ describe('AttendedEvents (T90, D-072)', () => {
     renderAt('/users/ana/attended')
     expect(await screen.findByText('Solo sus amigas ven a qué quedadas ha ido')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Busca una' })).toBeNull()
+  })
+
+  it('keeps the events when the next page fails, and "Cargar más" retries only that page (BUG-223)', async () => {
+    getUserAttendedEventsRequest
+      .mockResolvedValueOnce({ items: [{ id: 'e1', title: 'Rodaje del sábado' }], hasMore: true })
+      .mockRejectedValueOnce(new Error('Sin conexión'))
+      .mockResolvedValueOnce({ items: [{ id: 'e2', title: 'Subida al Galiñeiro' }], hasMore: false })
+    renderAt('/me/attended')
+    fireEvent.click(await screen.findByRole('button', { name: 'Cargar más' }))
+    await waitFor(() => expect(getUserAttendedEventsRequest).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cargar más' })).toBeEnabled())
+    expect(screen.getByText('Rodaje del sábado')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
+    expect(await screen.findByText('Subida al Galiñeiro')).toBeTruthy()
+    expect(getUserAttendedEventsRequest).toHaveBeenLastCalledWith('yo', { page: 1 })
   })
 })

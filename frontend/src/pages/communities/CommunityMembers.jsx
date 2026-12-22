@@ -44,7 +44,9 @@ export function CommunityMembersList({ community }) {
     [items, needle],
   );
   const showSearch = community.memberCount > MEMBERS_SEARCH_THRESHOLD;
-  const ready = isMember && !loading && !error;
+  // A failed next page keeps what is loaded, and LoadMore to retry only that page (BUG-223)
+  const failed = Boolean(error) && items.length === 0;
+  const ready = isMember && !loading && !failed;
 
   return (
     <div className="pf-panel" aria-busy={loading || undefined}>
@@ -57,7 +59,7 @@ export function CommunityMembersList({ community }) {
         </div>
       )}
       {isMember && loading && <MemberRows />}
-      {isMember && !loading && error && (
+      {isMember && !loading && failed && (
         <div className="pf-error" role="alert">
           <p>{error}</p>
           <Button variant="outline" size="small" onClick={retry}>Reintentar</Button>

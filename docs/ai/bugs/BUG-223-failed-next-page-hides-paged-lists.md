@@ -1,6 +1,6 @@
 # BUG-223 — Si falla la página siguiente desaparece lo ya cargado en las listas por número de página
 
-- **Estado:** abierto
+- **Estado:** resuelto
 - **Severidad:** media
 - **Confianza:** confirmado (lectura de código)
 - **Área:** frontend/search

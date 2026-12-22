@@ -30,6 +30,8 @@ function AttendedEvents() {
     `attended:${username}`,
     Boolean(username),
   );
+  // A failed next page keeps what is loaded, and LoadMore to retry only that page (BUG-223)
+  const failed = Boolean(error) && items.length === 0;
 
   return (
     <div className="profile-page">
@@ -41,23 +43,23 @@ function AttendedEvents() {
             <Skeleton height="104px" />
           </div>
         )}
-        {!loading && error && (
+        {!loading && failed && (
           <div className="pf-error" role="alert">
             <p>{error}</p>
             <Button variant="outline" size="small" onClick={retry}>Reintentar</Button>
           </div>
         )}
-        {!loading && !error && items.length === 0 && (
+        {!loading && !failed && items.length === 0 && (
           isOwn
             ? <EmptyNote text="Aún no has ido a ninguna quedada." actionLabel="Busca una" to="/events" />
             : <EmptyNote text="Aún no ha ido a ninguna quedada." />
         )}
-        {!loading && !error && items.map((event) => (
+        {!loading && !failed && items.map((event) => (
           <div className="pf-item" key={event.id}>
             <EventCard event={event} />
           </div>
         ))}
-        {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
+        {!loading && !failed && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
       </div>
     </div>
   );

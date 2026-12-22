@@ -6,6 +6,8 @@ const keyOf = (item) => item.id ?? item.username
  * One paged list of the search (people, communities or events).
  * `fetchPage(page)` -> { items, hasMore }; it is called again when `searchKey` changes.
  * Disabled = no request and an empty list. Only the answer to the latest request counts.
+ * A failed next page keeps the loaded items and `hasMore`, so «Cargar más» retries only that page (BUG-223):
+ * pages hide the list only when `error && items.length === 0`.
  */
 export function useSearchSection(fetchPage, searchKey, enabled = true) {
   const [items, setItems] = useState([])
@@ -42,6 +44,7 @@ export function useSearchSection(fetchPage, searchKey, enabled = true) {
     if (!hasMore || loading || loadingMore) return
     const requestId = requestRef.current
     setLoadingMore(true)
+    setError(null)
     try {
       const result = await fetchRef.current(pageRef.current + 1)
       if (requestId !== requestRef.current) return
@@ -52,10 +55,7 @@ export function useSearchSection(fetchPage, searchKey, enabled = true) {
       })
       setHasMore(result.hasMore)
     } catch (err) {
-      if (requestId === requestRef.current) {
-        setError(err.message || 'No se ha podido cargar')
-        setHasMore(false)
-      }
+      if (requestId === requestRef.current) setError(err.message || 'No se ha podido cargar')
     } finally {
       setLoadingMore(false)
     }

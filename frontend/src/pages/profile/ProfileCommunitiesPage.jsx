@@ -22,20 +22,22 @@ function ProfileCommunitiesPage() {
     (page) => (isOwn ? getMyCommunitiesRequest({ page }) : getUserCommunitiesRequest(username, { page })),
     isOwn ? "communities:me" : `communities:${username}`,
   );
+  // A failed next page keeps what is loaded, and LoadMore to retry only that page (BUG-223)
+  const failed = Boolean(error) && items.length === 0;
 
   return (
     <div className="profile-page">
       <PageHeader title="Comunidades" onBack={goBack} />
       <div className="pf-panel" aria-busy={loading || undefined}>
         {loading && <Rows count={3} height="64px" />}
-        {!loading && error && <ErrorBox message={error} onRetry={retry} />}
-        {!loading && !error && items.length === 0 && (
+        {!loading && failed && <ErrorBox message={error} onRetry={retry} />}
+        {!loading && !failed && items.length === 0 && (
           isOwn
             ? <EmptyNote text="Aún no estás en ninguna comunidad." actionLabel="Únete a una" to="/communities" />
             : <EmptyNote text="Sin comunidades públicas." />
         )}
-        {!loading && !error && items.map((community) => <CommunityRow key={community.id} community={community} />)}
-        {!loading && !error && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
+        {!loading && !failed && items.map((community) => <CommunityRow key={community.id} community={community} />)}
+        {!loading && !failed && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}
       </div>
     </div>
   );
