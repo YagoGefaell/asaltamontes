@@ -167,7 +167,7 @@ cd ~/asaltamontes && scripts/deploy/deploy-public.sh v1.2.3                  # d
 - Hidden administration account (T45a): `STAFF_ADMIN_USERNAME`, `STAFF_ADMIN_PASSWORD` (see "Hidden administration account" below).
 - Confirm an account deletion with Google (T24e, accounts without password): `GOOGLE_REAUTH_REDIRECT_URI=https://<domain>/settings/delete-account/google-return`, also added as an authorized redirect URI of the OAuth client. Empty: that account type cannot confirm (the endpoint answers 409).
 - Web Push (T42b): `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY`, `WEB_PUSH_SUBJECT` (see "Push notifications" below). Empty: no push.
-- Email: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`.
+- Email: `MAIL_HOST`, `MAIL_PORT`, `MAIL_USER`, `MAIL_PASSWORD`, `MAIL_FROM`, optional `MAIL_STARTTLS` (default `true`) and `MAIL_SSL` (default `false`; `true` with `MAIL_PORT=465` and `MAIL_STARTTLS=false` for implicit TLS).
 - Runtime: `SPRING_PROFILES_ACTIVE` (`prod`), `DB_POOL_SIZE`, `BACKEND_JAVA_OPTS`, `TZ`, `BACKUP_TIME`.
 
 **Secrets check**: the script refuses to deploy if `JWT_SECRET`, `DATABASE_PASSWORD` or `MEDIA_SIGNING_SECRET` (if set) contain `$(` or a backtick (the file is read as data, so `JWT_SECRET=$(openssl rand ...)` would be used literally) or have fewer than 32 characters. Generate the value first and paste it: `openssl rand -base64 48`.

@@ -118,12 +118,19 @@ services:
       # Signed URLs of private images (T23d); empty = derived from JWT_SECRET
       MEDIA_SIGNING_SECRET: ${MEDIA_SIGNING_SECRET:-}
       MEDIA_SIGNED_URL_WINDOW: ${MEDIA_SIGNED_URL_WINDOW:-2h}
+      # Orphan cleanup and per-user quota (T17c); same literal defaults as the app (an empty value would break the binding)
+      MEDIA_CLEANUP_CRON: ${MEDIA_CLEANUP_CRON:-0 15 4 * * *}
+      MEDIA_ORPHAN_GRACE_PERIOD: ${MEDIA_ORPHAN_GRACE_PERIOD:-24h}
+      MEDIA_MAX_BYTES_PER_USER: ${MEDIA_MAX_BYTES_PER_USER:-50MB}
       # Email (T24a): empty MAIL_HOST = emails go to the log
       MAIL_HOST: ${MAIL_HOST:-}
       MAIL_PORT: ${MAIL_PORT:-587}
       MAIL_USER: ${MAIL_USER:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-Asaltamontes Female <no-reply@localhost>}
+      # STARTTLS on 587 (default) or implicit TLS on 465 (MAIL_SSL=true, MAIL_STARTTLS=false)
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      MAIL_SSL: ${MAIL_SSL:-false}
       MAIL_LOG_BODY: ${MAIL_LOG_BODY:-false}
       EMAILS_GLOBAL_PER_DAY: ${EMAILS_GLOBAL_PER_DAY:-500}
       EMAILS_PER_IP_PER_DAY: ${EMAILS_PER_IP_PER_DAY:-20}
