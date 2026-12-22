@@ -208,4 +208,31 @@ describe('Search (T29d)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     await waitFor(() => expect(screen.getAllByTestId('user-row')).toHaveLength(5))
   })
+  it('with one character searches people and communities but not events, and shows no error (BUG-228)', async () => {
+    renderAt()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar' }), { target: { value: 'a' } })
+    await settle()
+    expect(getAllUsersRequest).toHaveBeenCalledWith(0, 20, 'a')
+    expect(getCommunitiesRequest).toHaveBeenCalledWith(expect.objectContaining({ query: 'a' }))
+    expect(getEventsRequest).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Quedadas' })).not.toBeInTheDocument()
+  })
+
+  it('in the events tab with one character asks for one more letter instead of searching (BUG-228)', async () => {
+    renderAt('/search?tab=events&q=a')
+    await settle()
+    expect(getEventsRequest).not.toHaveBeenCalled()
+    expect(screen.getByText('Escribe al menos 2 letras.')).toBeInTheDocument()
+    expect(screen.queryByText(/No hay resultados/)).not.toBeInTheDocument()
+  })
+
+  it('caps the text field at 80 characters (BUG-228)', async () => {
+    expect(renderAt().container.querySelector('input')).toHaveAttribute('maxlength', '80')
+  })
+
+  it('cuts a longer term from the URL to 80 characters for events (BUG-228)', async () => {
+    renderAt(`/search?tab=events&q=${'b'.repeat(100)}`)
+    await waitFor(() => expect(getEventsRequest).toHaveBeenCalledWith(expect.objectContaining({ q: 'b'.repeat(80) })))
+  })
 })
