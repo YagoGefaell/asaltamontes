@@ -94,6 +94,7 @@ public class UserService implements UserDetailsService {
         profile.setUser(user);
         profile.setFullName(fullName);
         profile.setIsPublicProfile(false);
+        profile.setEventVisibility(EventVisibility.FOLLOWERS);
 
         userProfileRepository.save(profile);
 
@@ -148,6 +149,7 @@ public class UserService implements UserDetailsService {
         profile.setFullName(fullName);
         profile.setProfilePictureUrl(picture);
         profile.setIsPublicProfile(false);
+        profile.setEventVisibility(EventVisibility.FOLLOWERS);
 
         userProfileRepository.save(profile);
 
@@ -167,6 +169,12 @@ public class UserService implements UserDetailsService {
 
         boolean wasPublic = Boolean.TRUE.equals(profile.getIsPublicProfile());
         updater.applyChanges(user, profile, dto);
+        if (wasPublic && !Boolean.TRUE.equals(profile.getIsPublicProfile()) && dto.eventVisibility() == null
+                && profile.getEventVisibility() == EventVisibility.PUBLIC) {
+            // T129: a private account defaults to her followers. Only the setting: the events she already created stay
+            // as they are, so nobody who saw them or meant to join loses them without notice.
+            profile.setEventVisibility(EventVisibility.FOLLOWERS);
+        }
         changeEventVisibility(profile, dto.eventVisibility());
         linkAvatar(profile, dto);
         if (!wasPublic && Boolean.TRUE.equals(profile.getIsPublicProfile())) {

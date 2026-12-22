@@ -1,5 +1,6 @@
 package io.github.yagogefaell.asaltamontes.auth.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -7,8 +8,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import io.github.yagogefaell.asaltamontes.auth.dto.LoginRequest;
 import io.github.yagogefaell.asaltamontes.auth.dto.RegisterRequest;
@@ -17,6 +20,8 @@ import io.github.yagogefaell.asaltamontes.support.TestDataFactory;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 
 class AuthControllerIT extends AbstractIntegrationTest {
+
+    @Autowired private JdbcTemplate jdbc;
 
     @Test
     void register_returnsCreatedWithAccessTokenAndRefreshCookie() throws Exception {
@@ -31,6 +36,11 @@ class AuthControllerIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("refreshToken=")))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("HttpOnly")));
+
+        // T129: she starts private, so her events start for her followers
+        assertThat(jdbc.queryForObject("""
+                SELECT p.event_visibility FROM user_profiles p JOIN users u ON u.id = p.user_id WHERE u.username = ?
+                """, String.class, username)).isEqualTo("FOLLOWERS");
     }
 
     @Test

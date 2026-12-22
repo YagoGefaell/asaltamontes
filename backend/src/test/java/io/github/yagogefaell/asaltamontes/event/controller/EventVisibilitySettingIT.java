@@ -185,6 +185,56 @@ class EventVisibilitySettingIT extends AbstractIntegrationTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void aNewAccount_startsWithHerFollowers_andHerFirstEventIsForThem() throws Exception {
+        UserAccount ana = testData.createPrivateUser();
+        mockMvc.perform(get("/api/users/me").with(auth.bearer(ana))).andExpect(jsonPath("$.eventVisibility").value("FOLLOWERS"));
+        assertThat(visibilityOf(create(ana, event(Map.of())))).isEqualTo("FOLLOWERS");
+        // She may open them, for all of them or for one
+        mine(ana, Map.of("eventVisibility", "PUBLIC")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventVisibility").value("PUBLIC"));
+        assertThat(visibilityOf(create(ana, event(Map.of())))).isEqualTo("PUBLIC");
+    }
+
+    @Test
+    void goingPrivate_narrowsTheSettingToHerFollowers_butNotTheEventsSheAlreadyCreated() throws Exception {
+        UserAccount ana = testData.createUser();
+        Community community = testData.createCommunity(ana);
+        UUID before = create(ana, event(Map.of()));
+        UUID ofCommunity = create(ana, event(Map.of("communityId", community.getPublicId())));
+
+        mine(ana, Map.of("isPublicProfile", false)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventVisibility").value("FOLLOWERS"));
+
+        assertThat(visibilityOf(before)).isEqualTo("PUBLIC");
+        assertThat(visibilityOf(ofCommunity)).isEqualTo("PUBLIC");
+        assertThat(visibilityOf(create(ana, event(Map.of())))).isEqualTo("FOLLOWERS");
+        assertThat(visibilityOf(create(ana, event(Map.of("communityId", community.getPublicId()))))).isEqualTo("PUBLIC");
+
+        // Going public again leaves it as it is: opening it is her choice
+        mine(ana, Map.of("isPublicProfile", true)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventVisibility").value("FOLLOWERS"));
+    }
+
+    @Test
+    void goingPrivate_keepsFriends_andWhatSheChoosesInTheSameRequestWins() throws Exception {
+        UserAccount friendsOnly = testData.createUser();
+        mine(friendsOnly, Map.of("eventVisibility", "FRIENDS")).andExpect(status().isOk());
+        mine(friendsOnly, Map.of("isPublicProfile", false)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventVisibility").value("FRIENDS"));
+
+        UserAccount open = testData.createUser();
+        mine(open, Map.of("isPublicProfile", false, "eventVisibility", "PUBLIC")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventVisibility").value("PUBLIC"));
+
+        UserAccount narrow = testData.createUser();
+        UUID before = create(narrow, event(Map.of()));
+        mine(narrow, Map.of("isPublicProfile", false, "eventVisibility", "FRIENDS")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.eventVisibility").value("FRIENDS"));
+        // An explicit choice still moves her future events (T94)
+        assertThat(visibilityOf(before)).isEqualTo("FRIENDS");
+    }
+
     private Map<String, Object> event(Map<String, Object> extra) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("title", testData.uniqueName("Ajuste"));

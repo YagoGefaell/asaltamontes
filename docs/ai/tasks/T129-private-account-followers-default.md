@@ -1,6 +1,6 @@
 # T129 — Cuenta privada: sus quedadas, «Seguidoras» por defecto
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** 6 — arreglos aprobados
 - **Depende de:** —
 - **Rama sugerida:** `feat/T129-private-account-followers-default`

@@ -231,6 +231,9 @@ class GoogleSignupIT extends AbstractIntegrationTest {
         assertThat(jdbc.queryForObject("""
                 SELECT p.full_name FROM user_profiles p JOIN users u ON u.id = p.user_id WHERE lower(u.email) = ?
                 """, String.class, email)).isEqualTo("Gema Real");
+        assertThat(jdbc.queryForObject("""
+                SELECT p.event_visibility FROM user_profiles p JOIN users u ON u.id = p.user_id WHERE lower(u.email) = ?
+                """, String.class, email)).isEqualTo("FOLLOWERS");
         assertThat(usedCount(invite)).isEqualTo(1);
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM invite_redemptions r JOIN users u ON u.id = r.user_id WHERE lower(u.email) = ?
