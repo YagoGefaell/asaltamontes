@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { getEventsRequest } from '../services/events.service.js'
 import { monthRange } from '../utils/calendar.js'
 
-const PAGE_SIZE = 100
-const MAX_PAGES = 5 // 500 events in a month is far beyond real life; the cap only stops a runaway loop
+// The server caps every page at 50 (spring.data.web.pageable.max-page-size): asking for more just gets 50 (BUG-233)
+export const PAGE_SIZE = 50
+// Only stops a runaway loop (a server that keeps answering hasMore); 5000 events in a month is far beyond the demo
+export const MAX_PAGES = 100
 
 /** Every event of a month (paginated until complete) for the dots of the calendar. `mine` only hers (unused since T56b). */
 export function useMonthEvents(month, mine) {
@@ -22,7 +24,7 @@ export function useMonthEvents(month, mine) {
           const res = await getEventsRequest({ mine, from, to, page, size: PAGE_SIZE })
           if (cancelled) return
           for (const e of res.items) if (!seen.has(e.id)) { seen.add(e.id); events.push(e) }
-          if (!res.hasMore) break
+          if (!res.hasMore || res.items.length === 0) break
         }
         setState({ events, loading: false, error: null })
       } catch (err) {
