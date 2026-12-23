@@ -1,11 +1,13 @@
 package io.github.yagogefaell.asaltamontes.user.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import io.github.yagogefaell.asaltamontes.support.AbstractIntegrationTest;
@@ -68,6 +70,56 @@ class UserControllerIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").doesNotExist())
                 .andExpect(jsonPath("$.accountType").doesNotExist());
+    }
+
+    @Test
+    void getMe_withoutAChosenLanguage_saysNull() throws Exception {
+        UserAccount user = testData.createUser();
+
+        mockMvc.perform(get("/api/users/me").with(auth.bearer(user)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.locale").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
+    void choosingALanguage_isSavedAndReturnedInHerProfile() throws Exception {
+        UserAccount user = testData.createUser();
+
+        mockMvc.perform(patch("/api/users/me").with(auth.bearer(user)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"locale\":\"en\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.locale").value("en"));
+        mockMvc.perform(get("/api/users/me").with(auth.bearer(user)))
+                .andExpect(jsonPath("$.locale").value("en"));
+        // Changing something else keeps it
+        mockMvc.perform(patch("/api/users/me").with(auth.bearer(user)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"bio\":\"hola\"}"))
+                .andExpect(jsonPath("$.locale").value("en"));
+    }
+
+    @Test
+    void aLanguageWeDoNotHave_isRejectedAndNothingChanges() throws Exception {
+        UserAccount user = testData.createUser();
+
+        mockMvc.perform(patch("/api/users/me").with(auth.bearer(user)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"locale\":\"fr\",\"bio\":\"nueva\"}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/users/me").with(auth.bearer(user)))
+                .andExpect(jsonPath("$.locale").value(org.hamcrest.Matchers.nullValue()))
+                .andExpect(jsonPath("$.bio").value(org.hamcrest.Matchers.not("nueva")));
+    }
+
+    @Test
+    void someoneElsesProfile_neverCarriesTheLanguage() throws Exception {
+        UserAccount other = testData.createUser();
+        UserAccount viewer = testData.createUser();
+        mockMvc.perform(patch("/api/users/me").with(auth.bearer(other)).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"locale\":\"en\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/users/" + other.getUsername()).with(auth.bearer(viewer)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.locale").doesNotExist());
     }
 
     private UserAccount withRole(UserAccount user, String role) {

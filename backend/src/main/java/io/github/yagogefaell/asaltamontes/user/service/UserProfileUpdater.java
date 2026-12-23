@@ -4,6 +4,8 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
+import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.user.domain.SupportedLocales;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.domain.UserProfile;
 import io.github.yagogefaell.asaltamontes.user.dto.UserUpdateDto;
@@ -48,6 +50,16 @@ public class UserProfileUpdater {
         // WHO CAN START A PRIVATE CHAT
         Optional.ofNullable(dto.dmPolicy())
                 .ifPresent(profile::setDmPolicy);
+
+        // INTERFACE LANGUAGE (T131a, D-084)
+        Optional.ofNullable(dto.locale())
+                .map(locale -> {
+                    if (!SupportedLocales.isSupported(locale)) {
+                        throw new BadRequestException("Idioma no disponible");
+                    }
+                    return locale;
+                })
+                .ifPresent(profile::setLocale);
 
         // The email is NOT changed here: it needs the password and the confirmation of the new address (T24b, BUG-042)
 

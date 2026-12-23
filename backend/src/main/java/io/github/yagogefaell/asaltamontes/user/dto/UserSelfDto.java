@@ -35,5 +35,7 @@ public record UserSelfDto(
     /** T59a: her zone for «Próximas cerca de ti»; null when she has not set one. Only in her own profile. */
     HomeZoneDto homeZone,
     /** T94 (D-075): who sees her personal events, PUBLIC or FRIENDS. Only in her own profile. */
-    String eventVisibility
+    String eventVisibility,
+    /** T131a (D-084): the interface language she chose ("es", "en"); null while she has not chosen one. Only in her own profile. */
+    String locale
 ) {}

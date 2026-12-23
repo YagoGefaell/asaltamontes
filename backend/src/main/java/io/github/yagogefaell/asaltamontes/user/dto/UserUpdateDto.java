@@ -29,5 +29,7 @@ public record UserUpdateDto(
     // Who can start a new private chat with her (T13)
     DmPolicy dmPolicy,
     // T94 (D-075): who sees her personal events, PUBLIC or FRIENDS; her future ones follow
-    io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility
+    io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility,
+    // T131a (D-084): her interface language, one of SupportedLocales
+    String locale
 ) {}

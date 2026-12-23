@@ -32,7 +32,8 @@ public class UserAssembler {
                 attendedCount,
                 profile.getHomeLat() == null ? null
                         : new HomeZoneDto(profile.getCity(), profile.getHomeLat(), profile.getHomeLng()),
-                profile.getEventVisibility().name()
+                profile.getEventVisibility().name(),
+                profile.getLocale()
         );
     }
 
