@@ -168,7 +168,7 @@ Inicio · Quedadas · **+** · Comunidades · Perfil, **solo iconos** (con `aria
 - Debajo, **sin pestañas** (T65b, D-053.5): una sola lista con el resto de próximas quedadas por fecha y después el muro (publicaciones de las capitanas) por recencia. Los comentarios de una publicación se abren en una **hoja inferior** desde el botón de comentarios, no en otra pantalla. Tocar «Miembros» en la cabecera abre su pantalla (`/communities/{slug}/members`): filas (`UserCard`) con buscador si son muchas, nunca la cuadrícula completa de avatares en la portada.
 
 ### Detalle de quedada
-- Cabecera con el título de la quedada (no «Quedada»). Arriba, la foto de portada solo si la quedada tiene imagen; sin imagen no hay portada (ni fondo de color).
+- La cabecera **no lleva título**, solo atrás y acciones. El título va una sola vez, arriba del contenido (24 px, negrita, `h1`), en una línea. **Si no cabe, tocarlo (flecha, 44 px) lo muestra entero** y tocarlo otra vez lo pliega (T124, revisión de Yago). Arriba, la foto de portada solo si la quedada tiene imagen; sin imagen no hay portada (ni fondo de color).
 - **Un solo botón principal** (Apuntarme / «Apuntada», relleno turquesa suave sin icono; tocarlo sale de la quedada). Una fila de iconos con texto **debajo del mapa** (Yago): Chat · Calendario · Compartir · Cómo llegar. «Eres la organizadora» es una etiqueta junto al título, nunca un botón deshabilitado.
 - Etiquetas (tipo, km · m+, plazas) en una sola línea de metadatos o una fila deslizable, sin saltar a una segunda línea.
 

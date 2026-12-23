@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { FaRegMap } from 'react-icons/fa'
+import { FiChevronDown } from 'react-icons/fi'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
 import { useEventAttendance } from '../../features/events/hooks/useEventAttendance.js'
@@ -20,8 +21,8 @@ import PublishedPanel from '../../features/events/components/PublishedPanel.jsx'
 import LiveLabel from '../../features/events/components/LiveLabel.jsx'
 import { EVENT_ORIGINS } from '../../features/events/utils/eventOrigins.js'
 import {
-  EVENT_LEVELS, EVENT_TERRAINS, EVENT_TYPES, directionsUrl, formatDateBadge, formatDistance, formatDuration,
-  formatEventDateTime, formatPaceRange, formatTime, formatViewerDateTime, formatWhen,
+  EVENT_LEVELS, EVENT_TERRAINS, directionsUrl, eventTypeLabel, formatDateBadge, formatDistance, formatDuration,
+  formatEventDateTime, formatPaceRange, formatSoon, formatTime, formatViewerDateTime,
 } from '../../features/events/utils/eventFormat.js'
 import Avatar from '../../shared/ui/Avatar.jsx'
 import EmptyState from '../../shared/ui/EmptyState.jsx'
@@ -206,6 +207,39 @@ function Attendees({ event, count, refreshKey, canChooseHost, onHostChanged }) {
   )
 }
 
+/**
+ * T124 (Yago's review): the title once, at the top of the content, on one line. When it is cut, tapping it shows it
+ * whole and tapping again folds it. Whether it is cut is measured (not counted in letters), folded, on every resize.
+ */
+function EventTitle({ title }) {
+  const [node, setNode] = useState(null)
+  const [cut, setCut] = useState(false)
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (!node || open) return undefined
+    const check = () => setCut(node.scrollWidth > node.clientWidth)
+    check()
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', check)
+      return () => window.removeEventListener('resize', check)
+    }
+    const observer = new ResizeObserver(check)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [node, open, title])
+  const text = <span ref={setNode} className="event-detail__title-text">{title}</span>
+  return (
+    <h1 className={open ? 'event-detail__title event-detail__title--open' : 'event-detail__title'}>
+      {cut || open ? (
+        <button type="button" className="event-detail__title-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {text}
+          <FiChevronDown className="event-detail__title-chevron" aria-hidden="true" />
+        </button>
+      ) : text}
+    </h1>
+  )
+}
+
 export default function EventDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -309,6 +343,7 @@ export default function EventDetail() {
   const viewerTime = formatViewerDateTime(event.startsAt, event.timezone)
   const isOrganizer = Boolean(username) && event.organizerUsername === username
   const badge = formatDateBadge(event.startsAt, event.timezone)
+  const soon = formatSoon(event.startsAt, event.timezone)
   // issue 469: inline after «Quedada de …», instead of a separate «Eres la organizadora» pill
   const organizes = isOrganizer && <span className="event-detail__organizes"> · Organizas</span>
   const barShown = !isOrganizer &&!['DRAFT', 'CANCELLED', 'FINISHED'].includes(event.status)
@@ -348,12 +383,14 @@ export default function EventDetail() {
           </>
         )}
       >
-        <h1 className="event-detail__header-title">{event.title}</h1>
+        {/* T124 (Yago's review): no title up here, it is the first thing in the content; this keeps the actions right */}
+        <span />
       </PageHeader>
 
       {event.imageUrl && <img className="event-detail__cover" src={event.imageUrl} alt="" />}
 
       <div className="event-detail__content">
+        <EventTitle key={event.id} title={event.title} />
         {justPublished && event.status === 'SCHEDULED' && <PublishedPanel event={event} />}
 
         {event.status === 'DRAFT' && (
@@ -387,11 +424,11 @@ export default function EventDetail() {
             {badge.year && <span className="event-hero__year">{badge.year}</span>}
           </div>
           <div className="event-hero__text">
-            <p className="event-hero__soon">{formatWhen(event.startsAt, event.timezone)}</p>
+            {soon && <p className="event-hero__soon">{soon}</p>}
             <p className="event-detail__when">{formatEventDateTime(event.startsAt, event.timezone)}</p>
             {viewerTime && <p className="event-detail__viewer-time">Tu hora: {viewerTime}</p>}
             <p className="event-detail__muted">
-              {[EVENT_TYPES[event.type] ?? event.type, formatDuration(event.durationMin)].filter(Boolean).join(' · ')}
+              {[eventTypeLabel(event), formatDuration(event.durationMin)].filter(Boolean).join(' · ')}
             </p>
           </div>
         </section>
@@ -483,8 +520,11 @@ export default function EventDetail() {
         <section className="event-detail__section">
           <div className="event-detail__section-head">
             {/* No «Van X de Y» (Yago, T80c review): the avatars and «Ver todas» say who goes */}
+            {/* T124: no «0 fueron» */}
             {event.attendedCount != null ? (
-              <span className="event-detail__muted">{event.attendedCount === 1 ? '1 fue' : `${event.attendedCount} fueron`}</span>
+              event.attendedCount > 0 && (
+                <span className="event-detail__muted">{event.attendedCount === 1 ? '1 fue' : `${event.attendedCount} fueron`}</span>
+              )
             ) : (
               event.maybeCount > 0 && <span className="event-detail__muted">{event.maybeCount} puede que sí</span>
             )}

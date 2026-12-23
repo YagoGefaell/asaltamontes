@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../features/auth/hooks/useAuth.js', () => ({ useAuth: vi.fn() }))
 vi.mock('../../features/events/hooks/useEvent.js', () => ({ useEvent: vi.fn() }))
@@ -535,6 +535,103 @@ describe('EventDetail (T29m)', () => {
       expect(screen.queryByRole('menuitem', { name: 'Duplicar' })).not.toBeInTheDocument()
       await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
     })
+  })
+})
+
+describe('EventDetail title, date and count (T124)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    delete HTMLElement.prototype.scrollWidth
+    delete HTMLElement.prototype.clientWidth
+  })
+
+  function widths(scroll, client) {
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get: () => scroll })
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => client })
+  }
+
+  const long = 'Una quedada con un título tan largo que no cabe'
+
+  it('shows the title once, as the page heading below the header, not in the header', async () => {
+    widths(200, 300)
+    renderPage({ title: long })
+    expect(screen.getAllByText(long)).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1, name: long })).toBeInTheDocument()
+    expect(document.querySelector('.page-header h1')).toBeNull()
+    expect(screen.queryByRole('button', { name: long })).not.toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
+  it('opens a cut title whole and folds it again', async () => {
+    widths(500, 300)
+    renderPage({ title: long })
+    const toggle = screen.getByRole('button', { name: long })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('heading', { level: 1, name: long })).toContainElement(toggle)
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(document.querySelector('.event-detail__title--open')).not.toBeNull()
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(document.querySelector('.event-detail__title--open')).toBeNull()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
+  it('offers to open the title only while the width cuts it', async () => {
+    let observed
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback) { observed = callback }
+      observe() {}
+      disconnect() {}
+    })
+    let client = 600
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get: () => 500 })
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => client })
+    renderPage({ title: long })
+    expect(screen.queryByRole('button', { name: long })).not.toBeInTheDocument()
+    client = 300
+    act(() => observed())
+    expect(screen.getByRole('button', { name: long })).toBeInTheDocument()
+    client = 600
+    act(() => observed())
+    expect(screen.queryByRole('button', { name: long })).not.toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
+  it('says «Mañana» in orange for tomorrow, and nothing in orange a week ahead or once past', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-01T09:00:00Z'))
+    renderPage({ startsAt: '2026-12-02T08:30:00Z' })
+    expect(document.querySelector('.event-hero__soon')).toHaveTextContent('Mañana')
+    cleanup()
+    renderPage({ startsAt: '2026-12-10T08:30:00Z' })
+    expect(document.querySelector('.event-hero__soon')).toBeNull()
+    cleanup()
+    renderPage({ startsAt: '2026-11-20T08:30:00Z', status: 'FINISHED' })
+    expect(document.querySelector('.event-hero__soon')).toBeNull()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
+  it('does not say «0 fueron», and keeps «1 fue» and «3 fueron»', async () => {
+    renderPage({ status: 'FINISHED', attendedCount: 0 })
+    expect(screen.queryByText(/fueron/)).not.toBeInTheDocument()
+    cleanup()
+    renderPage({ status: 'FINISHED', attendedCount: 1 })
+    expect(screen.getByText('1 fue')).toBeInTheDocument()
+    cleanup()
+    renderPage({ status: 'FINISHED', attendedCount: 3 })
+    expect(screen.getByText('3 fueron')).toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
+  it('says «Entreno» when no community organizes it, «Entreno de comunidad» when one does', async () => {
+    renderPage({ type: 'TRAINING', hostedByCommunity: false })
+    expect(screen.getByText('Entreno')).toBeInTheDocument()
+    cleanup()
+    renderPage({ type: 'TRAINING', hostedByCommunity: true, communityName: 'Trail Madrid', communitySlug: 'trail-madrid' })
+    expect(screen.getByText('Entreno de comunidad')).toBeInTheDocument()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 })
 

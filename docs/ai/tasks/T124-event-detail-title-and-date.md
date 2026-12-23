@@ -1,6 +1,6 @@
 # T124 — Ficha de quedada: título entero y fecha una sola vez
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Arreglos de interfaz aprobados · 2. Lo de cada semana
 - **Depende de:** —
 - **Rama sugerida:** `feat/T124-event-detail-title-and-date`
@@ -33,17 +33,22 @@ Aprobado por Yago sobre maquetas el 2026-12-21. Líneas de código de `main` en 
 - El formulario también usa `EVENT_TYPES`: la opción sigue siendo «Entreno de comunidad».
 
 ## Criterios de aceptación
-- [ ] Comprobado con un título corto, uno de 50 letras y uno de 120.
-- [ ] Comprobado con quedadas de mañana, a 7 días o más y pasadas: la fecha sale una sola vez.
-- [ ] Comprobado con 0, 1 y 3 asistentes confirmadas.
-- [ ] «Entreno» sin comunidad y «Entreno de comunidad» con ella; tarjetas y formulario, sin cambios.
-- [ ] El título repetido aparece y desaparece al cambiar el ancho de la ventana.
-- [ ] Sin cambios en el logo, los colores de marca, la barra inferior ni el fondo negro del modo oscuro. Solo componentes, iconos y variables que ya existen.
-- [ ] Textos en español, en femenino, cortos y sin jerga.
-- [ ] A 390 y 360 px, en claro y en oscuro: zonas táctiles de 44 px, contraste de texto de 4,5 y nada que se salga a lo ancho. Pasa `/ui-review` antes de abrir la PR.
+- [x] Comprobado con un título corto, uno de 50 letras y uno de 120.
+- [x] Comprobado con quedadas de mañana, a 7 días o más y pasadas: la fecha sale una sola vez.
+- [x] Comprobado con 0, 1 y 3 asistentes confirmadas.
+- [x] «Entreno» sin comunidad y «Entreno de comunidad» con ella; tarjetas y formulario, sin cambios.
+- [x] El título repetido aparece y desaparece al cambiar el ancho de la ventana. *(Sustituido en la revisión: la opción de abrir el título aparece y desaparece al cambiar el ancho.)*
+- [x] Sin cambios en el logo, los colores de marca, la barra inferior ni el fondo negro del modo oscuro. Solo componentes, iconos y variables que ya existen.
+- [x] Textos en español, en femenino, cortos y sin jerga.
+- [x] A 390 y 360 px, en claro y en oscuro: zonas táctiles de 44 px, contraste de texto de 4,5 y nada que se salga a lo ancho. Pasa `/ui-review` antes de abrir la PR.
 
 ## Tests requeridos
 - `EventDetail.test.jsx`: línea naranja según la fecha, recuento con 0/1/3, tipo con y sin comunidad, título que cabe y que no cabe.
+
+## Cómo quedó (revisión de Yago en la PR #589)
+- Yago no quiso el título dos veces: **la cabecera ya no lleva título** (solo atrás y acciones).
+- El título va arriba del contenido, en **una línea** con puntos suspensivos; sigue siendo el `h1` de la página.
+- Si no cabe (medido, también al cambiar el ancho), el título es un botón de 44 px con una flecha (`aria-expanded`): tocarlo lo muestra entero y tocarlo otra vez lo pliega.
 
 ## Notas y riesgos
 - Decidir si el título cabe **midiendo**, no contando letras: depende del ancho y de la letra. Debe actualizarse al cambiar el ancho.

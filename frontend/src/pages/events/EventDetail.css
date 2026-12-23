@@ -20,6 +20,58 @@
   padding: var(--space-4);
 }
 
+/* T124: the title, on one line until she opens it */
+.event-detail__title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.event-detail__title-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.event-detail__title--open .event-detail__title-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.event-detail__title-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.event-detail__title-toggle:focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+}
+
+.event-detail__title-chevron {
+  flex-shrink: 0;
+  font-size: var(--icon-md);
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.event-detail__title--open .event-detail__title-chevron {
+  transform: rotate(180deg);
+}
+
 .event-detail__cancelled {
   margin: 0;
   padding: var(--space-3);
@@ -72,15 +124,6 @@
 }
 
 
-
-.event-detail__header-title {
-  margin: 0;
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* Cover: only when the event has a photo */
 .event-detail__cover {
