@@ -1,4 +1,5 @@
 import { apiClient, serviceError } from '../../../lib/api-client.js'
+import i18n from '../../../i18n/index.js'
 
 export const EVENTS_PAGE_SIZE = 20
 // Keeps the API's field errors (error.errors) so the form can show them next to each field
@@ -56,7 +57,7 @@ export async function getEventsRequest(filters = {}) {
     const response = await apiClient.get(`/api/events?${buildEventsQuery(filters)}`)
     return toPage(response, filters.page ?? 0)
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo quedadas')
+    throw serviceError(error, i18n.t('serviceErrors.events.list'))
   }
 }
 
@@ -69,7 +70,7 @@ export async function getUserEventsRequest(username, { page = 0, size = EVENTS_P
     const response = await apiClient.get(`/api/users/${encodeURIComponent(username)}/events?${params}`)
     return toPage(response, page)
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo sus quedadas')
+    throw serviceError(error, i18n.t('serviceErrors.events.user'))
   }
 }
 
@@ -80,7 +81,7 @@ export async function getUserAttendedEventsRequest(username, { page = 0, size = 
     const response = await apiClient.get(`/api/users/${encodeURIComponent(username)}/events/attended?${params}`)
     return toPage(response, page)
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo sus quedadas')
+    throw serviceError(error, i18n.t('serviceErrors.events.user'))
   }
 }
 
@@ -117,7 +118,7 @@ export async function getEventsInBoundsRequest(bounds, filters = {}) {
     const items = Array.isArray(response?.content) ? response.content : []
     return { items, total: Number.isInteger(response?.totalElements) ? response.totalElements : items.length }
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo quedadas del mapa')
+    throw serviceError(error, i18n.t('serviceErrors.events.map'))
   }
 }
 
@@ -132,7 +133,7 @@ export async function getUpcomingNearRequest({ limit = UPCOMING_NEAR_LIMIT } = {
   try {
     return await apiClient.get(`/api/events/upcoming-near?limit=${limit}`)
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo las próximas quedadas')
+    throw serviceError(error, i18n.t('serviceErrors.events.upcoming'))
   }
 }
 
@@ -143,7 +144,7 @@ export async function getSimilarEventsRequest({ startsAt, latitude, longitude })
     const list = await apiClient.get(`/api/events/similar?${params}`)
     return Array.isArray(list) ? list : []
   } catch (error) {
-    throw serviceError(error, 'Error buscando quedadas parecidas')
+    throw serviceError(error, i18n.t('serviceErrors.events.similar'))
   }
 }
 
@@ -157,7 +158,7 @@ export async function getEventRequest(eventId, { origin } = {}) {
   try {
     return await apiClient.get(withOrigin(`/api/events/${encodeURIComponent(eventId)}`, origin))
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo la quedada')
+    throw serviceError(error, i18n.t('serviceErrors.events.get'))
   }
 }
 
@@ -167,7 +168,7 @@ export async function joinEventRequest(eventId, origin) {
   try {
     return await apiClient.post(withOrigin(`/api/events/${encodeURIComponent(eventId)}/join`, origin), {})
   } catch (error) {
-    throw serviceError(error, 'Error al apuntarte a la quedada')
+    throw serviceError(error, i18n.t('serviceErrors.events.join'))
   }
 }
 
@@ -176,7 +177,7 @@ export async function maybeEventRequest(eventId, origin) {
   try {
     return await apiClient.post(withOrigin(`/api/events/${encodeURIComponent(eventId)}/maybe`, origin), {})
   } catch (error) {
-    throw serviceError(error, 'Error al marcar «Puede que sí»')
+    throw serviceError(error, i18n.t('serviceErrors.events.maybe'))
   }
 }
 
@@ -184,7 +185,7 @@ export async function leaveEventRequest(eventId, origin) {
   try {
     return await apiClient.post(withOrigin(`/api/events/${encodeURIComponent(eventId)}/leave`, origin), {})
   } catch (error) {
-    throw serviceError(error, 'Error al salir de la quedada')
+    throw serviceError(error, i18n.t('serviceErrors.events.leave'))
   }
 }
 
@@ -203,7 +204,7 @@ export async function markMyAttendanceRequest(eventId, attended) {
   try {
     return await apiClient.put(`/api/events/${encodeURIComponent(eventId)}/attendance`, { attended })
   } catch (error) {
-    throw serviceError(error, 'No se ha podido guardar tu respuesta')
+    throw serviceError(error, i18n.t('serviceErrors.events.answer'))
   }
 }
 
@@ -214,7 +215,7 @@ export async function markAttendanceRequest(eventId, username, attended) {
       `/api/events/${encodeURIComponent(eventId)}/attendees/${encodeURIComponent(username)}/attendance`, { attended },
     )
   } catch (error) {
-    throw serviceError(error, 'No se ha podido guardar la asistencia')
+    throw serviceError(error, i18n.t('serviceErrors.events.attendance'))
   }
 }
 
@@ -223,7 +224,7 @@ export async function setEventHostRequest(eventId, username) {
   try {
     return await apiClient.put(`/api/events/${encodeURIComponent(eventId)}/host`, { username: username || null })
   } catch (error) {
-    throw serviceError(error, 'No se ha podido cambiar la anfitriona')
+    throw serviceError(error, i18n.t('serviceErrors.events.host'))
   }
 }
 
@@ -233,7 +234,7 @@ export async function getPendingAttendanceRequest() {
     const list = await apiClient.get('/api/events/attendance/pending')
     return Array.isArray(list) ? list : []
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo las quedadas por contestar')
+    throw serviceError(error, i18n.t('serviceErrors.events.pending'))
   }
 }
 
@@ -244,7 +245,7 @@ export async function cancelEventRequest(eventId, reason) {
     const trimmed = reason?.trim()
     return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/cancel`, trimmed ? { reason: trimmed } : {})
   } catch (error) {
-    throw serviceError(error, 'No se ha podido cancelar la quedada')
+    throw serviceError(error, i18n.t('serviceErrors.events.cancel'))
   }
 }
 
@@ -255,7 +256,7 @@ export async function joinSeriesRequest(eventId) {
   try {
     return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/series/join`, {})
   } catch (error) {
-    throw serviceError(error, 'No se ha podido apuntarte a todas')
+    throw serviceError(error, i18n.t('serviceErrors.events.joinSeries'))
   }
 }
 
@@ -264,7 +265,7 @@ export async function leaveSeriesRequest(eventId) {
   try {
     return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/series/leave`, {})
   } catch (error) {
-    throw serviceError(error, 'No se ha podido salir de la serie')
+    throw serviceError(error, i18n.t('serviceErrors.events.leaveSeries'))
   }
 }
 
@@ -273,7 +274,7 @@ export async function staySeriesRequest(eventId) {
   try {
     return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/series/stay`, {})
   } catch (error) {
-    throw serviceError(error, 'No se ha podido guardar tu respuesta')
+    throw serviceError(error, i18n.t('serviceErrors.events.answer'))
   }
 }
 
@@ -283,7 +284,7 @@ export async function cancelSeriesRequest(eventId, reason) {
     const trimmed = reason?.trim()
     return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/series/cancel`, trimmed ? { reason: trimmed } : {})
   } catch (error) {
-    throw serviceError(error, 'No se ha podido cancelar la serie')
+    throw serviceError(error, i18n.t('serviceErrors.events.cancelSeries'))
   }
 }
 
@@ -294,7 +295,7 @@ export async function publishEventRequest(eventId) {
   try {
     return await apiClient.post(`/api/events/${encodeURIComponent(eventId)}/publish`, {})
   } catch (error) {
-    throw serviceError(error, 'No se ha podido publicar la quedada')
+    throw serviceError(error, i18n.t('serviceErrors.events.publish'))
   }
 }
 
@@ -308,7 +309,7 @@ export async function getMyDraftsRequest({ page = 0, size = EVENTS_PAGE_SIZE } =
       page,
     }
   } catch (error) {
-    throw serviceError(error, 'No se han podido cargar tus borradores')
+    throw serviceError(error, i18n.t('serviceErrors.events.drafts'))
   }
 }
 
@@ -319,7 +320,7 @@ export async function getEventAttendeesRequest(eventId, { status = 'GOING', page
     const response = await apiClient.get(`/api/events/${encodeURIComponent(eventId)}/attendees?${params}`)
     return toPage(response, page)
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo asistentes')
+    throw serviceError(error, i18n.t('serviceErrors.events.attendees'))
   }
 }
 
@@ -328,7 +329,7 @@ export async function createEventRequest(payload) {
   try {
     return await apiClient.post('/api/events', payload)
   } catch (error) {
-    throw apiError(error, 'Error creando la quedada')
+    throw apiError(error, i18n.t('serviceErrors.events.create'))
   }
 }
 
@@ -336,7 +337,7 @@ export async function updateEventRequest(eventId, payload) {
   try {
     return await apiClient.patch(`/api/events/${encodeURIComponent(eventId)}`, payload)
   } catch (error) {
-    throw apiError(error, 'Error guardando la quedada')
+    throw apiError(error, i18n.t('serviceErrors.events.save'))
   }
 }
 
@@ -347,7 +348,7 @@ export async function getEventChatRequest(eventId) {
   try {
     return await apiClient.get(`/api/events/${encodeURIComponent(eventId)}/chat`)
   } catch (error) {
-    throw serviceError(error, 'Error abriendo el chat de la quedada')
+    throw serviceError(error, i18n.t('serviceErrors.events.chat'))
   }
 }
 
@@ -357,7 +358,7 @@ export async function getEventCalendarRequest(eventId) {
   try {
     return await apiClient.get(`/api/events/${encodeURIComponent(eventId)}.ics`, { headers: { Accept: 'text/calendar' } })
   } catch (error) {
-    throw serviceError(error, 'Error descargando el calendario')
+    throw serviceError(error, i18n.t('serviceErrors.events.calendar'))
   }
 }
 
@@ -369,7 +370,7 @@ export async function getCommunityEventsRequest(slug, { page = 0, size = 5 } = {
     const response = await apiClient.get(`/api/communities/${encodeURIComponent(slug)}/events?${params}`)
     return toPage(response, page)
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo las quedadas de la comunidad')
+    throw serviceError(error, i18n.t('serviceErrors.events.community'))
   }
 }
 
@@ -380,6 +381,6 @@ export async function getCommunityPastEventsRequest(slug, { page = 0, size = 10 
     const response = await apiClient.get(`/api/communities/${encodeURIComponent(slug)}/events/past?${params}`)
     return toPage(response, page)
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo las quedadas de la comunidad')
+    throw serviceError(error, i18n.t('serviceErrors.events.community'))
   }
 }

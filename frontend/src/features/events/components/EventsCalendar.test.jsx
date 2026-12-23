@@ -8,6 +8,7 @@ vi.mock('../../auth/hooks/useAuth.js', () => ({ useAuth: () => ({ currentUser: {
 import EventsCalendar from './EventsCalendar.jsx'
 import { getEventsRequest } from '../services/events.service.js'
 import { bucketByDay, buildMonthGrid, madridDayKey, shiftDayKey } from '../utils/calendar.js'
+import i18n from '../../../i18n/index.js'
 
 const ev = (id, startsAt, title = `Quedada ${id}`) => ({ id, title, type: 'MEETUP', startsAt, timezone: 'Europe/Madrid', attendeeCount: 0 })
 const NOW = new Date('2026-11-19T10:00:00Z')
@@ -83,6 +84,18 @@ describe('EventsCalendar', () => {
     expect(title()).toBe('Hoy · jueves, 19 de noviembre')
     fireEvent.click(screen.getByRole('button', { name: /25 de noviembre/ }))
     expect(title()).toBe('miércoles, 25 de noviembre')
+  })
+
+  it('speaks English when the interface is in English (T131)', async () => {
+    i18n.changeLanguage('en')
+    getEventsRequest.mockResolvedValue({ items: [ev('a', '2026-11-20T08:00:00Z')], hasMore: false, page: 0 })
+    renderCalendar()
+    await screen.findByText('Quedada a')
+    expect(document.querySelector('.events-calendar__day-title').textContent).toMatch(/^Tomorrow · Friday,? 20 November$/)
+    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent).join('')).toBe('MTWTFSS')
+    expect(screen.getByText('No one going yet')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Next month' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /20 November, 1 meetup/ })).toBeInTheDocument()
   })
 
   it('an empty day links to creating one, unless it has gone by (T86b)', async () => {

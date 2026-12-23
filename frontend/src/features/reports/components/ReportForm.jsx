@@ -5,19 +5,21 @@ import Input from "../../../shared/forms/Input";
 import { formatWait } from "../../communities/utils/communityErrors";
 import { createReportRequest, REPORT_DETAILS_MAX, REPORT_REASONS } from "../services/reports.service";
 import "./ReportForm.css";
+import i18n from "../../../i18n/index.js";
+import { useTranslation } from "react-i18next";
 
 function reportErrorMessage(error) {
   // 409 covers two cases with their own text: a report still open and one dismissed a few days ago (BUG-210)
-  if (error?.status === 409) return error.message || "Ya has denunciado esto. Lo estamos revisando.";
-  if (error?.status === 404) return "Esto ya no está disponible.";
+  if (error?.status === 409) return error.message || i18n.t("report.already");
+  if (error?.status === 404) return i18n.t("report.gone");
   if (error?.status === 429) {
     const wait = formatWait(error.retryAfter);
     return wait
-      ? `Has enviado muchas denuncias hoy. Podrás volver a denunciar en ${wait}.`
-      : "Has enviado muchas denuncias hoy. Inténtalo de nuevo más tarde.";
+      ? i18n.t("report.tooManyWait", { wait })
+      : i18n.t("report.tooMany");
   }
-  if (error?.code === "NETWORK_ERROR" || error?.code === "TIMEOUT") return "Sin conexión con el servidor. Inténtalo de nuevo.";
-  return error?.message || "No se ha podido enviar la denuncia.";
+  if (error?.code === "NETWORK_ERROR" || error?.code === "TIMEOUT") return i18n.t("communityErrors.offline");
+  return error?.message || i18n.t("report.error");
 }
 
 /**
@@ -25,6 +27,7 @@ function reportErrorMessage(error) {
  * and offers «Cerrar» (`onDone`). Nothing is said about the reported account.
  */
 export default function ReportForm({ targetType, target, onDone }) {
+  const { t } = useTranslation();
   const [reason, setReason] = useState("");
   const [details, setDetails] = useState("");
   const [sending, setSending] = useState(false);
@@ -50,32 +53,32 @@ export default function ReportForm({ targetType, target, onDone }) {
 
   return sent ? (
     <div className="report-form">
-      <p className="report-form__text">Gracias. Hemos recibido tu denuncia y la revisaremos.</p>
-      <Button variant="secondary" onClick={onDone}>Cerrar</Button>
+      <p className="report-form__text">{t("report.thanks")}</p>
+      <Button variant="secondary" onClick={onDone}>{t("report.close")}</Button>
     </div>
   ) : (
     <form className="report-form" onSubmit={submit}>
       <Input
         as="select"
         id="report-reason"
-        label="Motivo"
+        label={t("moderation.verification.reason")}
         value={reason}
         onChange={(e) => setReason(e.target.value)}
       >
-        <option value="" disabled>Elige un motivo</option>
-        {REPORT_REASONS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+        <option value="" disabled>{t("report.choose")}</option>
+        {REPORT_REASONS.map(({ value }) => <option key={value} value={value}>{t(`report.reasons.${value}`)}</option>)}
       </Input>
       <Input
         as="textarea"
         id="report-details"
-        label={reason === "OTHER" ? "Cuéntanos qué ha pasado" : "Detalles (opcional)"}
+        label={reason === "OTHER" ? t("report.whatHappened") : t("report.details")}
         rows={4}
         maxLength={REPORT_DETAILS_MAX}
         value={details}
         onChange={(e) => setDetails(e.target.value)}
       />
       <FormError message={error} />
-      <Button type="submit" variant="primary" loading={sending} disabled={!reason || detailsMissing}>Enviar denuncia</Button>
+      <Button type="submit" variant="primary" loading={sending} disabled={!reason || detailsMissing}>{t("report.send")}</Button>
     </form>
   );
 }

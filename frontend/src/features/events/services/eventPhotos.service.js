@@ -1,4 +1,5 @@
 import { apiClient } from '../../../lib/api-client.js'
+import i18n from '../../../i18n/index.js'
 
 /** T89: photos per person and event, as the server (EventPhotoService.MAX_PHOTOS_PER_PERSON). */
 export const EVENT_PHOTOS_MAX = 10
@@ -17,7 +18,7 @@ export async function getEventPhotosRequest(eventId, { page = 0, size = EVENT_PH
       page: Number.isInteger(response?.number) ? response.number : page,
     }
   } catch (error) {
-    throw new Error(error.message || 'No se han podido cargar las fotos')
+    throw new Error(error.message || i18n.t('serviceErrors.eventPhotos.list'))
   }
 }
 
@@ -26,7 +27,7 @@ export async function addEventPhotoRequest(eventId, mediaId) {
   try {
     return await apiClient.post(`${base(eventId)}/photos`, { mediaId })
   } catch (error) {
-    throw Object.assign(new Error(error.message || 'No se ha podido añadir la foto'), { status: error.status })
+    throw Object.assign(new Error(error.message || i18n.t('serviceErrors.eventPhotos.add')), { status: error.status })
   }
 }
 
@@ -34,7 +35,7 @@ export async function deleteEventPhotoRequest(eventId, photoId) {
   try {
     await apiClient.delete(`${base(eventId)}/photos/${encodeURIComponent(photoId)}`)
   } catch (error) {
-    throw new Error(error.message || 'No se ha podido borrar la foto')
+    throw new Error(error.message || i18n.t('serviceErrors.eventPhotos.delete'))
   }
 }
 
@@ -43,6 +44,6 @@ export async function getEventMemoryRequest(eventId) {
   try {
     return await apiClient.get(`${base(eventId)}/memory`)
   } catch (error) {
-    throw Object.assign(new Error(error.message || 'No se ha podido cargar el recuerdo'), { status: error.status })
+    throw Object.assign(new Error(error.message || i18n.t('serviceErrors.eventPhotos.memory')), { status: error.status })
   }
 }

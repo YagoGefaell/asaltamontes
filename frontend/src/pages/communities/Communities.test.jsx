@@ -24,6 +24,7 @@ import {
   getCommunitiesRequest,
   getRecommendedCommunitiesRequest,
 } from '../../features/communities/services/communities.service.js'
+import i18n from '../../i18n/index.js'
 
 const page = (items, hasMore = false) => ({ items, hasMore })
 const community = (over = {}) => ({
@@ -93,6 +94,19 @@ describe('Communities: tus comunidades (T29i)', () => {
     expect(screen.queryByRole('button', { name: /Abrir el chat/ })).not.toBeInTheDocument()
     // T29v: no "Tus comunidades" title over the list
     expect(screen.queryByRole('heading', { name: 'Tus comunidades' })).not.toBeInTheDocument()
+  })
+
+  it('speaks English when the interface is in English (T131)', async () => {
+    i18n.changeLanguage('en')
+    getMyCommunitiesRequest.mockResolvedValue(page([
+      community({ nextEvent: { id: 'e1', title: 'Tirada larga', startsAt: '2030-05-04T08:00:00Z', timezone: 'Europe/Madrid' } }),
+      community({ id: 'c2', name: 'Trail Lugo', slug: 'trail-lugo', memberCount: 1 }),
+    ]))
+    renderPage()
+    expect(await screen.findByRole('link', { name: /Trail Vigo/ })).toHaveTextContent('Next event')
+    expect(screen.getByRole('link', { name: /Trail Lugo/ })).toHaveTextContent('1 member')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Communities')
+    expect(screen.getByRole('link', { name: 'Create community' })).toHaveAttribute('href', '/communities/new')
   })
 
   it('hides Pendiente when there is nothing pending', async () => {

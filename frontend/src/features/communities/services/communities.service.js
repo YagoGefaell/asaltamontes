@@ -1,4 +1,5 @@
 import { apiClient, serviceError } from '../../../lib/api-client.js'
+import i18n from '../../../i18n/index.js'
 
 export const COMMUNITIES_PAGE_SIZE = 20
 
@@ -14,7 +15,7 @@ export async function getRecommendedCommunitiesRequest({ cursor = null, limit = 
       nextBefore: response?.nextBefore ?? null,
     }
   } catch (error) {
-    throw serviceError(error, 'No se han podido cargar las comunidades recomendadas')
+    throw serviceError(error, i18n.t('serviceErrors.communities.recommended'))
   }
 }
 
@@ -33,7 +34,7 @@ export async function getCommunitiesRequest({ page = 0, query = '', city = '', p
       page: Number.isInteger(response?.number) ? response.number : page,
     }
   } catch (error) {
-    throw serviceError(error, "Error obteniendo comunidades")
+    throw serviceError(error, i18n.t('serviceErrors.communities.list'))
   }
 }
 
@@ -44,7 +45,7 @@ export async function getCommunityRequest(slug) {
     const community = await apiClient.get(`/api/communities/${encodeURIComponent(slug)}`)
     return community
   } catch (error) {
-    throw serviceError(error, "Error obteniendo comunidad")
+    throw serviceError(error, i18n.t('serviceErrors.communities.get'))
   }
 }
 
@@ -64,7 +65,7 @@ export async function getCommunityMembersPageRequest(communityId, page = 0) {
       hasMore: response?.last === false,
     }
   } catch (error) {
-    throw serviceError(error, "Error obteniendo los miembros")
+    throw serviceError(error, i18n.t('serviceErrors.communities.members'))
   }
 }
 
@@ -73,7 +74,7 @@ export async function createCommunityRequest(communityData) {
   try {
     return await apiClient.post('/api/communities', communityData)
   } catch (error) {
-    throw serviceError(error, "Error creando comunidad")
+    throw serviceError(error, i18n.t('serviceErrors.communities.create'))
   }
 }
 
@@ -92,7 +93,7 @@ export async function joinCommunityRequest(communityId) {
   try {
     return await apiClient.post(`/api/communities/${communityId}/join`, {})
   } catch (error) {
-    throw keepStatus(error, "Error al unirse a la comunidad")
+    throw keepStatus(error, i18n.t('serviceErrors.communities.join'))
   }
 }
 
@@ -101,7 +102,7 @@ export async function leaveCommunityRequest(communityId) {
   try {
     return await apiClient.post(`/api/communities/${communityId}/leave`, {})
   } catch (error) {
-    throw serviceError(error, "Error al salir de la comunidad")
+    throw serviceError(error, i18n.t('serviceErrors.communities.leave'))
   }
 }
 
@@ -111,7 +112,7 @@ export async function getCommunityChatRequest(communityId) {
   try {
     return await apiClient.get(`/api/communities/${communityId}/chat`)
   } catch (error) {
-    throw serviceError(error, "Error abriendo el chat de la comunidad")
+    throw serviceError(error, i18n.t('serviceErrors.communities.chat'))
   }
 }
 
@@ -120,7 +121,7 @@ export async function deleteCommunityRequest(communityId) {
   try {
     return await apiClient.delete(`/api/communities/${communityId}`)
   } catch (error) {
-    throw serviceError(error, "Error al borrar la comunidad")
+    throw serviceError(error, i18n.t('serviceErrors.communities.delete'))
   }
 }
 
@@ -134,7 +135,7 @@ export async function getMyCommunitiesRequest({ page = 0, size = COMMUNITIES_PAG
       hasMore: response?.last === false,
     }
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo tus comunidades')
+    throw serviceError(error, i18n.t('serviceErrors.communities.mine'))
   }
 }
 
@@ -148,7 +149,7 @@ export async function getPendingCommunitiesRequest() {
       mine: Array.isArray(response?.mine) ? response.mine : [],
     }
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo lo pendiente')
+    throw serviceError(error, i18n.t('serviceErrors.communities.pending'))
   }
 }
 
@@ -161,7 +162,7 @@ export async function getUserCommunitiesRequest(username, { page = 0, size = COM
       hasMore: response?.last === false,
     }
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo sus comunidades')
+    throw serviceError(error, i18n.t('serviceErrors.communities.user'))
   }
 }
 
@@ -182,7 +183,7 @@ export async function getOrganizableCommunitiesRequest() {
   try {
     return (await fetchMyCommunities()).filter((community) => community.role === 'OWNER' || community.role === 'MODERATOR')
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo tus comunidades')
+    throw serviceError(error, i18n.t('serviceErrors.communities.mine'))
   }
 }
 
@@ -191,7 +192,7 @@ export async function getEventCommunitiesRequest() {
   try {
     return await fetchMyCommunities()
   } catch (error) {
-    throw serviceError(error, 'Error obteniendo tus comunidades')
+    throw serviceError(error, i18n.t('serviceErrors.communities.mine'))
   }
 }
 
@@ -205,7 +206,7 @@ export async function updateCommunityRequest(communityId, changes) {
   try {
     return await apiClient.patch(base(communityId), changes)
   } catch (error) {
-    throw keepStatus(error, "No se pudo guardar la comunidad")
+    throw keepStatus(error, i18n.t('serviceErrors.communities.save'))
   }
 }
 
@@ -220,22 +221,22 @@ async function post(path, body, fallback) {
 
 export function setMemberRoleRequest(communityId, username, role) {
   return apiClient.put(`${base(communityId)}/members/${user(username)}/role`, { role })
-    .catch((error) => { throw keepStatus(error, "No se pudo cambiar el rol") })
+    .catch((error) => { throw keepStatus(error, i18n.t('serviceErrors.communities.role')) })
 }
 export const muteMemberRequest = (communityId, username) =>
-  post(`${base(communityId)}/members/${user(username)}/mute`, {}, "No se pudo silenciar")
+  post(`${base(communityId)}/members/${user(username)}/mute`, {}, i18n.t('serviceErrors.communities.mute'))
 export const unmuteMemberRequest = (communityId, username) =>
-  post(`${base(communityId)}/members/${user(username)}/unmute`, {}, "No se pudo quitar el silencio")
+  post(`${base(communityId)}/members/${user(username)}/unmute`, {}, i18n.t('serviceErrors.communities.unmute'))
 export const banMemberRequest = (communityId, username, reason) =>
-  post(`${base(communityId)}/members/${user(username)}/ban`, reason?.trim() ? { reason: reason.trim() } : {}, "No se pudo expulsar")
+  post(`${base(communityId)}/members/${user(username)}/ban`, reason?.trim() ? { reason: reason.trim() } : {}, i18n.t('serviceErrors.communities.ban'))
 export const unbanMemberRequest = (communityId, username) =>
-  post(`${base(communityId)}/members/${user(username)}/unban`, {}, "No se pudo readmitir")
+  post(`${base(communityId)}/members/${user(username)}/unban`, {}, i18n.t('serviceErrors.communities.unban'))
 export const transferOwnershipRequest = (communityId, username) =>
-  post(`${base(communityId)}/transfer-ownership/${user(username)}`, {}, "No se pudo transferir la propiedad")
+  post(`${base(communityId)}/transfer-ownership/${user(username)}`, {}, i18n.t('serviceErrors.communities.transfer'))
 export const approveJoinRequest = (communityId, username) =>
-  post(`${base(communityId)}/requests/${user(username)}/approve`, {}, "No se pudo aceptar la solicitud")
+  post(`${base(communityId)}/requests/${user(username)}/approve`, {}, i18n.t('serviceErrors.communities.approve'))
 export const rejectJoinRequest = (communityId, username) =>
-  post(`${base(communityId)}/requests/${user(username)}/reject`, {}, "No se pudo rechazar la solicitud")
+  post(`${base(communityId)}/requests/${user(username)}/reject`, {}, i18n.t('serviceErrors.communities.reject'))
 
 // -------- CURSOR LISTS (opaque `before` / `nextBefore`) --------
 async function getCursorPage(path, before, fallback) {
@@ -253,8 +254,8 @@ async function getCursorPage(path, before, fallback) {
 }
 
 export const getBannedRequest = (communityId, before) =>
-  getCursorPage(`${base(communityId)}/banned`, before, "No se pudo cargar la lista de expulsadas")
+  getCursorPage(`${base(communityId)}/banned`, before, i18n.t('serviceErrors.communities.banned'))
 export const getJoinRequestsRequest = (communityId, before) =>
-  getCursorPage(`${base(communityId)}/requests`, before, "No se pudieron cargar las solicitudes")
+  getCursorPage(`${base(communityId)}/requests`, before, i18n.t('serviceErrors.communities.requests'))
 export const getModerationLogRequest = (communityId, before) =>
-  getCursorPage(`${base(communityId)}/moderation-log`, before, "No se pudo cargar el registro")
+  getCursorPage(`${base(communityId)}/moderation-log`, before, i18n.t('serviceErrors.communities.log'))

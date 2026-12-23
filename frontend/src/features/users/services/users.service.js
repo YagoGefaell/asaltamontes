@@ -1,4 +1,5 @@
 import { apiClient } from '../../../lib/api-client.js'
+import i18n from '../../../i18n/index.js'
 
 // ---------------- LOAD USER INFORMATION ----------------
 export async function getMeRequest() {
@@ -9,7 +10,7 @@ export async function getMeRequest() {
     if (error.status === 401 || error.status === 403) {
       return null
     }
-    throw new Error("Error al cargar la información de la usuaria")
+    throw new Error(i18n.t('serviceErrors.users.me'))
   }
 }
 
@@ -20,7 +21,7 @@ export async function updateUserProfileRequest(profileData) {
     return updatedData
   } catch (error) {
     // BUG-197: keep the status and the errors by field, so the form can show them under each field
-    const failure = new Error(error.message || "Error actualizando perfil")
+    const failure = new Error(error.message || i18n.t('serviceErrors.users.update'))
     failure.status = error.status
     failure.errors = error.errors
     throw failure
@@ -35,7 +36,7 @@ export async function setHomeZoneRequest({ city, latitude, longitude }) {
   try {
     return await apiClient.put('/api/users/me/zone', { city, latitude, longitude })
   } catch (error) {
-    throw new Error(error.message || 'No se ha podido guardar tu zona')
+    throw new Error(error.message || i18n.t('serviceErrors.users.zone'))
   }
 }
 
@@ -59,7 +60,7 @@ export async function getUsersByUsername(query) {
     const pagedUsers = await apiClient.get(`/api/users/search?query=${encodeURIComponent(String(query ?? '').trim())}`)
     return pagedUsers.content || []
   } catch (error) {
-    throw new Error(error.message || "Error buscando usuarias")
+    throw new Error(error.message || i18n.t('serviceErrors.users.search'))
   }
 }
 
@@ -73,7 +74,7 @@ export async function getAllUsersRequest(page = 0, size = 20, query = "") {
     const result = await apiClient.get(url)
     return result // Return the full Page object
   } catch (error) {
-    throw new Error(error.message || "Error obteniendo usuarias")
+    throw new Error(error.message || i18n.t('serviceErrors.users.list'))
   }
 }
 
@@ -84,9 +85,9 @@ export async function getUserByUsername(username) {
     return user
   } catch (error) {
     if (error.status === 404) {
-      throw new Error("Usuario no encontrado")
+      throw new Error(i18n.t('serviceErrors.users.notFound'))
     }
-    throw new Error(error.message || "Error obteniendo información de la usuaria")
+    throw new Error(error.message || i18n.t('serviceErrors.users.get'))
   }
 }
 
@@ -102,7 +103,7 @@ export async function getRecommendedUsersRequest({ cursor = null, limit = 10 } =
       nextBefore: response?.nextBefore ?? null,
     }
   } catch (error) {
-    throw new Error(error?.message || 'No se han podido cargar las usuarias recomendadas')
+    throw new Error(error?.message || i18n.t('serviceErrors.users.recommended'))
   }
 }
 
@@ -112,7 +113,7 @@ export async function followUserRequest(username) {
     const result = await apiClient.post(`/api/users/follow/${username}`)
     return result
   } catch {
-    throw "Error al seguir a la usuaria"
+    throw i18n.t('serviceErrors.users.follow')
   }
 }
 
@@ -125,7 +126,7 @@ export async function decideFollowRequest(username, decision) {
   } catch (error) {
     // 404: already decided or withdrawn
     if (error.status === 404) return false
-    throw new Error(error.message || "No se ha podido completar la acción")
+    throw new Error(error.message || i18n.t('serviceErrors.users.action'))
   }
 }
 
@@ -134,7 +135,7 @@ export async function getFollowRequestsRequest(page = 0, size = 20) {
   try {
     return await apiClient.get(`/api/users/me/follow-requests?page=${page}&size=${size}`)
   } catch (error) {
-    throw new Error(error.message || "No se han podido cargar las solicitudes")
+    throw new Error(error.message || i18n.t('serviceErrors.users.requests'))
   }
 }
 
@@ -143,7 +144,7 @@ export async function unfollowUserRequest(username) {
     const result = await apiClient.delete(`/api/users/follow/${username}`)
     return result
   } catch {
-    throw "Error al dejar de seguir a la usuaria"
+    throw i18n.t('serviceErrors.users.unfollow')
   }
 }
 
@@ -157,7 +158,7 @@ export async function getFollowingRequest(username = null, page = 0, size = 20) 
     const following = await apiClient.get(`/api/users/following/${username}?page=${page}&size=${size}`)
     return following
   } catch (error) {
-    throw new Error(error.message || "Error obteniendo lista de seguidos")
+    throw new Error(error.message || i18n.t('serviceErrors.users.following'))
   }
 }
 
@@ -170,7 +171,7 @@ export async function getFollowersRequest(username = null, page = 0, size = 20) 
     const followers = await apiClient.get(`/api/users/followers/${username}?page=${page}&size=${size}`)
     return followers
   } catch (error) {
-    throw new Error(error.message || "Error obteniendo lista de seguidoras")
+    throw new Error(error.message || i18n.t('serviceErrors.users.followers'))
   }
 }
 
@@ -179,7 +180,7 @@ export async function blockUserRequest(username) {
   try {
     await apiClient.post(`/api/users/${encodeURIComponent(username)}/block`)
   } catch (error) {
-    throw new Error(error.message || "Error al bloquear a la usuaria")
+    throw new Error(error.message || i18n.t('serviceErrors.users.block'))
   }
 }
 
@@ -187,7 +188,7 @@ export async function unblockUserRequest(username) {
   try {
     await apiClient.delete(`/api/users/${encodeURIComponent(username)}/block`)
   } catch (error) {
-    throw new Error(error.message || "Error al desbloquear a la usuaria")
+    throw new Error(error.message || i18n.t('serviceErrors.users.unblock'))
   }
 }
 
@@ -196,7 +197,7 @@ export async function getBlockedUsersRequest(page = 0, size = 20) {
   try {
     return await apiClient.get(`/api/users/me/blocks?page=${page}&size=${size}`)
   } catch (error) {
-    throw new Error(error.message || "Error obteniendo las usuarias bloqueadas")
+    throw new Error(error.message || i18n.t('serviceErrors.users.blocked'))
   }
 }
 
