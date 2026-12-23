@@ -551,24 +551,34 @@ describe('EventDetail title, date and count (T124)', () => {
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => client })
   }
 
-  it('repeats the whole title below the header only when the header cuts it, hidden from screen readers', async () => {
-    widths(500, 300)
-    renderPage({ title: 'Una quedada con un título tan largo que no cabe' })
-    const repeat = document.querySelector('.event-detail__title')
-    expect(repeat).toHaveTextContent('Una quedada con un título tan largo que no cabe')
-    expect(repeat).toHaveAttribute('aria-hidden', 'true')
-    expect(screen.getAllByRole('heading', { name: 'Una quedada con un título tan largo que no cabe' })).toHaveLength(1)
-    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
-  })
+  const long = 'Una quedada con un título tan largo que no cabe'
 
-  it('does not repeat a title that fits', async () => {
+  it('shows the title once, as the page heading below the header, not in the header', async () => {
     widths(200, 300)
-    renderPage()
-    expect(document.querySelector('.event-detail__title')).toBeNull()
+    renderPage({ title: long })
+    expect(screen.getAllByText(long)).toHaveLength(1)
+    expect(screen.getByRole('heading', { level: 1, name: long })).toBeInTheDocument()
+    expect(document.querySelector('.page-header h1')).toBeNull()
+    expect(screen.queryByRole('button', { name: long })).not.toBeInTheDocument()
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 
-  it('shows or hides the repeated title when the width changes', async () => {
+  it('opens a cut title whole and folds it again', async () => {
+    widths(500, 300)
+    renderPage({ title: long })
+    const toggle = screen.getByRole('button', { name: long })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('heading', { level: 1, name: long })).toContainElement(toggle)
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(document.querySelector('.event-detail__title--open')).not.toBeNull()
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(document.querySelector('.event-detail__title--open')).toBeNull()
+    await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
+  })
+
+  it('offers to open the title only while the width cuts it', async () => {
     let observed
     vi.stubGlobal('ResizeObserver', class {
       constructor(callback) { observed = callback }
@@ -578,14 +588,14 @@ describe('EventDetail title, date and count (T124)', () => {
     let client = 600
     Object.defineProperty(HTMLElement.prototype, 'scrollWidth', { configurable: true, get: () => 500 })
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => client })
-    renderPage()
-    expect(document.querySelector('.event-detail__title')).toBeNull()
+    renderPage({ title: long })
+    expect(screen.queryByRole('button', { name: long })).not.toBeInTheDocument()
     client = 300
     act(() => observed())
-    expect(document.querySelector('.event-detail__title')).not.toBeNull()
+    expect(screen.getByRole('button', { name: long })).toBeInTheDocument()
     client = 600
     act(() => observed())
-    expect(document.querySelector('.event-detail__title')).toBeNull()
+    expect(screen.queryByRole('button', { name: long })).not.toBeInTheDocument()
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 

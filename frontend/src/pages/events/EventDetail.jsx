@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { FaRegMap } from 'react-icons/fa'
+import { FiChevronDown } from 'react-icons/fi'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
 import { useEvent } from '../../features/events/hooks/useEvent.js'
 import { useEventAttendance } from '../../features/events/hooks/useEventAttendance.js'
@@ -207,15 +208,16 @@ function Attendees({ event, count, refreshKey, canChooseHost, onHostChanged }) {
 }
 
 /**
- * T124: whether the header's one-line title is cut, measured (not counted in letters) and again on every resize. Returns
- * the ref to put on the title and the answer.
+ * T124 (Yago's review): the title once, at the top of the content, on one line. When it is cut, tapping it shows it
+ * whole and tapping again folds it. Whether it is cut is measured (not counted in letters), folded, on every resize.
  */
-function useTruncated(text) {
+function EventTitle({ title }) {
   const [node, setNode] = useState(null)
-  const [truncated, setTruncated] = useState(false)
+  const [cut, setCut] = useState(false)
+  const [open, setOpen] = useState(false)
   useEffect(() => {
-    if (!node) return undefined
-    const check = () => setTruncated(node.scrollWidth > node.clientWidth)
+    if (!node || open) return undefined
+    const check = () => setCut(node.scrollWidth > node.clientWidth)
     check()
     if (typeof ResizeObserver === 'undefined') {
       window.addEventListener('resize', check)
@@ -224,8 +226,18 @@ function useTruncated(text) {
     const observer = new ResizeObserver(check)
     observer.observe(node)
     return () => observer.disconnect()
-  }, [node, text])
-  return [setNode, truncated]
+  }, [node, open, title])
+  const text = <span ref={setNode} className="event-detail__title-text">{title}</span>
+  return (
+    <h1 className={open ? 'event-detail__title event-detail__title--open' : 'event-detail__title'}>
+      {cut || open ? (
+        <button type="button" className="event-detail__title-toggle" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          {text}
+          <FiChevronDown className="event-detail__title-chevron" aria-hidden="true" />
+        </button>
+      ) : text}
+    </h1>
+  )
 }
 
 export default function EventDetail() {
@@ -240,7 +252,6 @@ export default function EventDetail() {
   // T69a: where she came from (the link's router state), measured on the first load and with her «Voy»; OTHER without one
   const [origin] = useState(() => location.state?.origin || EVENT_ORIGINS.OTHER)
   const { event, setEvent, loading, error, refetch } = useEvent(id, { origin })
-  const [titleRef, titleCut] = useTruncated(event?.title)
   // T64a (UX-8): right after publishing, the final card and «Compartir por WhatsApp» on top. Only that first time: the
   // mark is taken out of the history entry, so going back to it or reloading shows the plain event
   const [justPublished] = useState(() => Boolean(location.state?.published))
@@ -372,14 +383,14 @@ export default function EventDetail() {
           </>
         )}
       >
-        <h1 ref={titleRef} className="event-detail__header-title">{event.title}</h1>
+        {/* T124 (Yago's review): no title up here, it is the first thing in the content; this keeps the actions right */}
+        <span />
       </PageHeader>
 
       {event.imageUrl && <img className="event-detail__cover" src={event.imageUrl} alt="" />}
 
       <div className="event-detail__content">
-        {/* T124: the whole title when the header cuts it; the heading already says it to a screen reader */}
-        {titleCut && <p className="event-detail__title" aria-hidden="true">{event.title}</p>}
+        <EventTitle key={event.id} title={event.title} />
         {justPublished && event.status === 'SCHEDULED' && <PublishedPanel event={event} />}
 
         {event.status === 'DRAFT' && (
