@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
-vi.mock('../../../lib/api-client.js', () => ({
+vi.mock('../../../lib/api-client.js', async (importOriginal) => ({
+  ...(await importOriginal()),
   apiClient: { get: vi.fn(), post: vi.fn() },
 }))
 
@@ -142,3 +143,21 @@ describe('chat and calendar (T21)', () => {
     expect(apiClient.get).toHaveBeenLastCalledWith('/api/events/e1.ics', { headers: { Accept: 'text/calendar' } })
   })
 })
+
+// T127: the screens tell a request without an answer from a server reply, through the service's own error
+describe('service errors keep the connection code (T127)', () => {
+  it('a request without an answer keeps NETWORK_ERROR or TIMEOUT', async () => {
+    apiClient.get.mockRejectedValueOnce(Object.assign(new TypeError('Failed to fetch'), { code: 'NETWORK_ERROR' }))
+    await expect(getEventRequest('e1')).rejects.toMatchObject({ code: 'NETWORK_ERROR' })
+    apiClient.get.mockRejectedValueOnce(Object.assign(new Error('Request timeout'), { code: 'TIMEOUT' }))
+    await expect(getEventsRequest({})).rejects.toMatchObject({ code: 'TIMEOUT' })
+  })
+
+  it('a server reply keeps only its text', async () => {
+    apiClient.get.mockRejectedValueOnce(Object.assign(new Error('La quedada no existe'), { status: 404 }))
+    const error = await getEventRequest('e1').catch((e) => e)
+    expect(error.message).toBe('La quedada no existe')
+    expect(error.code).toBeUndefined()
+  })
+})
+

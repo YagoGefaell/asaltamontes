@@ -1,4 +1,4 @@
-import { apiClient } from '../../../lib/api-client.js'
+import { apiClient, serviceError } from '../../../lib/api-client.js'
 
 export const COMMUNITIES_PAGE_SIZE = 20
 
@@ -14,7 +14,7 @@ export async function getRecommendedCommunitiesRequest({ cursor = null, limit = 
       nextBefore: response?.nextBefore ?? null,
     }
   } catch (error) {
-    throw new Error(error?.message || 'No se han podido cargar las comunidades recomendadas')
+    throw serviceError(error, 'No se han podido cargar las comunidades recomendadas')
   }
 }
 
@@ -33,7 +33,7 @@ export async function getCommunitiesRequest({ page = 0, query = '', city = '', p
       page: Number.isInteger(response?.number) ? response.number : page,
     }
   } catch (error) {
-    throw new Error(error.message || "Error obteniendo comunidades")
+    throw serviceError(error, "Error obteniendo comunidades")
   }
 }
 
@@ -44,7 +44,7 @@ export async function getCommunityRequest(slug) {
     const community = await apiClient.get(`/api/communities/${encodeURIComponent(slug)}`)
     return community
   } catch (error) {
-    throw new Error(error.message || "Error obteniendo comunidad")
+    throw serviceError(error, "Error obteniendo comunidad")
   }
 }
 
@@ -64,7 +64,7 @@ export async function getCommunityMembersPageRequest(communityId, page = 0) {
       hasMore: response?.last === false,
     }
   } catch (error) {
-    throw new Error(error.message || "Error obteniendo los miembros")
+    throw serviceError(error, "Error obteniendo los miembros")
   }
 }
 
@@ -73,7 +73,7 @@ export async function createCommunityRequest(communityData) {
   try {
     return await apiClient.post('/api/communities', communityData)
   } catch (error) {
-    throw new Error(error.message || "Error creando comunidad")
+    throw serviceError(error, "Error creando comunidad")
   }
 }
 
@@ -101,7 +101,7 @@ export async function leaveCommunityRequest(communityId) {
   try {
     return await apiClient.post(`/api/communities/${communityId}/leave`, {})
   } catch (error) {
-    throw new Error(error.message || "Error al salir de la comunidad")
+    throw serviceError(error, "Error al salir de la comunidad")
   }
 }
 
@@ -111,7 +111,7 @@ export async function getCommunityChatRequest(communityId) {
   try {
     return await apiClient.get(`/api/communities/${communityId}/chat`)
   } catch (error) {
-    throw new Error(error.message || "Error abriendo el chat de la comunidad")
+    throw serviceError(error, "Error abriendo el chat de la comunidad")
   }
 }
 
@@ -120,7 +120,7 @@ export async function deleteCommunityRequest(communityId) {
   try {
     return await apiClient.delete(`/api/communities/${communityId}`)
   } catch (error) {
-    throw new Error(error.message || "Error al borrar la comunidad")
+    throw serviceError(error, "Error al borrar la comunidad")
   }
 }
 
@@ -134,7 +134,7 @@ export async function getMyCommunitiesRequest({ page = 0, size = COMMUNITIES_PAG
       hasMore: response?.last === false,
     }
   } catch (error) {
-    throw new Error(error.message || 'Error obteniendo tus comunidades')
+    throw serviceError(error, 'Error obteniendo tus comunidades')
   }
 }
 
@@ -148,7 +148,7 @@ export async function getPendingCommunitiesRequest() {
       mine: Array.isArray(response?.mine) ? response.mine : [],
     }
   } catch (error) {
-    throw new Error(error.message || 'Error obteniendo lo pendiente')
+    throw serviceError(error, 'Error obteniendo lo pendiente')
   }
 }
 
@@ -161,7 +161,7 @@ export async function getUserCommunitiesRequest(username, { page = 0, size = COM
       hasMore: response?.last === false,
     }
   } catch (error) {
-    throw new Error(error.message || 'Error obteniendo sus comunidades')
+    throw serviceError(error, 'Error obteniendo sus comunidades')
   }
 }
 
@@ -182,7 +182,7 @@ export async function getOrganizableCommunitiesRequest() {
   try {
     return (await fetchMyCommunities()).filter((community) => community.role === 'OWNER' || community.role === 'MODERATOR')
   } catch (error) {
-    throw new Error(error.message || 'Error obteniendo tus comunidades')
+    throw serviceError(error, 'Error obteniendo tus comunidades')
   }
 }
 
@@ -191,7 +191,7 @@ export async function getEventCommunitiesRequest() {
   try {
     return await fetchMyCommunities()
   } catch (error) {
-    throw new Error(error.message || 'Error obteniendo tus comunidades')
+    throw serviceError(error, 'Error obteniendo tus comunidades')
   }
 }
 

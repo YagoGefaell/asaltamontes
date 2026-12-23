@@ -286,6 +286,16 @@ export function isConnectionError(error) {
   return error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT' || error instanceof TypeError
 }
 
+/**
+ * For the services that rewrap an error with their own fallback text: the new error keeps whether it was the
+ * connection (its code), so the screen can still tell (T127). A server answer keeps only its text, as before.
+ */
+export function serviceError(error, fallback) {
+  const wrapped = new Error(error?.message || fallback)
+  if (isConnectionError(error)) wrapped.code = error.code ?? 'NETWORK_ERROR'
+  return wrapped
+}
+
 export const apiClient = new ApiClient()
 
 // Auth client without automatic refresh (to avoid infinite loops)
