@@ -25,20 +25,19 @@ import {
   STEPS, firstStepWith, joinLocal, lastPlaceOf, nextSameSlot, splitLocal, stepOf, suggestedPaces,
 } from '../utils/eventFormSteps.js'
 import { zoneLabel } from '../utils/timeZones.js'
+import i18n from '../../../i18n/index.js'
+import { intlLocale } from '../../../i18n/locale.js'
 import { organizerOptions, selectedKey } from '../utils/organizerOptions.js'
 import { useCityCenter, useHomeArea } from '../hooks/useHomeArea.js'
 import PlaceAutocomplete from './PlaceAutocomplete.jsx'
 import SimilarEventNotice from './SimilarEventNotice.jsx'
 import './EventForm.css'
+import { useTranslation } from 'react-i18next'
 
-const STEP_LABELS = STEPS.map((s) => s.label)
-
-// T94: who sees it, in one short line (the setting is explained where it is changed)
-const WHO_SEES = { PUBLIC: 'todas', FOLLOWERS: 'tus seguidoras', FRIENDS: 'tus amigas', COMMUNITY: 'miembros' }
-// T80: how often it repeats (only when creating it)
-const REPEAT_CHIPS = { '': 'No', WEEKLY: 'Cada semana', BIWEEKLY: 'Cada dos semanas' }
-// T95: choosing it for one event
-const VISIBILITY_CHIPS = { PUBLIC: 'Todas', FOLLOWERS: 'Seguidoras', FRIENDS: 'Amigas', COMMUNITY: 'Miembros' }
+// T94: who sees it, in one short line (eventForm.whoSees.<visibility>; the setting is explained where it is changed)
+const VISIBILITIES = ['PUBLIC', 'FOLLOWERS', 'FRIENDS', 'COMMUNITY']
+// T80: how often it repeats (only when creating it); eventForm.repeat.<value>, «no» for ''
+const REPEAT_CHIPS = ['', 'WEEKLY', 'BIWEEKLY']
 
 const TERRAIN_ICONS = { ROAD: 'road', TRACK: 'track', TRAIL: 'mountain', MIXED: 'mixed' }
 
@@ -48,10 +47,8 @@ const NEAR_MIN_ZOOM = 9
 // The browser only gives the position on HTTPS (or localhost)
 const canLocate = () => typeof window !== 'undefined' && window.isSecureContext && 'geolocation' in navigator
 
-const LOCATE_ERRORS = {
-  1: 'Has denegado el permiso de ubicación. Puedes activarlo en los ajustes del navegador.',
-  default: 'No se ha podido obtener tu ubicación. Marca el punto en el mapa.',
-}
+// 1: permission denied
+const locateErrorText = (code) => i18n.t(code === 1 ? 'eventForm.locateDenied' : 'eventForm.locateError')
 
 // "1 h 30" for the duration chips
 const durationLabel = (minutes) => {
@@ -79,12 +76,12 @@ const missingFieldErrors = (missing) => Object.fromEntries(
   Object.entries(missing).map(([code, message]) => [code === 'meetingPoint' ? 'location' : code, message]),
 )
 
-// «Tu última quedada fue un martes a las 19:30.»: the sentence is Spanish, so is the weekday
+// «Tu última quedada fue un martes a las 19:30.»: the weekday in the language of the sentence (T131)
 const lastSlotHint = (iso, timeZone) => {
   const date = new Date(iso)
-  const weekday = new Intl.DateTimeFormat('es', { weekday: 'long', timeZone }).format(date)
-  const time = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(date)
-  return `Tu última quedada fue un ${weekday} a las ${time}.`
+  const weekday = new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', timeZone }).format(date)
+  const time = new Intl.DateTimeFormat(intlLocale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(date)
+  return i18n.t('eventForm.lastSlot', { weekday, time })
 }
 
 // Leaflet only downloads when the step «Cuándo y dónde» is opened
@@ -109,6 +106,7 @@ export default function EventForm({
   original = null, serverErrors = {}, formError = null, submitLabel, publishing = mode === 'create', footer = null,
   lastEvent = null, initialStep = 0,
 }) {
+  const { t } = useTranslation()
   const formRef = useRef(null)
   const timeZone = values.timezone || browserTimeZone()
   const [step, setStep] = useState(initialStep)
@@ -211,30 +209,34 @@ export default function EventForm({
   const whoSees = (
     <div className="event-form__who-sees">
       <p className="event-form__hint" data-testid="who-sees-setting">
-        La ven: {WHO_SEES[visibility] ?? WHO_SEES.PUBLIC}{visibility === 'COMMUNITY' && shownCommunity ? ` de ${shownCommunity}` : ''}
+        {visibility === 'COMMUNITY' && shownCommunity
+          ? t('eventForm.whoSeesCommunity', { community: shownCommunity })
+          : t('eventForm.whoSees', { who: t(`eventForm.whoSeesShort.${VISIBILITIES.includes(visibility) ? visibility : 'PUBLIC'}`) })}
         {choices.length > 1 && !choosingVisibility && (
-          <> · <button type="button" className="event-form__inline-link" onClick={() => setChoosingVisibility(true)}>Cambiar</button></>
+          <> · <button type="button" className="event-form__inline-link" onClick={() => setChoosingVisibility(true)}>{t('eventForm.change')}</button></>
         )}
       </p>
       {choosingVisibility && (
         <>
-          <div className="event-form__chips" role="group" aria-label="Quién la ve">
+          <div className="event-form__chips" role="group" aria-label={t('eventForm.whoSeesLabel')}>
             {choices.map((value) => (
               <Chip key={value} selected={visibility === value}
                 onClick={() => set({ visibility: value, visibilityCustom: true })}>
-                {VISIBILITY_CHIPS[value]}
+                {t(`eventForm.visibility.${value}`)}
               </Chip>
             ))}
           </div>
           {personal && (
-            <p className="event-form__hint">Solo esta quedada. <Link to="/settings/privacy/events">Para todas, en Ajustes</Link></p>
+            <p className="event-form__hint">{t('eventForm.onlyThis')} <Link to="/settings/privacy/events">{t('eventForm.forAll')}</Link></p>
           )}
         </>
       )}
     </div>
   )
   // T73: who organizes is chosen once; editing, it is only told (with a community; on her own there is nothing to tell)
-  const organizedBy = values.hostedByCommunity ? `${communityName}, en nombre de la comunidad` : `Yo, en ${communityName}`
+  const organizedBy = values.hostedByCommunity
+    ? t('eventForm.organizer.asCommunity', { community: communityName })
+    : t('eventForm.organizer.selfIn', { community: communityName })
 
   // ---------- when ----------
   const [startDate, startTime] = splitLocal(values.startsAt)
@@ -248,7 +250,7 @@ export default function EventForm({
     [lastEvent, timeZone],
   )
   let whenHint = null
-  if (otherZone) whenHint = `Hora de ${zoneLabel(timeZone)} (la zona de la quedada).`
+  if (otherZone) whenHint = t('eventForm.zoneHint', { zone: zoneLabel(timeZone) })
   else if (lastSlot && values.startsAt === lastSlot) whenHint = lastSlotHint(lastEvent.startsAt, timeZone)
 
   // ---------- where ----------
@@ -282,7 +284,7 @@ export default function EventForm({
       },
       (error) => {
         setLocating(false)
-        setLocateError(LOCATE_ERRORS[error.code] || LOCATE_ERRORS.default)
+        setLocateError(locateErrorText(error.code))
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     )
@@ -313,22 +315,22 @@ export default function EventForm({
   return (
     <form className="event-form" onSubmit={handleSubmit} noValidate ref={formRef}>
       {/* UX-6: one bar per step, no names on screen (the screen reader has them); every one can be opened */}
-      <StepBars steps={STEP_LABELS} current={step} onSelect={goTo} />
+      <StepBars steps={STEPS.map((s) => s.label)} current={step} onSelect={goTo} />
 
       {step === 0 && (
         <>
           {/* T103 (Q-4): the photo first, then the title; T87 (D-067.1): it is the photo of the meeting point */}
           <fieldset className="event-form__group" data-field="meetingPointPhotoMediaId">
-            <legend>Foto del punto de encuentro <span className="event-form__optional">· opcional</span></legend>
+            <legend>{t('eventForm.photo')} <span className="event-form__optional">· {t('eventForm.optional')}</span></legend>
             <ImageUploader
               value={values.meetingPointPhotoUrl}
               onChange={(url, mediaId) => set({ meetingPointPhotoUrl: url || '', meetingPointPhotoMediaId: mediaId || null })}
               onUploadingChange={setUploadingPhoto}
               purpose={MEDIA_PURPOSE.EVENT_IMAGE}
               shape="wide"
-              label="Foto del punto de encuentro"
-              chooseLabel="Añadir foto"
-              changeLabel="Cambiar foto"
+              label={t('eventForm.photo')}
+              chooseLabel={t('eventForm.addPhoto')}
+              changeLabel={t('eventForm.changePhoto')}
               disabled={submitting}
               tapToChoose
               emptyIcon={<FaMountain />}
@@ -337,14 +339,14 @@ export default function EventForm({
           </fieldset>
 
           <div data-field="title">
-            <Input label="Título" aria-label="Título" maxLength={TITLE_MAX} placeholder="Ej.: Escaleras + trote 25 min" {...field('title')} />
+            <Input label={t('eventForm.title')} aria-label={t('eventForm.title')} maxLength={TITLE_MAX} placeholder={t('eventForm.titlePlaceholder')} {...field('title')} />
           </div>
 
           {/* T73 (D-057.2), T103: who organizes, only when she has more than one way; one drop-down, not a list */}
           {mode === 'create' && organizers.length > 1 && (
             <div data-field="communityId">
               <Input
-                as="select" label="Organiza" aria-label="Organiza" value={selectedKey(values)} error={errors.communityId}
+                as="select" label={t('eventForm.organizes')} aria-label={t('eventForm.organizes')} value={selectedKey(values)} error={errors.communityId}
                 // Another place to organize it has another setting: what she chose for the old one does not carry over
                 onChange={(e) => {
                   const option = organizers.find((o) => o.key === e.target.value)
@@ -356,10 +358,10 @@ export default function EventForm({
               </Input>
             </div>
           )}
-          {mode === 'edit' && communityName && <p className="event-form__organized-by">Organiza: {organizedBy}</p>}
+          {mode === 'edit' && communityName && <p className="event-form__organized-by">{t('eventForm.organizedBy', { who: organizedBy })}</p>}
 
           <fieldset className="event-form__group" data-field="type">
-            <legend>Tipo</legend>
+            <legend>{t('eventForm.type')}</legend>
             <div className="event-form__chips">
               {Object.entries(EVENT_TYPES).map(([value, label]) => (
                 <Chip key={value} selected={values.type === value} onClick={() => set({ type: value })}>{label}</Chip>
@@ -374,8 +376,8 @@ export default function EventForm({
         <>
           <div className="event-form__group" data-field="startsAt">
             <div className="event-form__when">
-              <Input type="date" label="Día" aria-label="Día" value={startDate} onChange={(e) => set({ startsAt: joinLocal(e.target.value, startTime) })} />
-              <Input type="time" label="Hora" aria-label="Hora" value={startTime} onChange={(e) => set({ startsAt: joinLocal(startDate, e.target.value) })} />
+              <Input type="date" label={t('eventForm.day')} aria-label={t('eventForm.day')} value={startDate} onChange={(e) => set({ startsAt: joinLocal(e.target.value, startTime) })} />
+              <Input type="time" label={t('eventForm.time')} aria-label={t('eventForm.time')} value={startTime} onChange={(e) => set({ startsAt: joinLocal(startDate, e.target.value) })} />
             </div>
             <FormError message={errors.startsAt} />
             {whenHint && <p className="event-form__hint">{whenHint}</p>}
@@ -384,11 +386,11 @@ export default function EventForm({
           {/* T80 (D-065): a series is chosen once, when it is created */}
           {mode === 'create' && (
             <fieldset className="event-form__group" data-field="repeat">
-              <legend>Se repite</legend>
-              <div className="event-form__chips" role="group" aria-label="Se repite">
-                {Object.entries(REPEAT_CHIPS).map(([value, label]) => (
+              <legend>{t('eventForm.repeats')}</legend>
+              <div className="event-form__chips" role="group" aria-label={t('eventForm.repeats')}>
+                {REPEAT_CHIPS.map((value) => (
                   <Chip key={value || 'no'} selected={(values.repeat || '') === value} onClick={() => set({ repeat: value })}>
-                    {label}
+                    {t(`eventForm.repeat.${value || 'no'}`)}
                   </Chip>
                 ))}
               </div>
@@ -396,7 +398,7 @@ export default function EventForm({
           )}
 
           <fieldset className="event-form__group" data-field="durationMin">
-            <legend>Duración aproximada</legend>
+            <legend>{t('eventForm.duration')}</legend>
             <div className="event-form__chips">
               {DURATION_CHOICES.map((minutes) => (
                 <Chip
@@ -406,15 +408,15 @@ export default function EventForm({
                   {durationLabel(minutes)}
                 </Chip>
               ))}
-              <Chip selected={otherDuration} onClick={() => setOtherDuration(!otherChosen)}>Otra</Chip>
+              <Chip selected={otherDuration} onClick={() => setOtherDuration(!otherChosen)}>{t('eventForm.otherDuration')}</Chip>
             </div>
             {otherDuration && (
-              <Input type="number" inputMode="numeric" step="1" min="1" label="Minutos" aria-label="Duración en minutos" {...field('durationMin')} />
+              <Input type="number" inputMode="numeric" step="1" min="1" label={t('eventForm.minutes')} aria-label={t('eventForm.durationMinutes')} {...field('durationMin')} />
             )}
             {errors.durationMin && !otherDuration && <FormError message={errors.durationMin} />}
           </fieldset>
         <fieldset className="event-form__place" data-field="meetingPoint">
-          <legend>Punto de encuentro</legend>
+          <legend>{t('eventForm.meetingPoint')}</legend>
           <PlaceAutocomplete
             value={values.meetingPointName}
             onChange={(text) => set({ meetingPointName: text })}
@@ -427,18 +429,18 @@ export default function EventForm({
             <div className="event-form__chips">
               {canLocate() && (
                 <Chip className="event-form__chip" onClick={locateMe} disabled={locating}>
-                  <FaLocationArrow aria-hidden="true" /> {locating ? 'Buscando…' : 'Usar mi ubicación'}
+                  <FaLocationArrow aria-hidden="true" /> {locating ? t('eventForm.locating') : t('eventForm.useLocation')}
                 </Chip>
               )}
               {lastPlace && !atLastPlace && (
                 <Chip className="event-form__chip" onClick={() => pickPlace({ ...lastPlace, name: lastPlace.meetingPointName })}>
-                  <FiRepeat aria-hidden="true" /> Último: {lastPlace.meetingPointName || lastPlace.city || 'el de antes'}
+                  <FiRepeat aria-hidden="true" /> {t('eventForm.lastPlace', { place: lastPlace.meetingPointName || lastPlace.city || t('eventForm.lastPlaceFallback') })}
                 </Chip>
               )}
             </div>
           )}
           <FormError message={locateError} />
-          <Input label="Ciudad" aria-label="Ciudad" maxLength={CITY_MAX} {...field('city')} />
+          <Input label={t('eventForm.city')} aria-label={t('eventForm.city')} maxLength={CITY_MAX} {...field('city')} />
           {hasPoint || area ? (
             <>
               <Suspense fallback={<Skeleton height="280px" />}>
@@ -451,17 +453,17 @@ export default function EventForm({
                   onViewChange={setMapView}
                 />
               </Suspense>
-              <p className="event-form__hint">Toca el mapa para marcar el punto y arrastra la chincheta para afinarlo.</p>
+              <p className="event-form__hint">{t('eventForm.mapHint')}</p>
             </>
           ) : locatingArea ? (
             <Skeleton height="280px" />
           ) : (
-            <p className="event-form__hint">Busca el sitio o usa tu ubicación para ver el mapa.</p>
+            <p className="event-form__hint">{t('eventForm.mapEmpty')}</p>
           )}
           {hasPoint && (
             <div className="event-form__point">
-              <span>Punto marcado en el mapa</span>
-              <Button variant="ghost" size="small" onClick={() => set({ latitude: null, longitude: null })}>Quitar punto</Button>
+              <span>{t('eventForm.pointMarked')}</span>
+              <Button variant="ghost" size="small" onClick={() => set({ latitude: null, longitude: null })}>{t('eventForm.removePoint')}</Button>
             </div>
           )}
           <FormError message={errors.location} />
@@ -477,13 +479,13 @@ export default function EventForm({
         <>
           <div data-field="distanceKm">
             <NumberStepper
-              label="Distancia" aria-label="Distancia" unit="km" placeholder="Ej.: 5 km" inputMode="decimal" min={1} start={5} max={9999}
+              label={t('eventForm.distance')} aria-label={t('eventForm.distance')} unit="km" placeholder={t('eventForm.distancePlaceholder')} inputMode="decimal" min={1} start={5} max={9999}
               value={values.distanceKm} onChange={(distanceKm) => set({ distanceKm })} error={errors.distanceKm}
             />
           </div>
 
           <fieldset className="event-form__group" data-field="level">
-            <legend>Nivel</legend>
+            <legend>{t('eventForm.level')}</legend>
             <div className="event-form__chips">
               {Object.entries(EVENT_LEVELS).map(([value, label]) => (
                 <Chip key={value} className="event-form__chip" selected={values.level === value} onClick={() => set({ level: value })}>
@@ -495,7 +497,7 @@ export default function EventForm({
           </fieldset>
 
           <fieldset className="event-form__group" data-field="terrain">
-            <legend>Terreno</legend>
+            <legend>{t('eventForm.terrain')}</legend>
             <div className="event-form__chips">
               {Object.entries(EVENT_TERRAINS).map(([value, label]) => (
                 <Chip key={value} className="event-form__chip" selected={values.terrain === value} onClick={() => set({ terrain: value })}>
@@ -508,7 +510,7 @@ export default function EventForm({
 
           {/* D-068: optional, suggested by the level, never a warning */}
           <fieldset className="event-form__group" data-field="pace">
-            <legend>Ritmo <span className="event-form__optional">· opcional</span></legend>
+            <legend>{t('eventForm.pace')} <span className="event-form__optional">· {t('eventForm.optional')}</span></legend>
             <div className="event-form__chips">
               {paces.map(([min, max]) => (
                 <Chip key={min} selected={!otherPace && isSuggested([min, max])} onClick={() => choosePace([min, max])}>
@@ -517,89 +519,89 @@ export default function EventForm({
               ))}
               <Chip selected={paceMode === 'none' && !hasPace}
                 onClick={() => { setPaceMode('none'); set({ paceMinSPerKm: '', paceMaxSPerKm: '' }) }}>
-                Sin ritmo fijo
+                {t('eventForm.noPace')}
               </Chip>
-              <Chip selected={otherPace} onClick={() => setPaceMode(otherPace ? null : 'other')}>Otro</Chip>
+              <Chip selected={otherPace} onClick={() => setPaceMode(otherPace ? null : 'other')}>{t('eventForm.otherPace')}</Chip>
             </div>
             {otherPace && (
               <div className="event-form__row">
-                <Input as="select" label="Más rápido (min/km)" aria-label="Ritmo más rápido" {...field('paceMinSPerKm')}>
+                <Input as="select" label={t('eventForm.paceFast')} aria-label={t('eventForm.paceFastLabel')} {...field('paceMinSPerKm')}>
                   <option value="">—</option>
                   {PACE_CHOICES.map((s) => <option key={s} value={String(s)}>{formatPace(s)}</option>)}
                 </Input>
-                <Input as="select" label="Más lento (min/km)" aria-label="Ritmo más lento" {...field('paceMaxSPerKm')}>
+                <Input as="select" label={t('eventForm.paceSlow')} aria-label={t('eventForm.paceSlowLabel')} {...field('paceMaxSPerKm')}>
                   <option value="">—</option>
                   {PACE_CHOICES.map((s) => <option key={s} value={String(s)}>{formatPace(s)}</option>)}
                 </Input>
               </div>
             )}
-            <p className="event-form__hint">Ayuda a que sepan si encajan.</p>
+            <p className="event-form__hint">{t('eventForm.paceHint')}</p>
             <FormError message={errors.pace} />
           </fieldset>
 
           <div data-field="capacity">
             <NumberStepper
-              label="Plazas" aria-label="Plazas" emptyLabel="Sin límite" min={1} start={10} max={500}
+              label={t('eventForm.capacity')} aria-label={t('eventForm.capacity')} emptyLabel={t('eventForm.noLimit')} min={1} start={10} max={500}
               value={values.capacity} onChange={(capacity) => set({ capacity })} error={errors.capacity}
             />
           </div>
 
           <div className="event-form__switch event-form__switch--highlight">
             <div>
-              <p className="event-form__switch-title">Nadie se queda atrás</p>
-              <p className="event-form__hint">El grupo va al ritmo de la más lenta y se espera en los cruces.</p>
+              <p className="event-form__switch-title">{t('eventForm.noOneLeftBehind')}</p>
+              <p className="event-form__hint">{t('eventForm.noOneLeftBehindHint')}</p>
             </div>
             <ToggleSwitch
-              as="span" ariaLabel="Nadie se queda atrás" checked={Boolean(values.noOneLeftBehind)}
+              as="span" ariaLabel={t('eventForm.noOneLeftBehind')} checked={Boolean(values.noOneLeftBehind)}
               onChange={(e) => set({ noOneLeftBehind: e.target.checked })}
             />
           </div>
 
           {/* Q-2: the optional fields in a visible section, never folded away */}
           <section className="event-form__secondary" aria-labelledby="event-form-more">
-            <h2 id="event-form-more" className="event-form__secondary-title">Más detalles <span>· opcional</span></h2>
+            <h2 id="event-form-more" className="event-form__secondary-title">{t('eventForm.moreDetails')} <span>· {t('eventForm.optional')}</span></h2>
             <div data-field="elevationGainM">
-              <Input type="number" inputMode="numeric" step="1" min="0" label="Desnivel (m+)" aria-label="Desnivel" {...field('elevationGainM')} />
+              <Input type="number" inputMode="numeric" step="1" min="0" label={t('eventForm.elevation')} aria-label={t('eventForm.elevationLabel')} {...field('elevationGainM')} />
             </div>
             <div data-field="routeUrl">
-              <Input type="url" inputMode="url" label="Ruta" aria-label="Ruta" maxLength={LINK_MAX} placeholder="Enlace de Strava, Komoot o Wikiloc" {...field('routeUrl')} />
+              <Input type="url" inputMode="url" label={t('eventForm.route')} aria-label={t('eventForm.route')} maxLength={LINK_MAX} placeholder={t('eventForm.routePlaceholder')} {...field('routeUrl')} />
             </div>
             {values.type === 'RACE' && (
               <div data-field="externalUrl">
-                <Input type="url" inputMode="url" label="Enlace de inscripción" aria-label="Enlace de inscripción" maxLength={LINK_MAX} placeholder="https://…" {...field('externalUrl')} />
+                <Input type="url" inputMode="url" label={t('eventForm.signUpLink')} aria-label={t('eventForm.signUpLink')} maxLength={LINK_MAX} placeholder="https://…" {...field('externalUrl')} />
               </div>
             )}
             {/* T87 (D-067.1): «Qué saber», for whoever comes for the first time (its photo is in the first step) */}
             <div data-field="whatToBring">
               <Input
-                as="textarea" rows={2} label="Qué llevar" aria-label="Qué llevar" maxLength={WHAT_TO_BRING_MAX}
-                placeholder="Ej.: agua, frontal y chubasquero" {...field('whatToBring')}
+                as="textarea" rows={2} label={t('eventForm.whatToBring')} aria-label={t('eventForm.whatToBring')} maxLength={WHAT_TO_BRING_MAX}
+                placeholder={t('eventForm.whatToBringPlaceholder')} {...field('whatToBring')}
               />
             </div>
             <div className="event-form__group" data-field="stopNote">
               <div className="event-form__switch">
                 <div>
-                  <p className="event-form__switch-title">Hay parada</p>
+                  <p className="event-form__switch-title">{t('eventForm.hasStop')}</p>
                 </div>
                 <ToggleSwitch
-                  as="span" ariaLabel="Hay parada" checked={Boolean(values.hasStop)}
+                  as="span" ariaLabel={t('eventForm.hasStop')} checked={Boolean(values.hasStop)}
                   onChange={(e) => set({ hasStop: e.target.checked })}
                 />
               </div>
               {values.hasStop && (
-                <Input label="Qué parada" aria-label="Qué parada" maxLength={STOP_NOTE_MAX} placeholder="Ej.: café al final" {...field('stopNote')} />
+                <Input label={t('eventForm.stop')} aria-label={t('eventForm.stop')} maxLength={STOP_NOTE_MAX} placeholder={t('eventForm.stopPlaceholder')} {...field('stopNote')} />
               )}
             </div>
             <div data-field="regroupPoint">
               <Input
-                label="Dónde se reagrupa" aria-label="Dónde se reagrupa" maxLength={REGROUP_POINT_MAX}
-                placeholder="Ej.: en cada cruce y en la fuente" {...field('regroupPoint')}
+                label={t('eventForm.regroup')} aria-label={t('eventForm.regroup')} maxLength={REGROUP_POINT_MAX}
+                placeholder={t('eventForm.regroupPlaceholder')} {...field('regroupPoint')}
               />
             </div>
             <div data-field="description">
               <Input
-                as="textarea" rows={4} label="Descripción" aria-label="Descripción" maxLength={DESCRIPTION_MAX}
-                placeholder="Material, qué esperar…" {...field('description')}
+                as="textarea" rows={4} label={t('eventForm.description')} aria-label={t('eventForm.description')} maxLength={DESCRIPTION_MAX}
+                placeholder={t('eventForm.descriptionPlaceholder')} {...field('description')}
               />
             </div>
             {/* T103 (Q-4): who sees it, out of the first step; its default in one line */}
@@ -613,9 +615,9 @@ export default function EventForm({
         {/* Different keys: if React reused the «Siguiente» button as the submit one, the browser would submit the form
             with the same tap that opens the last step */}
         {submitHere ? (
-          <Button key="submit" type="submit" loading={submitting} disabled={uploadingPhoto}>{submitLabel ?? (mode === 'edit' ? 'Guardar cambios' : 'Publicar')}</Button>
+          <Button key="submit" type="submit" loading={submitting} disabled={uploadingPhoto}>{submitLabel ?? (mode === 'edit' ? t('eventForm.save') : t('eventForm.publish'))}</Button>
         ) : (
-          <Button key="next" type="button" onClick={next}>Siguiente</Button>
+          <Button key="next" type="button" onClick={next}>{t('eventForm.next')}</Button>
         )}
         {footer}
       </StepActions>

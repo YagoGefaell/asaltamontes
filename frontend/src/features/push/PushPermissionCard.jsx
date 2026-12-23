@@ -4,6 +4,7 @@ import Button from '../../shared/forms/Button'
 import { storage } from '../../utils/helpers.js'
 import { usePushPermission } from './usePushPermission.js'
 import './PushPermissionCard.css'
+import { useTranslation } from 'react-i18next'
 
 // «Ahora no» es una decisión de este dispositivo; Ajustes (T42d) sigue ofreciendo activarlas
 export const PUSH_CARD_DISMISSED_KEY = 'asaltamontes.pushCardDismissed'
@@ -14,6 +15,7 @@ export const PUSH_CARD_DISMISSED_KEY = 'asaltamontes.pushCardDismissed'
  * Sin Web Push (navegador o servidor), con el permiso bloqueado o ya activados no ocupa sitio.
  */
 export default function PushPermissionCard() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { status, busy, error, enable } = usePushPermission()
   const [dismissed, setDismissed] = useState(() => storage.get(PUSH_CARD_DISMISSED_KEY, false) === true)
@@ -27,22 +29,20 @@ export default function PushPermissionCard() {
   const install = status === 'ios-install'
 
   return (
-    <section className="push-card" aria-label="Notificaciones">
+    <section className="push-card" aria-label={t('home.notifications')}>
      <div className="push-card__box">
       <div className="push-card__text">
-        <h2 className="push-card__title">{install ? 'Instala la app para recibir notificaciones' : 'Activa las notificaciones'}</h2>
+        <h2 className="push-card__title">{install ? t('home.push.installTitle') : t('home.push.title')}</h2>
         <p className="push-card__description">
-          {install
-            ? 'En iPhone, las notificaciones solo llegan si añades la app a la pantalla de inicio desde Safari.'
-            : 'Te avisaremos de mensajes y actividad aunque tengas la app cerrada.'}
+          {install ? t('home.push.installText') : t('home.push.text')}
         </p>
         {error && <p className="push-card__error" role="alert">{error}</p>}
       </div>
       <div className="push-card__actions">
-        <Button variant="ghost" size="small" onClick={dismiss}>Ahora no</Button>
+        <Button variant="ghost" size="small" onClick={dismiss}>{t('home.push.notNow')}</Button>
         {install
-          ? <Button size="small" onClick={() => navigate('/settings/install')}>Cómo instalarla</Button>
-          : <Button size="small" loading={busy} onClick={enable}>Activar</Button>}
+          ? <Button size="small" onClick={() => navigate('/settings/install')}>{t('home.push.howToInstall')}</Button>
+          : <Button size="small" loading={busy} onClick={enable}>{t('home.push.enable')}</Button>}
       </div>
      </div>
     </section>

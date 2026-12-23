@@ -11,6 +11,7 @@ import Skeleton from "../../shared/ui/Skeleton";
 import LoadMore from "../../shared/ui/LoadMore";
 import Button from "../../shared/forms/Button";
 import useBack from "../../shared/hooks/useBack";
+import { useTranslation } from "react-i18next";
 
 /**
  * T90 (D-072): the events she went to (confirmed attendance), the most recent first. Her own (/me/attended) or a
@@ -18,6 +19,7 @@ import useBack from "../../shared/hooks/useBack";
  * profile (D-079, T97).
  */
 function AttendedEvents() {
+  const { t } = useTranslation();
   const { username: param } = useParams();
   const { currentUser } = useAuth();
   const { userProfile } = useUserProfile() ?? {};
@@ -35,7 +37,7 @@ function AttendedEvents() {
 
   return (
     <div className="profile-page">
-      <PageHeader title={isOwn ? "Quedadas a las que fuiste" : "Quedadas a las que fue"} onBack={goBack} />
+      <PageHeader title={isOwn ? t("profile.attendedTitleOwn") : t("profile.attendedTitle")} onBack={goBack} />
       <div className="pf-panel" aria-busy={loading || undefined}>
         {loading && (
           <div className="pf-skeletons" data-testid="attended-skeleton">
@@ -46,13 +48,13 @@ function AttendedEvents() {
         {!loading && failed && (
           <div className="pf-error" role="alert">
             <p>{error}</p>
-            <Button variant="outline" size="small" onClick={retry}>Reintentar</Button>
+            <Button variant="outline" size="small" onClick={retry}>{t("offline.retry")}</Button>
           </div>
         )}
         {!loading && !failed && items.length === 0 && (
           isOwn
-            ? <EmptyNote text="Aún no has ido a ninguna quedada." actionLabel="Busca una" to="/events" />
-            : <EmptyNote text="Aún no ha ido a ninguna quedada." />
+            ? <EmptyNote text={t("profile.noAttendedOwn")} actionLabel={t("profile.findOne")} to="/events" />
+            : <EmptyNote text={t("profile.noAttended")} />
         )}
         {!loading && !failed && items.map((event) => (
           <div className="pf-item" key={event.id}>

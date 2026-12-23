@@ -1,12 +1,15 @@
 // T64a: the event form in three steps (UX-6, Q-2 to Q-4), the pace suggested by level (D-068) and the values a new
 // event starts with (her last event, her only community). T64b: the values of a copy («Duplicar»).
+import i18n from '../../../i18n/index.js'
 import { DURATION_MAX, browserTimeZone, formFromEvent, isoToZonedLocal, zonedLocalToIso } from './eventForm.js'
 
-export const STEPS = [
-  { key: 'what', label: 'Qué' },
-  { key: 'where', label: 'Cuándo y dónde' },
-  { key: 'how', label: 'Cómo' },
-]
+// The label is read when shown, so it follows the active language (T131)
+export const STEPS = ['what', 'where', 'how'].map((key) => ({
+  key,
+  get label() {
+    return i18n.t(`eventForm.steps.${key}`)
+  },
+}))
 
 // Step of each field error (validateEventForm, the API's 400) and of each missing code (missingToPublish)
 const FIELD_STEP = {

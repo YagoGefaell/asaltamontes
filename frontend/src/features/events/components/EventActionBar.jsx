@@ -3,6 +3,7 @@ import Button from '../../../shared/forms/Button.jsx'
 import { EventIcon } from './EventIcons.jsx'
 import { cheerFor, hasStarted, isFull } from '../utils/eventFormat.js'
 import './EventActionBar.css'
+import { useTranslation } from 'react-i18next'
 
 const CHEER_MS = 2600
 
@@ -13,6 +14,7 @@ const CHEER_MS = 2600
  * cancelled or finished event, or once it started for someone who is not in.
  */
 export default function EventActionBar({ event, isOrganizer = false, pending = false, onJoin, onMaybe, onLeave }) {
+  const { t } = useTranslation()
   // The cheer only for the «Voy» she just tapped, and only while she has a place (the waitlist is no confirmation)
   const [joinedAt, setJoinedAt] = useState(null)
   const timer = useRef(null)
@@ -44,21 +46,21 @@ export default function EventActionBar({ event, isOrganizer = false, pending = f
   } else if (status === 'GOING') {
     content = (
       <>
-        <Button variant="ghost" onClick={onLeave} disabled={pending} aria-label="Cancelar mi plaza">Cancelar</Button>
-        <span className="event-bar__state event-bar__state--going">Ya vas<EventIcon name="check" /></span>
+        <Button variant="ghost" onClick={onLeave} disabled={pending} aria-label={t('events.action.cancelLabel')}>{t('events.action.cancel')}</Button>
+        <span className="event-bar__state event-bar__state--going">{t('events.action.going')}<EventIcon name="check" /></span>
       </>
     )
   } else if (status === 'WAITLIST') {
-    const position = event.myWaitlistPosition > 0 ? ` · ${event.myWaitlistPosition}.ª` : ''
+    const position = event.myWaitlistPosition > 0 ? ` · ${t('events.action.position', { position: event.myWaitlistPosition })}` : ''
     content = (
       <>
-        <span className="event-bar__state">En espera{position}</span>
-        <Button variant="ghost" onClick={onLeave} disabled={pending} aria-label="Salir de la lista de espera">Salir</Button>
+        <span className="event-bar__state">{t('events.action.waiting')}{position}</span>
+        <Button variant="ghost" onClick={onLeave} disabled={pending} aria-label={t('events.action.leaveWaitlistLabel')}>{t('events.action.leave')}</Button>
       </>
     )
   } else if (hasStarted(event)) {
     // She said «Puede que sí» and it started: she can still take it back
-    content = <Button variant="ghost" onClick={onLeave} disabled={pending}>Quitar «Puede que sí»</Button>
+    content = <Button variant="ghost" onClick={onLeave} disabled={pending}>{t('events.action.removeMaybe')}</Button>
   } else {
     const maybe = status === 'MAYBE'
     content = (
@@ -70,17 +72,17 @@ export default function EventActionBar({ event, isOrganizer = false, pending = f
           disabled={pending}
           aria-pressed={maybe}
         >
-          Puede que sí{maybe && <EventIcon name="check" />}
+          {t('events.action.maybe')}{maybe && <EventIcon name="check" />}
         </Button>
         <Button onClick={join} disabled={pending} className="event-bar__main">
-          {isFull(event) ? 'Lista de espera' : 'Voy'}
+          {isFull(event) ? t('events.action.waitlist') : t('events.action.join')}
         </Button>
       </>
     )
   }
 
   return (
-    <div className="event-bar" role="group" aria-label="Apuntarse">
+    <div className="event-bar" role="group" aria-label={t('events.action.label')}>
       <div className="event-bar__inner">{content}</div>
     </div>
   )

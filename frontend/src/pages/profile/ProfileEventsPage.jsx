@@ -12,9 +12,11 @@ import EmptyNote from "../../shared/ui/EmptyNote";
 import LoadMore from "../../shared/ui/LoadMore";
 import useBack from "../../shared/hooks/useBack";
 import { ErrorBox, Rows } from "./ProfileSections";
+import { useTranslation } from "react-i18next";
 
 /** Her drafts (T57c), first on her own list: only she sees them. A failure just leaves them out. */
 function OwnDrafts() {
+  const { t } = useTranslation();
   const [drafts, setDrafts] = useState([]);
   useEffect(() => {
     let active = true;
@@ -27,7 +29,7 @@ function OwnDrafts() {
   }, []);
   if (drafts.length === 0) return null;
   return (
-    <section className="pf-drafts" aria-label="Borradores">
+    <section className="pf-drafts" aria-label={t("profile.draftsTitle")}>
       {drafts.map((event) => (
         <div className="pf-item" key={event.id}>
           <EventCard event={event} draft />
@@ -42,6 +44,7 @@ function OwnDrafts() {
  * hers (/me/events, with her drafts first) or someone else's (/users/:username/events).
  */
 function ProfileEventsPage() {
+  const { t } = useTranslation();
   const { username: param } = useParams();
   const { currentUser } = useAuth();
   const { userProfile } = useUserProfile() ?? {};
@@ -60,15 +63,15 @@ function ProfileEventsPage() {
 
   return (
     <div className="profile-page">
-      <PageHeader title={isOwn ? "Quedadas que organizas" : "Quedadas que organiza"} onBack={goBack} />
+      <PageHeader title={isOwn ? t("profile.organizedOwn") : t("profile.organized")} onBack={goBack} />
       <div className="pf-panel" aria-busy={loading || undefined}>
         {isOwn && <OwnDrafts />}
         {loading && <Rows height="104px" />}
         {!loading && failed && <ErrorBox message={error} onRetry={retry} />}
         {!loading && !failed && items.length === 0 && (
           isOwn
-            ? <EmptyNote text="No organizas ninguna quedada." actionLabel="Organiza una" to="/events/new" />
-            : <EmptyNote text="No hay quedadas a la vista." />
+            ? <EmptyNote text={t("profile.noOrganizedOwn")} actionLabel={t("profile.organizeOne")} to="/events/new" />
+            : <EmptyNote text={t("profile.noOrganized")} />
         )}
         {!loading && !failed && items.map((event) => (
           <div className="pf-item" key={event.id}>

@@ -3,6 +3,7 @@ import { FaCamera, FaPlus, FaTimes } from "react-icons/fa";
 import { MEDIA_PURPOSE, uploadImage, validateImageFile } from "../../media/services/media.service";
 import { POST_MEDIA_MAX } from "../services/posts.service";
 import "./PostPhotosPicker.css";
+import { useTranslation } from "react-i18next";
 
 /**
  * Up to four photos for a publication (T22b), uploaded one by one with the media flow (POST_IMAGE).
@@ -10,6 +11,7 @@ import "./PostPhotosPicker.css";
  * send the ids and block «Publicar» while something is still uploading.
  */
 export default function PostPhotosPicker({ photos, onChange, onUploadingChange, disabled = false }) {
+  const { t } = useTranslation();
   const inputRef = useRef(null);
   const photosRef = useRef(photos);
   const pendingRef = useRef(0);
@@ -40,7 +42,7 @@ export default function PostPhotosPicker({ photos, onChange, onUploadingChange, 
     event.target.value = "";
     setError("");
     const room = POST_MEDIA_MAX - photosRef.current.length - pendingRef.current;
-    if (files.length > room) setError(`Máximo ${POST_MEDIA_MAX} fotos por publicación`);
+    if (files.length > room) setError(t("posts.photosMax", { max: POST_MEDIA_MAX }));
     files.slice(0, Math.max(room, 0)).forEach((file) => {
       const invalid = validateImageFile(file);
       if (invalid) setError(invalid);
@@ -66,24 +68,24 @@ export default function PostPhotosPicker({ photos, onChange, onUploadingChange, 
         // Photo first, like the other guided creations: the whole zone is the button
         <button type="button" className="post-photos__zone" onClick={choose} disabled={disabled}>
           <FaCamera aria-hidden="true" className="post-photos__zone-icon" />
-          Añadir fotos
+          {t("events.photos.add")}
         </button>
       ) : (
         <ul className="post-photos__list">
           {photos.map((photo) => (
             <li key={photo.key} className="post-photos__item">
               <img src={photo.url} alt="" />
-              <button type="button" className="post-photos__remove" onClick={() => remove(photo.key)} aria-label="Quitar foto" disabled={disabled}>
+              <button type="button" className="post-photos__remove" onClick={() => remove(photo.key)} aria-label={t("posts.removePhoto")} disabled={disabled}>
                 <FaTimes aria-hidden="true" />
               </button>
             </li>
           ))}
           {Array.from({ length: pending }, (_, index) => (
-            <li key={`pending-${index}`} className="post-photos__item post-photos__item--pending" role="progressbar" aria-label="Subiendo foto" />
+            <li key={`pending-${index}`} className="post-photos__item post-photos__item--pending" role="progressbar" aria-label={t("events.photos.uploading")} />
           ))}
           {!full && (
             <li className="post-photos__item">
-              <button type="button" className="post-photos__add" onClick={choose} disabled={disabled} aria-label="Añadir más fotos">
+              <button type="button" className="post-photos__add" onClick={choose} disabled={disabled} aria-label={t("posts.addMorePhotos")}>
                 <FaPlus aria-hidden="true" />
               </button>
             </li>

@@ -1,5 +1,8 @@
 import { EVENT_TYPES } from './eventFormat.js'
 import { intlLocale } from '../../../i18n/locale.js'
+import i18n from '../../../i18n/index.js'
+
+const t = (key, values) => i18n.t(`events.memoryCard.${key}`, values)
 
 /**
  * T89b (P5, brief D-2): the «Recuerdo» card, a story-sized image (1080×1920) drawn in the browser. Its text comes only
@@ -36,10 +39,10 @@ export function memoryCardText(memory, origin = window.location.origin) {
     weekday: inZone(memory.startsAt, memory.timezone, { weekday: 'long' }),
     place: memory.place || null,
     community: memory.communityName || null,
-    people: count > 0 ? (count === 1 ? '1 apuntada' : `${count} apuntadas`) : null,
+    people: count > 0 ? t('people', { count }) : null,
     next: next
       ? {
-          label: `Próxima: ${inZone(next.startsAt, next.timezone, { weekday: 'long', day: 'numeric', month: 'long' })}`,
+          label: t('next', { date: inZone(next.startsAt, next.timezone, { weekday: 'long', day: 'numeric', month: 'long' }) }),
           url: `${origin}/q/${next.id}`,
         }
       : null,
@@ -180,7 +183,7 @@ export function drawMemoryCard(ctx, text, image, { family = 'system-ui, sans-ser
 /** Loads a (signed, same-origin) photo as something a canvas can draw without being tainted. */
 export async function loadCardImage(url) {
   const response = await fetch(url, { credentials: 'same-origin' })
-  if (!response.ok) throw new Error('No se ha podido cargar la foto')
+  if (!response.ok) throw new Error(t('photoError'))
   const blob = await response.blob()
   if (typeof createImageBitmap === 'function') return createImageBitmap(blob)
   const objectUrl = URL.createObjectURL(blob)
@@ -188,7 +191,7 @@ export async function loadCardImage(url) {
     return await new Promise((resolve, reject) => {
       const image = new Image()
       image.onload = () => resolve(image)
-      image.onerror = () => reject(new Error('No se ha podido cargar la foto'))
+      image.onerror = () => reject(new Error(t('photoError')))
       image.src = objectUrl
     })
   } finally {
@@ -202,7 +205,7 @@ export async function renderMemoryCard(memory, image) {
   canvas.width = CARD_WIDTH
   canvas.height = CARD_HEIGHT
   const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Tu navegador no puede crear la imagen')
+  if (!ctx) throw new Error(t('unsupported'))
   // The font of the app, in every weight the card uses: a weight the page has not shown yet is not loaded
   const family = getComputedStyle(document.body).fontFamily || undefined
   if (family && document.fonts?.load) {
@@ -218,7 +221,7 @@ export async function renderMemoryCard(memory, image) {
     accent: token('--memory-card-accent'),
   })
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No se ha podido crear la imagen'))), 'image/jpeg', 0.92)
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error(t('createError')))), 'image/jpeg', 0.92)
   })
 }
 
@@ -234,7 +237,7 @@ export async function saveMemoryCard(blob) {
       return 'shared'
     } catch (error) {
       if (error?.name === 'AbortError') return 'cancelled'
-      throw new Error('No se ha podido guardar la imagen')
+      throw new Error(t('saveError'))
     }
   }
   const url = URL.createObjectURL(blob)

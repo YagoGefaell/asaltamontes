@@ -9,6 +9,7 @@ import EmptyState from '../../shared/ui/EmptyState.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import logo from '../../assets/logo01.png'
 import './PublicEvent.css'
+import { useTranslation } from 'react-i18next'
 
 /**
  * T60b: the page of a shared public event for someone without a session (the link /q/<id> leads here). The card in its
@@ -25,6 +26,7 @@ function failureOf(error) {
 }
 
 export default function PublicEvent() {
+  const { t } = useTranslation()
   const { id } = useParams()
   const { isAuthenticated, checkingAuth } = useAuth()
   const [event, setEvent] = useState(null)
@@ -58,25 +60,25 @@ export default function PublicEvent() {
           <img src={logo} alt="" className="public-event__logo" />
           Asaltamontes Female
         </span>
-        <Link to="/login" state={back} className="public-event__login">Ya tengo cuenta</Link>
+        <Link to="/login" state={back} className="public-event__login">{t('publicEvent.haveAccount')}</Link>
       </header>
-      <p className="public-event__promise">Encuentra con quién salir a correr esta semana.</p>
+      <p className="public-event__promise">{t('publicEvent.promise')}</p>
       {failure === 'missing' ? (
         <EmptyState
-          title="Esta quedada no está disponible"
-          description="Puede que el enlace no sea correcto o que ya no sea pública."
-          action={<Link to="/access" className="public-event__go public-event__go--padded">Ir a Asaltamontes Female</Link>}
+          title={t('publicEvent.missing')}
+          description={t('publicEvent.missingText')}
+          action={<Link to="/access" className="public-event__go public-event__go--padded">{t('publicEvent.goToApp')}</Link>}
         />
       ) : failure ? (
         <ConnectionNotice
-          title="No se ha podido cargar la quedada"
-          description={failure === 'server' ? 'Inténtalo de nuevo en un rato.' : undefined}
+          title={t('offline.event')}
+          description={failure === 'server' ? t('publicEvent.serverError') : undefined}
           onRetry={retry}
         />
       ) : event ? (
         <>
           <EventCard event={{ ...event, hostedByCommunity: Boolean(event.communityName), communityVerified: true }} asLink={false} />
-          <Link to={`/register?evento=${encodeURIComponent(id)}`} state={back} className="public-event__go">Voy</Link>
+          <Link to={`/register?evento=${encodeURIComponent(id)}`} state={back} className="public-event__go">{t('events.action.join')}</Link>
         </>
       ) : (
         <Skeleton height="180px" />

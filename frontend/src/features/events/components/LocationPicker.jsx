@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css'
 import { roundCoordinate } from '../utils/eventForm.js'
 import { DEFAULT_CENTER, DEFAULT_ZOOM, meetingIcon, OSM_ATTRIBUTION, OSM_TILES } from './mapSetup.js'
 import './EventMap.css'
+import { useTranslation } from 'react-i18next'
 
 function ClickToPlace({ onChange }) {
   useMapEvents({ click: (e) => onChange(e.latlng.lat, e.latlng.lng) })
@@ -50,6 +51,7 @@ const FOCUS_ZOOM = 16
  * `onViewChange({ latitude, longitude, zoom })` reports where she has moved it. Lazy-loaded with Leaflet.
  */
 export default function LocationPicker({ latitude, longitude, onChange, focus = null, center = null, centerZoom = 12, onViewChange }) {
+  const { t } = useTranslation()
   const hasPoint = latitude != null && longitude != null
   const set = (lat, lng) => onChange(roundCoordinate(lat), roundCoordinate(lng))
   return (
@@ -68,7 +70,7 @@ export default function LocationPicker({ latitude, longitude, onChange, focus = 
         <Marker
           position={[latitude, longitude]}
           icon={meetingIcon}
-          alt="Punto de encuentro"
+          alt={t('eventForm.meetingPoint')}
           draggable
           eventHandlers={{
             dragend: (e) => {

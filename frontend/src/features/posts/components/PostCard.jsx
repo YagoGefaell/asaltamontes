@@ -14,6 +14,7 @@ import { deletePostRequest, likePostRequest, unlikePostRequest } from "../servic
 import { formatAge } from "../../notifications/utils/notificationText";
 import { setPostDuplicatesEventRequest } from "../../admin/services/admin.service";
 import "./PostCard.css";
+import { useTranslation } from "react-i18next";
 
 /**
  * Publication (T22b): author and community, text, photos, like and comments. «Eliminar» only when
@@ -25,10 +26,12 @@ import "./PostCard.css";
  */
 // In the feed the photo leads to the whole post, where it shows uncropped (T29ah)
 function PhotoLink({ to, enabled, children }) {
-  return enabled ? <Link to={to} className="post-card__media-link" aria-label="Ver la publicación completa">{children}</Link> : children;
+  const { t } = useTranslation();
+  return enabled ? <Link to={to} className="post-card__media-link" aria-label={t("posts.open")}>{children}</Link> : children;
 }
 
 export default function PostCard({ post, openComments = false, detail = false, onDeleted, onChange }) {
+  const { t } = useTranslation();
   const [commentCount, setCommentCount] = useState(post.commentCount);
   const [commentsOpen, setCommentsOpen] = useState(openComments);
   const [likedByMe, setLikedByMe] = useState(post.likedByMe);
@@ -47,8 +50,8 @@ export default function PostCard({ post, openComments = false, detail = false, o
   const { author, community, media = [] } = post;
   const authorName = author ? author.fullName || author.username : "";
   const signer = community
-    ? { name: community.name, picture: community.imageUrl, path: communityPath(community), label: `Comunidad ${community.name}` }
-    : { name: authorName, picture: author?.profilePictureUrl, path: `/users/${encodeURIComponent(author?.username ?? "")}`, label: `Perfil de ${authorName}` };
+    ? { name: community.name, picture: community.imageUrl, path: communityPath(community), label: t("posts.communityLabel", { name: community.name }) }
+    : { name: authorName, picture: author?.profilePictureUrl, path: `/users/${encodeURIComponent(author?.username ?? "")}`, label: t("posts.profileLabel", { name: authorName }) };
   // Without author (a community post for who is not its staff) it is never hers
   const canReport = Boolean(currentUser) && author?.username !== currentUser.username;
 
@@ -95,10 +98,10 @@ export default function PostCard({ post, openComments = false, detail = false, o
     }
   };
 
-  const commentLabel = `${commentCount} ${commentCount === 1 ? "comentario" : "comentarios"}`;
+  const commentLabel = t("posts.comments", { count: commentCount });
 
   return (
-    <article className="post-card" aria-label={`Publicación de ${signer.name}`}>
+    <article className="post-card" aria-label={t("posts.postBy", { name: signer.name })}>
       <header className="post-card__header">
         <Link to={signer.path} className="post-card__author" aria-label={signer.label}>
           <Avatar src={signer.picture} name={signer.name} size="sm" />
@@ -107,31 +110,31 @@ export default function PostCard({ post, openComments = false, detail = false, o
           <span className="post-card__title">
             <Link to={signer.path} className="post-card__name">{signer.name}</Link>
             {community?.verified && <VerifiedBadge className="post-card__verified" />}
-            {!community && author?.verified && <VerifiedBadge className="post-card__verified" label="Verificada" />}
+            {!community && author?.verified && <VerifiedBadge className="post-card__verified" label={t("posts.verified")} />}
           </span>
           <span className="post-card__meta">
             {formatAge(post.createdAt)}
             {community && author && (
               // Only the staff of the community (and herself) get the author (D-032)
               <>
-                {" · Publicado por "}
+                {` · ${t("posts.postedBy")} `}
                 <Link to={`/users/${encodeURIComponent(author.username)}`} className="post-card__byline-link">@{author.username}</Link>
               </>
             )}
           </span>
         </div>
         {(post.canDelete || canReport || canMark) && (
-          <OverflowMenu buttonClassName="post-card__more" menuLabel="Publicación">
+          <OverflowMenu buttonClassName="post-card__more" menuLabel={t("posts.menu")}>
             {canMark && (
               <PopoverMenuItem onClick={toggleDuplicatesEvent}>
-                {duplicatesEvent ? "Quitar «Duplica una quedada»" : "Duplica una quedada"}
+                {duplicatesEvent ? t("posts.unmarkDuplicate") : t("posts.markDuplicate")}
               </PopoverMenuItem>
             )}
             {canReport && (
-              <PopoverMenuItem onClick={() => navigate(reportPath("POST", post.id))}>Denunciar publicación</PopoverMenuItem>
+              <PopoverMenuItem onClick={() => navigate(reportPath("POST", post.id))}>{t("posts.report")}</PopoverMenuItem>
             )}
             {post.canDelete && (
-              <PopoverMenuItem danger onClick={() => { setDeleteError(""); setConfirmOpen(true); }}>Eliminar publicación</PopoverMenuItem>
+              <PopoverMenuItem danger onClick={() => { setDeleteError(""); setConfirmOpen(true); }}>{t("posts.delete")}</PopoverMenuItem>
             )}
           </OverflowMenu>
         )}
@@ -165,7 +168,7 @@ export default function PostCard({ post, openComments = false, detail = false, o
           className={`post-card__action${likedByMe ? " post-card__action--liked" : ""}`}
           onClick={toggleLike}
           aria-pressed={likedByMe}
-          aria-label={likedByMe ? "Quitar me gusta" : "Me gusta"}
+          aria-label={likedByMe ? t("posts.unlike") : t("posts.like")}
         >
           {likedByMe ? <FaHeart aria-hidden="true" /> : <FaRegHeart aria-hidden="true" />}
           <span>{likeCount}</span>
@@ -178,7 +181,7 @@ export default function PostCard({ post, openComments = false, detail = false, o
         {markError && <span className="post-card__error" role="alert">{markError}</span>}
       </footer>
 
-      <BottomSheet half open={commentsOpen} title="Comentarios" onClose={() => setCommentsOpen(false)}>
+      <BottomSheet half open={commentsOpen} title={t("posts.commentsTitle")} onClose={() => setCommentsOpen(false)}>
         <PostComments
           postId={post.id}
           onCountChange={(delta) => {
@@ -189,9 +192,9 @@ export default function PostCard({ post, openComments = false, detail = false, o
       </BottomSheet>
       <ConfirmSheet
         open={confirmOpen}
-        title="Eliminar publicación"
-        message="Se eliminará la publicación con sus fotos y comentarios. No se puede deshacer."
-        confirmLabel="Eliminar"
+        title={t("posts.delete")}
+        message={t("posts.deleteText")}
+        confirmLabel={t("posts.deleteConfirm")}
         destructive
         loading={deleting}
         error={deleteError}

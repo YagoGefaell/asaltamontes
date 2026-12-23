@@ -18,9 +18,12 @@ import Button from '../../shared/forms/Button.jsx'
 import PageHeader from '../../shared/ui/PageHeader.jsx'
 import './EventDetail.css'
 import useBack from '../../shared/hooks/useBack'
+import { useTranslation } from 'react-i18next'
+import i18n from '../../i18n/index.js'
 
 /** `beforeLeave` (T57c, D-053.4) runs before going back: it saves what she wrote as a draft. */
 function Header({ title, beforeLeave, fallback = '/events' }) {
+  const { t } = useTranslation()
   const goBack = useBack(fallback)
   const [leaving, setLeaving] = useState(false)
   const onBack = async () => {
@@ -34,7 +37,7 @@ function Header({ title, beforeLeave, fallback = '/events' }) {
     goBack()
   }
   return (
-    <PageHeader title={title} onBack={onBack} backLabel="Volver" />
+    <PageHeader title={title} onBack={onBack} backLabel={t('events.back')} />
   )
 }
 
@@ -93,6 +96,7 @@ function withDefaults(values, defaults, touched, fromLink) {
 const COPY_STEP = 1
 
 function CreateEvent() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const fromLink = searchParams.get('community') ?? ''
@@ -128,7 +132,7 @@ function CreateEvent() {
         return list
       })
       .catch(() => {
-        if (active) setLoadError('No se han podido cargar tus comunidades: la quedada será abierta.')
+        if (active) setLoadError(i18n.t('eventEditor.communitiesError'))
         return []
       })
     // Without her last event the form just starts empty. A copy does not need it: it brings its own slot and point
@@ -170,7 +174,7 @@ function CreateEvent() {
 
   return (
     <div className="event-detail event-editor">
-      <Header title="Crear quedada" beforeLeave={keepDraft} />
+      <Header title={t('eventEditor.create')} beforeLeave={keepDraft} />
       {copy === 'loading' ? (
         <div className="event-detail--loading">
           <Skeleton height="2rem" />
@@ -186,7 +190,7 @@ function CreateEvent() {
           communities={communities}
           lastEvent={lastEvent}
           serverErrors={serverErrors}
-          formError={formError || loadError || (copy === 'failed' ? 'No se ha podido copiar la quedada.' : null)}
+          formError={formError || loadError || (copy === 'failed' ? t('eventEditor.copyError') : null)}
           initialStep={copy === 'ready' ? COPY_STEP : 0}
         />
       )}
@@ -196,6 +200,7 @@ function CreateEvent() {
 
 /** `onLeaveRef` gets the function that saves a draft's changes when she goes back (D-053.4). */
 function EditForm({ event, onLeaveRef }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const [original] = useState(() => formFromEvent(event))
   const [values, setValues] = useState(original)
@@ -241,12 +246,13 @@ function EditForm({ event, onLeaveRef }) {
       serverErrors={serverErrors}
       formError={formError}
       publishing={isDraft}
-      submitLabel={isDraft ? 'Guardar y publicar' : undefined}
+      submitLabel={isDraft ? t('eventEditor.saveAndPublish') : undefined}
     />
   )
 }
 
 function EditEvent({ id }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const { event, loading, error, refetch } = useEvent(id)
   const onLeaveRef = useRef(null)
@@ -264,17 +270,17 @@ function EditEvent({ id }) {
   if (error || !event) {
     body = (
       <EmptyState
-        title="No se ha podido cargar la quedada"
-        description={error || 'Puede que no exista o que no tengas acceso.'}
-        action={<Button variant="outline" onClick={refetch}>Reintentar</Button>}
+        title={t('offline.event')}
+        description={error || t('eventDetail.notFound')}
+        action={<Button variant="outline" onClick={refetch}>{t('offline.retry')}</Button>}
       />
     )
   } else if (!event.canEdit || event.status === 'CANCELLED') {
     body = (
       <EmptyState
-        title={event.status === 'CANCELLED' ? 'La quedada está cancelada' : 'No puedes editar esta quedada'}
-        description={event.status === 'CANCELLED' ? 'Una quedada cancelada ya no se puede editar.' : 'Solo la organizadora o la moderación de la comunidad pueden hacerlo.'}
-        action={<Button variant="outline" onClick={() => navigate(`/events/${id}`)}>Ver quedada</Button>}
+        title={event.status === 'CANCELLED' ? t('eventEditor.cancelled') : t('eventEditor.forbidden')}
+        description={event.status === 'CANCELLED' ? t('eventEditor.cancelledText') : t('eventEditor.forbiddenText')}
+        action={<Button variant="outline" onClick={() => navigate(`/events/${id}`)}>{t('eventEditor.seeEvent')}</Button>}
       />
     )
   } else {
@@ -284,7 +290,7 @@ function EditEvent({ id }) {
   return (
     <div className="event-detail event-editor">
       <Header
-        title={event?.status === 'DRAFT' ? 'Editar borrador' : 'Editar quedada'}
+        title={event?.status === 'DRAFT' ? t('eventEditor.editDraft') : t('eventDetail.edit')}
         beforeLeave={() => onLeaveRef.current?.()}
         // T71: without a screen before, the detail of this event
         fallback={`/events/${id}`}

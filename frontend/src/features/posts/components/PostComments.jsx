@@ -22,12 +22,15 @@ import {
 import { formatAge } from "../../notifications/utils/notificationText";
 import "./PostComments.css";
 import LoadMore from "../../../shared/ui/LoadMore";
+import i18n from "../../../i18n/index.js";
+import { useTranslation } from "react-i18next";
 
 /**
  * Text of one comment. Like a chat message (T29ac), a long press, right click or Enter opens its menu (Yago, 2026-11-19):
  * no «…» button, so the text keeps the width.
  */
 function CommentBody({ comment, name, hasMenu, active, onOpenMenu }) {
+  const { t } = useTranslation();
   const open = useCallback((point) => onOpenMenu(comment, point), [comment, onOpenMenu]);
   const pressHandlers = useLongPress(open);
   const onKeyDown = (event) => {
@@ -40,7 +43,7 @@ function CommentBody({ comment, name, hasMenu, active, onOpenMenu }) {
     <>
       <p className="post-comment__text">
         <Link to={`/users/${encodeURIComponent(comment.author.username)}`} className="post-comment__name">{name}</Link>
-        {comment.author.verified && <VerifiedBadge className="post-comment__verified" label="Verificada" />}{" "}
+        {comment.author.verified && <VerifiedBadge className="post-comment__verified" label={t("posts.verified")} />}{" "}
         {comment.body}
       </p>
       <span className="post-comment__age">{formatAge(comment.createdAt)}</span>
@@ -52,7 +55,7 @@ function CommentBody({ comment, name, hasMenu, active, onOpenMenu }) {
       className={`post-comment__content post-comment__content--pressable${active ? " post-comment__content--active" : ""}`}
       tabIndex={0}
       aria-haspopup="menu"
-      aria-label={`Comentario de ${name}. Mantén pulsado para ver las opciones`}
+      aria-label={t("posts.commentLabel", { name })}
       onKeyDown={onKeyDown}
       {...pressHandlers}
     >
@@ -69,8 +72,8 @@ function byCreatedAt(a, b) {
 }
 
 function sendError(error) {
-  if (error.status === 429) return "Estás comentando muy rápido. Inténtalo de nuevo en un rato.";
-  if (error.status === 403) return "No puedes comentar en esta publicación.";
+  if (error.status === 429) return i18n.t("posts.tooFast");
+  if (error.status === 403) return i18n.t("posts.cannotComment");
   return error.message;
 }
 
@@ -80,6 +83,7 @@ function sendError(error) {
  * `onCountChange(delta)` keeps the counter of the card in sync.
  */
 export default function PostComments({ postId, onCountChange }) {
+  const { t } = useTranslation();
   const fetchPage = useCallback((after) => getCommentsRequest(postId, after), [postId]);
   const { items, setItems, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(fetchPage);
   // A failed next page keeps what is loaded, and LoadMore to retry only that page (BUG-219). Without more pages it was the
@@ -163,7 +167,7 @@ export default function PostComments({ postId, onCountChange }) {
   };
 
   return (
-    <section className="post-comments" aria-label="Comentarios">
+    <section className="post-comments" aria-label={t("posts.commentsTitle")}>
       <div className="post-comments__scroll">
       {loading && (
         <div className="post-comments__skeletons" data-testid="comments-skeleton">
@@ -173,18 +177,18 @@ export default function PostComments({ postId, onCountChange }) {
       )}
       {!loading && failed && (
         <div className="post-comments__error" role="alert">
-          <p>{error.message || "No se han podido cargar los comentarios"}</p>
-          <Button variant="outline" size="small" onClick={reload}>Reintentar</Button>
+          <p>{error.message || t("posts.commentsError")}</p>
+          <Button variant="outline" size="small" onClick={reload}>{t("offline.retry")}</Button>
         </div>
       )}
-      {!loading && !failed && items.length === 0 && <p className="post-comments__empty">Sé la primera en comentar.</p>}
+      {!loading && !failed && items.length === 0 && <p className="post-comments__empty">{t("posts.firstComment")}</p>}
       {!loading && !failed && (
         <ul className="post-comments__list">
           {comments.map((comment) => {
             const name = comment.author.fullName || comment.author.username;
             return (
               <li key={comment.id} className="post-comment">
-                <Link to={`/users/${encodeURIComponent(comment.author.username)}`} aria-label={`Perfil de ${name}`}>
+                <Link to={`/users/${encodeURIComponent(comment.author.username)}`} aria-label={t("posts.profileLabel", { name })}>
                   <Avatar src={comment.author.profilePictureUrl} name={name} size="sm" />
                 </Link>
                 <div className="post-comment__main">
@@ -201,7 +205,7 @@ export default function PostComments({ postId, onCountChange }) {
                   type="button"
                   className={`post-comment__like${comment.likedByMe ? " post-comment__like--on" : ""}`}
                   aria-pressed={Boolean(comment.likedByMe)}
-                  aria-label={comment.likedByMe ? `Quitar me gusta al comentario de ${name}` : `Me gusta el comentario de ${name}`}
+                  aria-label={comment.likedByMe ? t("posts.unlikeComment", { name }) : t("posts.likeComment", { name })}
                   onClick={() => toggleLike(comment)}
                 >
                   {comment.likedByMe ? <FaHeart aria-hidden="true" /> : <FaRegHeart aria-hidden="true" />}
@@ -221,32 +225,32 @@ export default function PostComments({ postId, onCountChange }) {
         <input
           type="text"
           className="post-comments__input"
-          aria-label="Escribe un comentario"
-          placeholder="Escribe un comentario"
+          aria-label={t("posts.write")}
+          placeholder={t("posts.write")}
           maxLength={COMMENT_BODY_MAX}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
-        <button type="submit" className="post-comments__send" disabled={sending || !text.trim()} aria-label="Enviar comentario">
+        <button type="submit" className="post-comments__send" disabled={sending || !text.trim()} aria-label={t("posts.send")}>
           <FaPaperPlane aria-hidden="true" />
         </button>
       </form>
       {formError && <p className="post-comments__form-error" role="alert">{formError}</p>}
 
-      <PopoverMenu open={Boolean(menu)} onClose={closeMenu} position={menu?.point} label="Opciones del comentario">
+      <PopoverMenu open={Boolean(menu)} onClose={closeMenu} position={menu?.point} label={t("posts.commentOptions")}>
         {menu && isOthers(menu.comment) && (
-          <PopoverMenuItem onClick={() => navigate(reportPath("COMMENT", menu.comment.id))}>Denunciar comentario</PopoverMenuItem>
+          <PopoverMenuItem onClick={() => navigate(reportPath("COMMENT", menu.comment.id))}>{t("posts.reportComment")}</PopoverMenuItem>
         )}
         {menu?.comment.canDelete && (
-          <PopoverMenuItem danger onClick={() => { setDeleteError(""); setToDelete(menu.comment); }}>Eliminar comentario</PopoverMenuItem>
+          <PopoverMenuItem danger onClick={() => { setDeleteError(""); setToDelete(menu.comment); }}>{t("posts.deleteComment")}</PopoverMenuItem>
         )}
       </PopoverMenu>
 
       <ConfirmSheet
         open={Boolean(toDelete)}
-        title="Eliminar comentario"
-        message="Se eliminará este comentario. No se puede deshacer."
-        confirmLabel="Eliminar"
+        title={t("posts.deleteComment")}
+        message={t("posts.deleteCommentText")}
+        confirmLabel={t("posts.deleteConfirm")}
         destructive
         loading={deleting}
         error={deleteError}

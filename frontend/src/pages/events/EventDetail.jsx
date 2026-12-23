@@ -51,17 +51,17 @@ const ATTENDEES_PREVIEW = 5
 const TERRAIN_ICONS = { ROAD: 'road', TRACK: 'track', TRAIL: 'mountain', MIXED: 'mixed' }
 
 /** What a runner needs to know if she fits (A-1), each with its icon: distance, level, terrain and pace. */
-function eventFacts(event) {
+function eventFacts(event, t) {
   const facts = []
   const distance = formatDistance(event.distanceKm, null)
   if (distance) {
     // The elevation in the small line, so «14,5 km» fits in its box at 360 px
-    const label = event.elevationGainM ? `+${event.elevationGainM} m` : 'distancia'
+    const label = event.elevationGainM ? `+${event.elevationGainM} m` : t('eventDetail.facts.distance')
     facts.push({ key: 'km', icon: <EventIcon name="route" />, value: distance, label })
   }
-  if (EVENT_LEVELS[event.level]) facts.push({ key: 'level', icon: <LevelBars level={event.level} />, value: EVENT_LEVELS[event.level], label: 'nivel' })
+  if (EVENT_LEVELS[event.level]) facts.push({ key: 'level', icon: <LevelBars level={event.level} />, value: EVENT_LEVELS[event.level], label: t('eventDetail.facts.level') })
   if (EVENT_TERRAINS[event.terrain]) {
-    facts.push({ key: 'terrain', icon: <EventIcon name={TERRAIN_ICONS[event.terrain]} />, value: EVENT_TERRAINS[event.terrain], label: 'terreno' })
+    facts.push({ key: 'terrain', icon: <EventIcon name={TERRAIN_ICONS[event.terrain]} />, value: EVENT_TERRAINS[event.terrain], label: t('eventDetail.facts.terrain') })
   }
   const pace = formatPaceRange(event.paceMinSPerKm, event.paceMaxSPerKm)
   if (pace) facts.push({ key: 'pace', icon: <EventIcon name="clock" />, value: pace.replace(/ ?min\/km$/, ''), label: 'min/km' })
@@ -73,17 +73,18 @@ function eventFacts(event) {
  * already in the line under the date.
  */
 function PracticalInfo({ event }) {
+  const { t } = useTranslation()
   const items = [
-    event.whatToBring && { key: 'bring', label: 'Qué llevar', value: event.whatToBring },
-    event.hasStop && { key: 'stop', label: 'Parada', value: event.stopNote || 'Sí, hay parada' },
-    event.regroupPoint && { key: 'regroup', label: 'Dónde se reagrupa', value: event.regroupPoint },
+    event.whatToBring && { key: 'bring', label: t('eventForm.whatToBring'), value: event.whatToBring },
+    event.hasStop && { key: 'stop', label: t('eventDetail.stop'), value: event.stopNote || t('eventDetail.hasStop') },
+    event.regroupPoint && { key: 'regroup', label: t('eventForm.regroup'), value: event.regroupPoint },
   ].filter(Boolean)
   if (!event.meetingPointPhotoUrl && items.length === 0) return null
   return (
     <section className="event-detail__section" aria-labelledby="event-know-title">
-      <h2 id="event-know-title" className="event-detail__section-title">Qué saber</h2>
+      <h2 id="event-know-title" className="event-detail__section-title">{t('eventDetail.know')}</h2>
       {event.meetingPointPhotoUrl && (
-        <img className="event-detail__point-photo" src={event.meetingPointPhotoUrl} alt="Foto del punto de encuentro" loading="lazy" />
+        <img className="event-detail__point-photo" src={event.meetingPointPhotoUrl} alt={t('eventForm.photo')} loading="lazy" />
       )}
       {items.length > 0 && (
         <dl className="event-know">
@@ -100,6 +101,7 @@ function PracticalInfo({ event }) {
 }
 
 function Attendees({ event, count, refreshKey, canChooseHost, onHostChanged }) {
+  const { t } = useTranslation()
   const eventId = event.id
   const [people, setPeople] = useState([])
   const [hasMore, setHasMore] = useState(false)
@@ -158,7 +160,7 @@ function Attendees({ event, count, refreshKey, canChooseHost, onHostChanged }) {
     }
   }
 
-  if (count === 0) return <p className="event-detail__muted">Todavía no se ha apuntado nadie.</p>
+  if (count === 0) return <p className="event-detail__muted">{t('eventDetail.nobody')}</p>
 
   if (!expanded) {
     return (
@@ -168,7 +170,7 @@ function Attendees({ event, count, refreshKey, canChooseHost, onHostChanged }) {
             <Avatar key={person.username} src={person.profilePictureUrl} name={person.fullName || person.username} size="sm" className="event-detail__stack-avatar" />
           ))}
         </span>
-        <Button variant="ghost" onClick={() => setExpanded(true)} aria-label={`Ver todas las asistentes (${count})`}>Ver todas</Button>
+        <Button variant="ghost" onClick={() => setExpanded(true)} aria-label={t('eventDetail.seeAllLabel', { count })}>{t('eventDetail.seeAll')}</Button>
       </div>
     )
   }
@@ -184,15 +186,15 @@ function Attendees({ event, count, refreshKey, canChooseHost, onHostChanged }) {
                 <Avatar src={person.profilePictureUrl} name={name} size="sm" />
                 <span>{name}</span>
               </Link>
-              {isHost && <span className="event-detail__tag">Anfitriona</span>}
+              {isHost && <span className="event-detail__tag">{t('eventDetail.host')}</span>}
               {/* T87 (D-067.2): only with a session, as this whole list */}
-              {person.firstTime && <span className="event-detail__tag">Primera quedada</span>}
+              {person.firstTime && <span className="event-detail__tag">{t('eventDetail.firstTime')}</span>}
               {canChooseHost && (
-                <OverflowMenu buttonClassName="event-detail__attendee-more" label={`Opciones de ${name}`} menuLabel={name}>
+                <OverflowMenu buttonClassName="event-detail__attendee-more" label={t('eventDetail.optionsOf', { name })} menuLabel={name}>
                   {isHost ? (
-                    <PopoverMenuItem onClick={() => chooseHost(null)}>Quitar como anfitriona</PopoverMenuItem>
+                    <PopoverMenuItem onClick={() => chooseHost(null)}>{t('eventDetail.removeHost')}</PopoverMenuItem>
                   ) : (
-                    <PopoverMenuItem onClick={() => chooseHost(person.username)}>Hacer anfitriona</PopoverMenuItem>
+                    <PopoverMenuItem onClick={() => chooseHost(person.username)}>{t('eventDetail.makeHost')}</PopoverMenuItem>
                   )}
                 </OverflowMenu>
               )}
@@ -201,9 +203,9 @@ function Attendees({ event, count, refreshKey, canChooseHost, onHostChanged }) {
         })}
       </ul>
       <FormError message={hostError} />
-      <FormError message={loadMoreFailed ? 'No se han podido cargar más.' : ''} />
-      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} label={loadMoreFailed ? 'Reintentar' : undefined} />
-      <Button variant="ghost" onClick={() => setExpanded(false)}>Ver menos</Button>
+      <FormError message={loadMoreFailed ? t('events.whoWent.moreError') : ''} />
+      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} label={loadMoreFailed ? t('offline.retry') : undefined} />
+      <Button variant="ghost" onClick={() => setExpanded(false)}>{t('eventDetail.seeLess')}</Button>
     </>
   )
 }
@@ -293,11 +295,11 @@ export default function EventDetail() {
         {/* The connection notice (T127) keeps its second button, «Ver quedadas» */}
         <EmptyState
           title={t('offline.event')}
-          description={offline ? t('offline.description') : error || 'Puede que no exista o que no tengas acceso.'}
+          description={offline ? t('offline.description') : error || t('eventDetail.notFound')}
           action={
             <>
               <Button variant="outline" onClick={refetch}>{t('offline.retry')}</Button>
-              <Button variant="ghost" onClick={() => navigate('/events')}>Ver quedadas</Button>
+              <Button variant="ghost" onClick={() => navigate('/events')}>{t('eventDetail.seeEvents')}</Button>
             </>
           }
         />
@@ -348,9 +350,9 @@ export default function EventDetail() {
   const badge = formatDateBadge(event.startsAt, event.timezone)
   const soon = formatSoon(event.startsAt, event.timezone)
   // issue 469: inline after «Quedada de …», instead of a separate «Eres la organizadora» pill
-  const organizes = isOrganizer && <span className="event-detail__organizes"> · Organizas</span>
+  const organizes = isOrganizer && <span className="event-detail__organizes"> · {t('events.card.organizing')}</span>
   const barShown = !isOrganizer &&!['DRAFT', 'CANCELLED', 'FINISHED'].includes(event.status)
-  const facts = eventFacts(event)
+  const facts = eventFacts(event, t)
   // T87: the organizer (or whoever can edit it) chooses the host while it can still change
   const canChooseHost = event.canEdit && !['CANCELLED', 'FINISHED'].includes(event.status)
 
@@ -358,30 +360,30 @@ export default function EventDetail() {
     <div className={barShown ? 'event-detail event-detail--with-bar' : 'event-detail'}>
       <PageHeader
         onBack={goBack}
-        backLabel="Volver a las quedadas"
+        backLabel={t('eventDetail.back')}
         actions={(
           <>
             {canEditEvent || canCancel || canCancelSeries || isOrganizer ? (
-              <OverflowMenu menuLabel="Quedada">
+              <OverflowMenu menuLabel={t('eventDetail.menu')}>
                 {canEditEvent && (
-                  <PopoverMenuItem onClick={() => navigate(`/events/${event.id}/edit`)}>Editar quedada</PopoverMenuItem>
+                  <PopoverMenuItem onClick={() => navigate(`/events/${event.id}/edit`)}>{t('eventDetail.edit')}</PopoverMenuItem>
                 )}
                 {/* T64b: a new one with everything but the date, also from a past or cancelled one */}
                 {isOrganizer && (
-                  <PopoverMenuItem onClick={() => navigate(`/events/new?duplicate=${encodeURIComponent(event.id)}`)}>Duplicar</PopoverMenuItem>
+                  <PopoverMenuItem onClick={() => navigate(`/events/new?duplicate=${encodeURIComponent(event.id)}`)}>{t('eventDetail.duplicate')}</PopoverMenuItem>
                 )}
                 {!isOrganizer && (
-                  <PopoverMenuItem onClick={() => navigate(reportPath('EVENT', event.id))}>Denunciar quedada</PopoverMenuItem>
+                  <PopoverMenuItem onClick={() => navigate(reportPath('EVENT', event.id))}>{t('eventDetail.report')}</PopoverMenuItem>
                 )}
                 {canCancel && (
-                  <PopoverMenuItem danger onClick={() => setConfirmingCancel('event')}>Cancelar quedada</PopoverMenuItem>
+                  <PopoverMenuItem danger onClick={() => setConfirmingCancel('event')}>{t('eventDetail.cancel')}</PopoverMenuItem>
                 )}
                 {canCancelSeries && (
-                  <PopoverMenuItem danger onClick={() => setConfirmingCancel('series')}>Cancelar la serie</PopoverMenuItem>
+                  <PopoverMenuItem danger onClick={() => setConfirmingCancel('series')}>{t('eventDetail.cancelSeries')}</PopoverMenuItem>
                 )}
               </OverflowMenu>
             ) : (
-              !isOrganizer && <ReportMenu menuTitle="Quedada" actionLabel="Denunciar quedada" targetType="EVENT" target={event.id} />
+              !isOrganizer && <ReportMenu menuTitle={t('eventDetail.menu')} actionLabel={t('eventDetail.report')} targetType="EVENT" target={event.id} />
             )}
           </>
         )}
@@ -398,9 +400,9 @@ export default function EventDetail() {
 
         {event.status === 'DRAFT' && (
           <div className="event-detail__draft" role="status">
-            <p>Borrador: aún no está publicada. Se publica con punto en el mapa, distancia, nivel y terreno.</p>
+            <p>{t('eventDetail.draft')}</p>
             {event.canEdit && isOrganizer && (
-              <Button onClick={publish} loading={publishing} disabled={publishing}>Publicar</Button>
+              <Button onClick={publish} loading={publishing} disabled={publishing}>{t('eventForm.publish')}</Button>
             )}
             <FormError message={publishError} />
           </div>
@@ -408,13 +410,13 @@ export default function EventDetail() {
 
         {event.status === 'CANCELLED' && (
           <p className="event-detail__cancelled" role="status">
-            Quedada cancelada{event.cancelReason ? `: ${event.cancelReason}` : '.'}
+            {event.cancelReason ? t('eventDetail.cancelledReason', { reason: event.cancelReason }) : t('eventDetail.cancelled')}
           </p>
         )}
 
         {event.inProgress && (
           <p className="event-detail__live" role="status">
-            <LiveLabel />{event.endsAt ? ` · termina a las ${formatTime(event.endsAt, event.timezone)}` : ''}
+            <LiveLabel />{event.endsAt ? ` · ${t('eventDetail.endsAt', { time: formatTime(event.endsAt, event.timezone) })}` : ''}
           </p>
         )}
 
@@ -429,7 +431,7 @@ export default function EventDetail() {
           <div className="event-hero__text">
             {soon && <p className="event-hero__soon">{soon}</p>}
             <p className="event-detail__when">{formatEventDateTime(event.startsAt, event.timezone)}</p>
-            {viewerTime && <p className="event-detail__viewer-time">Tu hora: {viewerTime}</p>}
+            {viewerTime && <p className="event-detail__viewer-time">{t('eventDetail.yourTime', { time: viewerTime })}</p>}
             <p className="event-detail__muted">
               {[eventTypeLabel(event), formatDuration(event.durationMin)].filter(Boolean).join(' · ')}
             </p>
@@ -437,17 +439,17 @@ export default function EventDetail() {
         </section>
         <p className="event-detail__by">
           {event.hostedByCommunity && event.communityName ? (
-            <span>Quedada de <Link to={communityPath({ slug: event.communitySlug, name: event.communityName })}><CommunityName name={event.communityName} verified={event.communityVerified} /></Link>{organizes}</span>
+            <span>{t('events.card.by')} <Link to={communityPath({ slug: event.communitySlug, name: event.communityName })}><CommunityName name={event.communityName} verified={event.communityVerified} /></Link>{organizes}</span>
           ) : (
-            <span>Quedada de <Link to={`/users/${event.organizerUsername}`}><UserName name={event.organizerFullName || event.organizerUsername} verified={event.organizerVerified} className="event-detail__by-user" /></Link>{organizes}</span>
+            <span>{t('events.card.by')} <Link to={`/users/${event.organizerUsername}`}><UserName name={event.organizerFullName || event.organizerUsername} verified={event.organizerVerified} className="event-detail__by-user" /></Link>{organizes}</span>
           )}
           {/* T61 (D-056): who can see it, and so its exact point */}
           {event.visibility === 'COMMUNITY' && event.communityName && (
-            <span className="event-detail__organizer-label">Solo miembros de {event.communityName}</span>
+            <span className="event-detail__organizer-label">{t('eventDetail.onlyMembers', { community: event.communityName })}</span>
           )}
           {/* T72 (D-059) */}
-          {event.visibility === 'FRIENDS' && <span className="event-detail__organizer-label">Solo amigas</span>}
-          {event.visibility === 'FOLLOWERS' && <span className="event-detail__organizer-label">Solo seguidoras</span>}
+          {event.visibility === 'FRIENDS' && <span className="event-detail__organizer-label">{t('eventDetail.onlyFriends')}</span>}
+          {event.visibility === 'FOLLOWERS' && <span className="event-detail__organizer-label">{t('eventDetail.onlyFollowers')}</span>}
         </p>
         {/* T80b (D-065): «Se repite cada martes» and «Apuntarme a todas» */}
         <SeriesRow event={event} isOrganizer={isOrganizer} week={week} onChange={setEvent} onGone={() => navigate('/events')} onError={setActionError} />
@@ -458,20 +460,20 @@ export default function EventDetail() {
               <Avatar src={event.hostPictureUrl} name={event.hostFullName || event.hostUsername} size="sm" />
               <span>{event.hostFullName || event.hostUsername}</span>
             </Link>
-            <span className="event-detail__tag">Anfitriona</span>
+            <span className="event-detail__tag">{t('eventDetail.host')}</span>
           </p>
         )}
         {/* T79b (D-063): once it is over, those who were going say whether they went */}
         <DidYouGoCard event={event} onAnswered={setEvent} />
         {!event.hostedByCommunity && event.communityName && (
           <p className="event-detail__muted">
-            En <Link to={communityPath({ slug: event.communitySlug, name: event.communityName })}>{event.communityName}</Link>
+            {t('eventDetail.in')} <Link to={communityPath({ slug: event.communitySlug, name: event.communityName })}>{event.communityName}</Link>
             {event.communityVerified && <> <VerifiedBadge /></>}
           </p>
         )}
 
         {facts.length > 0 && (
-          <ul className="event-facts" aria-label="Cómo es">
+          <ul className="event-facts" aria-label={t('eventDetail.facts.label')}>
             {facts.map((fact) => (
               <li key={fact.key} className="event-fact">
                 {fact.icon}
@@ -488,8 +490,8 @@ export default function EventDetail() {
               <div className="event-nobody__row">
                 <EventIcon name="flag" />
                 <div>
-                  <p className="event-nobody__title">Bienvenidas principiantes</p>
-                  <p>Pensada para quien empieza: no hace falta experiencia.</p>
+                  <p className="event-nobody__title">{t('eventDetail.beginners')}</p>
+                  <p>{t('eventDetail.beginnersHint')}</p>
                 </div>
               </div>
             )}
@@ -497,8 +499,8 @@ export default function EventDetail() {
               <div className="event-nobody__row">
                 <EventIcon name="heart" />
                 <div>
-                  <p className="event-nobody__title">Nadie se queda atrás</p>
-                  <p>El grupo va al ritmo de la más lenta y se espera en los cruces.</p>
+                  <p className="event-nobody__title">{t('eventForm.noOneLeftBehind')}</p>
+                  <p>{t('eventForm.noOneLeftBehindHint')}</p>
                 </div>
               </div>
             )}
@@ -507,14 +509,14 @@ export default function EventDetail() {
 
         {/* A-3: the exact point for whoever can see the event (D-056) */}
         <section className="event-detail__section">
-          <h2 className="event-detail__section-title">Dónde</h2>
+          <h2 className="event-detail__section-title">{t('eventDetail.where')}</h2>
           {hasPoint && (
             <Suspense fallback={<Skeleton height="220px" />}>
               <EventMap latitude={event.latitude} longitude={event.longitude} label={event.meetingPointName} />
             </Suspense>
           )}
           <p className="event-detail__where">
-            {[event.meetingPointName, event.city].filter(Boolean).join(' · ') || 'Por confirmar'}
+            {[event.meetingPointName, event.city].filter(Boolean).join(' · ') || t('eventDetail.toConfirm')}
           </p>
         </section>
 
@@ -526,13 +528,13 @@ export default function EventDetail() {
             {/* T124: no «0 fueron» */}
             {event.attendedCount != null ? (
               event.attendedCount > 0 && (
-                <span className="event-detail__muted">{event.attendedCount === 1 ? '1 fue' : `${event.attendedCount} fueron`}</span>
+                <span className="event-detail__muted">{t('eventDetail.went', { count: event.attendedCount })}</span>
               )
             ) : (
-              event.maybeCount > 0 && <span className="event-detail__muted">{event.maybeCount} puede que sí</span>
+              event.maybeCount > 0 && <span className="event-detail__muted">{t('eventDetail.maybe', { count: event.maybeCount })}</span>
             )}
           </div>
-          {event.waitlistCount > 0 && <p className="event-detail__muted">{event.waitlistCount} en lista de espera</p>}
+          {event.waitlistCount > 0 && <p className="event-detail__muted">{t('eventDetail.waitlist', { count: event.waitlistCount })}</p>}
           <Attendees
             event={event}
             count={event.attendeeCount}
@@ -550,20 +552,20 @@ export default function EventDetail() {
 
         {event.description && (
           <section className="event-detail__section">
-            <h2 className="event-detail__section-title">Sobre la quedada</h2>
+            <h2 className="event-detail__section-title">{t('eventDetail.about')}</h2>
             <p className="event-detail__description">{event.description}</p>
           </section>
         )}
 
         {/* A-5: the chat as soon as she goes; A-8: calendar and share */}
-        <div className="event-detail__actions" role="group" aria-label="Acciones de la quedada">
+        <div className="event-detail__actions" role="group" aria-label={t('eventDetail.actions')}>
           {myStatus === 'GOING' && <EventChatButton event={event} onError={setActionError} />}
           <AddToCalendarButton event={event} onError={setActionError} />
           <ShareEventButton event={event} onError={setActionError} />
           {hasPoint && (
             <a className="event-action" href={directionsUrl(event.latitude, event.longitude)} target="_blank" rel="noopener noreferrer">
               <FaRegMap aria-hidden="true" />
-              <span>Cómo llegar</span>
+              <span>{t('eventDetail.directions')}</span>
             </a>
           )}
         </div>
@@ -582,12 +584,10 @@ export default function EventDetail() {
 
       <ConfirmSheet
         open={Boolean(confirmingCancel)}
-        title={cancellingSeries ? 'Cancelar la serie' : 'Cancelar quedada'}
-        message={cancellingSeries
-          ? 'No habrá más quedadas de la serie y se cancelarán las que faltan. Se avisará a las apuntadas. No se puede deshacer.'
-          : 'Se avisará a las apuntadas y se cerrará el chat de la quedada. No se puede deshacer.'}
-        confirmLabel={cancellingSeries ? 'Cancelar la serie' : 'Cancelar quedada'}
-        cancelLabel="Volver"
+        title={cancellingSeries ? t('eventDetail.cancelSeries') : t('eventDetail.cancel')}
+        message={cancellingSeries ? t('eventDetail.cancelSeriesText') : t('eventDetail.cancelText')}
+        confirmLabel={cancellingSeries ? t('eventDetail.cancelSeries') : t('eventDetail.cancel')}
+        cancelLabel={t('events.back')}
         destructive
         loading={cancelling}
         error={cancelError}
@@ -596,12 +596,12 @@ export default function EventDetail() {
       >
         <Input
           as="textarea"
-          label="Motivo (opcional)"
+          label={t('eventDetail.reason')}
           rows={3}
           maxLength={500}
           value={cancelReason}
           onChange={(e) => setCancelReason(e.target.value)}
-          placeholder="Se lo contamos a las asistentes"
+          placeholder={t('eventDetail.reasonPlaceholder')}
         />
       </ConfirmSheet>
     </div>

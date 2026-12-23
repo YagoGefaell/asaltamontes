@@ -9,12 +9,15 @@ import PageHeader from '../../shared/ui/PageHeader.jsx'
 import Skeleton from '../../shared/ui/Skeleton.jsx'
 import useBack from '../../shared/hooks/useBack'
 import './EventMemory.css'
+import { useTranslation } from 'react-i18next'
+import i18n from '../../i18n/index.js'
 
 /**
  * T89b (P5, brief D-2): the «Recuerdo» card of an event she went to, 1080×1920 for stories. She picks one of the photos
  * of the event (or none) and saves the image: on phones from the share sheet (to the photos, or straight to a story).
  */
 export default function EventMemory() {
+  const { t } = useTranslation()
   const { id } = useParams()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -94,7 +97,7 @@ export default function EventMemory() {
       url = URL.createObjectURL(blob)
       setCard({ blob, url })
     }
-    draw().catch((e) => active && setCardError(e.message || 'No se ha podido crear la imagen'))
+    draw().catch((e) => active && setCardError(e.message || i18n.t('events.memoryCard.createError')))
     return () => {
       active = false
       if (url) URL.revokeObjectURL(url)
@@ -113,18 +116,18 @@ export default function EventMemory() {
     }
   }
 
-  const header = <PageHeader onBack={goBack} backLabel="Volver a la quedada" title="Compartir recuerdo" />
+  const header = <PageHeader onBack={goBack} backLabel={t('eventMemory.back')} title={t('events.photos.memory')} />
 
   if (loadError) {
     return (
       <div className="event-memory">
         {header}
         <EmptyState
-          title={loadError.status === 403 ? 'Solo para quienes fueron' : 'No se ha podido cargar el recuerdo'}
+          title={loadError.status === 403 ? t('eventMemory.onlyWent') : t('eventMemory.loadError')}
           description={loadError.status === 403 ? null : loadError.message}
           action={loadError.status === 403
-            ? <Button variant="outline" onClick={() => navigate(`/events/${encodeURIComponent(id)}`)}>Ver la quedada</Button>
-            : <Button variant="outline" onClick={() => setReload((n) => n + 1)}>Reintentar</Button>}
+            ? <Button variant="outline" onClick={() => navigate(`/events/${encodeURIComponent(id)}`)}>{t('eventMemory.seeEvent')}</Button>
+            : <Button variant="outline" onClick={() => setReload((n) => n + 1)}>{t('offline.retry')}</Button>}
         />
       </div>
     )
@@ -136,7 +139,7 @@ export default function EventMemory() {
       <div className="event-memory__content">
         <div className="event-memory__preview">
           {card && !cardError ? (
-            <img src={card.url} alt="Tarjeta de recuerdo de la quedada" />
+            <img src={card.url} alt={t('eventMemory.cardAlt')} />
           ) : (
             !cardError && <Skeleton className="event-memory__skeleton" height="100%" />
           )}
@@ -144,7 +147,7 @@ export default function EventMemory() {
         </div>
 
         {photos.length > 0 && (
-          <div className="event-memory__photos" role="radiogroup" aria-label="Foto de la tarjeta">
+          <div className="event-memory__photos" role="radiogroup" aria-label={t('eventMemory.cardPhoto')}>
             <button
               type="button"
               role="radio"
@@ -152,7 +155,7 @@ export default function EventMemory() {
               className="event-memory__photo event-memory__photo--none"
               onClick={() => setChosen(null)}
             >
-              Sin foto
+              {t('eventMemory.noPhoto')}
             </button>
             {photos.map((p, index) => (
               <button
@@ -160,7 +163,7 @@ export default function EventMemory() {
                 type="button"
                 role="radio"
                 aria-checked={chosen === p.id}
-                aria-label={`Foto ${index + 1}`}
+                aria-label={t('eventMemory.photoN', { n: index + 1 })}
                 className="event-memory__photo"
                 onClick={() => setChosen(p.id)}
               >
@@ -175,13 +178,13 @@ export default function EventMemory() {
                 disabled={loadingPhotos}
                 aria-busy={loadingPhotos}
               >
-                Más fotos
+                {t('eventMemory.morePhotos')}
               </button>
             )}
           </div>
         )}
 
-        <Button className="event-memory__share" onClick={save} loading={saving} disabled={!card || saving}>Guardar imagen</Button>
+        <Button className="event-memory__share" onClick={save} loading={saving} disabled={!card || saving}>{t('eventMemory.save')}</Button>
         <FormError message={saveError} />
       </div>
     </div>

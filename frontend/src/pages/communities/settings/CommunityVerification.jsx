@@ -10,6 +10,7 @@ import { cooldownActive, useVerificationRequest } from "../../../features/commun
 import { communityErrorMessage } from "../../../features/communities/utils/communityErrors";
 import "./CommunityModeration.css";
 import { intlLocale } from "../../../i18n/locale.js";
+import { useTranslation } from "react-i18next";
 
 const REASON_MAX = 1000;
 const LINK_MAX = 300;
@@ -20,6 +21,7 @@ const formatDate = (iso) =>
 
 /** Owner only: ask for the «Verificada» seal and follow the request (T33b). */
 export default function CommunityVerification({ community }) {
+  const { t } = useTranslation();
   const { request, setRequest, loading, error: loadError, reload } = useVerificationRequest(community.slug);
   const [reason, setReason] = useState("");
   const [link, setLink] = useState("");
@@ -32,7 +34,7 @@ export default function CommunityVerification({ community }) {
     return (
       <>
         <FormError message={loadError} />
-        <Button variant="ghost" onClick={reload}>Reintentar</Button>
+        <Button variant="ghost" onClick={reload}>{t("offline.retry")}</Button>
       </>
     );
   }
@@ -41,10 +43,10 @@ export default function CommunityVerification({ community }) {
     return (
       <SectionCard>
         <p className="moderation-verified-state">
-          <VerifiedBadge /> Tu comunidad está verificada.
+          <VerifiedBadge /> {t("moderation.verification.verified")}
         </p>
         <p className="moderation-note">
-          Dejará de estarlo si cambias el nombre o transfieres la propiedad; entonces podrás volver a solicitarlo.
+          {t("moderation.verification.verifiedNote")}
         </p>
       </SectionCard>
     );
@@ -52,9 +54,9 @@ export default function CommunityVerification({ community }) {
 
   if (request?.status === "PENDING") {
     return (
-      <SectionCard title="En revisión">
+      <SectionCard title={t("communitySettings.verificationState.pending")}>
         <p className="moderation-note">
-          Hemos recibido tu solicitud el {formatDate(request.createdAt)}. Te avisaremos aquí cuando se resuelva.
+          {t("moderation.verification.received", { date: formatDate(request.createdAt) })}
         </p>
         <p className="moderation-quote">{request.reason}</p>
         {request.link && <p className="moderation-quote">{request.link}</p>}
@@ -67,9 +69,9 @@ export default function CommunityVerification({ community }) {
 
   const validate = () => {
     const errors = {};
-    if (!reason.trim()) errors.reason = "Cuéntanos por qué tu comunidad debería estar verificada.";
-    else if (reason.trim().length > REASON_MAX) errors.reason = `El motivo no puede superar los ${REASON_MAX} caracteres.`;
-    if (link.trim() && !WEB_LINK.test(link.trim())) errors.link = "El enlace debe empezar por http:// o https://";
+    if (!reason.trim()) errors.reason = t("moderation.verification.reasonRequired");
+    else if (reason.trim().length > REASON_MAX) errors.reason = t("moderation.verification.reasonMax", { max: REASON_MAX });
+    if (link.trim() && !WEB_LINK.test(link.trim())) errors.link = t("moderation.verification.linkInvalid");
     return errors;
   };
 
@@ -84,7 +86,7 @@ export default function CommunityVerification({ community }) {
     try {
       setRequest(await requestVerificationRequest(community.slug, { reason, link }));
     } catch (err) {
-      setFormError(communityErrorMessage(err, "No se ha podido enviar la solicitud. Inténtalo de nuevo."));
+      setFormError(communityErrorMessage(err, t("moderation.verification.sendError")));
     } finally {
       setSending(false);
     }
@@ -93,24 +95,24 @@ export default function CommunityVerification({ community }) {
   return (
     <div className="moderation-form">
       {rejected && (
-        <SectionCard title="Solicitud rechazada">
+        <SectionCard title={t("moderation.verification.rejected")}>
           {request.resolutionNote && <p className="moderation-quote">{request.resolutionNote}</p>}
           {blocked && (
-            <p className="moderation-note">Podrás volver a solicitarla el {formatDate(request.canRequestAgainAt)}.</p>
+            <p className="moderation-note">{t("moderation.verification.again", { date: formatDate(request.canRequestAgainAt) })}</p>
           )}
         </SectionCard>
       )}
 
       {!blocked && (
         <form className="moderation-form" onSubmit={submit} noValidate>
-          <SectionCard title="Solicitar el sello «Verificada»">
+          <SectionCard title={t("moderation.verification.request")}>
             <p className="moderation-note">
-              Es para clubes, marcas o grupos reales y reconocidos. Una persona del equipo de Asaltamontes lo revisará.
+              {t("moderation.verification.requestHint")}
             </p>
             <Input
               as="textarea"
               id="verification-reason"
-              label="Motivo"
+              label={t("moderation.verification.reason")}
               rows="4"
               value={reason}
               maxLength={REASON_MAX}
@@ -120,7 +122,7 @@ export default function CommunityVerification({ community }) {
             />
             <Input
               id="verification-link"
-              label="Enlace (opcional)"
+              label={t("moderation.verification.link")}
               type="url"
               inputMode="url"
               autoComplete="url"
@@ -131,10 +133,10 @@ export default function CommunityVerification({ community }) {
               onChange={(e) => setLink(e.target.value)}
               disabled={sending}
             />
-            <p className="moderation-note">Tu web o el Instagram del club, por ejemplo.</p>
+            <p className="moderation-note">{t("moderation.verification.linkHint")}</p>
           </SectionCard>
           <FormError message={formError} />
-          <Button type="submit" loading={sending}>Enviar solicitud</Button>
+          <Button type="submit" loading={sending}>{t("moderation.verification.send")}</Button>
         </form>
       )}
     </div>

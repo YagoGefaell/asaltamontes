@@ -1,33 +1,20 @@
 import { intlLocale } from '../../../i18n/locale.js'
-// Types of the brief (Q-7, T57a), each with the line that explains it in the form
-export const EVENT_TYPES = {
-  MEETUP: 'Salida abierta',
-  TRAINING: 'Entreno de comunidad',
-  RACE: 'Carrera',
-  EVENT: 'Evento',
-}
+import i18n from '../../../i18n/index.js'
+import { labels } from '../../../i18n/labels.js'
 
-export const EVENT_TYPE_HINTS = {
-  MEETUP: 'Cualquiera puede apuntarse',
-  TRAINING: 'El entreno de tu grupo, abierto a quien quiera probar',
-  RACE: 'Vamos juntas a una carrera: con enlace de inscripción',
-  EVENT: 'Charla, viaje, foto de grupo… algo que no es correr',
-}
+// Read at call time, so the text follows the language active when it is shown (T131)
+const t = (key, values) => i18n.t(`events.${key}`, values)
+
+// Types of the brief (Q-7, T57a), each with the line that explains it in the form
+const TYPES = ['MEETUP', 'TRAINING', 'RACE', 'EVENT']
+export const EVENT_TYPES = labels('events.types', TYPES)
+
+export const EVENT_TYPE_HINTS = labels('events.typeHints', TYPES)
 
 // D-052.2: who the event is for. Required to publish
-export const EVENT_LEVELS = {
-  BEGINNER: 'Principiante',
-  INTERMEDIATE: 'Medio',
-  ADVANCED: 'Avanzado',
-  ALL: 'Todos los niveles',
-}
+export const EVENT_LEVELS = labels('events.levels', ['BEGINNER', 'INTERMEDIATE', 'ADVANCED', 'ALL'])
 
-export const EVENT_TERRAINS = {
-  ROAD: 'Asfalto',
-  TRACK: 'Pista',
-  TRAIL: 'Trail',
-  MIXED: 'Mixto',
-}
+export const EVENT_TERRAINS = labels('events.terrains', ['ROAD', 'TRACK', 'TRAIL', 'MIXED'])
 
 /** Seconds per km -> "6:30". */
 export function formatPace(seconds) {
@@ -113,12 +100,12 @@ export function formatWhen(iso, timeZone, locale, now = Date.now()) {
   const today = new Date(now)
   const time = formatIn(date, timeZone, { hour: 'numeric', minute: '2-digit' }, locale)
   const days = daysBetween(today, date, timeZone)
-  if (days === 0) return `Hoy ${time}`
-  if (days === 1) return `Mañana ${time}`
+  if (days === 0) return t('when.today', { time })
+  if (days === 1) return t('when.tomorrow', { time })
   if (days > 1 && days < 7) {
     const sameWeek = partsIn(today, timeZone).wd + days <= 6
-    if (sameWeek) return `Este ${formatIn(date, timeZone, { weekday: 'long' }, locale)} ${time}`
-    return `En ${days} días · ${time}`
+    if (sameWeek) return t('when.thisWeek', { weekday: formatIn(date, timeZone, { weekday: 'long' }, locale), time })
+    return t('when.inDays', { count: days, time })
   }
   // Short so the time still fits in the card's line: «Domingo 7 mar 2027 · 10:00»
   const parts = [
@@ -142,7 +129,7 @@ export function formatSoon(iso, timeZone, locale, now = Date.now()) {
 
 /** T124 (Q-6): the type in the detail; a training no community organizes is just «Entreno». */
 export function eventTypeLabel(event) {
-  if (event.type === 'TRAINING' && !event.hostedByCommunity) return 'Entreno'
+  if (event.type === 'TRAINING' && !event.hostedByCommunity) return t('training')
   return EVENT_TYPES[event.type] ?? event.type
 }
 
@@ -181,7 +168,7 @@ export function formatDistance(distanceKm, elevationGainM, locale = intlLocale()
 }
 
 export function formatPlaces(attendeeCount, capacity) {
-  return capacity == null ? `${attendeeCount} apuntadas` : `${attendeeCount}/${capacity}`
+  return capacity == null ? t('going', { count: attendeeCount }) : `${attendeeCount}/${capacity}`
 }
 
 export function isFull(event) {
@@ -239,32 +226,30 @@ export function formatTime(iso, timeZone, locale) {
 export function cheerFor(iso, timeZone, locale, now = Date.now()) {
   const date = new Date(iso)
   const days = daysBetween(new Date(now), date, timeZone)
-  if (days <= 0) return '¡Te esperamos hoy!'
-  if (days === 1) return '¡Te esperamos mañana!'
-  if (days < 7) return `¡Te esperamos el ${formatIn(date, timeZone, { weekday: 'long' }, locale)}!`
-  return `¡Te esperamos el ${formatIn(date, timeZone, { day: 'numeric', month: 'long' }, locale)}!`
+  if (days <= 0) return t('cheer.today')
+  if (days === 1) return t('cheer.tomorrow')
+  if (days < 7) return t('cheer.weekday', { day: formatIn(date, timeZone, { weekday: 'long' }, locale) })
+  return t('cheer.date', { day: formatIn(date, timeZone, { day: 'numeric', month: 'long' }, locale) })
 }
 
 /** Estimated duration for the detail (T62b): «unos 50 min», «una hora», «unas 2 h», «1 h 30». */
 export function formatDuration(minutes) {
   if (!Number.isFinite(minutes) || minutes <= 0) return null
-  if (minutes < 60) return `unos ${minutes} min`
+  if (minutes < 60) return t('duration.minutes', { minutes })
   const hours = Math.floor(minutes / 60)
   const rest = minutes % 60
-  if (rest === 0) return hours === 1 ? 'una hora' : `unas ${hours} h`
+  if (rest === 0) return hours === 1 ? t('duration.hour') : t('duration.hours', { hours })
   return `${hours} h ${String(rest).padStart(2, '0')}`
 }
 
-// T80: the day of a series (java.time.DayOfWeek), once a week and every other week
-const SERIES_DAYS = {
-  MONDAY: ['lunes', 'lunes'], TUESDAY: ['martes', 'martes'], WEDNESDAY: ['miércoles', 'miércoles'],
-  THURSDAY: ['jueves', 'jueves'], FRIDAY: ['viernes', 'viernes'], SATURDAY: ['sábado', 'sábados'], SUNDAY: ['domingo', 'domingos'],
-}
+// T80: the day of a series (java.time.DayOfWeek); events.repeat.weekly / biweekly have the day once a week and every other week
+const SERIES_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
 
 /** «Se repite cada martes» / «Se repite cada dos sábados» (T80); null when it does not repeat (any more). */
 export function formatRepeat(series) {
   if (!series?.active) return null
-  const day = SERIES_DAYS[series.dayOfWeek]
-  if (!day) return 'Se repite'
-  return series.frequency === 'BIWEEKLY' ? `Se repite cada dos ${day[1]}` : `Se repite cada ${day[0]}`
+  if (!SERIES_DAYS.includes(series.dayOfWeek)) return t('repeat.any')
+  return series.frequency === 'BIWEEKLY'
+    ? t(`repeat.biweekly.${series.dayOfWeek}`)
+    : t(`repeat.weekly.${series.dayOfWeek}`)
 }

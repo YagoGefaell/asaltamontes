@@ -16,6 +16,7 @@ import { communityErrorMessage } from "../../../features/communities/utils/commu
 import "./CommunityModeration.css";
 import LoadMore from "../../../shared/ui/LoadMore";
 import { intlLocale } from "../../../i18n/locale.js";
+import { useTranslation } from "react-i18next";
 
 const formatDate = (iso) => (iso ? new Date(iso).toLocaleString(intlLocale(), { dateStyle: "medium", timeStyle: "short" }) : "");
 
@@ -56,12 +57,13 @@ function ListShell({ list, empty, error, children }) {
 
 /** "Expulsadas": who, when, why and who expelled her, with "Readmitir" (staff only). */
 export function BannedList({ community }) {
+  const { t } = useTranslation();
   const fetchPage = useCallback((before) => getBannedRequest(community.id, before), [community.id]);
   const list = useCursorList(fetchPage);
   const { busy, run, error } = useRowAction(community.id, list.removeItem);
 
   return (
-    <ListShell list={list} error={error} empty={{ title: "No hay expulsadas", description: "Las usuarias expulsadas aparecerán aquí." }}>
+    <ListShell list={list} error={error} empty={{ title: t("moderation.banned.empty"), description: t("moderation.banned.emptyText") }}>
       {list.items.map((person) => (
         <li key={person.id || person.username} className="moderation-item">
           <Avatar src={person.profilePictureUrl} name={person.fullName || person.username} size="md" />
@@ -69,7 +71,9 @@ export function BannedList({ community }) {
             <strong>{person.fullName || person.username}</strong>
             <span className="moderation-item__meta">@{person.username}</span>
             <span className="moderation-item__meta">
-              Expulsada el {formatDate(person.bannedAt)}{person.bannedBy ? ` por @${person.bannedBy}` : ""}
+              {person.bannedBy
+                ? t("moderation.banned.byOn", { date: formatDate(person.bannedAt), username: person.bannedBy })
+                : t("moderation.banned.on", { date: formatDate(person.bannedAt) })}
             </span>
             {person.reason && <span className="moderation-item__reason">Motivo: {person.reason}</span>}
           </div>
@@ -80,7 +84,7 @@ export function BannedList({ community }) {
               disabled={busy === person.username}
               onClick={() => run(person.username, unbanMemberRequest)}
             >
-              Readmitir
+              {t("moderation.banned.unban")}
             </Button>
           </div>
         </li>
@@ -91,12 +95,13 @@ export function BannedList({ community }) {
 
 /** Pending requests to join a private community, with accept / reject. */
 export function JoinRequestList({ community }) {
+  const { t } = useTranslation();
   const fetchPage = useCallback((before) => getJoinRequestsRequest(community.id, before), [community.id]);
   const list = useCursorList(fetchPage);
   const { busy, run, error } = useRowAction(community.id, list.removeItem);
 
   return (
-    <ListShell list={list} error={error} empty={{ title: "No hay solicitudes pendientes", description: "Cuando alguien pida unirse, la verás aquí." }}>
+    <ListShell list={list} error={error} empty={{ title: t("moderation.requests.empty"), description: t("moderation.requests.emptyText") }}>
       {list.items.map((person) => (
         <li key={person.id || person.username} className="moderation-item">
           <Avatar src={person.profilePictureUrl} name={person.fullName || person.username} size="md" />
@@ -111,7 +116,7 @@ export function JoinRequestList({ community }) {
               disabled={busy === person.username}
               onClick={() => run(person.username, approveJoinRequest)}
             >
-              Aceptar
+              {t("moderation.requests.accept")}
             </Button>
             <Button
               variant="outline"
@@ -119,7 +124,7 @@ export function JoinRequestList({ community }) {
               disabled={busy === person.username}
               onClick={() => run(person.username, rejectJoinRequest)}
             >
-              Rechazar
+              {t("moderation.requests.reject")}
             </Button>
           </div>
         </li>

@@ -7,6 +7,7 @@ import { zoneAt } from "../../../features/events/services/places.service.js";
 import FormError from "../../../shared/forms/FormError.jsx";
 import { Chip } from "../../../shared/ui/Chip.jsx";
 import "./CommunityPlace.css";
+import { useTranslation } from "react-i18next";
 
 const PLACE_MAX = 80;
 
@@ -29,6 +30,7 @@ const fromSuggestion = (place) => place.country
  * drops it until another one is picked.
  */
 export default function CommunityPlacePicker({ id = "community-place", value, onChange, disabled = false, error }) {
+  const { t } = useTranslation();
   const homeArea = useHomeArea();
   const [text, setText] = useState(value?.name || "");
   const [locating, setLocating] = useState(false);
@@ -37,7 +39,7 @@ export default function CommunityPlacePicker({ id = "community-place", value, on
   const pick = (place) => {
     setLocalError("");
     if (!place) {
-      setLocalError("Elige un pueblo o ciudad de la lista.");
+      setLocalError(t("communityForm.pickTown"));
       onChange(null);
       return;
     }
@@ -54,7 +56,7 @@ export default function CommunityPlacePicker({ id = "community-place", value, on
       if (!town?.country) throw new Error("no town");
       pick({ name: town.city, province: town.province, country: town.country, latitude: town.latitude, longitude: town.longitude });
     } catch {
-      setLocalError("No se ha podido saber dónde estás. Búscalo.");
+      setLocalError(t("communityForm.locateError"));
     } finally {
       setLocating(false);
     }
@@ -66,11 +68,11 @@ export default function CommunityPlacePicker({ id = "community-place", value, on
     <div className="community-place">
       <PlaceAutocomplete
         id={id}
-        label="Lugar"
-        ariaLabel="Lugar"
-        placeholder="Busca tu pueblo o ciudad"
-        emptyText="Sin resultados. Prueba con otro nombre."
-        errorText="No se ha podido buscar. Inténtalo de nuevo."
+        label={t("communityForm.place")}
+        ariaLabel={t("communityForm.place")}
+        placeholder={t("communityForm.placePlaceholder")}
+        emptyText={t("communityForm.placeEmpty")}
+        errorText={t("communityForm.placeError")}
         layer="city"
         near={homeArea || null}
         value={text}
@@ -86,7 +88,7 @@ export default function CommunityPlacePicker({ id = "community-place", value, on
       {region && <p className="community-place__region">{region}</p>}
       {canLocate() && (
         <Chip className="community-place__locate" onClick={locate} disabled={disabled || locating}>
-          <FaLocationArrow aria-hidden="true" /> {locating ? "Buscando…" : "Usar mi ubicación"}
+          <FaLocationArrow aria-hidden="true" /> {locating ? t("eventForm.locating") : t("eventForm.useLocation")}
         </Chip>
       )}
       <FormError message={localError} />

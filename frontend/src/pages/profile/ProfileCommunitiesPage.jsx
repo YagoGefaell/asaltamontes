@@ -8,12 +8,14 @@ import EmptyNote from "../../shared/ui/EmptyNote";
 import LoadMore from "../../shared/ui/LoadMore";
 import useBack from "../../shared/hooks/useBack";
 import { ErrorBox, Rows } from "./ProfileSections";
+import { useTranslation } from "react-i18next";
 
 /**
  * «Ver todas» of the «Comunidades» section (D-079, T97): all of hers (/me/communities) or someone else's public ones
  * (/users/:username/communities), as rows with the join button.
  */
 function ProfileCommunitiesPage() {
+  const { t } = useTranslation();
   const { username } = useParams();
   const isOwn = !username;
   const goBack = useBack(isOwn ? "/me" : `/users/${username}`);
@@ -27,14 +29,14 @@ function ProfileCommunitiesPage() {
 
   return (
     <div className="profile-page">
-      <PageHeader title="Comunidades" onBack={goBack} />
+      <PageHeader title={t("nav.communities")} onBack={goBack} />
       <div className="pf-panel" aria-busy={loading || undefined}>
         {loading && <Rows count={3} height="64px" />}
         {!loading && failed && <ErrorBox message={error} onRetry={retry} />}
         {!loading && !failed && items.length === 0 && (
           isOwn
-            ? <EmptyNote text="Aún no estás en ninguna comunidad." actionLabel="Únete a una" to="/communities" />
-            : <EmptyNote text="Sin comunidades públicas." />
+            ? <EmptyNote text={t("communities.none")} actionLabel={t("profile.joinOne")} to="/communities" />
+            : <EmptyNote text={t("profile.noPublicCommunities")} />
         )}
         {!loading && !failed && items.map((community) => <CommunityRow key={community.id} community={community} />)}
         {!loading && !failed && <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="pf-more" />}

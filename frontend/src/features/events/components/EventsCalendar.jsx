@@ -16,7 +16,6 @@ import {
 import './EventsCalendar.css'
 import { intlLocale } from "../../../i18n/locale.js";
 
-const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const MAX_DOTS = 3
 const SWIPE_PX = 50
 
@@ -27,7 +26,8 @@ function dayTitle(key) {
 
 /** The title over the cards of the chosen day, with «Hoy» or «Mañana» in front (Yago, PR 463: «Es mañana» goes here, not in the feed). */
 function DayTitle({ dayKey, today }) {
-  const soon = dayKey === today ? 'Hoy' : dayKey === shiftDayKey(today, 1) ? 'Mañana' : null
+  const { t } = useTranslation();
+  const soon = dayKey === today ? t('events.calendar.today') : dayKey === shiftDayKey(today, 1) ? t('events.calendar.tomorrow') : null
   return (
     <h3 className="events-calendar__day-title">
       {soon && <span className="events-calendar__soon">{soon} · </span>}
@@ -38,10 +38,11 @@ function DayTitle({ dayKey, today }) {
 
 /** T86b: an empty day says so and, if it has not gone by, links to creating one; an empty month asks for the first. */
 function DayEmpty({ monthEmpty, past }) {
-  if (past) return <EmptyNote className="events-calendar__empty" text="No hay quedadas este día." />
+  const { t } = useTranslation();
+  if (past) return <EmptyNote className="events-calendar__empty" text={t('events.calendar.emptyDay')} />
   return monthEmpty
-    ? <EmptyNote className="events-calendar__empty" text="Aún no hay quedadas este mes." actionLabel="Crea la primera" to="/events/new" />
-    : <EmptyNote className="events-calendar__empty" text="No hay quedadas este día." actionLabel="Crea una" to="/events/new" />
+    ? <EmptyNote className="events-calendar__empty" text={t('events.calendar.emptyMonth')} actionLabel={t('events.calendar.createFirst')} to="/events/new" />
+    : <EmptyNote className="events-calendar__empty" text={t('events.calendar.emptyDay')} actionLabel={t('events.calendar.createOne')} to="/events/new" />
 }
 
 /**
@@ -78,14 +79,14 @@ export default function EventsCalendar({ now }) {
   return (
     <div className="events-calendar">
       <div className="events-calendar__head">
-        <button type="button" aria-label="Mes anterior" onClick={() => go(-1)}><FiChevronLeft aria-hidden="true" /></button>
+        <button type="button" aria-label={t('events.calendar.previous')} onClick={() => go(-1)}><FiChevronLeft aria-hidden="true" /></button>
         <h2 aria-live="polite">{monthLabel(month)}</h2>
-        <button type="button" aria-label="Mes siguiente" onClick={() => go(1)}><FiChevronRight aria-hidden="true" /></button>
+        <button type="button" aria-label={t('events.calendar.next')} onClick={() => go(1)}><FiChevronRight aria-hidden="true" /></button>
       </div>
 
       <div className="events-calendar__grid" role="grid" aria-label={monthLabel(month)} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div role="row" className="events-calendar__row">
-          {WEEKDAYS.map((d) => <span key={d} role="columnheader" className="events-calendar__weekday">{d}</span>)}
+          {[...t('events.calendar.weekdays')].map((d, i) => <span key={i} role="columnheader" className="events-calendar__weekday">{d}</span>)}
         </div>
         {weeks.map((week) => (
           <div role="row" className="events-calendar__row" key={week[0].key}>
@@ -104,7 +105,7 @@ export default function EventsCalendar({ now }) {
                     <button
                       type="button"
                       className={cls.join(' ')}
-                      aria-label={`${dayTitle(cell.key)}${count ? `, ${count} ${count === 1 ? 'quedada' : 'quedadas'}` : ''}${mineCount ? `, ${mineCount === 1 ? 'una tuya' : `${mineCount} tuyas`}` : ''}`}
+                      aria-label={`${dayTitle(cell.key)}${count ? `, ${t('events.calendar.count', { count })}` : ''}${mineCount ? `, ${t('events.calendar.mine', { count: mineCount })}` : ''}`}
                       aria-current={cell.key === today ? 'date' : undefined}
                       onClick={() => setPicked(cell.key)}
                     >
@@ -125,14 +126,14 @@ export default function EventsCalendar({ now }) {
       </div>
 
       {events.some((event) => isMine(event, username)) && (
-        <p className="events-calendar__legend"><i aria-hidden="true" /> Las tuyas</p>
+        <p className="events-calendar__legend"><i aria-hidden="true" /> {t('events.calendar.legend')}</p>
       )}
 
       <div className="events-calendar__events">
         <DayTitle dayKey={selected} today={today} />
         {loading && <Skeleton height="104px" />}
         {!loading && error && offline && <ConnectionNotice title={t('offline.events')} onRetry={retry} />}
-        {!loading && error && !offline && <EmptyState title="No se han podido cargar las quedadas" description={error} />}
+        {!loading && error && !offline && <EmptyState title={t('offline.events')} description={error} />}
         {!loading && !error && dayEvents.length === 0 && <DayEmpty monthEmpty={events.length === 0} past={selected < today} />}
         {!loading && dayEvents.map((event) => <EventCard key={event.id} event={event} grouped onChange={replaceEvent} origin={EVENT_ORIGINS.EVENTS} />)}
       </div>

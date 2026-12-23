@@ -21,6 +21,7 @@ import { getPrivateConversationRequest } from "../../features/messages/services/
 import { useChatMute } from "../../features/messages/hooks/useChatMute";
 import ProfileFirstSteps from "../../features/users/components/ProfileFirstSteps";
 import useScrollRestore from "../../shared/hooks/useScrollRestore";
+import { useTranslation } from "react-i18next";
 
 function Profile({ 
   userData = null, 
@@ -29,6 +30,7 @@ function Profile({
   error = null, 
   onBack = null
 }) {
+  const { t } = useTranslation();
   const { currentUser, setCurrentUser } = useAuth();
   const { userProfile, loading: contextLoading } = useUserProfile();
   const navigate = useNavigate();
@@ -120,10 +122,10 @@ function Profile({
   if (error) {
     return (
       <div className="profile-page">
-        <PageHeader title="Perfil" onBack={onBack} />
+        <PageHeader title={t("nav.profile")} onBack={onBack} />
         <div className="pf-error">
           <p>{error}</p>
-          <Button onClick={() => navigate("/search")}>Volver a la búsqueda</Button>
+          <Button onClick={() => navigate("/search")}>{t("profile.backToSearch")}</Button>
         </div>
       </div>
     );
@@ -166,12 +168,12 @@ function Profile({
         onBack={isOwnProfile ? undefined : onBack}
         actions={
           isOwnProfile ? (
-            <button type="button" onClick={() => navigate("/settings")} aria-label="Ir a ajustes">
+            <button type="button" onClick={() => navigate("/settings")} aria-label={t("profile.settings")}>
               <FiSettings aria-hidden="true" />
             </button>
           ) : (
             <OverflowMenu
-              menuLabel={`Opciones de @${username}`}
+              menuLabel={t("profile.options", { username })}
               open={menuOpen}
               onOpenChange={(value) => { setMenuOpen(value); if (!value) setBlockError(""); }}
               closeOnSelect={false}
@@ -179,30 +181,30 @@ function Profile({
               <FormError message={blockError || muteError} />
               {privateChat?.conversationId && (
                 <PopoverMenuItem onClick={handleToggleMute}>
-                  {chatMuted ? "Dejar de silenciar el chat" : "Silenciar el chat"}
+                  {chatMuted ? t("profile.unmuteChat") : t("profile.muteChat")}
                 </PopoverMenuItem>
               )}
               <PopoverMenuItem danger onClick={() => handleToggleBlock(isBlockedByMe)}>
-                {isBlockedByMe ? "Desbloquear" : "Bloquear"}
+                {isBlockedByMe ? t("profile.unblock") : t("profile.block")}
               </PopoverMenuItem>
               <PopoverMenuItem danger onClick={() => navigate(reportPath("USER", username))}>
-                Denunciar
+                {t("profile.report")}
               </PopoverMenuItem>
             </OverflowMenu>
           )
         }
       />
 
-      <section className="pf-top" aria-label="Datos del perfil">
+      <section className="pf-top" aria-label={t("profile.data")}>
         <Avatar src={profilePictureUrl} name={fullName || username} size="xl" />
         <div className="pf-stats">
-          <button type="button" className="pf-stat" onClick={() => navigate(`${base}/followers`)} aria-label="Ver seguidoras" disabled={isLocked}>
+          <button type="button" className="pf-stat" onClick={() => navigate(`${base}/followers`)} aria-label={t("profile.seeFollowers")} disabled={isLocked}>
             <span className="pf-stat__count">{displayFollowersCount}</span>
-            <span className="pf-stat__label">Seguidoras</span>
+            <span className="pf-stat__label">{t("profile.followers")}</span>
           </button>
-          <button type="button" className="pf-stat" onClick={() => navigate(`${base}/following`)} aria-label="Ver a quién sigue" disabled={isLocked}>
+          <button type="button" className="pf-stat" onClick={() => navigate(`${base}/following`)} aria-label={t("profile.seeFollowing")} disabled={isLocked}>
             <span className="pf-stat__count">{displayFollowingCount}</span>
-            <span className="pf-stat__label">Siguiendo</span>
+            <span className="pf-stat__label">{t("profile.following")}</span>
           </button>
         </div>
       </section>
@@ -210,21 +212,21 @@ function Profile({
       <div className="pf-info">
         <p className="pf-name">
           {fullName || username}
-          {isPrivate && <FaLock className="pf-lock" aria-label="Perfil privado" />}
-          {verified && <VerifiedBadge label="Verificada" />}
+          {isPrivate && <FaLock className="pf-lock" aria-label={t("profile.private")} />}
+          {verified && <VerifiedBadge label={t("posts.verified")} />}
         </p>
         {bio && <p className="pf-bio">{bio}</p>}
       </div>
 
       {!isOwnProfile && isBlockedByMe && (
-        <p className="pf-blocked">Has bloqueado a esta usuaria.</p>
+        <p className="pf-blocked">{t("profile.blocked")}</p>
       )}
 
       <div className="pf-actions">
         {isOwnProfile ? (
           // T116 (Yago, PR 532): two equal buttons, like Seguir · Mensaje on someone else's profile
           <>
-            <Button variant="secondary" onClick={() => navigate("/settings/profile")}>Editar</Button>
+            <Button variant="secondary" onClick={() => navigate("/settings/profile")}>{t("profile.edit")}</Button>
             <ShareProfileButton username={username} onError={setShareError} />
           </>
         ) : (
@@ -242,7 +244,7 @@ function Profile({
                 loading={openChatLoading}
                 disabled={openChatLoading}
               >
-                Mensaje
+                {t("profile.message")}
               </Button>
             </>
           )
@@ -256,8 +258,8 @@ function Profile({
       {isLocked && !isBlockedByMe && (
         <div className="pf-locked">
           <FaLock aria-hidden="true" />
-          <p className="pf-locked__title">Este perfil es privado</p>
-          <p className="pf-locked__text">Pide seguir a esta usuaria y, cuando te acepte, verás sus quedadas y comunidades.</p>
+          <p className="pf-locked__title">{t("profile.lockedTitle")}</p>
+          <p className="pf-locked__text">{t("profile.lockedText")}</p>
         </div>
       )}
 

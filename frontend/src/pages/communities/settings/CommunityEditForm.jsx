@@ -11,6 +11,7 @@ import { communityErrorMessage } from "../../../features/communities/utils/commu
 import { toPlaceBody } from "../../../features/communities/services/places.service";
 import CommunityPlacePicker from "../components/CommunityPlacePicker";
 import "./CommunityModeration.css";
+import { useTranslation } from "react-i18next";
 
 const orNull = (text) => text.trim() || null;
 const samePlace = (a, b) => Boolean(b) && a.name === b.name && a.latitude === b.latitude && a.longitude === b.longitude;
@@ -20,6 +21,7 @@ const samePlace = (a, b) => Boolean(b) && a.name === b.name && a.latitude === b.
  * changed fields are sent (D-020).
  */
 export default function CommunityEditForm({ community, onSaved }) {
+  const { t } = useTranslation();
   const isOwner = community.role === "OWNER";
   const [name, setName] = useState(community.name || "");
   const [description, setDescription] = useState(community.description || "");
@@ -38,7 +40,7 @@ export default function CommunityEditForm({ community, onSaved }) {
     event.preventDefault();
     if (saving || uploading) return;
     if (!name.trim()) {
-      setError("El nombre de la comunidad es obligatorio.");
+      setError(t("communityForm.nameRequiredDot"));
       return;
     }
     const changes = {};
@@ -50,7 +52,7 @@ export default function CommunityEditForm({ community, onSaved }) {
     if (isOwner && membersOpenEvents !== Boolean(community.membersOpenEvents)) changes.membersOpenEvents = membersOpenEvents;
     if (coverMediaId) changes.coverMediaId = coverMediaId;
     if (Object.keys(changes).length === 0) {
-      setError("No has cambiado nada.");
+      setError(t("communityForm.noChanges"));
       return;
     }
     setSaving(true);
@@ -60,7 +62,7 @@ export default function CommunityEditForm({ community, onSaved }) {
       setCoverMediaId(null);
       onSaved?.(updated);
     } catch (err) {
-      setError(err.status === 409 ? "Ya existe otra comunidad con ese nombre." : communityErrorMessage(err));
+      setError(err.status === 409 ? t("communityForm.nameTaken") : communityErrorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -76,18 +78,18 @@ export default function CommunityEditForm({ community, onSaved }) {
         }}
         onUploadingChange={setUploading}
         purpose={MEDIA_PURPOSE.COMMUNITY_COVER}
-        label="Imagen de la comunidad"
-        chooseLabel="Elegir imagen"
-        changeLabel="Cambiar imagen"
+        label={t("communityForm.image")}
+        chooseLabel={t("communityForm.chooseImage")}
+        changeLabel={t("communityForm.changeImage")}
         tapToChoose
         emptyIcon={<FaMountain />}
         disabled={saving}
       />
 
-      <SectionCard title="Datos de la comunidad">
+      <SectionCard title={t("community.data")}>
         <Input
           id="community-edit-name"
-          label="Nombre"
+          label={t("communityForm.nameShort")}
           value={name}
           maxLength={80}
           onChange={(e) => setName(e.target.value)}
@@ -99,7 +101,7 @@ export default function CommunityEditForm({ community, onSaved }) {
         <Input
           as="textarea"
           id="community-edit-description"
-          label="Descripción"
+          label={t("eventForm.description")}
           rows="4"
           value={description}
           maxLength={500}
@@ -110,28 +112,28 @@ export default function CommunityEditForm({ community, onSaved }) {
         {!community.place && !community.zone && <p className="moderation-hint">Sin lugar no sale en las recomendaciones.</p>}
       </SectionCard>
 
-      <SectionCard title="Visibilidad">
+      <SectionCard title={t("communityForm.visibility")}>
         <Input
           as="select"
           id="community-edit-visibility"
-          label="Quién puede unirse"
+          label={t("communityForm.whoJoins")}
           value={visibility}
           onChange={(e) => setVisibility(e.target.value)}
           disabled={saving || !isOwner}
         >
-          <option value="PUBLIC">Pública: cualquiera puede unirse</option>
-          <option value="PRIVATE">Privada: hay que solicitar el acceso</option>
+          <option value="PUBLIC">{t("communityForm.public")}</option>
+          <option value="PRIVATE">{t("communityForm.privateOption")}</option>
         </Input>
         <Input
           as="select"
           id="community-edit-event-visibility"
-          label="Quién ve sus quedadas"
+          label={t("communityForm.whoSeesEvents")}
           value={eventVisibility}
           onChange={(e) => setEventVisibility(e.target.value)}
           disabled={saving || !isOwner}
         >
-          <option value="PUBLIC">Todas las usuarias</option>
-          <option value="COMMUNITY">Solo sus miembros</option>
+          <option value="PUBLIC">{t("communityForm.everyone")}</option>
+          <option value="COMMUNITY">{t("communityForm.onlyMembers")}</option>
         </Input>
         {isOwner && eventVisibility !== (community.eventVisibility || "PUBLIC") && (
           <p className="moderation-hint">También cambia las ya programadas.</p>
@@ -141,25 +143,25 @@ export default function CommunityEditForm({ community, onSaved }) {
           <Input
             as="select"
             id="community-edit-members-open"
-            label="Quién puede abrir una quedada a todas"
+            label={t("communityForm.whoOpens")}
             value={membersOpenEvents ? "MEMBERS" : "CAPTAINS"}
             onChange={(e) => setMembersOpenEvents(e.target.value === "MEMBERS")}
             disabled={saving || !isOwner}
           >
-            <option value="CAPTAINS">Solo las capitanas</option>
-            <option value="MEMBERS">Cualquier miembro</option>
+            <option value="CAPTAINS">{t("communityForm.captains")}</option>
+            <option value="MEMBERS">{t("communityForm.anyMember")}</option>
           </Input>
         )}
-        {!isOwner && <p className="moderation-hint">Solo la propietaria puede cambiar la visibilidad.</p>}
+        {!isOwner && <p className="moderation-hint">{t("communityForm.ownerOnly")}</p>}
         {isOwner && visibility === "PRIVATE" && (
           <p className="moderation-hint">
-            Quien no sea miembro solo verá el nombre, la imagen, la descripción y el número de miembros.
+            {t("communityForm.privateHint")}
           </p>
         )}
       </SectionCard>
 
       <FormError message={error} />
-      <Button type="submit" loading={saving} disabled={uploading}>Guardar cambios</Button>
+      <Button type="submit" loading={saving} disabled={uploading}>{t("eventForm.save")}</Button>
     </form>
   );
 }

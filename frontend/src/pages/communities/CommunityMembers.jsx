@@ -54,11 +54,11 @@ export function CommunityMembersList({ community }) {
   return (
     <div className="pf-panel" aria-busy={loading || undefined}>
       {!isMember && (
-        <EmptyNote text="Solo las miembros ven la lista." />
+        <EmptyNote text={t("community.membersOnly")} />
       )}
       {isMember && showSearch && (
         <div className="pf-item">
-          <SearchField value={query} onChange={setQuery} onClear={() => setQuery("")} label="Buscar miembros" />
+          <SearchField value={query} onChange={setQuery} onClear={() => setQuery("")} label={t("community.searchMembers")} />
         </div>
       )}
       {isMember && loading && <MemberRows />}
@@ -68,12 +68,12 @@ export function CommunityMembersList({ community }) {
       {isMember && !loading && failed && !offline && (
         <div className="pf-error" role="alert">
           <p>{error}</p>
-          <Button variant="outline" size="small" onClick={retry}>Reintentar</Button>
+          <Button variant="outline" size="small" onClick={retry}>{t("offline.retry")}</Button>
         </div>
       )}
-      {ready && items.length === 0 && <EmptyNote text="Aún no hay más miembros." />}
+      {ready && items.length === 0 && <EmptyNote text={t("community.noMembers")} />}
       {ready && items.length > 0 && visible.length === 0 && (
-        <p className="pf-error">Ninguna miembro coincide con la búsqueda.</p>
+        <p className="pf-error">{t("community.noMatch")}</p>
       )}
       {ready && visible.map((member) => (
         <UserCard
@@ -97,10 +97,10 @@ export default function CommunityMembers() {
 
   return (
     <div className="profile-page community-members-page">
-      <PageHeader title="Miembros" onBack={goBack} />
+      <PageHeader title={t("community.membersTitle")} onBack={goBack} />
       {loading && <MemberRows />}
       {!loading && offline && <ConnectionNotice title={t("offline.members")} onRetry={refetch} />}
-      {!loading && !offline && (error || !community) && <FormError message={error || "Comunidad no encontrada"} />}
+      {!loading && !offline && (error || !community) && <FormError message={error || t("community.notFound")} />}
       {!loading && community && <CommunityMembersList community={community} />}
     </div>
   );

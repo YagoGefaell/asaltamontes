@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
 import { meetingIcon, OSM_ATTRIBUTION, OSM_TILES } from './mapSetup.js'
 import './EventMap.css'
+import { useTranslation } from 'react-i18next'
 
 /**
  * Leaflet measures its container once, when it mounts. On a direct entry the page is still laying out (header,
@@ -26,10 +27,11 @@ function KeepSize() {
 
 /** Map with the meeting point. Loaded lazily (React.lazy) so Leaflet stays out of the main bundle. */
 export default function EventMap({ latitude, longitude, label }) {
+  const { t } = useTranslation()
   return (
     <MapContainer center={[latitude, longitude]} zoom={14} scrollWheelZoom={false} className="event-map">
       <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_TILES} />
-      <Marker position={[latitude, longitude]} icon={meetingIcon} alt={label || 'Punto de encuentro'}>
+      <Marker position={[latitude, longitude]} icon={meetingIcon} alt={label || t('eventForm.meetingPoint')}>
         {label && <Popup>{label}</Popup>}
       </Marker>
       <KeepSize />
