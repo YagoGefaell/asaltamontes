@@ -20,6 +20,7 @@ import org.springframework.web.util.UrlPathHelper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.github.yagogefaell.asaltamontes.auth.dto.LoginRequest;
+import io.github.yagogefaell.asaltamontes.common.i18n.ServerMessages;
 import io.github.yagogefaell.asaltamontes.infrastructure.security.ProblemDetailWriter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
@@ -103,7 +104,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         if (retryAfter > 0) {
             response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfter));
             problemDetailWriter.write(response, request, HttpStatus.TOO_MANY_REQUESTS, "Too Many Requests",
-                    "Demasiados intentos. Vuelve a probar en " + retryAfter + " segundos");
+                    ServerMessages.get(request, "auth.rateLimit", String.valueOf(retryAfter)));
             return;
         }
 

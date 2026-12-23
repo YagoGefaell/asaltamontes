@@ -7,8 +7,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record ForgotPasswordRequest(
-    @NotBlank(message = "Email requerido")
-    @Size(max = EMAIL_MAX, message = "Email demasiado largo")
+    @NotBlank(message = "{validation.email.required}")
+    @Size(max = EMAIL_MAX, message = "{validation.email.size}")
     @Pattern(regexp = EMAIL_PATTERN, message = EMAIL_PATTERN_MESSAGE)
     String email
 ) {}

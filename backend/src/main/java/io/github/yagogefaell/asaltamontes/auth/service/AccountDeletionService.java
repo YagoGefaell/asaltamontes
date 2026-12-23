@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.admin.domain.AdminAction;
 import io.github.yagogefaell.asaltamontes.admin.domain.AdminAuditLog;
 import io.github.yagogefaell.asaltamontes.admin.repository.AdminAuditLogRepository;
@@ -25,6 +26,7 @@ import io.github.yagogefaell.asaltamontes.auth.repository.RefreshSessionReposito
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidTokenException;
+import io.github.yagogefaell.asaltamontes.common.i18n.ServerMessages;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.MailSender;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
@@ -45,7 +47,6 @@ public class AccountDeletionService {
 
     /** The same answer whichever way the confirmation failed. */
     static final String REAUTH_FAILED = "No hemos podido confirmar que seas tú";
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", Locale.forLanguageTag("es"));
 
     private final UserAccountRepository userRepository;
     private final RefreshSessionRepository refreshSessions;
@@ -64,7 +65,7 @@ public class AccountDeletionService {
     public GoogleReauthStartDto startGoogleReauth(UserAccount principal) {
         UserAccount user = userRepository.findById(principal.getId()).orElseThrow(() -> new ForbiddenException(REAUTH_FAILED));
         if (user.getPassword() != null) {
-            throw new ConflictException("Tu cuenta tiene contraseña: confirma con ella");
+            throw new ConflictException(MessageKey.of("account.delete.usePassword"));
         }
         return googleReauth.start(user);
     }
@@ -85,7 +86,7 @@ public class AccountDeletionService {
         if (user.getRole() == UserAccountRole.ADMIN
                 // Locked, so two administrators deleting at the same time cannot both see the other one still active
                 && userRepository.lockActiveAdminIds().size() <= 1) {
-            throw new ConflictException("Eres la única administradora: nombra a otra antes de eliminar tu cuenta");
+            throw new ConflictException(MessageKey.of("account.delete.lastAdmin"));
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -100,7 +101,10 @@ public class AccountDeletionService {
             // BUG-193: she leaves the events she goes to, so her place is not held while nobody sees her
             eventPublisher.publishEvent(new AccountDeactivated(user.getId()));
             LocalDateTime scheduled = now.plus(properties.getGracePeriod());
-            mailSender.send(AccountEmails.accountDeletionRequested(user.getEmail(), DATE.format(scheduled), properties.getGracePeriod().toDays()));
+            Locale locale = AccountEmails.localeOf(user);
+            // The date in her language: «12 de enero de 2027», «12 January 2027» (T131c)
+            String date = DateTimeFormatter.ofPattern(ServerMessages.get(locale, "mail.date"), locale).format(scheduled);
+            mailSender.send(AccountEmails.accountDeletionRequested(user.getEmail(), date, properties.getGracePeriod().toDays(), locale));
             return new AccountDeletionDto(toInstant(scheduled));
         }
         LocalDateTime requested = userRepository.findDeletionRequestedAt(user.getId()).orElse(now);
@@ -123,7 +127,7 @@ public class AccountDeletionService {
         LocalDateTime cutoff = LocalDateTime.now().minus(properties.getGracePeriod());
         if (userRepository.cancelDeletion(user.getId(), cutoff) == 1) {
             audit(AdminAction.ACCOUNT_RECOVERED, user.getId(), user.getId());
-            mailSender.send(AccountEmails.accountRecovered(user.getEmail()));
+            mailSender.send(AccountEmails.accountRecovered(user.getEmail(), AccountEmails.localeOf(user)));
             return true;
         }
         // Nothing changed: recovered by another login a moment ago (fine), or too late (not fine)

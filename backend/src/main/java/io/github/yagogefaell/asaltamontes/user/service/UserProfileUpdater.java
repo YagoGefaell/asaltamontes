@@ -5,6 +5,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.user.domain.SupportedLocales;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.domain.UserProfile;
@@ -55,7 +56,7 @@ public class UserProfileUpdater {
         Optional.ofNullable(dto.locale())
                 .map(locale -> {
                     if (!SupportedLocales.isSupported(locale)) {
-                        throw new BadRequestException("Idioma no disponible");
+                        throw new BadRequestException(MessageKey.of("user.locale.unsupported"));
                     }
                     return locale;
                 })

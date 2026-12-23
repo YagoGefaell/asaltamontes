@@ -1,26 +1,19 @@
 package io.github.yagogefaell.asaltamontes.auth.service;
 
-import io.github.yagogefaell.asaltamontes.infrastructure.mail.OutgoingEmail;
+import java.util.Locale;
 
-/** Texts of the account emails (Spanish). The link is built by us from configuration and a base64url token: nothing from the user goes in. */
+import io.github.yagogefaell.asaltamontes.common.i18n.ServerMessages;
+import io.github.yagogefaell.asaltamontes.infrastructure.mail.OutgoingEmail;
+import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
+
+/**
+ * Texts of the account emails, {@code mail.*} in {@code messages*.properties}, in the language saved by the recipient
+ * (T131c; without one, Spanish). The link is built by us from configuration and a base64url token: nothing from the user
+ * goes in.
+ */
 final class AccountEmails {
 
     private AccountEmails() {
-    }
-
-    static OutgoingEmail verifyEmail(String to, String link, long hoursValid) {
-        String text = "Hola,\n\n"
-                + "Gracias por unirte a Asaltamontes Female. Confirma tu email abriendo este enlace:\n\n"
-                + link + "\n\n"
-                + "El enlace caduca en " + hoursValid + " horas. Si no has creado una cuenta, ignora este mensaje.\n";
-        String html = "<div style=\"font-family:Arial,sans-serif;max-width:480px;margin:0 auto;color:#222\">"
-                + "<h2>Confirma tu email</h2>"
-                + "<p>Gracias por unirte a Asaltamontes Female. Confirma tu email para activar todas las funciones.</p>"
-                + "<p><a href=\"" + link + "\" style=\"display:inline-block;padding:12px 20px;background:#2d6a4f;color:#fff;"
-                + "border-radius:8px;text-decoration:none\">Verificar mi email</a></p>"
-                + "<p style=\"font-size:13px;color:#666\">El enlace caduca en " + hoursValid
-                + " horas. Si no has creado una cuenta, ignora este mensaje.</p></div>";
-        return new OutgoingEmail(to, "Confirma tu email en Asaltamontes Female", text, html);
     }
 
     private static final String WRAP = "<div style=\"font-family:Arial,sans-serif;max-width:480px;margin:0 auto;color:#222\">";
@@ -30,104 +23,101 @@ final class AccountEmails {
                 + "border-radius:8px;text-decoration:none\">" + label + "</a></p>";
     }
 
-    static OutgoingEmail resetPassword(String to, String link, long minutesValid) {
-        String text = "Hola,\n\nHas pedido restablecer tu contraseña de Asaltamontes Female. Elige una nueva abriendo este enlace:\n\n"
-                + link + "\n\nEl enlace caduca en " + minutesValid + " minutos y solo sirve una vez. "
-                + "Si no lo has pedido tú, ignora este mensaje: tu contraseña no cambia.\n";
-        String html = WRAP + "<h2>Restablece tu contraseña</h2><p>Has pedido restablecer tu contraseña de Asaltamontes Female.</p>"
-                + button(link, "Elegir una contraseña nueva")
-                + "<p style=\"font-size:13px;color:#666\">El enlace caduca en " + minutesValid + " minutos y solo sirve una vez. "
-                + "Si no lo has pedido tú, ignora este mensaje: tu contraseña no cambia.</p></div>";
-        return new OutgoingEmail(to, "Restablece tu contraseña de Asaltamontes Female", text, html);
+    /** Heading, paragraphs, an optional button and the small print, the layout of every account email. */
+    private static String html(String heading, String button, String note, String... paragraphs) {
+        StringBuilder html = new StringBuilder(WRAP).append("<h2>").append(heading).append("</h2>");
+        for (String paragraph : paragraphs) {
+            html.append("<p>").append(paragraph).append("</p>");
+        }
+        if (button != null) {
+            html.append(button);
+        }
+        return html.append("<p style=\"font-size:13px;color:#666\">").append(note).append("</p></div>").toString();
+    }
+
+    /** The language she chose in Ajustes → Idioma (T131a); Spanish if she never did. */
+    static Locale localeOf(UserAccount user) {
+        return ServerMessages.locale(user.getProfile() == null ? null : user.getProfile().getLocale());
+    }
+
+    private static String t(Locale locale, String key, Object... args) {
+        return ServerMessages.get(locale, key, args);
+    }
+
+    /** An email without a link: subject, plain text, heading, paragraphs and small print, all under {@code mail.<name>}. */
+    private static OutgoingEmail plain(String to, Locale l, String name, Object... args) {
+        String k = "mail." + name;
+        return new OutgoingEmail(to, t(l, k + ".subject"), t(l, k + ".text", args),
+                html(t(l, k + ".heading"), null, t(l, k + ".note"), t(l, k + ".intro", args)));
+    }
+
+    static OutgoingEmail verifyEmail(String to, String link, long hoursValid, Locale l) {
+        String hours = String.valueOf(hoursValid);
+        return new OutgoingEmail(to, t(l, "mail.verify.subject"), t(l, "mail.verify.text", link, hours),
+                html(t(l, "mail.verify.heading"), button(link, t(l, "mail.verify.button")), t(l, "mail.verify.note", hours),
+                        t(l, "mail.verify.intro")));
+    }
+
+    static OutgoingEmail resetPassword(String to, String link, long minutesValid, Locale l) {
+        String minutes = String.valueOf(minutesValid);
+        return new OutgoingEmail(to, t(l, "mail.reset.subject"), t(l, "mail.reset.text", link, minutes),
+                html(t(l, "mail.reset.heading"), button(link, t(l, "mail.reset.button")), t(l, "mail.reset.note", minutes),
+                        t(l, "mail.reset.intro")));
     }
 
     /** For an account that only has Google: there is no password to reset. */
-    static OutgoingEmail resetPasswordGoogleOnly(String to) {
-        String text = "Hola,\n\nHas pedido restablecer la contraseña, pero tu cuenta de Asaltamontes Female entra con Google y no tiene contraseña. "
-                + "Usa el botón «Continuar con Google» para entrar.\nSi no lo has pedido tú, ignora este mensaje.\n";
-        String html = WRAP + "<h2>Tu cuenta entra con Google</h2><p>Has pedido restablecer la contraseña, pero tu cuenta no tiene: "
-                + "entra con el botón «Continuar con Google».</p><p style=\"font-size:13px;color:#666\">Si no lo has pedido tú, ignora este mensaje.</p></div>";
-        return new OutgoingEmail(to, "Tu cuenta de Asaltamontes Female entra con Google", text, html);
+    static OutgoingEmail resetPasswordGoogleOnly(String to, Locale l) {
+        return plain(to, l, "resetGoogleOnly");
     }
 
-    static OutgoingEmail passwordChanged(String to) {
-        String text = "Hola,\n\nLa contraseña de tu cuenta de Asaltamontes Female se acaba de cambiar y hemos cerrado tus sesiones abiertas.\n"
-                + "Si no has sido tú, restablécela de nuevo desde «¿Olvidaste tu contraseña?» y revisa tu email.\n";
-        String html = WRAP + "<h2>Tu contraseña ha cambiado</h2><p>Hemos cerrado tus sesiones abiertas.</p>"
-                + "<p style=\"font-size:13px;color:#666\">Si no has sido tú, restablécela de nuevo desde «¿Olvidaste tu contraseña?» y revisa tu email.</p></div>";
-        return new OutgoingEmail(to, "Tu contraseña de Asaltamontes Female ha cambiado", text, html);
+    static OutgoingEmail passwordChanged(String to, Locale l) {
+        return plain(to, l, "passwordChanged");
     }
 
     /** T24g: a Google-only account now has a password too. */
-    static OutgoingEmail passwordCreated(String to) {
-        String text = "Hola,\n\nSe acaba de crear una contraseña en tu cuenta de Asaltamontes Female: ahora también puedes entrar con tu nombre "
-                + "de usuaria y esa contraseña. Hemos cerrado tus otras sesiones.\n"
-                + "Si no has sido tú, cámbiala desde «¿Olvidaste tu contraseña?» y revisa tu cuenta de Google.\n";
-        String html = WRAP + "<h2>Tu cuenta ya tiene contraseña</h2><p>Ahora también puedes entrar con tu nombre de usuaria y esa "
-                + "contraseña. Hemos cerrado tus otras sesiones.</p>"
-                + "<p style=\"font-size:13px;color:#666\">Si no has sido tú, cámbiala desde «¿Olvidaste tu contraseña?» y revisa tu cuenta de Google.</p></div>";
-        return new OutgoingEmail(to, "Tu cuenta de Asaltamontes Female ya tiene contraseña", text, html);
+    static OutgoingEmail passwordCreated(String to, Locale l) {
+        return plain(to, l, "passwordCreated");
     }
 
     /** BUG-083: a Google login claimed an unverified account that had a password. */
-    static OutgoingEmail accountClaimedWithGoogle(String to) {
-        String text = "Hola,\n\nAcabas de entrar con Google en tu cuenta de Asaltamontes Female. Como el email aún no estaba verificado, "
-                + "hemos quitado la contraseña que tenía y cerrado las demás sesiones: así nadie más puede usarla.\n"
-                + "Desde ahora entras con Google. Si quieres volver a tener contraseña, créala en Ajustes → Seguridad.\n";
-        String html = WRAP + "<h2>Tu cuenta entra con Google</h2><p>Como el email aún no estaba verificado, hemos quitado la contraseña "
-                + "que tenía y cerrado las demás sesiones: así nadie más puede usarla.</p>"
-                + "<p style=\"font-size:13px;color:#666\">Si quieres volver a tener contraseña, créala en Ajustes → Seguridad.</p></div>";
-        return new OutgoingEmail(to, "Tu cuenta de Asaltamontes Female entra ahora con Google", text, html);
+    static OutgoingEmail accountClaimedWithGoogle(String to, Locale l) {
+        return plain(to, l, "claimedWithGoogle");
     }
 
     /** To the NEW address: the link that proves it is hers. */
-    static OutgoingEmail confirmNewEmail(String to, String link, long hoursValid) {
-        String text = "Hola,\n\nHas pedido usar este email en tu cuenta de Asaltamontes Female. Confírmalo abriendo este enlace:\n\n"
-                + link + "\n\nEl enlace caduca en " + hoursValid + " horas. Si no lo has pedido tú, ignora este mensaje.\n";
-        String html = WRAP + "<h2>Confirma tu nuevo email</h2><p>Has pedido usar este email en tu cuenta de Asaltamontes Female.</p>"
-                + button(link, "Confirmar el cambio")
-                + "<p style=\"font-size:13px;color:#666\">El enlace caduca en " + hoursValid + " horas. Si no lo has pedido tú, ignora este mensaje.</p></div>";
-        return new OutgoingEmail(to, "Confirma tu nuevo email en Asaltamontes Female", text, html);
+    static OutgoingEmail confirmNewEmail(String to, String link, long hoursValid, Locale l) {
+        String hours = String.valueOf(hoursValid);
+        return new OutgoingEmail(to, t(l, "mail.confirmNewEmail.subject"), t(l, "mail.confirmNewEmail.text", link, hours),
+                html(t(l, "mail.confirmNewEmail.heading"), button(link, t(l, "mail.confirmNewEmail.button")),
+                        t(l, "mail.confirmNewEmail.note", hours), t(l, "mail.confirmNewEmail.intro")));
     }
 
     /** To the OLD address when a change is requested, so the owner can react. */
-    static OutgoingEmail emailChangeRequested(String to, String maskedNewAddress) {
-        String text = "Hola,\n\nAlguien con la contraseña de tu cuenta de Asaltamontes Female ha pedido cambiar el email a " + maskedNewAddress + ". "
-                + "El cambio no se aplica hasta que se confirme desde ese buzón.\nSi no has sido tú, cambia tu contraseña cuanto antes.\n";
-        String html = WRAP + "<h2>Cambio de email solicitado</h2><p>Se ha pedido cambiar el email de tu cuenta a <b>" + maskedNewAddress
-                + "</b>. No se aplica hasta que se confirme desde ese buzón.</p>"
-                + "<p style=\"font-size:13px;color:#666\">Si no has sido tú, cambia tu contraseña cuanto antes.</p></div>";
-        return new OutgoingEmail(to, "Se ha pedido cambiar el email de tu cuenta", text, html);
+    static OutgoingEmail emailChangeRequested(String to, String maskedNewAddress, Locale l) {
+        return new OutgoingEmail(to, t(l, "mail.emailChangeRequested.subject"),
+                t(l, "mail.emailChangeRequested.text", maskedNewAddress),
+                html(t(l, "mail.emailChangeRequested.heading"), null, t(l, "mail.emailChangeRequested.note"),
+                        t(l, "mail.emailChangeRequested.intro", "<b>" + maskedNewAddress + "</b>")));
     }
 
     /** To the OLD address once the change is done. */
-    static OutgoingEmail emailChanged(String to, String maskedNewAddress) {
-        String text = "Hola,\n\nEl email de tu cuenta de Asaltamontes Female ha cambiado a " + maskedNewAddress + ". "
-                + "Ya no recibirás aquí los avisos de la cuenta.\nSi no has sido tú, contacta con nosotras cuanto antes.\n";
-        String html = WRAP + "<h2>Tu email ha cambiado</h2><p>El email de tu cuenta es ahora <b>" + maskedNewAddress + "</b>.</p>"
-                + "<p style=\"font-size:13px;color:#666\">Si no has sido tú, contacta con nosotras cuanto antes.</p></div>";
-        return new OutgoingEmail(to, "El email de tu cuenta ha cambiado", text, html);
+    static OutgoingEmail emailChanged(String to, String maskedNewAddress, Locale l) {
+        return new OutgoingEmail(to, t(l, "mail.emailChanged.subject"), t(l, "mail.emailChanged.text", maskedNewAddress),
+                html(t(l, "mail.emailChanged.heading"), null, t(l, "mail.emailChanged.note"),
+                        t(l, "mail.emailChanged.intro", "<b>" + maskedNewAddress + "</b>")));
     }
 
     /** To her own address when she asks to delete the account: when it happens and how to cancel it. */
-    static OutgoingEmail accountDeletionRequested(String to, String date, long graceDays) {
-        String text = "Hola,\n\nHemos recibido tu petición de eliminar tu cuenta de Asaltamontes Female. Mientras tanto tu cuenta está desactivada y oculta. "
-                + "Si no cambias de idea, el " + date + " (" + graceDays + " días) se eliminará de forma definitiva.\n"
-                + "Para conservarla, solo tienes que iniciar sesión antes de esa fecha.\n"
-                + "Si no has sido tú, inicia sesión ahora para cancelarlo y cambia tu contraseña.\n";
-        String html = WRAP + "<h2>Tu cuenta se eliminará el " + date + "</h2><p>Mientras tanto está desactivada y oculta.</p>"
-                + "<p>Para conservarla, solo tienes que <b>iniciar sesión</b> antes de esa fecha.</p>"
-                + "<p style=\"font-size:13px;color:#666\">Si no has sido tú, inicia sesión ahora para cancelarlo y cambia tu contraseña.</p></div>";
-        return new OutgoingEmail(to, "Tu cuenta de Asaltamontes Female se eliminará", text, html);
+    static OutgoingEmail accountDeletionRequested(String to, String date, long graceDays, Locale l) {
+        return new OutgoingEmail(to, t(l, "mail.deletionRequested.subject"),
+                t(l, "mail.deletionRequested.text", date, String.valueOf(graceDays)),
+                html(t(l, "mail.deletionRequested.heading", date), null, t(l, "mail.deletionRequested.note"),
+                        t(l, "mail.deletionRequested.intro"), t(l, "mail.deletionRequested.keep")));
     }
 
     /** She logged in during the grace period: the deletion is cancelled. */
-    static OutgoingEmail accountRecovered(String to) {
-        String text = "Hola,\n\nHas iniciado sesión y tu cuenta de Asaltamontes Female ya no se va a eliminar: vuelve a estar activa.\n"
-                + "Si no has sido tú, cambia tu contraseña cuanto antes.\n";
-        String html = WRAP + "<h2>Tu cuenta vuelve a estar activa</h2><p>La eliminación se ha cancelado porque has iniciado sesión.</p>"
-                + "<p style=\"font-size:13px;color:#666\">Si no has sido tú, cambia tu contraseña cuanto antes.</p></div>";
-        return new OutgoingEmail(to, "Tu cuenta de Asaltamontes Female sigue activa", text, html);
+    static OutgoingEmail accountRecovered(String to, Locale l) {
+        return plain(to, l, "recovered");
     }
 
     /** "ana@example.com" -> "a**@example.com": enough to recognise it, not enough to reveal it. */

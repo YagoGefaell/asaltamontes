@@ -17,6 +17,7 @@ import io.github.yagogefaell.asaltamontes.auth.dto.GoogleReauthStartDto;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidTokenException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.infrastructure.google.GoogleAuthService;
 import io.github.yagogefaell.asaltamontes.infrastructure.google.GoogleProperties;
 import io.github.yagogefaell.asaltamontes.infrastructure.google.GoogleTokenVerifier;
@@ -53,7 +54,7 @@ public class GoogleReauthService {
         limiter.googleReauthStart(user.getId());
         String redirectUri = properties.getReauthRedirectUri();
         if (redirectUri == null || redirectUri.isBlank() || properties.getClientId() == null || properties.getClientId().isBlank()) {
-            throw new ConflictException("La confirmación con Google no está disponible");
+            throw new ConflictException(MessageKey.of("auth.google.reauthUnavailable"));
         }
         String nonce = tokens.issue(user, AccountTokenPurpose.GOOGLE_REAUTH, NONCE_TTL);
         byte[] bytes = new byte[32];

@@ -6,9 +6,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record ResetPasswordRequest(
-    @NotBlank(message = "Falta el enlace de recuperación") @Size(max = 128) String token,
+    @NotBlank(message = "{validation.resetToken.required}") @Size(max = 128) String token,
 
-    @NotBlank(message = "Contraseña requerida")
+    @NotBlank(message = "{validation.password.required}")
     @Size(min = PASSWORD_MIN, max = PASSWORD_MAX, message = PASSWORD_SIZE_MESSAGE)
     String password,
 

@@ -12,6 +12,6 @@ public record DeleteAccountRequest(
     @Size(max = PASSWORD_MAX, message = PASSWORD_SIZE_MESSAGE)
     String password,
 
-    @Size(max = 2048, message = "Código de Google demasiado largo")
+    @Size(max = 2048, message = "{validation.googleCode.size}")
     String googleCode
 ) {}

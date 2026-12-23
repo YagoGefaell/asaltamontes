@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.TooManyRequestsException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import jakarta.servlet.http.HttpServletResponse;
@@ -40,7 +41,7 @@ public class DataExportController {
         limiter.dataExport(userId);
         String filename = "asaltamontes-datos-" + currentUser.getUsername() + "-" + LocalDate.now() + ".json";
         if (!running.tryAcquire()) {
-            throw new TooManyRequestsException("Hay otras descargas en curso. Vuelve a probar en un minuto", 60);
+            throw new TooManyRequestsException(MessageKey.of("user.export.busy"), 60);
         }
         try {
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);

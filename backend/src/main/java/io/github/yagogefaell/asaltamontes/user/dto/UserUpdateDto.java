@@ -22,7 +22,7 @@ public record UserUpdateDto(
     String city,
     // Only a URL of one of our own uploads is accepted (BUG-057), or an empty string to remove the picture;
     // avatarMediaId is the preferred way
-    @Size(max = 255, message = "La URL de la imagen no puede superar los 255 caracteres")
+    @Size(max = 255, message = "{validation.imageUrl.size}")
     String profilePictureUrl,
     UUID avatarMediaId,
     Boolean isPublicProfile,

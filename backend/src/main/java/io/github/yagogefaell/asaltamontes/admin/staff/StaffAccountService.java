@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import io.github.yagogefaell.asaltamontes.auth.repository.RefreshSessionRepository;
+import io.github.yagogefaell.asaltamontes.common.i18n.ServerMessages;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccountRole;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccountType;
@@ -108,7 +109,8 @@ public class StaffAccountService {
         if (username.length() < UserFieldRules.USERNAME_MIN || username.length() > UserFieldRules.USERNAME_MAX
                 || !username.matches(UserFieldRules.USERNAME_PATTERN)) {
             throw new StaffAccountConfigurationException("STAFF_ADMIN_USERNAME no es un nombre de usuario válido: "
-                    + UserFieldRules.USERNAME_SIZE_MESSAGE + "; " + UserFieldRules.USERNAME_PATTERN_MESSAGE);
+                    + ServerMessages.spanish(UserFieldRules.USERNAME_SIZE_KEY) + "; "
+                    + ServerMessages.spanish(UserFieldRules.USERNAME_PATTERN_KEY));
         }
         if (password.length() < PASSWORD_MIN) {
             throw new StaffAccountConfigurationException(
