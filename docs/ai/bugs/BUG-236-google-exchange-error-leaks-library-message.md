@@ -1,4 +1,4 @@
-# BUG-235 — El 401 del intercambio de código con Google enseña el mensaje de la librería
+# BUG-236 — El 401 del intercambio de código con Google enseña el mensaje de la librería
 
 - **Estado:** abierto
 - **Severidad:** baja
