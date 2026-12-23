@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { useGoogleEntry } from "../../features/auth/hooks/useGoogleEntry.js";
@@ -11,6 +12,7 @@ import CookieNotice from "../../features/legal/CookieNotice.jsx";
 import "./Login.css";
 
 function Login() {
+  const { t } = useTranslation();
   const { login } = useAuth();
   const enterWithGoogle = useGoogleEntry();
   const navigate = useNavigate();
@@ -32,19 +34,19 @@ function Login() {
 
   return (
     <div className="login-container has-legal-footer">
-      <h2 className="login-title">Iniciar sesión</h2>
-      <p className="login-subtitle">Bienvenida de nuevo 💖</p>
+      <h2 className="login-title">{t("common.login")}</h2>
+      <p className="login-subtitle">{t("login.subtitle")}</p>
 
       <LoginForm onSubmit={handleLogin} errorMessage={errorMessage} />
 
       <p className="login-forgot">
-        <Link to="/forgot-password">¿Olvidaste tu contraseña?</Link>
+        <Link to="/forgot-password">{t("login.forgot")}</Link>
       </p>
 
       {isGoogleLoginEnabled() && (
         <>
           <div className="login-divider">
-            <span>o</span>
+            <span>{t("common.or")}</span>
           </div>
           <div className="google-login-wrapper">
             <GoogleLoginButton onLoginSuccess={enterWithGoogle} onError={handleGoogleError} />
@@ -53,8 +55,8 @@ function Login() {
       )}
 
       <p className="login-register">
-        ¿No tienes cuenta?{" "}
-        <Link to="/register" state={keepReturnTo(state)}>Crear cuenta</Link>
+        {t("login.noAccount")}{" "}
+        <Link to="/register" state={keepReturnTo(state)}>{t("common.createAccount")}</Link>
       </p>
       <CookieNotice />
       <LegalLinks />

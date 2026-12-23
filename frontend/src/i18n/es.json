@@ -1,0 +1,227 @@
+{
+  "common": {
+    "back": "Volver atrás",
+    "backShort": "Volver",
+    "loading": "Cargando...",
+    "or": "o",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "seeMore": "Ver más",
+    "saveError": "No se ha podido guardar la preferencia",
+    "saveChangeError": "No se ha podido guardar el cambio",
+    "email": "Email",
+    "emailPlaceholder": "email@example.com",
+    "password": "Contraseña",
+    "username": "Nombre de usuaria",
+    "usernamePlaceholder": "Ej.: lucia_corre",
+    "login": "Iniciar sesión",
+    "createAccount": "Crear cuenta",
+    "sendLink": "Enviar enlace",
+    "backToLogin": "Volver a iniciar sesión",
+    "linkError": "No se ha podido enviar el enlace. Inténtalo de nuevo.",
+    "tooManyLinks": "Has pedido muchos enlaces. Inténtalo de nuevo en {{minutes}} min.",
+    "waitForLink": "Espera un momento antes de pedir otro enlace."
+  },
+  "nav": {
+    "main": "Navegación principal",
+    "home": "Inicio",
+    "events": "Quedadas",
+    "create": "Crear",
+    "communities": "Comunidades",
+    "profile": "Perfil",
+    "createEvent": "Quedada",
+    "createEventHint": "Organiza una salida",
+    "createPost": "Publicación",
+    "createPostHint": "Comparte una foto o cuenta algo"
+  },
+  "legal": {
+    "footer": "Información legal",
+    "links": {
+      "terminos": "Términos",
+      "privacidad": "Privacidad",
+      "cookies": "Cookies",
+      "normas": "Normas"
+    },
+    "cookieNotice": "Aviso de cookies",
+    "cookieText": "Solo usamos cookies técnicas.",
+    "cookieMore": "Más información",
+    "cookieOk": "Entendido",
+    "terms": "Tengo al menos 16 años, acepto los <terms>términos de uso</terms> y las <rules>normas de la comunidad</rules>, y he leído la <privacy>política de privacidad</privacy>.",
+    "onlySpanish": ""
+  },
+  "access": {
+    "subtitle": "Conecta, comparte y crece con otras mujeres como tú."
+  },
+  "login": {
+    "subtitle": "Bienvenida de nuevo 💖",
+    "submit": "Entrar",
+    "forgot": "¿Olvidaste tu contraseña?",
+    "noAccount": "¿No tienes cuenta?"
+  },
+  "register": {
+    "subtitle": "Únete a Asaltamontes Female 💖",
+    "googleExpired": "La sesión con Google ha caducado. Vuelve a pulsar «Continuar con Google» para seguir.",
+    "inviteLabel": "Código de invitación",
+    "invitePlaceholder": "Tu código",
+    "inviteInvalid": "Código no válido o caducado",
+    "inviteRequired": "Escribe tu código de invitación para crear la cuenta.",
+    "termsRequired": "Para crear la cuenta tienes que aceptar los términos y la política de privacidad.",
+    "error": "Error al registrarse",
+    "haveAccount": "¿Ya tienes cuenta?",
+    "fullName": "Nombre completo",
+    "confirmPassword": "Confirmar contraseña"
+  },
+  "forgotPassword": {
+    "title": "Recupera tu contraseña",
+    "text": "Escribe tu email y te enviaremos un enlace para elegir una nueva.",
+    "sentTitle": "Revisa tu correo",
+    "sentText": "Si hay una cuenta con ese email, te hemos enviado un enlace para elegir una contraseña nueva. Es válido durante 30 minutos."
+  },
+  "resetPassword": {
+    "title": "Elige una contraseña nueva",
+    "newPassword": "Contraseña nueva",
+    "repeatPassword": "Repite la contraseña",
+    "submit": "Cambiar contraseña",
+    "invalidTitle": "Enlace no válido",
+    "invalidLink": "El enlace no es válido o ha caducado. Pide uno nuevo.",
+    "newLink": "Pedir un enlace nuevo",
+    "doneTitle": "Contraseña cambiada",
+    "doneText": "Ya puedes iniciar sesión con tu contraseña nueva.",
+    "tooManyAttempts": "Demasiados intentos. Inténtalo de nuevo en unos minutos.",
+    "error": "No se ha podido cambiar la contraseña. Inténtalo de nuevo."
+  },
+  "validation": {
+    "emailRequired": "Escribe tu email",
+    "emailInvalid": "Formato de email inválido",
+    "usernameRequired": "Escribe tu nombre de usuaria",
+    "length": "Debe tener entre {{min}} y {{max}} caracteres",
+    "usernamePattern": "Solo letras, números, puntos y guiones bajos, sin punto al principio ni al final",
+    "passwordRequired": "Escribe tu contraseña",
+    "confirmPasswordRequired": "Repite tu contraseña",
+    "passwordMismatch": "Las contraseñas no coinciden",
+    "required": "Este campo es requerido",
+    "requiredField": "{{field}} es requerido",
+    "fullNameRequired": "Escribe tu nombre completo",
+    "fullNamePattern": "Solo letras, espacios, guiones y apóstrofos"
+  },
+  "settings": {
+    "titles": {
+      "settings": "Ajustes",
+      "profile": "Editar perfil",
+      "privacy": "Privacidad",
+      "dmPolicy": "Quién puede escribirme",
+      "eventVisibility": "Quién ve mis quedadas",
+      "blocked": "Usuarias bloqueadas",
+      "security": "Seguridad",
+      "changeEmail": "Cambiar email",
+      "changePassword": "Cambiar contraseña",
+      "createPassword": "Crear contraseña",
+      "export": "Descargar mis datos",
+      "deleteAccount": "Eliminar cuenta",
+      "verifyEmail": "Verificar email",
+      "notifications": "Notificaciones",
+      "pushCheck": "Comprobar los avisos",
+      "feedback": "Enviar feedback",
+      "version": "Versión de la app",
+      "legal": "Legal y normas",
+      "install": "Instalar app",
+      "language": "Idioma"
+    },
+    "menu": {
+      "account": "Cuenta",
+      "profile": "Perfil",
+      "notifications": "Notificaciones",
+      "privacy": "Privacidad",
+      "security": "Seguridad",
+      "app": "Aplicación",
+      "language": "Idioma",
+      "install": "Instalar app",
+      "version": "Versión de la app",
+      "updateAvailable": "Actualización disponible",
+      "feedback": "Enviar feedback",
+      "legal": "Legal y normas",
+      "moderation": "Moderación",
+      "status": "Estado",
+      "metrics": "Métricas",
+      "users": "Usuarias",
+      "reports": "Denuncias",
+      "adminFeedback": "Feedback",
+      "verifications": "Verificaciones",
+      "invites": "Invitaciones",
+      "zones": "Zonas",
+      "verifyEmail": "Verifica tu email",
+      "verifyEmailSent": "Te enviamos un enlace a {{email}}.",
+      "logout": "Cerrar sesión",
+      "logoutHint": "Sales de este dispositivo.",
+      "logoutError": "No se ha podido cerrar la sesión. Inténtalo de nuevo."
+    },
+    "privacy": {
+      "profileGroup": "Tu perfil",
+      "privateProfile": "Perfil privado",
+      "privateProfileHint": "Quien quiera seguirte necesitará tu aprobación para ver tus publicaciones y quedadas.",
+      "eventsGroup": "Quedadas",
+      "contactGroup": "Contacto",
+      "blocksGroup": "Bloqueos"
+    },
+    "dmPolicy": {
+      "hint": "Solo afecta a los chats nuevos: los que ya tienes siguen funcionando.",
+      "EVERYONE": "Cualquier usuaria (las desconocidas, como solicitud)",
+      "EVERYONE_short": "Todas",
+      "FOLLOWING": "Solo usuarias a las que sigo",
+      "FOLLOWING_short": "Las que sigo",
+      "MUTUALS": "Solo usuarias que nos seguimos mutuamente",
+      "MUTUALS_short": "Mutuas",
+      "NOBODY": "Nadie",
+      "NOBODY_short": "Nadie"
+    },
+    "eventVisibility": {
+      "hint": "Las que organizas por tu cuenta. También cambia las ya programadas.",
+      "PUBLIC": "Todas las usuarias",
+      "PUBLIC_short": "Todas",
+      "FOLLOWERS": "Mis seguidoras",
+      "FOLLOWERS_short": "Seguidoras",
+      "FRIENDS": "Mis amigas (nos seguimos)",
+      "FRIENDS_short": "Amigas"
+    },
+    "blocked": {
+      "loading": "Cargando usuarias bloqueadas",
+      "empty": "No has bloqueado a nadie.",
+      "unblock": "Desbloquear"
+    },
+    "security": {
+      "accessGroup": "Acceso",
+      "logoutEverywhere": "Cerrar sesión en todos los dispositivos",
+      "logoutEverywhereHint": "Cierra tu sesión en el móvil, el ordenador y cualquier otro sitio donde la tengas abierta.",
+      "dataGroup": "Tus datos"
+    },
+    "changePassword": {
+      "intro": "Te enviaremos a {{email}} un enlace para elegir una contraseña nueva. Al cambiarla se cerrará la sesión en todos tus dispositivos.",
+      "yourEmail": "tu email",
+      "sent": "Te hemos enviado un enlace a {{email}}. Ábrelo para elegir tu contraseña nueva; es válido durante 30 minutos. Hasta entonces sigues usando la actual."
+    },
+    "changeEmail": {
+      "current": "Tu email actual es {{email}}.",
+      "newEmail": "Email nuevo",
+      "currentPassword": "Contraseña actual",
+      "currentPasswordRequired": "Escribe tu contraseña actual",
+      "wrongPassword": "La contraseña no es correcta",
+      "emailTaken": "No se puede usar ese email. Prueba con otro.",
+      "tooManyAttempts": "Has hecho muchos intentos. Inténtalo de nuevo en {{minutes}} min.",
+      "wait": "Espera un momento antes de volver a intentarlo.",
+      "sent": "Te hemos enviado un enlace a {{newEmail}}. Ábrelo para confirmar el cambio; hasta entonces seguirás usando {{currentEmail}}. El enlace es válido durante 24 horas.",
+      "yourCurrentEmail": "tu email actual"
+    },
+    "export": {
+      "intro": "Descarga una copia de tus datos en un archivo JSON: tu cuenta y perfil, tus preferencias de notificaciones, tus publicaciones, comentarios y likes, los mensajes que has enviado, las quedadas que has organizado y a las que te has apuntado, tus comunidades, a quién sigues y a quién has bloqueado, y las denuncias que has presentado. No incluye contenido ni datos de otras personas.",
+      "limit": "Puedes descargarlos hasta 2 veces al día.",
+      "done": "Descarga lista. Revisa tu carpeta de descargas.",
+      "dailyLimit": "Ya has descargado tus datos el máximo de veces permitido hoy (2 al día). Vuelve a intentarlo mañana.",
+      "busy": "Hay otras descargas en curso. Vuelve a probar en un minuto.",
+      "expired": "Tu sesión ha caducado. Vuelve a iniciar sesión para descargar tus datos.",
+      "error": "No se han podido descargar tus datos. Inténtalo de nuevo."
+    },
+    "language": {
+      "error": "No se ha podido guardar el idioma"
+    }
+  }
+}

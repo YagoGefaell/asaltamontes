@@ -1,5 +1,6 @@
 // src/features/auth/components/RegisterForm.jsx
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Button from "../../../shared/forms/Button.jsx";
 import Input from "../../../shared/forms/Input.jsx";
 import "./RegisterForm.css";
@@ -13,6 +14,7 @@ export default function RegisterForm({
   confirmPasswordErrorMessage,
   beforeSubmit,
 }) {
+  const { t } = useTranslation();
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -39,7 +41,7 @@ export default function RegisterForm({
   return (
     <form className="form" onSubmit={handleSubmit} noValidate>
       <Input
-        label="Nombre completo"
+        label={t("register.fullName")}
         type="text"
         value={fullName}
         onChange={(e) => setFullName(e.target.value)}
@@ -48,27 +50,27 @@ export default function RegisterForm({
       />
 
       <Input
-        label="Nombre de usuaria"
+        label={t("common.username")}
         type="text"
         value={username}
         onChange={(e) => setUsername(e.target.value)}
-        placeholder="Ej.: lucia_corre"
+        placeholder={t("common.usernamePlaceholder")}
         error={usernameErrorMessage}
         required
       />
 
       <Input
-        label="Email"
+        label={t("common.email")}
         type="email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        placeholder="email@example.com"
+        placeholder={t("common.emailPlaceholder")}
         error={emailErrorMessage}
         required
       />
 
       <Input
-        label="Contraseña"
+        label={t("common.password")}
         type="password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
@@ -77,7 +79,7 @@ export default function RegisterForm({
       />
 
       <Input
-        label="Confirmar contraseña"
+        label={t("register.confirmPassword")}
         type="password"
         value={confirmPassword}
         onChange={(e) => setConfirmPassword(e.target.value)}
@@ -88,7 +90,7 @@ export default function RegisterForm({
       {beforeSubmit}
 
       <Button type="submit" variant="primary">
-        Crear cuenta
+        {t("common.createAccount")}
       </Button>
     </form>
   );

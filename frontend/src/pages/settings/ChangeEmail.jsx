@@ -1,33 +1,36 @@
 import "./SettingsMenu.css";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { requestEmailChangeRequest } from "../../features/auth/services/auth.service.js";
 import Button from "../../shared/forms/Button";
 import FormError from "../../shared/forms/FormError";
 import Input from "../../shared/forms/Input";
 import { validators } from "../../utils/validation.js";
+import i18n from "../../i18n/index.js";
 
 function requestError(error) {
   switch (error.status) {
     case 403:
-      return { field: "currentPassword", message: "La contraseña no es correcta" };
+      return { field: "currentPassword", message: i18n.t("settings.changeEmail.wrongPassword") };
     case 409:
-      return { form: "No se puede usar ese email. Prueba con otro." };
+      return { form: i18n.t("settings.changeEmail.emailTaken") };
     case 429:
       return {
         form: error.retryAfter > 60
-          ? `Has hecho muchos intentos. Inténtalo de nuevo en ${Math.ceil(error.retryAfter / 60)} min.`
-          : "Espera un momento antes de volver a intentarlo.",
+          ? i18n.t("settings.changeEmail.tooManyAttempts", { minutes: Math.ceil(error.retryAfter / 60) })
+          : i18n.t("settings.changeEmail.wait"),
       };
     case 400:
-      return { field: "newEmail", message: "Formato de email inválido" };
+      return { field: "newEmail", message: i18n.t("validation.emailInvalid") };
     default:
-      return { form: "No se ha podido enviar el enlace. Inténtalo de nuevo." };
+      return { form: i18n.t("common.linkError") };
   }
 }
 
 /** Ajustes → Seguridad → Cambiar email (T24b2). Nothing changes until she opens the link sent to the new address. */
 export default function ChangeEmail() {
+  const { t } = useTranslation();
   const { currentUser } = useAuth();
   const [newEmail, setNewEmail] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -42,7 +45,7 @@ export default function ChangeEmail() {
     setError("");
     const errors = {
       newEmail: validators.email(address) || "",
-      currentPassword: currentPassword ? "" : "Escribe tu contraseña actual",
+      currentPassword: currentPassword ? "" : t("settings.changeEmail.currentPasswordRequired"),
     };
     setFieldErrors(errors);
     if (errors.newEmail || errors.currentPassword) return;
@@ -64,8 +67,10 @@ export default function ChangeEmail() {
     return (
       <div className="settings-menu">
         <p>
-          Te hemos enviado un enlace a {sentTo}. Ábrelo para confirmar el cambio; hasta entonces
-          seguirás usando {currentUser?.email ?? "tu email actual"}. El enlace es válido durante 24 horas.
+          {t("settings.changeEmail.sent", {
+            newEmail: sentTo,
+            currentEmail: currentUser?.email ?? t("settings.changeEmail.yourCurrentEmail"),
+          })}
         </p>
       </div>
     );
@@ -74,20 +79,20 @@ export default function ChangeEmail() {
   return (
     <div className="settings-menu">
       <form className="form" onSubmit={handleSubmit} noValidate>
-        {currentUser?.email && <p>Tu email actual es {currentUser.email}.</p>}
+        {currentUser?.email && <p>{t("settings.changeEmail.current", { email: currentUser.email })}</p>}
         <Input
-          label="Email nuevo"
+          label={t("settings.changeEmail.newEmail")}
           id="new-email"
           type="email"
           autoComplete="email"
           value={newEmail}
           onChange={(event) => setNewEmail(event.target.value)}
-          placeholder="email@example.com"
+          placeholder={t("common.emailPlaceholder")}
           error={fieldErrors.newEmail}
           required
         />
         <Input
-          label="Contraseña actual"
+          label={t("settings.changeEmail.currentPassword")}
           id="current-password"
           type="password"
           autoComplete="current-password"
@@ -98,7 +103,7 @@ export default function ChangeEmail() {
           required
         />
         <FormError message={error} />
-        <Button type="submit" loading={sending}>Enviar enlace</Button>
+        <Button type="submit" loading={sending}>{t("common.sendLink")}</Button>
       </form>
     </div>
   );

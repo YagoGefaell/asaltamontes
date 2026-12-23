@@ -1,11 +1,12 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import Button from "../../shared/forms/Button";
 import "./VerifyEmail.css";
+import { intlLocale } from "../../i18n/locale.js";
 
 function formatDate(iso) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+  return date.toLocaleDateString(intlLocale(), { day: "numeric", month: "long", year: "numeric" });
 }
 
 /** Farewell after asking to delete the account (T24c2). Public: the session is already closed. */

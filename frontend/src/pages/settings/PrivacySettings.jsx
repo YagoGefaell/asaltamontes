@@ -1,6 +1,7 @@
 import "./SettingsMenu.css";
 import "./PrivacySettings.css";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useUserProfile } from "../../features/users/hooks/useUserProfile";
 import { getBlockedUsersRequest } from "../../features/users/services/users.service";
 import { SettingsGroup, SettingsLink, SettingsToggle } from "../../shared/ui/SettingsRows";
@@ -9,6 +10,7 @@ import { DM_POLICY_OPTIONS } from "./dmPolicyOptions";
 import { EVENT_VISIBILITY_OPTIONS } from "./eventVisibilityOptions";
 
 export default function PrivacySettings() {
+  const { t } = useTranslation();
   const { userProfile, updateUserProfile } = useUserProfile();
   const [error, setError] = useState("");
   const [blockedCount, setBlockedCount] = useState(null);
@@ -27,32 +29,36 @@ export default function PrivacySettings() {
   const handlePrivateChange = async (event) => {
     setError("");
     const updated = await updateUserProfile({ isPublicProfile: !event.target.checked }).catch(() => null);
-    if (!updated) setError("No se ha podido guardar el cambio");
+    if (!updated) setError(t("common.saveChangeError"));
   };
 
-  const policy = DM_POLICY_OPTIONS.find((option) => option.value === (userProfile?.dmPolicy || "EVERYONE"));
-  const eventVisibility = EVENT_VISIBILITY_OPTIONS.find((option) => option.value === (userProfile?.eventVisibility || "PUBLIC"));
+  const policy = DM_POLICY_OPTIONS.find((value) => value === (userProfile?.dmPolicy || "EVERYONE"));
+  const eventVisibility = EVENT_VISIBILITY_OPTIONS.find((value) => value === (userProfile?.eventVisibility || "PUBLIC"));
 
   return (
     <div className="settings-menu">
       <FormError message={error} />
-      <SettingsGroup title="Tu perfil">
+      <SettingsGroup title={t("settings.privacy.profileGroup")}>
         <SettingsToggle
-          label="Perfil privado"
-          description="Quien quiera seguirte necesitará tu aprobación para ver tus publicaciones y quedadas."
+          label={t("settings.privacy.privateProfile")}
+          description={t("settings.privacy.privateProfileHint")}
           checked={userProfile ? !userProfile.isPublicProfile : false}
           onChange={handlePrivateChange}
         />
       </SettingsGroup>
       {/* T94 (D-075): who sees her personal events is a setting, not a choice of each event */}
-      <SettingsGroup title="Quedadas">
-        <SettingsLink to="/settings/privacy/events" label="Quién ve mis quedadas" detail={eventVisibility?.short} />
+      <SettingsGroup title={t("settings.privacy.eventsGroup")}>
+        <SettingsLink
+          to="/settings/privacy/events"
+          label={t("settings.titles.eventVisibility")}
+          detail={eventVisibility && t(`settings.eventVisibility.${eventVisibility}_short`)}
+        />
       </SettingsGroup>
-      <SettingsGroup title="Contacto">
-        <SettingsLink to="/settings/privacy/messages" label="Quién puede escribirme" detail={policy?.short} />
+      <SettingsGroup title={t("settings.privacy.contactGroup")}>
+        <SettingsLink to="/settings/privacy/messages" label={t("settings.titles.dmPolicy")} detail={policy && t(`settings.dmPolicy.${policy}_short`)} />
       </SettingsGroup>
-      <SettingsGroup title="Bloqueos">
-        <SettingsLink to="/settings/privacy/blocked" label="Usuarias bloqueadas" detail={blockedCount ?? ""} />
+      <SettingsGroup title={t("settings.privacy.blocksGroup")}>
+        <SettingsLink to="/settings/privacy/blocked" label={t("settings.titles.blocked")} detail={blockedCount ?? ""} />
       </SettingsGroup>
     </div>
   );

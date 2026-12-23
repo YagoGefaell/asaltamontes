@@ -1,18 +1,20 @@
 import "./SettingsMenu.css";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { forgotPasswordRequest } from "../../features/auth/services/auth.service.js";
 import Button from "../../shared/forms/Button";
 import FormError from "../../shared/forms/FormError";
+import i18n from "../../i18n/index.js";
 
 function requestError(error) {
   if (error.status === 429) {
     return error.retryAfter > 60
-      ? `Has pedido muchos enlaces. Inténtalo de nuevo en ${Math.ceil(error.retryAfter / 60)} min.`
-      : "Espera un momento antes de pedir otro enlace.";
+      ? i18n.t("common.tooManyLinks", { minutes: Math.ceil(error.retryAfter / 60) })
+      : i18n.t("common.waitForLink");
   }
-  return "No se ha podido enviar el enlace. Inténtalo de nuevo.";
+  return i18n.t("common.linkError");
 }
 
 /**
@@ -20,6 +22,7 @@ function requestError(error) {
  * address of the account, so the new password is chosen on /reset-password and every session is closed afterwards.
  */
 export default function ChangePassword() {
+  const { t } = useTranslation();
   const { currentUser } = useAuth();
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
@@ -48,10 +51,7 @@ export default function ChangePassword() {
   if (sent) {
     return (
       <div className="settings-menu">
-        <p>
-          Te hemos enviado un enlace a {email}. Ábrelo para elegir tu contraseña nueva; es válido durante 30 minutos.
-          Hasta entonces sigues usando la actual.
-        </p>
+        <p>{t("settings.changePassword.sent", { email })}</p>
       </div>
     );
   }
@@ -59,12 +59,9 @@ export default function ChangePassword() {
   return (
     <div className="settings-menu">
       <div className="form">
-        <p>
-          Te enviaremos a {email ?? "tu email"} un enlace para elegir una contraseña nueva. Al cambiarla se cerrará la
-          sesión en todos tus dispositivos.
-        </p>
+        <p>{t("settings.changePassword.intro", { email: email ?? t("settings.changePassword.yourEmail") })}</p>
         <FormError message={error} />
-        <Button type="button" onClick={handleSend} loading={sending} disabled={!email}>Enviar enlace</Button>
+        <Button type="button" onClick={handleSend} loading={sending} disabled={!email}>{t("common.sendLink")}</Button>
       </div>
     </div>
   );

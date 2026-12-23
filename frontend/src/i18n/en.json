@@ -1,0 +1,227 @@
+{
+  "common": {
+    "back": "Go back",
+    "backShort": "Back",
+    "loading": "Loading...",
+    "or": "or",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "seeMore": "See more",
+    "saveError": "Couldn't save your choice",
+    "saveChangeError": "Couldn't save the change",
+    "email": "Email",
+    "emailPlaceholder": "email@example.com",
+    "password": "Password",
+    "username": "Username",
+    "usernamePlaceholder": "E.g. lucia_runs",
+    "login": "Log in",
+    "createAccount": "Create account",
+    "sendLink": "Send link",
+    "backToLogin": "Back to log in",
+    "linkError": "Couldn't send the link. Please try again.",
+    "tooManyLinks": "You've asked for a lot of links. Try again in {{minutes}} min.",
+    "waitForLink": "Wait a moment before asking for another link."
+  },
+  "nav": {
+    "main": "Main navigation",
+    "home": "Home",
+    "events": "Meetups",
+    "create": "Create",
+    "communities": "Communities",
+    "profile": "Profile",
+    "createEvent": "Meetup",
+    "createEventHint": "Organise a run",
+    "createPost": "Post",
+    "createPostHint": "Share a photo or tell us something"
+  },
+  "legal": {
+    "footer": "Legal information",
+    "links": {
+      "terminos": "Terms",
+      "privacidad": "Privacy",
+      "cookies": "Cookies",
+      "normas": "Rules"
+    },
+    "cookieNotice": "Cookie notice",
+    "cookieText": "We only use technical cookies.",
+    "cookieMore": "Learn more",
+    "cookieOk": "Got it",
+    "terms": "I'm at least 16, I accept the <terms>terms of use</terms> and the <rules>community rules</rules>, and I've read the <privacy>privacy policy</privacy>.",
+    "onlySpanish": "This document is only available in Spanish for now."
+  },
+  "access": {
+    "subtitle": "Connect, share and grow with women like you."
+  },
+  "login": {
+    "subtitle": "Welcome back 💖",
+    "submit": "Log in",
+    "forgot": "Forgot your password?",
+    "noAccount": "Don't have an account?"
+  },
+  "register": {
+    "subtitle": "Join Asaltamontes Female 💖",
+    "googleExpired": "Your Google session has expired. Tap «Continue with Google» again to go on.",
+    "inviteLabel": "Invitation code",
+    "invitePlaceholder": "Your code",
+    "inviteInvalid": "Invalid or expired code",
+    "inviteRequired": "Enter your invitation code to create the account.",
+    "termsRequired": "To create the account you have to accept the terms and the privacy policy.",
+    "error": "Couldn't sign up",
+    "haveAccount": "Already have an account?",
+    "fullName": "Full name",
+    "confirmPassword": "Confirm password"
+  },
+  "forgotPassword": {
+    "title": "Recover your password",
+    "text": "Enter your email and we'll send you a link to choose a new one.",
+    "sentTitle": "Check your email",
+    "sentText": "If there's an account with that email, we've sent you a link to choose a new password. It's valid for 30 minutes."
+  },
+  "resetPassword": {
+    "title": "Choose a new password",
+    "newPassword": "New password",
+    "repeatPassword": "Repeat the password",
+    "submit": "Change password",
+    "invalidTitle": "Invalid link",
+    "invalidLink": "The link isn't valid or has expired. Ask for a new one.",
+    "newLink": "Ask for a new link",
+    "doneTitle": "Password changed",
+    "doneText": "You can now log in with your new password.",
+    "tooManyAttempts": "Too many attempts. Try again in a few minutes.",
+    "error": "Couldn't change the password. Please try again."
+  },
+  "validation": {
+    "emailRequired": "Enter your email",
+    "emailInvalid": "Invalid email format",
+    "usernameRequired": "Enter your username",
+    "length": "Must be between {{min}} and {{max}} characters",
+    "usernamePattern": "Only letters, numbers, dots and underscores, no dot at the start or end",
+    "passwordRequired": "Enter your password",
+    "confirmPasswordRequired": "Repeat your password",
+    "passwordMismatch": "Passwords don't match",
+    "required": "This field is required",
+    "requiredField": "{{field}} is required",
+    "fullNameRequired": "Enter your full name",
+    "fullNamePattern": "Only letters, spaces, hyphens and apostrophes"
+  },
+  "settings": {
+    "titles": {
+      "settings": "Settings",
+      "profile": "Edit profile",
+      "privacy": "Privacy",
+      "dmPolicy": "Who can message me",
+      "eventVisibility": "Who sees my meetups",
+      "blocked": "Blocked users",
+      "security": "Security",
+      "changeEmail": "Change email",
+      "changePassword": "Change password",
+      "createPassword": "Create password",
+      "export": "Download my data",
+      "deleteAccount": "Delete account",
+      "verifyEmail": "Verify email",
+      "notifications": "Notifications",
+      "pushCheck": "Check notifications",
+      "feedback": "Send feedback",
+      "version": "App version",
+      "legal": "Legal and rules",
+      "install": "Install app",
+      "language": "Language"
+    },
+    "menu": {
+      "account": "Account",
+      "profile": "Profile",
+      "notifications": "Notifications",
+      "privacy": "Privacy",
+      "security": "Security",
+      "app": "App",
+      "language": "Language",
+      "install": "Install app",
+      "version": "App version",
+      "updateAvailable": "Update available",
+      "feedback": "Send feedback",
+      "legal": "Legal and rules",
+      "moderation": "Moderation",
+      "status": "Status",
+      "metrics": "Metrics",
+      "users": "Users",
+      "reports": "Reports",
+      "adminFeedback": "Feedback",
+      "verifications": "Verifications",
+      "invites": "Invitations",
+      "zones": "Zones",
+      "verifyEmail": "Verify your email",
+      "verifyEmailSent": "We sent a link to {{email}}.",
+      "logout": "Log out",
+      "logoutHint": "You leave this device.",
+      "logoutError": "Couldn't log out. Please try again."
+    },
+    "privacy": {
+      "profileGroup": "Your profile",
+      "privateProfile": "Private profile",
+      "privateProfileHint": "Anyone who wants to follow you will need your approval to see your posts and meetups.",
+      "eventsGroup": "Meetups",
+      "contactGroup": "Contact",
+      "blocksGroup": "Blocks"
+    },
+    "dmPolicy": {
+      "hint": "Only new chats change: the ones you already have keep working.",
+      "EVERYONE": "Anyone (strangers, as a request)",
+      "EVERYONE_short": "Everyone",
+      "FOLLOWING": "Only users I follow",
+      "FOLLOWING_short": "Who I follow",
+      "MUTUALS": "Only users we follow each other",
+      "MUTUALS_short": "Mutuals",
+      "NOBODY": "Nobody",
+      "NOBODY_short": "Nobody"
+    },
+    "eventVisibility": {
+      "hint": "The ones you organise on your own. Already scheduled ones change too.",
+      "PUBLIC": "All users",
+      "PUBLIC_short": "Everyone",
+      "FOLLOWERS": "My followers",
+      "FOLLOWERS_short": "Followers",
+      "FRIENDS": "My friends (we follow each other)",
+      "FRIENDS_short": "Friends"
+    },
+    "blocked": {
+      "loading": "Loading blocked users",
+      "empty": "You haven't blocked anyone.",
+      "unblock": "Unblock"
+    },
+    "security": {
+      "accessGroup": "Access",
+      "logoutEverywhere": "Log out on all devices",
+      "logoutEverywhereHint": "Logs you out on your phone, your computer and anywhere else you're logged in.",
+      "dataGroup": "Your data"
+    },
+    "changePassword": {
+      "intro": "We'll send {{email}} a link to choose a new password. Changing it logs you out on all your devices.",
+      "yourEmail": "your email",
+      "sent": "We've sent a link to {{email}}. Open it to choose your new password; it's valid for 30 minutes. Until then you keep using the current one."
+    },
+    "changeEmail": {
+      "current": "Your current email is {{email}}.",
+      "newEmail": "New email",
+      "currentPassword": "Current password",
+      "currentPasswordRequired": "Enter your current password",
+      "wrongPassword": "The password isn't correct",
+      "emailTaken": "That email can't be used. Try another one.",
+      "tooManyAttempts": "You've made a lot of attempts. Try again in {{minutes}} min.",
+      "wait": "Wait a moment before trying again.",
+      "sent": "We've sent a link to {{newEmail}}. Open it to confirm the change; until then you'll keep using {{currentEmail}}. The link is valid for 24 hours.",
+      "yourCurrentEmail": "your current email"
+    },
+    "export": {
+      "intro": "Download a copy of your data as a JSON file: your account and profile, your notification preferences, your posts, comments and likes, the messages you've sent, the meetups you've organised and joined, your communities, who you follow and who you've blocked, and the reports you've made. It doesn't include content or data of other people.",
+      "limit": "You can download it up to 2 times a day.",
+      "done": "Download ready. Check your downloads folder.",
+      "dailyLimit": "You've already downloaded your data the most times allowed today (2 a day). Try again tomorrow.",
+      "busy": "Other downloads are in progress. Try again in a minute.",
+      "expired": "Your session has expired. Log in again to download your data.",
+      "error": "Couldn't download your data. Please try again."
+    },
+    "language": {
+      "error": "Couldn't save the language"
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { useTranslation } from "react-i18next";
 import FormError from "./FormError";
 import "./Input.css";
 
@@ -13,6 +14,7 @@ export default function Input({
   children,
   ...props
 }) {
+  const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
   const autoId = useId();
   const id = props.id ?? autoId;
@@ -69,7 +71,7 @@ export default function Input({
             type="button"
             className="toggle-password-btn"
             onClick={() => setShowPassword(!showPassword)}
-            aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+            aria-label={showPassword ? t("common.hidePassword") : t("common.showPassword")}
           >
             {showPassword ? (
               <svg

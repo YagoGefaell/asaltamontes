@@ -23,13 +23,14 @@ import Avatar from "../../shared/ui/Avatar";
 import CommunityName from "../../shared/ui/VerifiedBadge";
 import Skeleton from "../../shared/ui/Skeleton";
 import LoadMore from "../../shared/ui/LoadMore";
+import { intlLocale } from "../../i18n/locale.js";
 
 const SKELETON_ROWS = 4;
 const SUGGESTIONS = 5;
 const RECOMMENDED = 5;
 
 const formatEventDate = (event) =>
-  new Intl.DateTimeFormat("es-ES", {
+  new Intl.DateTimeFormat(intlLocale(), {
     weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
     timeZone: event.timezone || undefined,
   }).format(new Date(event.startsAt));

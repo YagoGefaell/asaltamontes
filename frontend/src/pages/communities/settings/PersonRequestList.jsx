@@ -15,8 +15,9 @@ import {
 import { communityErrorMessage } from "../../../features/communities/utils/communityErrors";
 import "./CommunityModeration.css";
 import LoadMore from "../../../shared/ui/LoadMore";
+import { intlLocale } from "../../../i18n/locale.js";
 
-const formatDate = (iso) => (iso ? new Date(iso).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" }) : "");
+const formatDate = (iso) => (iso ? new Date(iso).toLocaleString(intlLocale(), { dateStyle: "medium", timeStyle: "short" }) : "");
 
 function useRowAction(communityId, removeItem) {
   const [busy, setBusy] = useState(null);

@@ -1,21 +1,23 @@
 import "./SettingsMenu.css";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { exportMyDataRequest } from "../../features/users/services/users.service.js";
 import Button from "../../shared/forms/Button";
 import FormError from "../../shared/forms/FormError";
+import i18n from "../../i18n/index.js";
 
 function exportError(error) {
   switch (error.status) {
     case 429:
       // The server-wide cap on simultaneous exports asks for about a minute; the daily limit asks for hours.
       return error.retryAfter > 60
-        ? "Ya has descargado tus datos el máximo de veces permitido hoy (2 al día). Vuelve a intentarlo mañana."
-        : "Hay otras descargas en curso. Vuelve a probar en un minuto.";
+        ? i18n.t("settings.export.dailyLimit")
+        : i18n.t("settings.export.busy");
     case 401:
     case 403:
-      return "Tu sesión ha caducado. Vuelve a iniciar sesión para descargar tus datos.";
+      return i18n.t("settings.export.expired");
     default:
-      return "No se han podido descargar tus datos. Inténtalo de nuevo.";
+      return i18n.t("settings.export.error");
   }
 }
 
@@ -32,6 +34,7 @@ function saveBlob(blob, filename) {
 
 /** Ajustes → Seguridad → Descargar mis datos (T24d2). Her own data as a JSON file, with the access token. */
 export default function ExportData() {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
@@ -53,16 +56,11 @@ export default function ExportData() {
 
   return (
     <div className="settings-menu">
-      <p>
-        Descarga una copia de tus datos en un archivo JSON: tu cuenta y perfil, tus preferencias de
-        notificaciones, tus publicaciones, comentarios y likes, los mensajes que has enviado, las quedadas
-        que has organizado y a las que te has apuntado, tus comunidades, a quién sigues y a quién has
-        bloqueado, y las denuncias que has presentado. No incluye contenido ni datos de otras personas.
-      </p>
-      <p>Puedes descargarlos hasta 2 veces al día.</p>
+      <p>{t("settings.export.intro")}</p>
+      <p>{t("settings.export.limit")}</p>
       <FormError message={error} />
-      {done && <p role="status">Descarga lista. Revisa tu carpeta de descargas.</p>}
-      <Button type="button" onClick={handleDownload} loading={loading}>Descargar mis datos</Button>
+      {done && <p role="status">{t("settings.export.done")}</p>}
+      <Button type="button" onClick={handleDownload} loading={loading}>{t("settings.titles.export")}</Button>
     </div>
   );
 }

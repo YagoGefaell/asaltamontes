@@ -2,6 +2,7 @@ import "./SettingsMenu.css";
 import "./PrivacySettings.css";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useUserProfile } from "../../features/users/hooks/useUserProfile";
 import { SettingsGroup, SettingsOption } from "../../shared/ui/SettingsRows";
 import FormError from "../../shared/forms/FormError";
@@ -12,6 +13,7 @@ import { EVENT_VISIBILITY_OPTIONS } from "./eventVisibilityOptions";
  * of a community follow the setting of the community. Choosing saves and goes back to Privacidad.
  */
 export default function EventVisibilitySettings() {
+  const { t } = useTranslation();
   const { userProfile, updateUserProfile } = useUserProfile();
   const navigate = useNavigate();
   const [error, setError] = useState("");
@@ -28,21 +30,21 @@ export default function EventVisibilitySettings() {
     const updated = await updateUserProfile({ eventVisibility: value }).catch(() => null);
     setSaving(false);
     if (updated) navigate("/settings/privacy");
-    else setError("No se ha podido guardar la preferencia");
+    else setError(t("common.saveError"));
   };
 
   return (
     <div className="settings-menu">
-      <p className="privacy-hint">Las que organizas por tu cuenta. También cambia las ya programadas.</p>
+      <p className="privacy-hint">{t("settings.eventVisibility.hint")}</p>
       <FormError message={error} />
       <SettingsGroup>
-        {EVENT_VISIBILITY_OPTIONS.map((option) => (
+        {EVENT_VISIBILITY_OPTIONS.map((value) => (
           <SettingsOption
-            key={option.value}
-            label={option.label}
-            selected={option.value === current}
+            key={value}
+            label={t(`settings.eventVisibility.${value}`)}
+            selected={value === current}
             disabled={saving}
-            onSelect={() => choose(option.value)}
+            onSelect={() => choose(value)}
           />
         ))}
       </SettingsGroup>

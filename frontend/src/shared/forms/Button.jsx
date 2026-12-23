@@ -1,4 +1,5 @@
 // src/shared/forms/Button.jsx
+import { useTranslation } from "react-i18next";
 import "./Button.css";
 
 const VARIANTS = ["primary", "secondary", "danger", "ghost", "outline"];
@@ -13,6 +14,7 @@ function Button({
   className = "",
   ...props
 }) {
+  const { t } = useTranslation();
   const safeVariant = VARIANTS.includes(variant) ? variant : "primary";
   const classes = ["btn", safeVariant, size, loading ? "is-loading" : "", className]
     .filter(Boolean)
@@ -26,7 +28,7 @@ function Button({
       aria-busy={loading || undefined}
       {...props}
     >
-      {loading ? "Cargando..." : children}
+      {loading ? t("common.loading") : children}
     </button>
   );
 }

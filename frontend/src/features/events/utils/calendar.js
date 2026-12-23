@@ -1,3 +1,4 @@
+import { intlLocale } from '../../../i18n/locale.js'
 // Month calendar of Quedadas (T51b): the day of an event is decided in Madrid (D-038.2: in progress ones count on their start day)
 export const CALENDAR_ZONE = 'Europe/Madrid'
 
@@ -73,6 +74,6 @@ export function defaultDay(buckets, todayKey, prefix) {
 }
 
 export function monthLabel({ year, month }) {
-  const text = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month, 1)))
+  const text = new Intl.DateTimeFormat(intlLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(year, month, 1)))
   return text.charAt(0).toUpperCase() + text.slice(1)
 }

@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import Button from "../../../shared/forms/Button.jsx";
 import Input from "../../../shared/forms/Input.jsx";
 import "./LoginForm.css";
 
 function LoginForm({ onSubmit, errorMessage }) {
+  const { t } = useTranslation();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
 
@@ -15,16 +17,16 @@ function LoginForm({ onSubmit, errorMessage }) {
   return (
     <form className="form" onSubmit={handleSubmit} noValidate>
       <Input
-        label="Nombre de usuaria"
+        label={t("common.username")}
         type="text"
         value={username}
         onChange={(e) => setUsername(e.target.value.toLowerCase())}
-        placeholder="Ej.: lucia_corre"
+        placeholder={t("common.usernamePlaceholder")}
         required
       />
 
       <Input
-        label="Contraseña"
+        label={t("common.password")}
         type="password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
@@ -33,7 +35,7 @@ function LoginForm({ onSubmit, errorMessage }) {
       />
 
       <Button type="submit" variant="primary">
-        Entrar
+        {t("login.submit")}
       </Button>
     </form>
   );

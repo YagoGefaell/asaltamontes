@@ -9,6 +9,7 @@ import { describeEntry } from "../../../features/communities/utils/moderationLog
 import { communityErrorMessage } from "../../../features/communities/utils/communityErrors";
 import "./CommunityModeration.css";
 import LoadMore from "../../../shared/ui/LoadMore";
+import { intlLocale } from "../../../i18n/locale.js";
 
 export default function ModerationLog({ community }) {
   const fetchPage = useCallback((before) => getModerationLogRequest(community.id, before), [community.id]);
@@ -31,7 +32,7 @@ export default function ModerationLog({ community }) {
                 <span>{text}</span>
                 {detail && <span className="moderation-item__reason">{detail}</span>}
                 <time className="moderation-item__meta" dateTime={entry.createdAt}>
-                  {new Date(entry.createdAt).toLocaleString("es-ES", { dateStyle: "medium", timeStyle: "short" })}
+                  {new Date(entry.createdAt).toLocaleString(intlLocale(), { dateStyle: "medium", timeStyle: "short" })}
                 </time>
               </div>
             </li>

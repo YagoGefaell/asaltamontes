@@ -6,6 +6,8 @@ import App from './app/App';
 import { Providers } from './app/providers';
 import { initInstallPrompt } from './features/pwa/installPrompt.js';
 import { storage } from './utils/helpers.js';
+// Interface language (T131): before the first render, so it already comes out in her language
+import './i18n/index.js';
 import ErrorBoundary from './shared/components/ErrorBoundary.jsx';
 import { initErrorReporting } from './lib/sentry/errorReporting.js';
 
