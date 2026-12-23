@@ -1,8 +1,9 @@
 // T117: dos cubos, «Nuevas» (las no leídas al entrar) y «Anteriores», en lugar de tramos de fechas con 1-2 elementos.
-export const SECTIONS = [
-  { key: 'new', label: 'Nuevas' },
-  { key: 'older', label: 'Anteriores' },
-]
+import i18n from '../../../i18n/index.js'
+
+export const SECTIONS = [{ key: 'new' }, { key: 'older' }]
+
+const sectionLabel = (key) => i18n.t(`notifications.sections.${key}`)
 
 /**
  * Reparte las notificaciones (más nueva primero) en «Nuevas» y «Anteriores», manteniendo el orden dentro de cada una.
@@ -16,8 +17,8 @@ export function groupByFreshness(notifications, isNew) {
     return notifications.length === 0 ? [] : [{ key: fresh.length > 0 ? 'new' : 'older', label: null, items: notifications }]
   }
   return [
-    { ...SECTIONS[0], items: fresh },
-    { ...SECTIONS[1], items: older },
+    { ...SECTIONS[0], label: sectionLabel('new'), items: fresh },
+    { ...SECTIONS[1], label: sectionLabel('older'), items: older },
   ]
 }
 

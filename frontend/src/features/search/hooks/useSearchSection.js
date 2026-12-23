@@ -1,3 +1,4 @@
+import i18n from '../../../i18n/index.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 const keyOf = (item) => item.id ?? item.username
@@ -32,7 +33,7 @@ export function useSearchSection(fetchPage, searchKey, enabled = true) {
       setHasMore(result.hasMore)
     } catch (err) {
       if (requestId !== requestRef.current) return
-      setError(err.message || 'No se ha podido cargar')
+      setError(err.message || i18n.t('search.loadError'))
       setItems([])
       setHasMore(false)
     } finally {
@@ -55,7 +56,7 @@ export function useSearchSection(fetchPage, searchKey, enabled = true) {
       })
       setHasMore(result.hasMore)
     } catch (err) {
-      if (requestId === requestRef.current) setError(err.message || 'No se ha podido cargar')
+      if (requestId === requestRef.current) setError(err.message || i18n.t('search.loadError'))
     } finally {
       setLoadingMore(false)
     }

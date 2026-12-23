@@ -2,6 +2,8 @@ import "./SettingsMenu.css";
 import "./DeleteAccount.css";
 import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n/index.js";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { createPasswordRequest, startPasswordGoogleReauthRequest } from "../../features/auth/services/auth.service.js";
 import { REAUTH_CREATE_PASSWORD, rememberReauthState } from "../../features/auth/utils/googleReauth.js";
@@ -11,14 +13,14 @@ import FormError from "../../shared/forms/FormError";
 import Input from "../../shared/forms/Input";
 import { validators } from "../../utils/validation.js";
 
-const MISMATCH = "Las contraseñas no coinciden";
-const NOT_YOU = "No hemos podido confirmar que seas tú. Vuelve a confirmar con Google.";
+const mismatch = () => i18n.t("validation.passwordMismatch");
 
 /**
  * Ajustes → Seguridad → Crear contraseña (T24g). A Google-only account first confirms it is her with a fresh Google
  * login (T24e flow); Google comes back with a code that only lives in memory, and then she chooses the password.
  */
 export default function CreatePassword() {
+  const { t } = useTranslation();
   const { currentUser, setCurrentUser } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -46,8 +48,8 @@ export default function CreatePassword() {
       window.location.assign(url);
     } catch (failure) {
       setError(failure.status === 429
-        ? "Demasiados intentos. Inténtalo de nuevo en unos minutos."
-        : "No se ha podido abrir Google. Inténtalo de nuevo.");
+        ? t("emailLink.tooManyAttempts")
+        : t("settings.googleOpenError"));
       setWorking(false);
     }
   };
@@ -57,7 +59,7 @@ export default function CreatePassword() {
     setError("");
     const errors = {
       password: validators.password(password) || "",
-      confirmPassword: password !== confirmPassword ? MISMATCH : "",
+      confirmPassword: password !== confirmPassword ? mismatch() : "",
     };
     setFieldErrors(errors);
     if (errors.password || errors.confirmPassword) return;
@@ -72,15 +74,15 @@ export default function CreatePassword() {
       if (failure.status === 403) {
         // The code is spent or too old: back to the first step
         setGoogleCode(null);
-        setError(NOT_YOU);
+        setError(t("settings.createPassword.notYou"));
       } else if (failure.status === 409 && failure.errors?.confirmPassword) {
-        setFieldErrors({ confirmPassword: MISMATCH });
+        setFieldErrors({ confirmPassword: mismatch() });
       } else if (failure.status === 409) {
         navigate("/settings/password", { replace: true });
       } else if (failure.status === 429) {
-        setError("Demasiados intentos. Inténtalo de nuevo en unos minutos.");
+        setError(t("emailLink.tooManyAttempts"));
       } else {
-        setError("No se ha podido crear la contraseña. Inténtalo de nuevo.");
+        setError(t("settings.createPassword.error"));
       }
     } finally {
       setWorking(false);
@@ -99,11 +101,10 @@ export default function CreatePassword() {
           }}
         >
           <p className="delete-account__hint">
-            Entras con Google. Si creas una contraseña, también podrás entrar con tu nombre de usuaria y esa contraseña.
-            Primero confirma con Google que eres tú.
+            {t("settings.createPassword.intro")}
           </p>
           <FormError message={error} />
-          <Button type="submit" loading={working}>Confirmar con Google</Button>
+          <Button type="submit" loading={working}>{t("settings.createPassword.confirmGoogle")}</Button>
         </form>
       </div>
     );
@@ -112,9 +113,9 @@ export default function CreatePassword() {
   return (
     <div className="settings-menu">
       <form className="form" onSubmit={handleSubmit} noValidate>
-        <p className="delete-account__hint">Ya has confirmado que eres tú. Elige tu contraseña.</p>
+        <p className="delete-account__hint">{t("settings.createPassword.confirmed")}</p>
         <Input
-          label="Contraseña"
+          label={t("common.password")}
           id="create-password"
           type="password"
           autoComplete="new-password"
@@ -125,7 +126,7 @@ export default function CreatePassword() {
           required
         />
         <Input
-          label="Repite la contraseña"
+          label={t("resetPassword.repeatPassword")}
           id="create-confirm-password"
           type="password"
           autoComplete="new-password"
@@ -135,9 +136,9 @@ export default function CreatePassword() {
           error={fieldErrors.confirmPassword}
           required
         />
-        <p className="delete-account__hint">Cerraremos tu sesión en los demás dispositivos y te avisaremos por email.</p>
+        <p className="delete-account__hint">{t("settings.createPassword.sessionsHint")}</p>
         <FormError message={error} />
-        <Button type="submit" loading={working}>Crear contraseña</Button>
+        <Button type="submit" loading={working}>{t("settings.titles.createPassword")}</Button>
       </form>
     </div>
   );

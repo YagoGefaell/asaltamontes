@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import DeleteAccount from './DeleteAccount.jsx'
 import AccountDeleted from '../access/AccountDeleted.jsx'
 import { deleteAccountRequest, startGoogleReauthRequest } from '../../features/auth/services/auth.service'
+import i18n from '../../i18n/index.js'
 
 const logout = vi.fn()
 let currentUser = { hasPassword: true }
@@ -38,6 +39,21 @@ describe('DeleteAccount', () => {
     startGoogleReauthRequest.mockReset()
     sessionStorage.clear()
     currentUser = { hasPassword: true }
+  })
+
+  it('speaks English when the interface is in English, also in the farewell (T131)', async () => {
+    i18n.changeLanguage('en')
+    deleteAccountRequest.mockResolvedValue({ scheduledFor: '2026-12-31T10:00:00Z' })
+    renderPage()
+    expect(screen.getByText('What gets deleted')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
+    expect(screen.getByText('Enter your password to confirm')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret123' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
+    expect(screen.getByText('Delete your account?')).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete my account' }).at(-1))
+    expect(await screen.findByRole('heading', { name: 'See you soon' })).toBeInTheDocument()
+    expect(screen.getByText(/It will be deleted for good on 31 December 2026\./)).toBeInTheDocument()
   })
 
   it('says that what she posted in a community stays there (T38c)', () => {

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n/index.js";
 import { getFollowRequestsRequest } from "../../features/users/services/users.service";
 import FollowRequestItem from "../../features/users/components/FollowRequestItem";
 import EmptyState from "../../shared/ui/EmptyState";
@@ -15,6 +17,7 @@ const PAGE_SIZE = 20;
  * What she decides stays in the row until she leaves; the list is the real state of the requests, not of notifications.
  */
 const FollowRequests = () => {
+  const { t } = useTranslation();
   const goBack = useBack("/notifications");
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(0);
@@ -32,7 +35,7 @@ const FollowRequests = () => {
       setHasMore(!data.last);
       setPage(next);
     } catch (err) {
-      setError(err.message || "No se han podido cargar las solicitudes");
+      setError(err.message || i18n.t("followRequests.loadError"));
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -43,19 +46,19 @@ const FollowRequests = () => {
 
   return (
     <div className="follow-requests-page">
-      <PageHeader title="Solicitudes" onBack={goBack} />
+      <PageHeader title={t("followRequests.title")} onBack={goBack} />
 
-      {loading && <RowsSkeleton count={3} avatar={32} action="below" label="Cargando solicitudes" />}
+      {loading && <RowsSkeleton count={3} avatar={32} action="below" label={t("followRequests.loading")} />}
 
       {error && (
         <div className="notif-error" role="alert">
           <p>{error}</p>
-          <button type="button" onClick={() => load(0)}>Reintentar</button>
+          <button type="button" onClick={() => load(0)}>{t("common.retry")}</button>
         </div>
       )}
 
       {!loading && !error && items.length === 0 && (
-        <EmptyState title="No tienes solicitudes pendientes" description="Cuando alguien pida seguirte, aparecerá aquí." />
+        <EmptyState title={t("followRequests.empty")} description={t("followRequests.emptyHint")} />
       )}
 
       {items.length > 0 && (

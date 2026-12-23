@@ -1,4 +1,5 @@
 import { forwardRef } from "react";
+import { useTranslation } from "react-i18next";
 import { FaSearch, FaTimes } from "react-icons/fa";
 import "./SearchField.css";
 
@@ -8,9 +9,11 @@ import "./SearchField.css";
  * el resto de props (onFocus, onKeyDown…) van al `<input>`.
  */
 const SearchField = forwardRef(function SearchField(
-  { value, onChange, onClear, onSubmit, label = "Buscar", placeholder = label, className = "", ...inputProps },
+  { value, onChange, onClear, onSubmit, label, placeholder, className = "", ...inputProps },
   ref,
 ) {
+  const { t } = useTranslation();
+  const labelText = label ?? t("search.search");
   const handleSubmit = (e) => {
     e.preventDefault();
     onSubmit?.(e);
@@ -23,15 +26,15 @@ const SearchField = forwardRef(function SearchField(
         ref={ref}
         type="search"
         enterKeyHint="search"
-        placeholder={placeholder}
-        aria-label={label}
+        placeholder={placeholder ?? labelText}
+        aria-label={labelText}
         autoComplete="off"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         {...inputProps}
       />
       {value && (
-        <button type="button" className="search-field__clear" aria-label="Borrar búsqueda" onClick={onClear}>
+        <button type="button" className="search-field__clear" aria-label={t("search.clear")} onClick={onClear}>
           <FaTimes aria-hidden="true" />
         </button>
       )}

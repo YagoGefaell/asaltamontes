@@ -2,13 +2,15 @@ import "./SettingsMenu.css";
 import "./DeleteAccount.css";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n/index.js";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { deleteAccountRequest } from "../../features/auth/services/auth.service.js";
 import Button from "../../shared/forms/Button";
-import { LAST_ADMIN_MESSAGE } from "../../features/auth/utils/accountDeletion.js";
+import { lastAdminMessage } from "../../features/auth/utils/accountDeletion.js";
 import { consumeReauthPurpose, REAUTH_CREATE_PASSWORD, REAUTH_DELETE_ACCOUNT } from "../../features/auth/utils/googleReauth.js";
 
-const NOT_YOU = "No hemos podido confirmar que seas tú. Inténtalo de nuevo.";
+const notYou = () => i18n.t("settings.deleteAccount.notYou");
 
 /**
  * Where Google sends her back after confirming with a fresh login: the deletion (T24e) or, since T24g, creating a
@@ -16,6 +18,7 @@ const NOT_YOU = "No hemos podido confirmar que seas tú. Inténtalo de nuevo.";
  * started, takes the `code` out of the address bar and sends it; the backend checks the nonce, the login time and the account.
  */
 export default function DeleteAccountGoogleReturn() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { logout } = useAuth();
   const [params] = useSearchParams();
@@ -38,7 +41,7 @@ export default function DeleteAccountGoogleReturn() {
     }
     (async () => {
       if (!acceptable || purpose !== REAUTH_DELETE_ACCOUNT) {
-        setError(NOT_YOU);
+        setError(notYou());
         return;
       }
       try {
@@ -46,7 +49,7 @@ export default function DeleteAccountGoogleReturn() {
         navigate("/account-deleted", { replace: true, state: { scheduledFor } });
         await logout().catch(() => {});
       } catch (failure) {
-        setError(failure.status === 409 ? LAST_ADMIN_MESSAGE : NOT_YOU);
+        setError(failure.status === 409 ? lastAdminMessage() : notYou());
       }
     })();
   }, [params, navigate, logout]);
@@ -56,10 +59,10 @@ export default function DeleteAccountGoogleReturn() {
       {error ? (
         <div className="delete-account__return">
           <p role="alert" className="delete-account__hint">{error}</p>
-          <Button variant="outline" onClick={() => navigate("/settings/delete-account", { replace: true })}>Volver</Button>
+          <Button variant="outline" onClick={() => navigate("/settings/delete-account", { replace: true })}>{t("common.backShort")}</Button>
         </div>
       ) : (
-        <p className="delete-account__hint">Confirmando con Google…</p>
+        <p className="delete-account__hint">{t("settings.deleteAccount.confirmingGoogle")}</p>
       )}
     </div>
   );

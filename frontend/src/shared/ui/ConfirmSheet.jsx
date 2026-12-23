@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import BottomSheet from "./BottomSheet";
 import Button from "../forms/Button";
 import FormError from "../forms/FormError";
@@ -11,8 +12,8 @@ export default function ConfirmSheet({
   open,
   title,
   message,
-  confirmLabel = "Confirmar",
-  cancelLabel = "Cancelar",
+  confirmLabel,
+  cancelLabel,
   destructive = false,
   loading = false,
   error = "",
@@ -20,6 +21,7 @@ export default function ConfirmSheet({
   onConfirm,
   onCancel,
 }) {
+  const { t } = useTranslation();
   return (
     <BottomSheet
       open={open}
@@ -28,8 +30,8 @@ export default function ConfirmSheet({
       footer={(
         <>
           <FormError message={error} />
-          <Button variant={destructive ? "danger" : "primary"} loading={loading} onClick={onConfirm}>{confirmLabel}</Button>
-          <Button variant="ghost" onClick={onCancel}>{cancelLabel}</Button>
+          <Button variant={destructive ? "danger" : "primary"} loading={loading} onClick={onConfirm}>{confirmLabel ?? t("common.confirm")}</Button>
+          <Button variant="ghost" onClick={onCancel}>{cancelLabel ?? t("common.cancel")}</Button>
         </>
       )}
     >

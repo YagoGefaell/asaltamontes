@@ -3,6 +3,9 @@
 import { detectPlatform, isStandalone } from '../pwa/platform.js'
 import { getWebPushConfigRequest } from './push.service.js'
 import { currentSubscription, pushWorkerState } from './webPush.js'
+import i18n from '../../i18n/index.js'
+
+const problemText = (key) => i18n.t(`settings.pushCheck.problems.${key}`)
 
 /**
  * `{ ios, installed, supported, permission, subscribed, worker, server }`:
@@ -32,25 +35,25 @@ export async function diagnosePush(win = window) {
 export function pushProblem(diagnosis, registered = null) {
   const { ios, installed, supported, permission, subscribed, worker, server } = diagnosis
   if (ios && !installed) {
-    return { code: 'install', text: 'Instala la app en la pantalla de inicio: en iPhone los avisos solo llegan así. Ábrela en Safari, pulsa Compartir y «Añadir a pantalla de inicio».' }
+    return { code: 'install', text: problemText('install') }
   }
-  if (!supported) return { code: 'unsupported', text: 'Este navegador no puede recibir avisos fuera de la app.' }
-  if (server === 'off') return { code: 'server-off', text: 'El servidor no tiene los avisos configurados. Avisa a quien administra la app.' }
+  if (!supported) return { code: 'unsupported', text: problemText('unsupported') }
+  if (server === 'off') return { code: 'server-off', text: problemText('serverOff') }
   if (permission === 'denied') {
     return {
       code: 'denied',
       text: ios
-        ? 'Permiso bloqueado en Ajustes de iOS. Ve a Ajustes → Notificaciones → Asaltamontes y permite las notificaciones.'
-        : 'Permiso bloqueado. Permite las notificaciones para esta app en los ajustes del navegador o del sistema.',
+        ? problemText('deniedIos')
+        : problemText('denied'),
     }
   }
-  if (permission !== 'granted' || !subscribed) return { code: 'off', text: 'Los avisos no están activados en este dispositivo.' }
+  if (permission !== 'granted' || !subscribed) return { code: 'off', text: problemText('off') }
   if (worker !== 'ok') {
-    return { code: 'worker', text: 'La app tiene que actualizarse para mostrar avisos. Pulsa «Activar de nuevo» para terminar de instalarla.' }
+    return { code: 'worker', text: problemText('worker') }
   }
   if (registered === false) {
-    return { code: 'not-registered', text: 'El servidor ya no tiene registrado este dispositivo, así que no le envía avisos.' }
+    return { code: 'not-registered', text: problemText('notRegistered') }
   }
-  if (server === 'unknown') return { code: 'server-unknown', text: 'No hemos podido hablar con el servidor. Comprueba tu conexión.' }
-  return { code: 'ok', text: 'Todo está en orden en este dispositivo. Si aun así no te llegan, envía un aviso de prueba.' }
+  if (server === 'unknown') return { code: 'server-unknown', text: problemText('serverUnknown') }
+  return { code: 'ok', text: problemText('ok') }
 }

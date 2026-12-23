@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 // UserCard.jsx
 import React from "react";
 import { Link } from "react-router-dom";
@@ -22,6 +23,7 @@ const UserCard = ({
   onChatClick = null,
   chatLoading = false
 }) => {
+  const { t } = useTranslation();
   const avatarUrl = formatters.avatar(profilePictureUrl, fullName, username);
 
   const handleChatClick = (e) => {
@@ -63,7 +65,7 @@ const UserCard = ({
             onClick={handleChatClick}
             disabled={chatLoading}
           >
-            {chatLoading ? "..." : "Abrir chat"}
+            {chatLoading ? "..." : t("search.openChat")}
           </Button>
         </div>
       )}

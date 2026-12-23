@@ -1,6 +1,7 @@
 import "./Notifications.css";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { FiBell, FiCalendar } from "react-icons/fi";
 import { useNotifications } from "../../features/notifications/hooks/useNotifications";
 import {
@@ -20,6 +21,7 @@ import LoadMore from "../../shared/ui/LoadMore";
 import useBack from "../../shared/hooks/useBack";
 
 const Notifications = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const goBack = useBack("/home");
   const { items: all, unreadCount, hasMore, loading, error, loadMore, refresh, markRead, markAllRead } = useNotifications();
@@ -52,23 +54,23 @@ const Notifications = () => {
   return (
     <div className="notifications-page">
       <PageHeader
-        title="Notificaciones"
+        title={t("notifications.title")}
         onBack={goBack}
       />
 
       {error && (
         <div className="notif-error" role="alert">
           <p>{error}</p>
-          <button type="button" onClick={refresh}>Reintentar</button>
+          <button type="button" onClick={refresh}>{t("common.retry")}</button>
         </div>
       )}
 
       <FollowRequestsRow total={requests.total} latest={requests.latest} />
 
-      {!error && loading && all.length === 0 && <RowsSkeleton count={5} avatar={32} label="Cargando notificaciones" />}
+      {!error && loading && all.length === 0 && <RowsSkeleton count={5} avatar={32} label={t("notifications.loading")} />}
 
       {!error && !loading && items.length === 0 && requests.total === 0 && (
-        <EmptyState title="No tienes notificaciones" description="Aquí verás quién te sigue y las novedades de tus quedadas y grupos." />
+        <EmptyState title={t("notifications.empty")} description={t("notifications.emptyHint")} />
       )}
 
       {groupByFreshness(items, isNew).map((section) => (
@@ -108,7 +110,7 @@ const Notifications = () => {
                       {detail && <span className="notif-detail">{detail}</span>}
                       <span className="notif-time">{formatAge(notification.createdAt)}</span>
                     </span>
-                    {unread && <span className="notif-dot" aria-label="Nueva" />}
+                    {unread && <span className="notif-dot" aria-label={t("notifications.new")} />}
                   </button>
                   {notification.type === "NEW_FOLLOWER" && actor && !group && isRecentForFollowBack(notification.createdAt) && (
                     <div className="notif-action">
@@ -117,7 +119,7 @@ const Notifications = () => {
                         initialIsFollowing={Boolean(actor.followedByMe)}
                         initialIsRequested={Boolean(actor.followRequestedByMe)}
                         isPrivate={Boolean(actor.privateProfile)}
-                        followLabel="Seguir también"
+                        followLabel={t("notifications.followBack")}
                       />
                     </div>
                   )}

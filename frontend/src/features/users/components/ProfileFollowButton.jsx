@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../auth/hooks/useAuth'
 import { followUserRequest, unfollowUserRequest } from '../services/users.service'
 import { useInvalidate } from '../../../lib/query/useInvalidate'
@@ -9,7 +10,8 @@ import '../../../shared/components/FollowUserButton.css'
  * for approval, tap to withdraw) and following. It waits for the server (no optimistic change) because the answer
  * decides which one it is. `outline` draws «Seguir» in outline: in a row it is not the action of the screen (T113).
  */
-export default function ProfileFollowButton({ username, isFollowing = false, isFollowRequested = false, isPrivate = false, followLabel = 'Seguir', outline = false, onChange }) {
+export default function ProfileFollowButton({ username, isFollowing = false, isFollowRequested = false, isPrivate = false, followLabel, outline = false, onChange }) {
+  const { t } = useTranslation()
   const { incrementFollowing, decrementFollowing } = useAuth()
   const invalidate = useInvalidate()
   const [state, setState] = useState(isFollowing ? 'following' : isFollowRequested ? 'requested' : 'none')
@@ -36,14 +38,15 @@ export default function ProfileFollowButton({ username, isFollowing = false, isF
       // T36a: her counters and the other profile, wherever they are shown
       invalidate('follow', username)
     } catch (err) {
-      setError(err?.message || (typeof err === 'string' ? err : 'No se ha podido completar la acción'))
+      setError(err?.message || (typeof err === 'string' ? err : t('common.actionError')))
     } finally {
       setBusy(false)
     }
   }
 
-  const label = state === 'following' ? 'Siguiendo' : state === 'requested' ? 'Solicitado' : isPrivate ? 'Solicitar' : followLabel
-  const action = state === 'following' ? 'Dejar de seguir a' : state === 'requested' ? 'Cancelar la solicitud a' : isPrivate ? 'Solicitar seguir a' : 'Seguir a'
+  const label = state === 'following' ? t('follow.following') : state === 'requested' ? t('follow.requested')
+    : isPrivate ? t('follow.request') : (followLabel ?? t('follow.follow'))
+  const action = state === 'following' ? 'unfollowLabel' : state === 'requested' ? 'cancelLabel' : isPrivate ? 'requestLabel' : 'followLabel'
 
   return (
     <div className="follow-user-button-container">
@@ -52,7 +55,7 @@ export default function ProfileFollowButton({ username, isFollowing = false, isF
         className={`follow-user-button ${state === 'none' ? 'not-following' : 'following'}${outline ? ' follow-user-button--outline' : ''}`}
         onClick={click}
         disabled={busy}
-        aria-label={`${action} ${username}`}
+        aria-label={t(`follow.${action}`, { username })}
       >
         {label}
       </button>

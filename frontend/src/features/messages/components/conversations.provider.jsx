@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
+import i18n from "../../../i18n/index.js";
 import { useAuth } from "../../auth/hooks/useAuth"; 
 import { useGlobalMessageListener } from "../hooks/useGlobalMessageListener";
 import { ConversationsContext } from "../hooks/conversations.context";
@@ -120,7 +121,7 @@ export const ConversationsProvider = ({ children }) => {
     const senderIsCurrentUser = Boolean(senderUsername) && senderUsername === currentUser?.username;
 
     if (chatType === "INDIVIDUAL") {
-      return senderIsCurrentUser ? "Tú" : null;
+      return senderIsCurrentUser ? i18n.t("messages.you") : null;
     }
 
     if (senderName && senderName.trim()) {
@@ -136,7 +137,7 @@ export const ConversationsProvider = ({ children }) => {
 
   const buildLastMessagePreview = useCallback((conversation, senderUsername = null, chatTypeOverride = null) => {
     const lastMessageText = (conversation?.lastMessage || conversation?.content || "").trim();
-    if (!lastMessageText) return "Abre la conversación";
+    if (!lastMessageText) return i18n.t("messages.openConversation");
 
     const chatType = chatTypeOverride || conversation?.type || "INDIVIDUAL";
 
@@ -198,7 +199,7 @@ export const ConversationsProvider = ({ children }) => {
 
     const recipientUsername = chat?.username || chat?.name;
     if (!recipientUsername) {
-      throw new Error("Usuaria de destino no válida");
+      throw new Error(i18n.t("messages.invalidUser"));
     }
 
     // A 404 comes back as null (no conversation yet -> create it); any other failure propagates
@@ -211,7 +212,7 @@ export const ConversationsProvider = ({ children }) => {
         id: existingConversation.conversationId,
         type: chat.type || "INDIVIDUAL",
         unreadCount: chat.unreadCount || 0,
-        lastMsg: chat.lastMsg || "Empieza la conversación",
+        lastMsg: chat.lastMsg || i18n.t("messages.startConversation"),
         lastMessageAt: chat.lastMessageAt || existingConversation.lastMessageAt || null,
       };
 
@@ -238,7 +239,7 @@ export const ConversationsProvider = ({ children }) => {
     const createdConversationId = createdConversation?.conversationId;
 
     if (!createdConversationId) {
-      throw new Error("No se pudo crear la conversación");
+      throw new Error(i18n.t("messages.createError"));
     }
     setChatRequestFlags(createdConversationId, createdConversation);
 
@@ -394,7 +395,7 @@ export const ConversationsProvider = ({ children }) => {
       : [];
 
     if (normalizedUsers.length === 0) {
-      throw new Error("Debes indicar al menos una usuaria para crear el grupo");
+      throw new Error(i18n.t("messages.groupNeedsMember"));
     }
 
     const createdConversation = await createGroupConversationRequest({
@@ -405,7 +406,7 @@ export const ConversationsProvider = ({ children }) => {
 
     const createdConversationId = createdConversation?.conversationId;
     if (!createdConversationId) {
-      throw new Error("No se pudo crear el grupo");
+      throw new Error(i18n.t("messages.groupCreateError"));
     }
 
     // The new group has no messages yet: it may not be in the first page, so it is looked up there or built below
@@ -425,7 +426,7 @@ export const ConversationsProvider = ({ children }) => {
       return createdChat;
     }
 
-    const safeGroupName = (groupName || "Nuevo grupo").trim() || "Nuevo grupo";
+    const safeGroupName = (groupName || "").trim() || i18n.t("messages.newGroup");
 
     return {
       id: createdConversationId,
@@ -434,7 +435,7 @@ export const ConversationsProvider = ({ children }) => {
       avatar: safeGroupName.charAt(0).toUpperCase() || "?",
       avatarUrl: createdConversation?.groupImage ?? null,
       unreadCount: 0,
-      lastMsg: "Abre la conversación",
+      lastMsg: i18n.t("messages.openConversation"),
       lastMessageAt: null,
     };
   }, [refreshChats]);
@@ -526,7 +527,7 @@ export const ConversationsProvider = ({ children }) => {
         applyChatPage(page, "replace");
       } catch (error) {
         if (!mounted) return;
-        setErrorChats(error.message || "Error cargando conversaciones");
+        setErrorChats(error.message || i18n.t("messages.loadErrorShort"));
       } finally {
         if (mounted) {
           setLoadingChats(false);
@@ -772,7 +773,7 @@ export const ConversationsProvider = ({ children }) => {
   const handleRequestAccepted = useCallback((event) => applyRequestAccepted(event?.conversationId), [applyRequestAccepted]);
 
   const handleChatError = useCallback((error) => {
-    setChatError({ detail: error?.detail || "No se ha podido enviar el mensaje", at: Date.now() });
+    setChatError({ detail: error?.detail || i18n.t("messages.sendError"), at: Date.now() });
   }, []);
 
   const clearChatError = useCallback(() => setChatError(null), []);

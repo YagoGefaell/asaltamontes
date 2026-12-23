@@ -11,7 +11,7 @@ export default function FollowUserButton({
   initialIsFollowing = false,
   initialIsRequested = false,
   isPrivate = false,
-  followLabel = 'Seguir',
+  followLabel,
   onToggle = null,
 }) {
   return (

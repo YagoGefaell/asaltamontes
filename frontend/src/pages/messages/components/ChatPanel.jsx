@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "../../../i18n/index.js";
 import { CHAT } from "../../../config/constants";
 import { FaPaperPlane } from "react-icons/fa";
 import Avatar from "../../../shared/ui/Avatar";
@@ -23,18 +25,14 @@ const BLOCK_GAP_MS = 5 * 60 * 1000;
 const NEAR_BOTTOM_PX = 80;
 const MAX_INPUT_HEIGHT_PX = 120; // ~5 lines
 
-// Shown above the input while the WebSocket is not connected (T11)
-const CONNECTION_NOTICES = {
-  connecting: "Conectando…",
-  reconnecting: "Reconectando…",
-  offline: "Sin conexión. Los mensajes llegarán cuando vuelva la red.",
-};
+// Shown above the input while the WebSocket is not connected (T11): chat.connection.<status>
+const CONNECTION_NOTICES = ["connecting", "reconnecting", "offline"];
 
 // T108: «Quedada · 22 dic» under the name of a quedada chat (with the year when it is not this one)
 function eventSubtitle(origin) {
   if (origin?.type !== "EVENT" || !origin.id || !origin.startsAt) return "";
   const { day, month, year } = formatDateBadge(origin.startsAt, origin.timezone);
-  return `Quedada · ${[day, month, year].filter(Boolean).join(" ")}`;
+  return i18n.t("chat.eventSubtitle", { date: [day, month, year].filter(Boolean).join(" ") });
 }
 
 // One message bubble: long press, right click or Enter opens its menu (T29ac)
@@ -92,7 +90,7 @@ const ChatPane = ({
   onDeleteMessage,
   onReportMessage,
   canWrite = true,
-  lockedText = "Solo la moderación puede escribir en este chat",
+  lockedText,
   // T130 (D-083): a request to her: { onAccept, onDelete, onBlock, onReport, busy } in place of the composer
   requestActions = null,
   // T130: her request waits for the other one; she already sent her one message
@@ -101,6 +99,7 @@ const ChatPane = ({
   websocketConnected,
   websocketStatus = "connected",
 }) => {
+  const { t } = useTranslation();
   const isGroup = selectedChat.type === "GROUP";
   // BUG-204: only a private chat has someone to address; a quedada or group chat has a name, not a handle
   const handle = `@${selectedChat.username || selectedChat.name}`;
@@ -108,7 +107,7 @@ const ChatPane = ({
   const showHandle = Boolean(selectedChat.username)
     && selectedChat.username.toLowerCase() !== String(selectedChat.name || "").toLowerCase();
   const originSubtitle = isGroup ? eventSubtitle(groupOrigin) : "";
-  const emptyTitle = !canWrite ? "Todavía no hay mensajes" : isGroup ? "Aún no hay mensajes" : `Empieza la conversación con ${handle}`;
+  const emptyTitle = !canWrite ? t("chat.emptyReadOnly") : isGroup ? t("chat.emptyGroup") : t("chat.emptyWith", { handle });
   const containerRef = useRef(null);
   const topSentinelRef = useRef(null);
   // Scroll height before an older page is added, to keep the same messages on screen afterwards
@@ -140,11 +139,11 @@ const ChatPane = ({
   useEffect(() => () => clearTimeout(copyTimerRef.current), []);
 
   const copyMessage = async (message) => {
-    let notice = "Texto copiado";
+    let notice = t("chat.copied");
     try {
       await navigator.clipboard.writeText(message.content);
     } catch {
-      notice = "No se ha podido copiar el texto";
+      notice = t("chat.copyError");
     }
     setCopyNotice(notice);
     clearTimeout(copyTimerRef.current);
@@ -308,7 +307,7 @@ const ChatPane = ({
     <>
       <PageHeader
         onBack={onLeaveChat}
-        backLabel="Volver"
+        backLabel={t("common.backShort")}
       >
         {originSubtitle ? (
           // T108: a quedada chat says which quedada it is, and that line opens it. A link cannot live inside the
@@ -357,27 +356,27 @@ const ChatPane = ({
         role="log"
         aria-live="polite"
         aria-relevant="additions"
-        aria-label={`Mensajes con ${selectedChat.name}`}
+        aria-label={t("chat.messagesWith", { name: selectedChat.name })}
       >
         {hasMoreHistory && (
           <div ref={topSentinelRef} className="messages-load-older" aria-live="polite">
-            {loadingOlder ? "Cargando mensajes anteriores…" : ""}
+            {loadingOlder ? t("chat.loadingOlder") : ""}
             {olderError && !loadingOlder && (
               <>
-                <span role="alert">No se pudieron cargar los mensajes anteriores.</span>{" "}
-                <Button variant="secondary" size="small" onClick={() => onLoadOlder?.()}>Reintentar</Button>
+                <span role="alert">{t("chat.olderError")}</span>{" "}
+                <Button variant="secondary" size="small" onClick={() => onLoadOlder?.()}>{t("common.retry")}</Button>
               </>
             )}
           </div>
         )}
         {historyStatus === "error" && currentMessages.length === 0 && (
           <EmptyState
-            title="No se pudo cargar la conversación."
-            action={<Button variant="secondary" size="small" onClick={onRetryHistory}>Reintentar</Button>}
+            title={t("chat.loadError")}
+            action={<Button variant="secondary" size="small" onClick={onRetryHistory}>{t("common.retry")}</Button>}
           />
         )}
         {historyStatus === "loading" && currentMessages.length === 0 && (
-          <div role="status" aria-label="Cargando mensajes" className="messages-skeleton">
+          <div role="status" aria-label={t("chat.loading")} className="messages-skeleton">
             <Skeleton width="55%" height="2.25rem" />
             <Skeleton width="40%" height="2.25rem" className="messages-skeleton__sent" />
             <Skeleton width="65%" height="2.25rem" />
@@ -386,7 +385,7 @@ const ChatPane = ({
         {historyStatus === "loaded" && currentMessages.length === 0 && (
           <EmptyState
             title={emptyTitle}
-            description={canWrite ? "Escribe el primer mensaje abajo." : undefined}
+            description={canWrite ? t("chat.emptyHint") : undefined}
           />
         )}
 
@@ -417,8 +416,8 @@ const ChatPane = ({
                 <div className="message-system message-deleted">{deletedMessageText(message)}</div>
               ) : folded ? (
                 <div className="message-system message-folded">
-                  Mensaje de una usuaria bloqueada ·{" "}
-                  <button type="button" className="message-folded__show" onClick={() => showBlocked(message.id)}>Ver</button>
+                  {t("chat.blockedMessage")} ·{" "}
+                  <button type="button" className="message-folded__show" onClick={() => showBlocked(message.id)}>{t("chat.show")}</button>
                 </div>
               ) : (
                 <div
@@ -430,7 +429,7 @@ const ChatPane = ({
                       <button
                         type="button"
                         className="message-avatar"
-                        aria-label={`Ver perfil de ${authorName}`}
+                        aria-label={t("chat.viewProfileOf", { name: authorName })}
                         onClick={() => onOpenAuthorProfile?.(message.senderUsername)}
                       >
                         <Avatar src={message.senderAvatarUrl} name={authorName} size={28} />
@@ -453,7 +452,7 @@ const ChatPane = ({
         })}
         {hasNewBelow && (
           <button type="button" className="messages-new-below" onClick={jumpToBottom}>
-            Mensajes nuevos
+            {t("chat.newMessages")}
           </button>
         )}
       </div>
@@ -462,49 +461,49 @@ const ChatPane = ({
         open={Boolean(menuMessage)}
         onClose={closeMessageMenu}
         position={messageMenu?.point}
-        label="Opciones del mensaje"
+        label={t("chat.messageOptions")}
       >
         {menuMessage?.content && (
-          <PopoverMenuItem onClick={() => copyMessage(menuMessage)}>Copiar texto</PopoverMenuItem>
+          <PopoverMenuItem onClick={() => copyMessage(menuMessage)}>{t("chat.copy")}</PopoverMenuItem>
         )}
         {menuCanOpenProfile && (
-          <PopoverMenuItem onClick={() => onOpenAuthorProfile(menuMessage.senderUsername)}>Ver perfil</PopoverMenuItem>
+          <PopoverMenuItem onClick={() => onOpenAuthorProfile(menuMessage.senderUsername)}>{t("chat.viewProfile")}</PopoverMenuItem>
         )}
         {menuCanReport && (
-          <PopoverMenuItem onClick={() => onReportMessage(menuMessage)}>Denunciar</PopoverMenuItem>
+          <PopoverMenuItem onClick={() => onReportMessage(menuMessage)}>{t("chat.report")}</PopoverMenuItem>
         )}
         {menuCanDelete && (
-          <PopoverMenuItem danger onClick={() => onDeleteMessage(menuMessage)}>Eliminar</PopoverMenuItem>
+          <PopoverMenuItem danger onClick={() => onDeleteMessage(menuMessage)}>{t("messages.delete")}</PopoverMenuItem>
         )}
       </PopoverMenu>
       {copyNotice && <p className="message-copy-notice" role="status">{copyNotice}</p>}
 
-      {!websocketConnected && CONNECTION_NOTICES[websocketStatus] && (
-        <p className="message-connection-status" role="status">{CONNECTION_NOTICES[websocketStatus]}</p>
+      {!websocketConnected && CONNECTION_NOTICES.includes(websocketStatus) && (
+        <p className="message-connection-status" role="status">{t(`chat.connection.${websocketStatus}`)}</p>
       )}
       {sendError && (
         <p className="message-send-error" role="alert">{sendError}</p>
       )}
       {requestActions ? (
-        <div className="message-input message-request-bar" role="group" aria-label="Solicitud de mensaje">
-          <Button variant="outline" disabled={requestActions.busy} onClick={requestActions.onDelete}>Eliminar</Button>
-          <Button variant="primary" disabled={requestActions.busy} onClick={requestActions.onAccept}>Aceptar</Button>
-          <OverflowMenu label="Más opciones de la solicitud" buttonClassName="message-request-more">
-            <PopoverMenuItem onClick={requestActions.onReport}>Denunciar</PopoverMenuItem>
-            <PopoverMenuItem danger onClick={requestActions.onBlock}>Bloquear</PopoverMenuItem>
+        <div className="message-input message-request-bar" role="group" aria-label={t("chat.request")}>
+          <Button variant="outline" disabled={requestActions.busy} onClick={requestActions.onDelete}>{t("messages.delete")}</Button>
+          <Button variant="primary" disabled={requestActions.busy} onClick={requestActions.onAccept}>{t("followRequests.accept")}</Button>
+          <OverflowMenu label={t("chat.requestOptions")} buttonClassName="message-request-more">
+            <PopoverMenuItem onClick={requestActions.onReport}>{t("chat.report")}</PopoverMenuItem>
+            <PopoverMenuItem danger onClick={requestActions.onBlock}>{t("chat.block")}</PopoverMenuItem>
           </OverflowMenu>
         </div>
       ) : !canWrite ? (
         // T37: "Solo la moderación puede escribir": she reads, and the composer gives way to the reason
-        <p className="message-input message-input--locked" role="status">{lockedText}</p>
+        <p className="message-input message-input--locked" role="status">{lockedText ?? t("messages.lockedCommunity")}</p>
       ) : (
         <div className="message-input">
           <textarea
             ref={inputRef}
             rows={1}
-            placeholder="Escribe un mensaje..."
+            placeholder={t("chat.placeholder")}
             maxLength={CHAT.MAX_MESSAGE_LENGTH}
-            aria-label="Mensaje"
+            aria-label={t("chat.message")}
             value={draftMessage}
             onChange={(e) => onDraftChange(e.target.value)}
             onKeyDown={handleInputKeyDown}
@@ -522,7 +521,7 @@ const ChatPane = ({
             onMouseDown={(event) => event.preventDefault()}
             onClick={onSendMessage}
             disabled={!draftMessage.trim() || !websocketConnected || Boolean(awaitingNotice)}
-            aria-label="Enviar mensaje"
+            aria-label={t("chat.send")}
           >
             <FaPaperPlane aria-hidden="true" />
           </button>

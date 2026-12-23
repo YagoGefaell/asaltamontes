@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import PageHeader from "../../../shared/ui/PageHeader";
 import EmptyNote from "../../../shared/ui/EmptyNote";
 import LoadMore from "../../../shared/ui/LoadMore";
@@ -14,11 +15,13 @@ const RequestsPane = ({
   hasMore = false,
   loadingMore = false,
   onLoadMore,
-}) => (
+}) => {
+  const { t } = useTranslation();
+  return (
   <>
-    <PageHeader title="Solicitudes" onBack={onBack} />
+    <PageHeader title={t("messages.requests")} onBack={onBack} />
     <div className="contacts-list">
-      {requests.length === 0 && <EmptyNote text="No tienes solicitudes." />}
+      {requests.length === 0 && <EmptyNote text={t("messages.noRequests")} />}
       {requests.map((chat) => (
         <ChatRow
           key={chat.id}
@@ -30,9 +33,10 @@ const RequestsPane = ({
           formatMessageTime={formatMessageTime}
         />
       ))}
-      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={onLoadMore} label="Cargar más solicitudes" className="contacts-load-more" />
+      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={onLoadMore} label={t("messages.loadMoreRequests")} className="contacts-load-more" />
     </div>
   </>
-);
+  );
+};
 
 export default RequestsPane;

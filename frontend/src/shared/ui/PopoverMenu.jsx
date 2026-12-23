@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiMoreHorizontal } from "react-icons/fi";
+import { useTranslation } from "react-i18next";
 import { computeMenuPosition } from "./popoverPosition";
 import "./PopoverMenu.css";
 
@@ -142,7 +143,9 @@ export function PopoverMenuItem({ danger = false, className = "", children, ...p
  * Botón «⋯» con su menú: el caso habitual. `children` son `PopoverMenuItem`. Con `closeOnSelect={false}`
  * hay que pasar `open`/`onOpenChange` (controlado) para cerrarlo a mano.
  */
-export function OverflowMenu({ label = "Más opciones", menuLabel, buttonClassName, closeOnSelect = true, open: controlledOpen, onOpenChange, children }) {
+export function OverflowMenu({ label, menuLabel, buttonClassName, closeOnSelect = true, open: controlledOpen, onOpenChange, children }) {
+  const { t } = useTranslation();
+  const buttonText = label ?? t("common.moreOptions");
   const buttonRef = useRef(null);
   const [innerOpen, setInnerOpen] = useState(false);
   const open = controlledOpen ?? innerOpen;
@@ -158,13 +161,13 @@ export function OverflowMenu({ label = "Más opciones", menuLabel, buttonClassNa
         type="button"
         className={buttonClassName}
         onClick={() => setOpen(!open)}
-        aria-label={label}
+        aria-label={buttonText}
         aria-haspopup="menu"
         aria-expanded={open}
       >
         <FiMoreHorizontal aria-hidden="true" />
       </button>
-      <PopoverMenu open={open} onClose={() => setOpen(false)} anchorRef={buttonRef} label={menuLabel || label} closeOnSelect={closeOnSelect}>
+      <PopoverMenu open={open} onClose={() => setOpen(false)} anchorRef={buttonRef} label={menuLabel || buttonText} closeOnSelect={closeOnSelect}>
         {children}
       </PopoverMenu>
     </>

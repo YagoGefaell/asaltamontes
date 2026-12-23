@@ -1,11 +1,13 @@
+import i18n from '../../../i18n/index.js'
+
 /** Human wait ("2 horas", "1 minuto") from the seconds of a Retry-After header. */
 export function formatWait(seconds) {
   if (!Number.isFinite(seconds) || seconds <= 0) return null
-  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
-  if (seconds < 60) return plural(Math.ceil(seconds), 'segundo', 'segundos')
-  if (seconds < 3600) return plural(Math.ceil(seconds / 60), 'minuto', 'minutos')
-  if (seconds < 86400) return plural(Math.ceil(seconds / 3600), 'hora', 'horas')
-  return plural(Math.ceil(seconds / 86400), 'día', 'días')
+  const wait = (unit, count) => i18n.t(`common.wait.${unit}`, { count })
+  if (seconds < 60) return wait('seconds', Math.ceil(seconds))
+  if (seconds < 3600) return wait('minutes', Math.ceil(seconds / 60))
+  if (seconds < 86400) return wait('hours', Math.ceil(seconds / 3600))
+  return wait('days', Math.ceil(seconds / 86400))
 }
 
 /** Clear Spanish message for the errors of the community screens (T19b): 403, 404, 429 and the rest. */

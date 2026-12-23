@@ -1,6 +1,6 @@
 # T131 — Cambiar el idioma de la aplicación (español e inglés, base para más)
 
-- **Estado:** en curso (T131a hecha)
+- **Estado:** en curso (T131a hecha; T131b parte 1 en revisión)
 - **Fase:** 7 — idiomas
 - **Depende de:** — (mejor después del bloque 6: T124–T128 tocan textos de las mismas pantallas)
 - **Rama sugerida:** `feat/T131a-i18n-base`, `feat/T131b-i18n-screens`, `feat/T131c-i18n-server`
@@ -43,6 +43,14 @@ Yago mergeó la ficha (#588) sin responder a las preguntas: se aplica la propues
 - Inicio, Quedadas (lista, calendario, ficha, crear/editar), Mensajes (incluidas solicitudes), Comunidades, Perfil, Buscar/Explorar, Notificaciones (`notificationText.js`), avisos y estados vacíos.
 - Lo que T131a dejó de Ajustes y acceso: Editar perfil, Notificaciones (y Comprobar los avisos), Crear contraseña, Eliminar cuenta (y la vuelta de Google), Verificar email (`VerifyEmailPanel`, `VerifyEmail`, `VerifyEmailRequired`), Instalar app, Versión de la app, Enviar feedback, `RegisterFromGoogle`, `ConfirmEmailChange`, `AccountDeleted`, y el `es` fijo de `EventForm.jsx`.
 - Puede dividirse en varias PRs por dominio si pasa de ~1 día. El panel de administración queda fuera.
+- **Dividida en dos partes.** Parte 1 (`feat/T131b-i18n-screens`) hecha:
+  - Mensajes: lista, chat, solicitudes de T130, crear grupo e info del grupo, mensajes de sistema (`systemMessage.js`), `groupSubtitle.js`, `messageDates.js` («Hoy», «Ayer»), mensaje eliminado, aviso dentro de la app, errores del proveedor de conversaciones y de silenciar.
+  - Notificaciones: pantalla, solicitudes de seguimiento (fila, pantalla y fila de cada solicitud), `notificationText.js` (textos, plurales, `formatAge` y nombres de los interruptores), `notificationSections.js`.
+  - Buscar/Explorar: pestañas, recientes, resultados, vacío, mosaico y visor, fila de comunidad.
+  - Ajustes y acceso que dejó T131a: Editar perfil, Notificaciones y Comprobar los avisos (con `pushDiagnosis.js`, `usePushPermission.js`, `webPush.js`), Crear contraseña, Eliminar cuenta y la vuelta de Google, Verificar email (`VerifyEmailPanel`, `VerifyEmail`, `VerifyEmailRequired`), Instalar app, Versión de la app, Enviar feedback, `RegisterFromGoogle`, `ConfirmEmailChange`, `AccountDeleted`.
+  - Compartidos que salen en esas pantallas (los valores por defecto, sin cambiar a quien ya pasa su texto): `LoadMore`, `RowsSkeleton`, `ConfirmSheet`, `OverflowMenu`, `SearchField`, `ImageUploader`/`AvatarUploader` y los errores de `media.service.js`, `VerifiedBadge`, `UserCard`, `ProfileFollowButton`/`FollowUserButton`, `CommunityJoinButton`, `CommunityRequestButton`, y `formatWait` de `communityErrors.js`.
+  - El aviso «Podrás escribir más cuando acepte tu mensaje» lo manda también el servidor (en español hasta T131c): Mensajes lo compara con los dos textos para no mostrarlo dos veces.
+- **Parte 2 (pendiente):** Inicio, Quedadas (calendario, mapa, ficha, crear/editar, `EventForm.jsx` con su `es` fijo, `eventFormat.js` `EVENT_TYPES`), Comunidades (y el resto de `communityErrorMessage`), Perfil, publicaciones (`PostCard`, comentarios, crear publicación), denuncias, `PushPermissionCard` de Inicio, `ConnectionNotice` (lo toca T127) y lo que quede de avisos y estados vacíos.
 ### T131c — Servidor
 - Errores para la usuaria: `MessageSource` de Spring con `messages_es.properties` / `messages_en.properties` y `Accept-Language` (el front lo envía desde `lib/api-client.js` con el idioma activo). Las excepciones de dominio pasan una clave en lugar del texto; el manejador global resuelve el texto. Hacerlo por dominios, sin tocar el diseño de la autenticación (D-012): en `auth` solo cambia de dónde sale el texto; el mensaje de acceso sigue sin distinguir usuaria inexistente de contraseña mala (pasar `security-reviewer`).
 - Push y correos: `PushContentFactory` y las plantillas de correo usan el `locale` guardado de la destinataria.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FaCamera } from "react-icons/fa";
+import { useTranslation } from "react-i18next";
 import Button from "../forms/Button.jsx";
 import { uploadImage, validateImageFile } from "../../features/media/services/media.service.js";
 import "./ImageUploader.css";
@@ -15,9 +16,9 @@ export default function ImageUploader({
   value,
   onChange,
   purpose,
-  label = "Foto",
-  chooseLabel = "Elegir foto",
-  changeLabel = "Cambiar foto",
+  label,
+  chooseLabel,
+  changeLabel,
   fallbackSrc,
   shape = "round",
   disabled = false,
@@ -25,6 +26,10 @@ export default function ImageUploader({
   emptyIcon = null,
   onUploadingChange,
 }) {
+  const { t } = useTranslation();
+  const labelText = label ?? t("media.photo");
+  const chooseText = chooseLabel ?? t("media.choosePhoto");
+  const changeText = changeLabel ?? t("media.changePhoto");
   const inputRef = useRef(null);
   const abortRef = useRef(null);
   const [localPreview, setLocalPreview] = useState(null);
@@ -92,7 +97,7 @@ export default function ImageUploader({
   const hasImage = Boolean(localPreview || value);
 
   const preview = shown ? (
-    <img src={shown} alt={tapToChoose ? "" : label} className="image-uploader__preview" />
+    <img src={shown} alt={tapToChoose ? "" : labelText} className="image-uploader__preview" />
   ) : (
     <div className="image-uploader__preview image-uploader__preview--empty" aria-hidden="true">{emptyIcon}</div>
   );
@@ -106,7 +111,7 @@ export default function ImageUploader({
           className="image-uploader__tap"
           onClick={choose}
           disabled={disabled || uploading}
-          aria-label={`${hasImage ? changeLabel : chooseLabel}: ${label.toLowerCase()}`}
+          aria-label={`${hasImage ? changeText : chooseText}: ${labelText.toLowerCase()}`}
         >
           {preview}
           <span className="image-uploader__tap-badge" aria-hidden="true"><FaCamera /></span>
@@ -127,12 +132,12 @@ export default function ImageUploader({
         <div className="image-uploader__actions">
           {!tapToChoose && (
             <Button variant="outline" size="small" onClick={choose} disabled={disabled || uploading}>
-              {hasImage ? changeLabel : chooseLabel}
+              {hasImage ? changeText : chooseText}
             </Button>
           )}
           {value && !uploading && (
             <Button variant="ghost" size="small" onClick={remove} disabled={disabled}>
-              Quitar
+              {t("media.remove")}
             </Button>
           )}
         </div>
@@ -140,7 +145,7 @@ export default function ImageUploader({
           <div
             className="image-uploader__progress"
             role="progressbar"
-            aria-label="Subiendo imagen"
+            aria-label={t("media.uploading")}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progress}
@@ -155,7 +160,7 @@ export default function ImageUploader({
               <>
                 {" "}
                 <button type="button" className="image-uploader__retry" onClick={() => startUpload(failedFile)}>
-                  Reintentar
+                  {t("common.retry")}
                 </button>
               </>
             )}

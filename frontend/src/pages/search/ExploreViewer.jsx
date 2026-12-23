@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import PostCard from "../../features/posts/components/PostCard";
@@ -15,6 +16,7 @@ import "./ExploreViewer.css";
  * no bottom nav. The ones before the tapped post are not shown: she goes back to the mosaic for those.
  */
 export default function ExploreViewer() {
+  const { t } = useTranslation();
   const { postId } = useParams();
   const goBack = useBack("/search");
   const { items, loading, loadingMore, error, hasMore, loadMore, reload, updatePost } = useExplorePosts();
@@ -41,13 +43,13 @@ export default function ExploreViewer() {
       )}
       {error && (
         <div className="explore-viewer__error" role="alert">
-          <p>{error.message || "No se han podido cargar las publicaciones"}</p>
-          <Button variant="outline" size="small" onClick={reload}>Reintentar</Button>
+          <p>{error.message || t("search.exploreError")}</p>
+          <Button variant="outline" size="small" onClick={reload}>{t("common.retry")}</Button>
         </div>
       )}
       {start >= 0 && (
         <>
-          <ul className="explore-viewer__list" aria-label="Publicaciones para descubrir">
+          <ul className="explore-viewer__list" aria-label={t("search.explore")}>
             {items.slice(start).map((post) => (
               <li key={post.id}><PostCard post={post} onDeleted={reload} onChange={(update) => updatePost(post.id, update)} /></li>
             ))}

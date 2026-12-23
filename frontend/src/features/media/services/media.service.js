@@ -1,3 +1,4 @@
+import i18n from '../../../i18n/index.js'
 import { API_CONFIG } from '../../../config/constants.js'
 import { getAccessToken } from '../../auth/services/auth-token.js'
 import { apiClient } from '../../../lib/api-client.js'
@@ -18,9 +19,9 @@ export const MEDIA_PURPOSE = {
 
 /** Client-side checks, so an obviously wrong file never hits the API. Returns an error message or null. */
 export function validateImageFile(file) {
-  if (!file) return 'No se ha seleccionado ningún archivo'
-  if (!file.type || !file.type.startsWith('image/')) return 'El archivo no es una imagen'
-  if (file.size > MAX_IMAGE_BYTES) return `La imagen es demasiado grande (máximo ${MAX_IMAGE_MB} MB)`
+  if (!file) return i18n.t('media.noFile')
+  if (!file.type || !file.type.startsWith('image/')) return i18n.t('media.notImage')
+  if (file.size > MAX_IMAGE_BYTES) return i18n.t('media.tooBig', { max: MAX_IMAGE_MB })
   return null
 }
 
@@ -32,10 +33,10 @@ function errorFrom(xhr) {
     // not JSON: use the generic message of the status
   }
   let message
-  if (xhr.status === 413) message = `La imagen es demasiado grande (máximo ${MAX_IMAGE_MB} MB)`
-  else if (xhr.status >= 500) message = 'Error del servidor. Inténtalo de nuevo más tarde.'
-  else if (xhr.status === 401) message = 'Tu sesión ha caducado. Vuelve a iniciar sesión.'
-  else message = detail || 'No se pudo subir la imagen'
+  if (xhr.status === 413) message = i18n.t('media.tooBig', { max: MAX_IMAGE_MB })
+  else if (xhr.status >= 500) message = i18n.t('media.serverError')
+  else if (xhr.status === 401) message = i18n.t('media.sessionExpired')
+  else message = detail || i18n.t('media.uploadError')
   const error = new Error(message)
   error.status = xhr.status
   return error
@@ -58,13 +59,13 @@ function send(file, purpose, { onProgress, signal } = {}) {
         try {
           resolve(JSON.parse(xhr.responseText))
         } catch {
-          reject(new Error('Respuesta no válida del servidor'))
+          reject(new Error(i18n.t('media.invalidResponse')))
         }
       } else {
         reject(errorFrom(xhr))
       }
     }
-    xhr.onerror = () => reject(new Error('No se pudo subir la imagen. Revisa tu conexión e inténtalo de nuevo.'))
+    xhr.onerror = () => reject(new Error(i18n.t('media.offline')))
     xhr.ontimeout = xhr.onerror
     xhr.onabort = () => reject(Object.assign(new Error('Subida cancelada'), { name: 'AbortError' }))
     signal?.addEventListener('abort', () => xhr.abort(), { once: true })

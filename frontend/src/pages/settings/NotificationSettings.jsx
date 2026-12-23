@@ -1,5 +1,7 @@
 import "./NotificationSettings.css";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n/index.js";
 import {
   getNotificationPreferencesRequest,
   updateNotificationPreferencesRequest,
@@ -14,31 +16,28 @@ import RowsSkeleton from "../../shared/ui/RowsSkeleton";
 import { intlLocale } from "../../i18n/locale.js";
 
 const GROUPS = [
-  { title: "Personas", types: ["NEW_FOLLOWER", "FOLLOW_REQUEST", "FOLLOW_REQUEST_APPROVED"] },
+  { key: "people", types: ["NEW_FOLLOWER", "FOLLOW_REQUEST", "FOLLOW_REQUEST_APPROVED"] },
   {
-    title: "Quedadas",
+    key: "events",
     types: [
       "COMMUNITY_EVENT_PUBLISHED", "EVENT_JOINED", "EVENT_FIRST_TIMER", "EVENT_HOST_LEFT", "EVENT_UPDATED", "EVENT_CANCELLED",
       "WAITLIST_PROMOTED", "EVENT_REMINDER", "EVENT_DID_YOU_GO",
     ],
   },
-  { title: "Chats y grupos", types: ["ADDED_TO_GROUP"], chat: true },
-  { title: "Publicaciones", types: ["POST_COMMENT", "POST_LIKED", "COMMENT_LIKED"] },
+  { key: "chats", types: ["ADDED_TO_GROUP"], chat: true },
+  { key: "posts", types: ["POST_COMMENT", "POST_LIKED", "COMMENT_LIKED"] },
 ];
-
-const BLOCKED_HELP =
-  "Las has bloqueado en este navegador. Para recibirlas, permítelas en los ajustes del navegador o del sistema para esta app.";
-const UNSUPPORTED_HELP = "Este navegador no puede recibir notificaciones fuera de la app, o aún no están disponibles.";
 
 function lastUsed(device) {
   const date = new Date(device.lastUsedAt);
   return Number.isNaN(date.getTime())
     ? ""
-    : `Último uso: ${date.toLocaleDateString(intlLocale(), { day: "numeric", month: "short", year: "numeric" })}`;
+    : i18n.t("settings.notifications.lastUsed", { date: date.toLocaleDateString(intlLocale(), { day: "numeric", month: "short", year: "numeric" }) });
 }
 
 /** Ajustes → Notificaciones: permiso de este dispositivo, qué notificaciones, vista previa y dispositivos (T18, T42d). */
 export default function NotificationSettings() {
+  const { t } = useTranslation();
   const [preferences, setPreferences] = useState(null);
   const [devices, setDevices] = useState(null);
   const [removing, setRemoving] = useState(null);
@@ -88,7 +87,7 @@ export default function NotificationSettings() {
       await updateNotificationPreferencesRequest(body);
     } catch (err) {
       setPreferences(revert);
-      setError(err.message || "No se ha podido guardar el cambio");
+      setError(err.message || i18n.t("common.saveChangeError"));
     }
   }, []);
 
@@ -112,7 +111,7 @@ export default function NotificationSettings() {
       setDevices((current) => current.filter((d) => d.publicId !== device.publicId));
       if (wasThisOne) recheck();
     } catch (err) {
-      setError(err.message || "No se ha podido quitar el dispositivo");
+      setError(err.message || t("settings.notifications.removeError"));
     } finally {
       setRemoving(null);
     }
@@ -127,7 +126,7 @@ export default function NotificationSettings() {
       await renewPushDevice();
       setDevices(await getPushDevicesRequest());
     } catch (err) {
-      setError(err.message || "No se ha podido registrar este dispositivo");
+      setError(err.message || t("settings.notifications.registerError"));
     } finally {
       setRegistering(false);
     }
@@ -136,7 +135,7 @@ export default function NotificationSettings() {
   if (!preferences) {
     return error
       ? <FormError message={error} />
-      : <RowsSkeleton count={6} avatar={0} lines={1} action="toggle" flush label="Cargando ajustes" />;
+      : <RowsSkeleton count={6} avatar={0} lines={1} action="toggle" flush label={t("settings.notifications.loading")} />;
   }
 
   const thisId = thisPushDeviceId();
@@ -145,53 +144,53 @@ export default function NotificationSettings() {
 
   return (
     <div className="notification-settings">
-      <p className="notification-settings-hint">Elige qué notificaciones quieres recibir.</p>
+      <p className="notification-settings-hint">{t("settings.notifications.intro")}</p>
       <FormError message={error} />
 
       {pushStatus !== "loading" && (
         <>
-          <SettingsGroup title="En este dispositivo">
+          <SettingsGroup title={t("settings.notifications.thisDevice")}>
             <SettingsItem
-              label="Notificaciones fuera de la app"
-              detail={{ on: "Activadas", ask: "Desactivadas", denied: "Bloqueadas" }[pushStatus] ?? "No disponibles"}
+              label={t("settings.notifications.push")}
+              detail={["on", "ask", "denied"].includes(pushStatus) ? t(`settings.notifications.status.${pushStatus}`) : t("settings.notifications.status.unavailable")}
             />
-            {pushStatus === "ios-install" && <SettingsLink to="/settings/install" label="Cómo instalar la app" />}
-            <SettingsLink to="/settings/notifications/check" label="Comprobar los avisos" />
+            {pushStatus === "ios-install" && <SettingsLink to="/settings/install" label={t("settings.notifications.howToInstall")} />}
+            <SettingsLink to="/settings/notifications/check" label={t("settings.titles.pushCheck")} />
           </SettingsGroup>
           {notRegistered && (
             <SettingsAction
-              label={registering ? "Registrando…" : "Volver a registrar este dispositivo"}
-              description="El servidor ya no tiene este dispositivo, así que no le llegan avisos."
+              label={registering ? t("settings.notifications.registering") : t("settings.notifications.registerAgain")}
+              description={t("settings.notifications.registerAgainHint")}
               onClick={registering ? undefined : handleRegisterAgain}
             />
           )}
           {pushStatus === "ask" && (
             <SettingsAction
-              label={push.busy ? "Activando…" : "Activar notificaciones"}
-              description="Te avisaremos de mensajes y actividad aunque tengas la app cerrada."
+              label={push.busy ? t("settings.notifications.enabling") : t("settings.notifications.enable")}
+              description={t("settings.notifications.enableHint")}
               onClick={push.enable}
             />
           )}
           {pushStatus === "on" && (
             <SettingsAction
-              label={push.busy ? "Desactivando…" : "Desactivar en este dispositivo"}
-              description="Dejarás de recibirlas aquí. En tus otros dispositivos siguen como estén."
+              label={push.busy ? t("settings.notifications.disabling") : t("settings.notifications.disable")}
+              description={t("settings.notifications.disableHint")}
               onClick={push.disable}
             />
           )}
-          {pushStatus === "denied" && <p className="notification-settings-note">{BLOCKED_HELP}</p>}
+          {pushStatus === "denied" && <p className="notification-settings-note">{t("settings.notifications.blockedHelp")}</p>}
           {pushStatus === "ios-install" && (
             <p className="notification-settings-note">
-              En iPhone, las notificaciones solo llegan si añades la app a la pantalla de inicio desde Safari.
+              {t("settings.notifications.iosInstall")}
             </p>
           )}
-          {pushStatus === "unsupported" && <p className="notification-settings-note">{UNSUPPORTED_HELP}</p>}
+          {pushStatus === "unsupported" && <p className="notification-settings-note">{t("settings.notifications.unsupportedHelp")}</p>}
           {push.error && <FormError message={push.error} />}
         </>
       )}
 
       {GROUPS.map((group) => (
-        <SettingsGroup key={group.title} title={group.title}>
+        <SettingsGroup key={group.key} title={t(`settings.notifications.groups.${group.key}`)}>
           {group.types.map((type) => (
             <SettingsToggle
               key={type}
@@ -202,8 +201,8 @@ export default function NotificationSettings() {
           ))}
           {group.chat && (
             <SettingsToggle
-              label="Alguien me escribe en un chat"
-              description="Solo la notificación del móvil: los mensajes te llegan igual dentro de la app."
+              label={t("settings.notifications.chatMessages")}
+              description={t("settings.notifications.chatMessagesHint")}
               checked={preferences.chatMessages}
               onChange={() => handleToggleSwitch("chatMessages")}
             />
@@ -211,25 +210,25 @@ export default function NotificationSettings() {
         </SettingsGroup>
       ))}
 
-      <SettingsGroup title="Pantalla de bloqueo">
+      <SettingsGroup title={t("settings.notifications.lockScreen")}>
         <SettingsToggle
-          label="Mostrar el principio del mensaje"
-          description="Si lo desactivas, verás quién es, pero no el texto del mensaje ni el nombre de quedadas, grupos o comunidades."
+          label={t("settings.notifications.preview")}
+          description={t("settings.notifications.previewHint")}
           checked={preferences.pushPreview}
           onChange={() => handleToggleSwitch("pushPreview")}
         />
       </SettingsGroup>
 
       {devices && (pushAvailable || devices.length > 0) && (
-        <SettingsGroup title="Dispositivos con notificaciones">
-          {devices.length === 0 && <SettingsItem label="Ningún dispositivo" />}
+        <SettingsGroup title={t("settings.notifications.devices")}>
+          {devices.length === 0 && <SettingsItem label={t("settings.notifications.noDevices")} />}
           {devices.map((device) => (
             <SettingsItem
               key={device.publicId}
-              label={device.label || "Dispositivo"}
-              description={[device.publicId === thisId ? "Este dispositivo" : "", lastUsed(device)].filter(Boolean).join(" · ")}
-              actionLabel="Quitar"
-              actionLabelFor={device.label || "dispositivo"}
+              label={device.label || t("settings.notifications.device")}
+              description={[device.publicId === thisId ? t("settings.notifications.thisOne") : "", lastUsed(device)].filter(Boolean).join(" · ")}
+              actionLabel={t("settings.notifications.remove")}
+              actionLabelFor={device.label || t("settings.notifications.deviceLower")}
               actionDisabled={removing !== null}
               onAction={() => handleRemove(device)}
             />

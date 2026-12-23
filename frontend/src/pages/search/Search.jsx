@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { FaTimes, FaHistory } from "react-icons/fa";
 import "./Search.css";
 import { getAllUsersRequest } from "../../features/users/services/users.service";
@@ -26,13 +27,8 @@ const ALL_PREVIEW = 3;
 const EVENTS_Q_MIN = 2;
 const QUERY_MAX = 80;
 
-const SEARCH_TABS = [
-  { id: "all", label: "Todo" },
-  { id: "users", label: "Personas" },
-  { id: "communities", label: "Comunidades" },
-  { id: "events", label: "Quedadas" },
-];
-const TAB_IDS = SEARCH_TABS.map((tab) => tab.id);
+// The label of each one is search.tabs.<id>
+const TAB_IDS = ["all", "users", "communities", "events"];
 
 function UserRowSkeleton() {
   return (
@@ -59,6 +55,7 @@ function EventSkeleton() {
  * The visible title only shows in "Todo": inside a tab it would repeat the tab's name.
  */
 function ResultSection({ title, showTitle, section, render, skeleton, preview, onSeeAll, hideWhenEmpty }) {
+  const { t } = useTranslation();
   const { items, loading, loadingMore, hasMore, error, loadMore, retry } = section;
   // A failed next page keeps what is loaded, and LoadMore to retry only that page (BUG-223)
   const failed = Boolean(error) && items.length === 0;
@@ -72,12 +69,12 @@ function ResultSection({ title, showTitle, section, render, skeleton, preview, o
       {!loading && failed && (
         <div className="search-error" role="alert">
           <p>{error}</p>
-          <Button variant="outline" size="small" onClick={retry}>Reintentar</Button>
+          <Button variant="outline" size="small" onClick={retry}>{t("common.retry")}</Button>
         </div>
       )}
       {!loading && !failed && shown.map(render)}
       {!loading && !failed && preview && (items.length > preview || hasMore) && (
-        <Button variant="ghost" className="search-section__more" onClick={onSeeAll}>Ver todas</Button>
+        <Button variant="ghost" className="search-section__more" onClick={onSeeAll}>{t("search.seeAll")}</Button>
       )}
       {!loading && !failed && !preview && (
         <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} className="search-section__more" />
@@ -87,6 +84,7 @@ function ResultSection({ title, showTitle, section, render, skeleton, preview, o
 }
 
 const Search = () => {
+  const { t } = useTranslation();
   const { currentUser } = useAuth();
   const [params, setParams] = useSearchParams();
   const tabParam = params.get("tab");
@@ -228,25 +226,25 @@ const Search = () => {
             maxLength={QUERY_MAX}
           />
           {(active || text) && (
-            <Button variant="ghost" className="search-bar__cancel" onClick={cancel}>Cancelar</Button>
+            <Button variant="ghost" className="search-bar__cancel" onClick={cancel}>{t("common.cancel")}</Button>
           )}
         </div>
         {/* Blank until she taps the field; from then on, so she can pick what to look for before typing */}
         {(active || text.trim()) && (
-          <Tabs tabs={SEARCH_TABS} value={tab} onChange={setTab} label="Tipo de resultado" idPrefix="search-tab" />
+          <Tabs tabs={TAB_IDS.map((id) => ({ id, label: t(`search.tabs.${id}`) }))} value={tab} onChange={setTab} label={t("search.resultType")} idPrefix="search-tab" />
         )}
       </div>
 
       {showRecents && (
         <div className="search-results">
-          <section className="search-section" aria-label="Búsquedas recientes">
+          <section className="search-section" aria-label={t("search.recentSearches")}>
             <div className="search-section__head">
-              <h2 className="search-section__title">Recientes</h2>
+              <h2 className="search-section__title">{t("search.recents")}</h2>
               {recents.length > 0 && (
-                <Button variant="ghost" size="small" onClick={clearRecents}>Borrar todo</Button>
+                <Button variant="ghost" size="small" onClick={clearRecents}>{t("search.clearAll")}</Button>
               )}
             </div>
-            {recents.length === 0 && <p className="search-hint">No hay búsquedas recientes.</p>}
+            {recents.length === 0 && <p className="search-hint">{t("search.noRecents")}</p>}
             <ul className="search-recents">
               {recents.map((term) => (
                 <li key={term} className="search-recents__item">
@@ -257,7 +255,7 @@ const Search = () => {
                   <button
                     type="button"
                     className="search-recents__remove"
-                    aria-label={`Quitar ${term} de recientes`}
+                    aria-label={t("search.removeRecent", { term })}
                     onClick={() => removeRecent(term)}
                   >
                     <FaTimes aria-hidden="true" />
@@ -278,7 +276,7 @@ const Search = () => {
             <>
               {wantsUsers && (
                 <ResultSection
-                  title="Personas"
+                  title={t("search.tabs.users")}
                   section={users}
                   render={renderUser}
                   skeleton={<UserRowSkeleton />}
@@ -288,7 +286,7 @@ const Search = () => {
               )}
               {wantsCommunities && (
                 <ResultSection
-                  title="Comunidades"
+                  title={t("search.tabs.communities")}
                   section={communities}
                   render={renderCommunity}
                   skeleton={<UserRowSkeleton />}
@@ -296,10 +294,10 @@ const Search = () => {
                   {...sectionProps(tab === "all" ? ALL_PREVIEW : undefined)}
                 />
               )}
-              {tab === "events" && !eventsSearchable && <p className="search-hint">Escribe al menos 2 letras.</p>}
+              {tab === "events" && !eventsSearchable && <p className="search-hint">{t("search.minLetters", { count: EVENTS_Q_MIN })}</p>}
               {wantsEvents && eventsSearchable && (
                 <ResultSection
-                  title="Quedadas"
+                  title={t("search.tabs.events")}
                   section={events}
                   render={renderEvent}
                   skeleton={<EventSkeleton />}
@@ -309,9 +307,9 @@ const Search = () => {
               )}
               {nothingFound && (
                 <EmptyState
-                  title={`No hay resultados para «${query}»`}
-                  description={tab === "events" ? "Prueba con otro título, ciudad o lugar." : "Prueba con otro nombre."}
-                  action={<Button variant="outline" onClick={() => setText("")}>Borrar búsqueda</Button>}
+                  title={t("search.noResults", { query })}
+                  description={tab === "events" ? t("search.noResultsEvents") : t("search.noResultsName")}
+                  action={<Button variant="outline" onClick={() => setText("")}>{t("search.clear")}</Button>}
                 />
               )}
             </>

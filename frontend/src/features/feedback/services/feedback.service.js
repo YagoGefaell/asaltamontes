@@ -2,11 +2,8 @@ import { apiClient } from '../../../lib/api-client.js'
 
 export const FEEDBACK_MAX = 2000
 
-export const FEEDBACK_CATEGORIES = [
-  { value: 'BUG', label: 'Algo no funciona' },
-  { value: 'IDEA', label: 'Una idea' },
-  { value: 'OTRO', label: 'Otra cosa' },
-]
+/** The label of each one is `feedback.categories.<value>`. */
+export const FEEDBACK_CATEGORIES = ['BUG', 'IDEA', 'OTRO']
 
 /**
  * Sends feedback (T25d). `pageUrl` is only the path of the current page: no query and no fragment, so nothing

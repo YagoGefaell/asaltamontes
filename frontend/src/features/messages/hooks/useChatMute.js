@@ -1,5 +1,6 @@
 import { useCallback, useContext, useState } from 'react'
 import { ConversationsContext } from './conversations.context'
+import i18n from '../../../i18n/index.js'
 import { muteChatRequest, unmuteChatRequest } from '../services/messages.service'
 
 /** T55c: mute or unmute a chat for her; the list and the counters follow at once. */
@@ -14,7 +15,7 @@ export function useChatMute() {
       setChatMute?.(chatId, state)
       return state
     } catch (failure) {
-      setError(failure.message || 'No se ha podido silenciar el chat')
+      setError(failure.message || i18n.t('messages.muteError'))
       return null
     }
   }, [setChatMute])
@@ -27,7 +28,7 @@ export function useChatMute() {
       setChatMute?.(chatId, state)
       return state
     } catch (failure) {
-      setError(failure.message || 'No se ha podido quitar el silencio')
+      setError(failure.message || i18n.t('messages.unmuteError'))
       return null
     }
   }, [setChatMute])
