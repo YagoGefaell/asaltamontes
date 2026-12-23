@@ -32,6 +32,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.IncompleteEventException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.UserNotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityMember;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityRole;
@@ -128,7 +129,7 @@ public class EventService {
         limiter.eventCreate(organizer.getId());
         Instant now = Instant.now();
         if (!request.startsAt().isAfter(now)) {
-            throw new BadRequestException("El evento tiene que empezar en el futuro");
+            throw new BadRequestException(MessageKey.of("event.startsAt.future"));
         }
         requireNotTooFar(request.startsAt(), now);
         Instant endsAt = endFrom(request.startsAt(), request.durationMin(), request.endsAt());
@@ -145,23 +146,23 @@ public class EventService {
         boolean hosted = Boolean.TRUE.equals(request.hostedByCommunity());
         Community community = null;
         if (request.communityId() != null && visibility.isPersonal()) {
-            throw new BadRequestException("Una quedada solo para amigas o seguidoras no puede ser de una comunidad");
+            throw new BadRequestException(MessageKey.of("event.visibility.friendsNotCommunity"));
         }
         if (request.communityId() != null) {
             community = communityRepository.findForShareByPublicId(request.communityId())
-                    .orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
+                    .orElseThrow(() -> new NotFoundException(MessageKey.of("community.notFound")));
             // Yago, 2026-11-30: any active member can put her event in the community; only its staff can sign it as the community
             boolean allowed = isActiveMember(community.getId(), organizer.getId())
                     && (!hosted || isCommunityStaff(community.getId(), organizer.getId()));
             if (!allowed) {
-                throw new ForbiddenException(hosted
-                        ? "Solo las capitanas pueden crear quedadas en nombre de la comunidad"
-                        : "Tienes que ser miembro de la comunidad para crear quedadas en ella");
+                throw new ForbiddenException(MessageKey.of(hosted
+                        ? "event.community.hostedCaptainsOnly"
+                        : "event.community.membersOnly"));
             }
         } else if (visibility == EventVisibility.COMMUNITY) {
-            throw new BadRequestException("Un evento solo para miembros necesita una comunidad");
+            throw new BadRequestException(MessageKey.of("event.membersOnly.needsCommunity"));
         } else if (hosted) {
-            throw new BadRequestException("Una quedada en nombre de una comunidad necesita la comunidad");
+            throw new BadRequestException(MessageKey.of("event.onBehalf.needsCommunity"));
         }
 
         Event event = new Event();
@@ -245,10 +246,10 @@ public class EventService {
         Event event = findEditable(eventPublicId, user);
         if (event.getStatus() == EventStatus.DRAFT) {
             if (!canPublish(event, user)) {
-                throw new ForbiddenException("Solo su organizadora puede publicar esta quedada");
+                throw new ForbiddenException(MessageKey.of("event.publish.organizerOnly"));
             }
             if (!event.getStartsAt().isAfter(Instant.now())) {
-                throw new BadRequestException("El evento tiene que empezar en el futuro");
+                throw new BadRequestException(MessageKey.of("event.startsAt.future"));
             }
             requireComplete(event);
             // T78: the limit is its organizer's, also when a captain publishes one signed by the community
@@ -415,7 +416,7 @@ public class EventService {
                 .filter(u -> !blockService.isBlockedEitherWay(user.getId(), u.getId()))
                 .orElseThrow(() -> new UserNotFoundException(username)).getId();
         if (!attendeeId.equals(user.getId()) && !areFriends(attendeeId, user.getId())) {
-            throw new ForbiddenException("Solo sus amigas ven a qué quedadas ha ido");
+            throw new ForbiddenException(MessageKey.of("event.attended.friendsOnly"));
         }
         Pageable page = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE));
         return eventRepository.attended(user.getId(), attendeeId, page);
@@ -425,7 +426,7 @@ public class EventService {
     @Transactional(readOnly = true)
     public Page<EventSummaryDto> searchByCommunity(String slug, UserAccount user, EventFilter filter, Pageable pageable) {
         UUID communityId = communityRepository.findCommunityBySlug(slug, user.getId())
-                .orElseThrow(() -> new NotFoundException("Comunidad no encontrada")).id();
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("community.notFound"))).id();
         EventFilter inCommunity = new EventFilter(filter.from(), filter.to(), filter.type(), communityId,
                 filter.city(), filter.minDistance(), filter.maxDistance(), filter.minLat(), filter.maxLat(),
                 filter.minLng(), filter.maxLng(), filter.organizerMe(), filter.attendingMe(), filter.q(),
@@ -440,34 +441,34 @@ public class EventService {
     @Transactional(readOnly = true)
     public Page<EventSummaryDto> pastOfCommunity(String slug, UserAccount user, Pageable pageable) {
         UUID communityId = communityRepository.findCommunityBySlug(slug, user.getId())
-                .orElseThrow(() -> new NotFoundException("Comunidad no encontrada")).id();
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("community.notFound"))).id();
         Pageable page = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE));
         return eventRepository.pastOfCommunity(user.getId(), communityId, Instant.now(), page);
     }
 
     private void validate(EventFilter f) {
         if (f.q() != null && (f.q().length() < Q_MIN || f.q().length() > Q_MAX)) {
-            throw new BadRequestException("El texto de búsqueda debe tener entre " + Q_MIN + " y " + Q_MAX + " caracteres");
+            throw new BadRequestException(MessageKey.of("event.filter.q.size", String.valueOf(Q_MIN), String.valueOf(Q_MAX)));
         }
         Instant now = Instant.now();
         for (Instant date : new Instant[] {f.from(), f.to()}) {
             if (date != null && (date.isBefore(FILTER_MIN) || date.isAfter(now.plus(FILTER_MAX_AHEAD)))) {
-                throw new BadRequestException("La fecha no es válida");
+                throw new BadRequestException(MessageKey.of("event.filter.date.invalid"));
             }
         }
         if (f.from() != null && f.to() != null && f.to().isBefore(f.from())) {
-            throw new BadRequestException("'to' no puede ser anterior a 'from'");
+            throw new BadRequestException(MessageKey.of("event.filter.toBeforeFrom"));
         }
         if (f.minDistance() != null && f.maxDistance() != null && f.maxDistance().compareTo(f.minDistance()) < 0) {
-            throw new BadRequestException("La distancia máxima no puede ser menor que la mínima");
+            throw new BadRequestException(MessageKey.of("event.filter.distanceRange"));
         }
         if (f.traits() != null) {
             Integer pace = f.traits().paceSPerKm();
             if (pace != null && (pace < PACE_MIN || pace > PACE_MAX)) {
-                throw new BadRequestException("Ritmo no válido");
+                throw new BadRequestException(MessageKey.of("validation.event.pace.invalid"));
             }
             if (f.traits().tag() != null && f.traits().tag().length() > TAG_MAX) {
-                throw new BadRequestException("Etiqueta no válida");
+                throw new BadRequestException(MessageKey.of("event.tag.invalid"));
             }
         }
                 Double[] box = {f.minLat(), f.maxLat(), f.minLng(), f.maxLng()};
@@ -476,11 +477,11 @@ public class EventService {
             return;
         }
         if (given < 4) {
-            throw new BadRequestException("El área necesita minLat, maxLat, minLng y maxLng");
+            throw new BadRequestException(MessageKey.of("event.filter.area.incomplete"));
         }
         if (f.minLat() < -90 || f.maxLat() > 90 || f.minLng() < -180 || f.maxLng() > 180
                 || f.minLat() > f.maxLat() || f.minLng() > f.maxLng()) {
-            throw new BadRequestException("El área no es válida");
+            throw new BadRequestException(MessageKey.of("event.filter.area.invalid"));
         }
     }
 
@@ -506,7 +507,7 @@ public class EventService {
     static void requireRequiredFields(UpdateEventDto changes) {
         for (String required : REQUIRED_FIELDS) {
             if (changes.has(required) && valueOf(changes, required) == null) {
-                throw new BadRequestException("El campo " + required + " no puede quedar vacío");
+                throw new BadRequestException(MessageKey.of("error.field.required", required));
             }
         }
     }
@@ -520,10 +521,10 @@ public class EventService {
         Long eventId = event.getId();
 
         if (changes.has("noOneLeftBehind") && changes.noOneLeftBehind() == null) {
-            throw new BadRequestException("El campo noOneLeftBehind no puede quedar vacío");
+            throw new BadRequestException(MessageKey.of("event.series.noOneLeftBehind.required"));
         }
         if (changes.has("hasStop") && changes.hasStop() == null) {
-            throw new BadRequestException("El campo hasStop no puede quedar vacío");
+            throw new BadRequestException(MessageKey.of("event.series.hasStop.required"));
         }
         if (changes.has("visibility") && changes.visibility() != null) {
             requireValidVisibility(event.getCommunity(), changes.visibility());
@@ -553,7 +554,7 @@ public class EventService {
         if (changes.has("routeUrl")) validateLink(changes.routeUrl());
         if (changes.has("externalUrl")) validateLink(changes.externalUrl());
         if (changes.has("startsAt") && !startsAt.isAfter(Instant.now())) {
-            throw new BadRequestException("El evento tiene que empezar en el futuro");
+            throw new BadRequestException(MessageKey.of("event.startsAt.future"));
         }
         validateEnd(startsAt, endsAt);
         if (changes.has("startsAt") || changes.has("endsAt") || changes.has("durationMin")) {
@@ -571,7 +572,7 @@ public class EventService {
         }
         Integer previousCapacity = event.getCapacity();
         if (capacityChanges && changes.capacity() != null && changes.capacity() < event.getAttendeeCount()) {
-            throw new ConflictException("Ya hay " + event.getAttendeeCount() + " personas apuntadas: no puedes dejar menos plazas");
+            throw new ConflictException(MessageKey.of("event.capacity.belowAttendees", String.valueOf(event.getAttendeeCount())));
         }
 
         List<String> changedFields = changedNotifiableFields(event, startsAt, timezone, changes);
@@ -690,9 +691,9 @@ public class EventService {
     /** In a community: everyone or its members; on her own: everyone, her followers or her friends. */
     private static void requireValidVisibility(Community community, EventVisibility visibility) {
         if (community != null ? visibility.isPersonal() : visibility == EventVisibility.COMMUNITY) {
-            throw new BadRequestException(community != null
-                    ? "Una quedada solo para amigas o seguidoras no puede ser de una comunidad"
-                    : "Un evento solo para miembros necesita una comunidad");
+            throw new BadRequestException(MessageKey.of(community != null
+                    ? "event.visibility.friendsNotCommunity"
+                    : "event.membersOnly.needsCommunity"));
         }
     }
 
@@ -702,7 +703,7 @@ public class EventService {
      */
     private void requireMayChoose(Community community, UserAccount user, EventVisibility visibility) {
         if (community != null && visibility == EventVisibility.PUBLIC && !mayOpen(community, user)) {
-            throw new ForbiddenException("Solo las capitanas pueden abrir a todas una quedada de esta comunidad");
+            throw new ForbiddenException(MessageKey.of("event.visibility.captainsOnly"));
         }
     }
 
@@ -739,10 +740,10 @@ public class EventService {
         Event event = findVisible(eventPublicId, user);
         Long eventId = event.getId();
         if (!canEdit(event, user)) {
-            throw new ForbiddenException("Solo la organizadora o la moderación de la comunidad pueden cancelar el evento");
+            throw new ForbiddenException(MessageKey.of("event.cancel.forbidden"));
         }
         if (statusAt(event, Instant.now()) == EventStatus.FINISHED) {
-            throw new ConflictException("La quedada ya ha terminado");
+            throw new ConflictException(MessageKey.of("event.ended"));
         }
         if (event.getStatus() != EventStatus.CANCELLED) {
             boolean emptyDraft = isEmptyDraft(event);
@@ -910,7 +911,7 @@ public class EventService {
         // Again with the locks held: an expulsion that committed meanwhile wins (BUG-074, BUG-160)
         requireNotBanned(event, user);
         if (!eventRepository.canView(eventId, user.getId()) || isBlockedFromEvent(event, user)) {
-            throw new NotFoundException("Evento no encontrado");
+            throw new NotFoundException(MessageKey.of("event.notFound"));
         }
         requireOpen(event);
 
@@ -985,14 +986,14 @@ public class EventService {
         Event event = findJoinable(eventPublicId, user);
         Long eventId = event.getId();
         if (event.getOrganizer().getId().equals(user.getId())) {
-            throw new ConflictException("La organizadora va a su quedada; si no se va a hacer, cancélala");
+            throw new ConflictException(MessageKey.of("event.organizerGoes"));
         }
         blockService.lockPair(user.getId(), event.getOrganizer().getId());
         lockMembership(event, user);
         lockAndRefresh(event);
         requireNotBanned(event, user);
         if (!eventRepository.canView(eventId, user.getId()) || isBlockedFromEvent(event, user)) {
-            throw new NotFoundException("Evento no encontrado");
+            throw new NotFoundException(MessageKey.of("event.notFound"));
         }
         requireOpen(event);
 
@@ -1040,12 +1041,12 @@ public class EventService {
             return blocked ? null : toDetails(event, user, attendeeRepository.findStatus(eventId, user.getId()).orElse(null));
         }
         if (event.getOrganizer().getId().equals(user.getId())) {
-            throw new ConflictException("La organizadora no puede salir de su evento; si no se va a hacer, cancélalo");
+            throw new ConflictException(MessageKey.of("event.organizerCannotLeave"));
         }
         // BUG-154: in progress she can still leave; once it is over (or «¿Fuiste?» went out) there is nothing to leave
         if (event.getStatus() == EventStatus.SCHEDULED
                 && (event.getCelebratedAt() != null || statusAt(event, Instant.now()) == EventStatus.FINISHED)) {
-            throw new ConflictException("La quedada ya se ha celebrado");
+            throw new ConflictException(MessageKey.of("event.celebrated"));
         }
 
         cancelAttendance(event, current.get(), "LEFT");
@@ -1275,7 +1276,7 @@ public class EventService {
                 .filter(u -> u.getId().equals(organizerId) || !blockService.isBlockedEitherWay(organizerId, u.getId()))
                 .filter(u -> u.getId().equals(organizerId) || seriesRepository.isMember(series.getId(), u.getId()))
                 .map(UserAccount::getId)
-                .orElseThrow(() -> new NotFoundException("Solo puede ser anfitriona la organizadora o alguien apuntada a la serie"));
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("event.host.seriesOnly")));
     }
 
     /**
@@ -1380,11 +1381,11 @@ public class EventService {
         requireAttendanceOpen(event);
         EventAttendee attendee = attendeeRepository.findByEventIdAndUserId(event.getId(), user.getId())
                 .filter(a -> a.getStatus() == AttendeeStatus.GOING)
-                .orElseThrow(() -> new ForbiddenException("Solo pueden contestar las que iban a la quedada"));
+                .orElseThrow(() -> new ForbiddenException(MessageKey.of("event.attendance.attendeesOnly")));
         if (attendee.getAttendedSource() == AttendanceSource.ORGANIZER
                 || attendeeRepository.markOwnAttendance(event.getId(), user.getId(), attended, Instant.now()) == 0) {
             // Marked by the organizer, or she left in the meantime
-            throw new ConflictException("La organizadora ya ha marcado tu asistencia");
+            throw new ConflictException(MessageKey.of("event.attendance.alreadyMarked"));
         }
         return toDetails(event, user, AttendeeStatus.GOING);
     }
@@ -1397,7 +1398,7 @@ public class EventService {
     public void markAttendance(UUID eventPublicId, String username, boolean attended, UserAccount user) {
         Event event = findVisible(eventPublicId, user);
         if (!canManageAttendance(event, user)) {
-            throw new ForbiddenException("Solo la organizadora puede marcar quién fue");
+            throw new ForbiddenException(MessageKey.of("event.attendance.organizerOnly"));
         }
         requireAttendanceOpen(event);
         // Only someone going, with a visible account (not leaving, not blocked): anybody else is the same 404
@@ -1406,7 +1407,7 @@ public class EventService {
                 .map(u -> attendeeRepository.markAttendanceAsOrganizer(event.getId(), u.getId(), attended, Instant.now()) > 0)
                 .orElse(false);
         if (!marked) {
-            throw new NotFoundException("No está en esta quedada");
+            throw new NotFoundException(MessageKey.of("event.attendee.not"));
         }
     }
 
@@ -1425,7 +1426,7 @@ public class EventService {
         lockAndRefresh(event);
         EventStatus status = statusAt(event, Instant.now());
         if (status == EventStatus.CANCELLED || status == EventStatus.FINISHED) {
-            throw new ConflictException("La quedada ya no admite cambios de anfitriona");
+            throw new ConflictException(MessageKey.of("event.host.noChanges"));
         }
         if (username == null || username.isBlank()) {
             event.setHost(null);
@@ -1436,7 +1437,7 @@ public class EventService {
                     .filter(u -> u.getId().equals(organizerId) || !blockService.isBlockedEitherWay(organizerId, u.getId()))
                     .filter(u -> u.getId().equals(organizerId)
                             || attendeeRepository.findStatus(eventId, u.getId()).orElse(null) == AttendeeStatus.GOING)
-                    .orElseThrow(() -> new NotFoundException("Solo puede ser anfitriona alguien que va a la quedada"));
+                    .orElseThrow(() -> new NotFoundException(MessageKey.of("event.host.attendeesOnly")));
             event.setHost(userAccountRepository.getReferenceById(host.getId()));
         }
         eventRepository.saveAndFlush(event);
@@ -1468,9 +1469,9 @@ public class EventService {
     /** Celebrated (the question went out), not cancelled, and within the 7 days after it. */
     private static void requireAttendanceOpen(Event event) {
         if (!isAttendanceOpen(event, Instant.now())) {
-            throw new ConflictException(event.getCelebratedAt() == null
-                    ? "La quedada todavía no se ha celebrado"
-                    : "Ya no se puede cambiar la asistencia");
+            throw new ConflictException(MessageKey.of(event.getCelebratedAt() == null
+                    ? "event.attendance.notYet"
+                    : "event.attendance.closed"));
         }
     }
 
@@ -1508,7 +1509,7 @@ public class EventService {
         Long eventId = event.getId();
         if (status == AttendeeStatus.CANCELLED) {
             // Those who left or were removed are not public (BUG-120)
-            throw new BadRequestException("Solo se pueden listar las asistentes confirmadas, las que puede que vayan o la lista de espera");
+            throw new BadRequestException(MessageKey.of("event.attendees.listInvalid"));
         }
         Pageable page = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), MAX_PAGE));
         if (status == AttendeeStatus.WAITLIST && !eventRepository.findOrganizerId(eventId).map(user.getId()::equals).orElse(false)) {
@@ -1554,13 +1555,13 @@ public class EventService {
     private static void requireOpen(Event event) {
         EventStatus status = statusAt(event, Instant.now());
         if (status == EventStatus.DRAFT) {
-            throw new ConflictException("La quedada aún no está publicada");
+            throw new ConflictException(MessageKey.of("event.notPublished"));
         }
         if (status == EventStatus.CANCELLED) {
-            throw new ConflictException("El evento está cancelado");
+            throw new ConflictException(MessageKey.of("event.cancelled"));
         }
         if (status == EventStatus.FINISHED || !event.getStartsAt().isAfter(Instant.now())) {
-            throw new ConflictException("El evento ya ha empezado");
+            throw new ConflictException(MessageKey.of("event.started"));
         }
     }
 
@@ -1568,7 +1569,7 @@ public class EventService {
     public Event findVisible(UUID eventPublicId, UserAccount user) {
         Event event = findViewable(eventPublicId, user);
         if (isBlockedFromEvent(event, user)) {
-            throw new NotFoundException("Evento no encontrado");
+            throw new NotFoundException(MessageKey.of("event.notFound"));
         }
         return event;
     }
@@ -1576,9 +1577,9 @@ public class EventService {
     /** Like {@link #findVisible} but ignoring blocks: leaving a place must stay possible after a block (BUG-119). */
     Event findViewable(UUID eventPublicId, UserAccount user) {
         Event event = eventRepository.findByPublicId(eventPublicId)
-                .orElseThrow(() -> new NotFoundException("Evento no encontrado"));
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("event.notFound")));
         if (!canView(event, user)) {
-            throw new NotFoundException("Evento no encontrado");
+            throw new NotFoundException(MessageKey.of("event.notFound"));
         }
         return event;
     }
@@ -1590,7 +1591,7 @@ public class EventService {
     Event findJoinable(UUID eventPublicId, UserAccount user) {
         Event event = eventRepository.findByPublicId(eventPublicId)
                 .filter(found -> canViewIgnoringBan(found, user) && !isBlockedFromEvent(found, user))
-                .orElseThrow(() -> new NotFoundException("Evento no encontrado"));
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("event.notFound")));
         requireNotBanned(event, user);
         return event;
     }
@@ -1604,7 +1605,7 @@ public class EventService {
 
     void requireNotBanned(Event event, UserAccount user) {
         if (isBannedFrom(event, user)) {
-            throw new ForbiddenException("No puedes apuntarte a las quedadas de esta comunidad");
+            throw new ForbiddenException(MessageKey.of("event.join.communityNotAllowed"));
         }
     }
 
@@ -1623,13 +1624,13 @@ public class EventService {
     private Event findEditable(UUID eventPublicId, UserAccount user) {
         Event event = findVisible(eventPublicId, user);
         if (!canEdit(event, user)) {
-            throw new ForbiddenException("Solo la organizadora o la moderación de la comunidad pueden editar el evento");
+            throw new ForbiddenException(MessageKey.of("event.edit.forbidden"));
         }
         if (event.getStatus() == EventStatus.CANCELLED) {
-            throw new ConflictException("No se puede editar un evento cancelado");
+            throw new ConflictException(MessageKey.of("event.edit.cancelled"));
         }
         if (statusAt(event, Instant.now()) == EventStatus.FINISHED) {
-            throw new ConflictException("La quedada ya ha terminado");
+            throw new ConflictException(MessageKey.of("event.ended"));
         }
         return event;
     }
@@ -1745,41 +1746,41 @@ public class EventService {
 
     private static void validateEnd(Instant startsAt, Instant endsAt) {
         if (endsAt != null && !endsAt.isAfter(startsAt)) {
-            throw new BadRequestException("El evento tiene que terminar después de empezar");
+            throw new BadRequestException(MessageKey.of("event.endsAfterStart"));
         }
     }
 
     private static void validateSpan(Instant startsAt, Instant endsAt) {
         if (endsAt != null && endsAt.isAfter(startsAt.plus(MAX_SPAN))) {
             // BUG-191: or it would stay «En curso» for good and never be celebrated nor ask «¿Fuiste?»
-            throw new BadRequestException("Una quedada puede durar como mucho una semana");
+            throw new BadRequestException(MessageKey.of("event.duration.max"));
         }
     }
 
     /** BUG-190: a start too far ahead is a 400, not an overflow or a date PostgreSQL rejects (500). */
     public static void requireNotTooFar(Instant startsAt, Instant now) {
         if (startsAt.isAfter(now.plus(MAX_AHEAD))) {
-            throw new BadRequestException("La quedada no puede empezar dentro de más de tres años");
+            throw new BadRequestException(MessageKey.of("event.startsAt.tooFar"));
         }
     }
 
-    /** What a published event needs (T57b, Q-4), in the order of the form: code and what the button says is missing. */
+    /** What a published event needs (T57b, Q-4), in the order of the form: code and the key of what the button says is missing. */
     private static Map<String, String> missingToPublish(Event event) {
         Map<String, String> missing = new LinkedHashMap<>();
         if (event.getLatitude() == null || event.getLongitude() == null) {
-            missing.put("meetingPoint", "punto en el mapa");
+            missing.put("meetingPoint", "event.missing.meetingPoint");
         }
         if (isUndefinedPlace(event.getMeetingPointName())) {
-            missing.put("meetingPointName", "nombre del punto de encuentro");
+            missing.put("meetingPointName", "event.missing.meetingPointName");
         }
         if (event.getDistanceKm() == null) {
-            missing.put("distanceKm", "distancia");
+            missing.put("distanceKm", "event.missing.distanceKm");
         }
         if (event.getLevel() == null) {
-            missing.put("level", "nivel");
+            missing.put("level", "event.missing.level");
         }
         if (event.getTerrain() == null) {
-            missing.put("terrain", "terreno");
+            missing.put("terrain", "event.missing.terrain");
         }
         return missing;
     }
@@ -1847,13 +1848,13 @@ public class EventService {
             safe = false;
         }
         if (!safe) {
-            throw new BadRequestException("El enlace no es válido");
+            throw new BadRequestException(MessageKey.of("event.link.invalid"));
         }
     }
 
     static void validatePace(Integer min, Integer max) {
         if (min != null && max != null && min > max) {
-            throw new BadRequestException("El ritmo más rápido no puede ser mayor que el más lento");
+            throw new BadRequestException(MessageKey.of("event.pace.order"));
         }
     }
 
@@ -1865,7 +1866,7 @@ public class EventService {
 
     static void validateCoordinates(Double latitude, Double longitude) {
         if ((latitude == null) != (longitude == null)) {
-            throw new BadRequestException("Indica latitud y longitud, o ninguna de las dos");
+            throw new BadRequestException(MessageKey.of("event.coordinates.both"));
         }
     }
 

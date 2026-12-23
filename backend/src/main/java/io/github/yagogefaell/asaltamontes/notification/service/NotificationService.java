@@ -26,6 +26,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.common.identifier.UuidV7;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.notification.domain.Notification;
@@ -61,7 +62,7 @@ public class NotificationService {
     public static final int MAX_PAGE = 50;
     public static final int MAX_READ_IDS = 50;
 
-    static final String NOT_FOUND = "Notificación no encontrada";
+    static final MessageKey NOT_FOUND = MessageKey.of("notification.notFound");
     private static final int INSERT_BATCH = 500;
     private static final java.time.Duration FOLLOW_COOLDOWN = java.time.Duration.ofHours(24);
 
@@ -300,7 +301,7 @@ public class NotificationService {
         } else {
             // The position comes from her own row, not from the token, which only names it
             Notification at = notificationRepository.findByPublicIdAndRecipientId(cursor.publicId(), userId)
-                    .orElseThrow(() -> new BadRequestException("Cursor no válido"));
+                    .orElseThrow(() -> new BadRequestException(MessageKey.of("error.cursor.invalid")));
             ids = notificationRepository.findPageBeforeIds(userId, at.getCreatedAt(), at.getId(), pageSize + 1);
         }
         boolean hasMore = ids.size() > pageSize;
@@ -332,7 +333,7 @@ public class NotificationService {
         boolean all = Boolean.TRUE.equals(request.all());
         boolean hasIds = request.ids() != null && !request.ids().isEmpty();
         if (all == hasIds) {
-            throw new BadRequestException("Indica ids o all: true");
+            throw new BadRequestException(MessageKey.of("notification.read.idsOrAll"));
         }
         Instant now = Instant.now();
         if (all) {
@@ -340,10 +341,10 @@ public class NotificationService {
             return;
         }
         if (request.ids().size() > MAX_READ_IDS) {
-            throw new BadRequestException("Máximo " + MAX_READ_IDS + " notificaciones por petición");
+            throw new BadRequestException(MessageKey.of("notification.read.max", String.valueOf(MAX_READ_IDS)));
         }
         if (request.ids().contains(null)) {
-            throw new BadRequestException("Identificador no válido");
+            throw new BadRequestException(MessageKey.of("notification.id.invalid"));
         }
         Set<UUID> ids = new LinkedHashSet<>(request.ids());
         if (notificationRepository.countByRecipientIdAndPublicIdIn(userId, ids) != ids.size()) {
@@ -370,14 +371,14 @@ public class NotificationService {
     @Transactional
     public NotificationPreferencesDto updatePreferences(Long userId, UpdatePreferencesRequest request) {
         if (request.types() == null && request.chatMessages() == null && request.pushPreview() == null) {
-            throw new BadRequestException("Indica qué quieres cambiar");
+            throw new BadRequestException(MessageKey.of("error.nothingToChange"));
         }
         Map<NotificationType, Boolean> changes = new LinkedHashMap<>();
         Map<String, Boolean> requested = request.types() == null ? Map.of() : request.types();
         for (Map.Entry<String, Boolean> entry : requested.entrySet()) {
             NotificationType type = parseType(entry.getKey());
             if (entry.getValue() == null) {
-                throw new BadRequestException("El valor de " + entry.getKey() + " tiene que ser verdadero o falso");
+                throw new BadRequestException(MessageKey.of("notification.preference.boolean", entry.getKey()));
             }
             changes.put(type, entry.getValue());
         }
@@ -392,7 +393,7 @@ public class NotificationService {
         try {
             return NotificationType.valueOf(name);
         } catch (IllegalArgumentException | NullPointerException e) {
-            throw new BadRequestException("Tipo de notificación desconocido");
+            throw new BadRequestException(MessageKey.of("notification.type.unknown"));
         }
     }
 

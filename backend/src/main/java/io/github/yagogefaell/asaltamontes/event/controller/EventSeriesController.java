@@ -18,6 +18,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.event.dto.CancelEventDto;
 import io.github.yagogefaell.asaltamontes.event.dto.EventDetailsDto;
 import io.github.yagogefaell.asaltamontes.event.service.EventSeriesService;
@@ -75,7 +76,7 @@ public class EventSeriesController {
             @PathVariable UUID eventId,
             @RequestBody JsonNode body) {
         if (body == null || !body.isObject() || body.isEmpty()) {
-            throw new BadRequestException("Indica qué quieres cambiar");
+            throw new BadRequestException(MessageKey.of("error.nothingToChange"));
         }
         ObjectNode fields = ((ObjectNode) body).deepCopy();
         JsonNode time = fields.remove("time");
@@ -84,7 +85,7 @@ public class EventSeriesController {
         boolean hasHost = fields.has("host");
         JsonNode host = fields.remove("host");
         if (host != null && !host.isNull() && !host.isTextual()) {
-            throw new BadRequestException("La anfitriona se indica con su nombre de usuaria");
+            throw new BadRequestException(MessageKey.of("event.series.host.byUsername"));
         }
         SeriesChanges changes = new SeriesChanges(updateEventReader.read(fields), parseTime(time), hasEndsOn,
                 parseDate(endsOn), hasHost, host == null || host.isNull() ? null : host.asText());
@@ -111,7 +112,7 @@ public class EventSeriesController {
         } catch (DateTimeParseException e) {
             // the 400 below
         }
-        throw new BadRequestException("La hora no es válida: usa HH:mm");
+        throw new BadRequestException(MessageKey.of("event.series.time.invalid"));
     }
 
     private static LocalDate parseDate(JsonNode node) {
@@ -125,6 +126,6 @@ public class EventSeriesController {
         } catch (DateTimeParseException e) {
             // the 400 below
         }
-        throw new BadRequestException("La fecha de fin no es válida: usa AAAA-MM-DD");
+        throw new BadRequestException(MessageKey.of("event.series.until.invalid"));
     }
 }

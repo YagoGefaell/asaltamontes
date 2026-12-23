@@ -1,5 +1,6 @@
 package io.github.yagogefaell.asaltamontes.community.service;
 
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.event.service.EventService;
 import io.github.yagogefaell.asaltamontes.media.domain.MediaPurpose;
 import io.github.yagogefaell.asaltamontes.media.service.MediaReferenceService;
@@ -99,7 +100,7 @@ public class CommunityService {
         verifiedGuard.require(currentUser);
         String name = SlugGenerator.requireValidName(request.name());
         if (communityRepository.existsByNameIgnoreCase(name)) {
-            throw new ConflictException("Ya existe una comunidad con ese nombre");
+            throw new ConflictException(MessageKey.of("community.name.taken"));
         }
 
         // The creator becomes OWNER, so she may set the cover; the image must be hers
@@ -164,9 +165,9 @@ public class CommunityService {
     public CommunityDetailsDto getCommunity(String slugOrName, UserAccount currentUser) {
         CommunityDetailsDto details = communityRepository.findCommunityBySlug(slugOrName, currentUser.getId())
             .or(() -> communityRepository.findCommunityByName(SlugGenerator.normalizeName(slugOrName), currentUser.getId()))
-            .orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
+            .orElseThrow(() -> new NotFoundException(MessageKey.of("community.notFound")));
         Long communityId = communityRepository.findIdByPublicId(details.id())
-            .orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
+            .orElseThrow(() -> new NotFoundException(MessageKey.of("community.notFound")));
         // T65a: an expelled user is kept out of everything of the community (D-078): no captains
         boolean banned = details.role() == null && communityMemberRepository.findStatus(communityId, currentUser.getId())
             .filter(status -> status == MemberStatus.BANNED).isPresent();
@@ -194,7 +195,7 @@ public class CommunityService {
         Long communityId = communityRepository.findIdByPublicId(communityPublicId)
                 .filter(id -> communityMemberRepository.findStatus(id, currentUser.getId())
                         .filter(status -> status != MemberStatus.BANNED).isPresent())
-                .orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("community.notFound")));
         Page<CommunityMemberDto> members = communityRepository.findMembersExcept(communityId, currentUser.getId(), MEMBER_SORT.apply(pageable));
         // Banned members are not listed; the muted mark is only for the moderation (BUG-067)
         return communityMemberRepository.isModerator(communityId, currentUser.getId())
@@ -217,13 +218,13 @@ public class CommunityService {
         // Shared lock (BUG-152, BUG-161): a delete or a merge in progress holds the row; once it commits the community
         // is not found, so no member or request (requestToJoin runs under this lock) lands in the empty one
         Long communityId = communityRepository.findForShareByPublicId(communityPublicId)
-                .orElseThrow(() -> new NotFoundException("Comunidad no encontrada")).getId();
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("community.notFound"))).getId();
         communityMemberRepository.findStatus(communityId, currentUser.getId()).ifPresent(status -> {
             if (status == MemberStatus.BANNED) {
                 // The message is neutral, but the 403 (vs 201/409) does tell her she is banned; accepted by Yago (BUG-067)
-                throw new ForbiddenException("No puedes unirte a esta comunidad");
+                throw new ForbiddenException(MessageKey.of("community.join.notAllowed"));
             }
-            throw new ConflictException("Ya eres miembro de esta comunidad");
+            throw new ConflictException(MessageKey.of("community.join.already"));
         });
 
         Community community = communityRepository.getReferenceById(communityId);
@@ -266,8 +267,8 @@ public class CommunityService {
             if (until.isAfter(now)) {
                 long seconds = Math.max(1, Duration.between(now, until).toSeconds() + 1);
                 long days = (seconds + 86_399) / 86_400;
-                throw new TooManyRequestsException("Tu solicitud fue rechazada. Podrás volver a solicitarlo en "
-                        + days + (days == 1 ? " día" : " días"), seconds);
+                throw new TooManyRequestsException(MessageKey.of(days == 1 ? "community.join.cooldown.one" : "community.join.cooldown.other",
+                        String.valueOf(days)), seconds);
             }
         });
     }
@@ -283,7 +284,7 @@ public class CommunityService {
             if (joinRequestRepository.deleteRequest(communityId, currentUser.getId()) > 0) {
                 return;
             }
-            throw new NotFoundException("No eres miembro de esta comunidad");
+            throw new NotFoundException(MessageKey.of("community.member.not"));
         }
         communityRepository.decrementMemberCount(communityId);
         communityChat.removeMember(communityId, currentUser.getId(), "LEFT");
@@ -295,7 +296,7 @@ public class CommunityService {
     public void deleteCommunity(UUID communityPublicId, UserAccount currentUser) {
         Long communityId = internalId(communityPublicId);
         if (!isOwner(communityId, currentUser)) {
-            throw new ForbiddenException("Solo la propietaria puede borrar la comunidad");
+            throw new ForbiddenException(MessageKey.of("community.delete.ownerOnly"));
         }
         retire(communityId, true);
     }
@@ -307,10 +308,10 @@ public class CommunityService {
      * a members-only one is still seen only by whoever was in it, never by anyone new, and the expelled stay out.
      */
     private void retire(Long communityId, boolean freeName) {
-        Community locked = communityRepository.lockById(communityId).orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
+        Community locked = communityRepository.lockById(communityId).orElseThrow(() -> new NotFoundException(MessageKey.of("community.notFound")));
         // Deleted or merged by someone else while waiting for the lock
         if (locked.getDeletedAt() != null || locked.getMergedIntoId() != null) {
-            throw new NotFoundException("Comunidad no encontrada");
+            throw new NotFoundException(MessageKey.of("community.notFound"));
         }
         eventService.releaseCommunityEvents(communityId);
         communityChat.deleteChat(communityId);
@@ -375,6 +376,6 @@ public class CommunityService {
     /** Internal id of a community given by its public id (D-021); 404 if it does not exist. */
     private Long internalId(UUID communityPublicId) {
         return communityRepository.findIdByPublicId(communityPublicId)
-                .orElseThrow(() -> new NotFoundException("Comunidad no encontrada"));
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("community.notFound")));
     }
 }

@@ -35,7 +35,7 @@ class PushDeviceControllerTest {
         RateLimitProperties properties = new RateLimitProperties();
         PushTestService testService = mock(PushTestService.class);
         UUID device = UUID.randomUUID();
-        when(testService.send(any(), any())).thenReturn(new io.github.yagogefaell.asaltamontes.push.dto.PushTestResultDto("DELIVERED", 201, null, "ok"));
+        when(testService.send(any(), any(), any())).thenReturn(new io.github.yagogefaell.asaltamontes.push.dto.PushTestResultDto("DELIVERED", 201, null, "ok"));
         PushDeviceController controller = new PushDeviceController(mock(PushDeviceService.class), testService, new RateLimiter(), properties);
         UserAccount me = new UserAccount();
         me.setId(1L);
@@ -43,10 +43,10 @@ class PushDeviceControllerTest {
         other.setId(2L);
 
         for (int i = 0; i < 3; i++) {
-            assertThat(controller.test(me, device).result()).isEqualTo("DELIVERED");
+            assertThat(controller.test(me, device, null).result()).isEqualTo("DELIVERED");
         }
-        assertThatThrownBy(() -> controller.test(me, device)).isInstanceOf(TooManyRequestsException.class);
-        assertThat(controller.test(other, device).result()).isEqualTo("DELIVERED");
+        assertThatThrownBy(() -> controller.test(me, device, null)).isInstanceOf(TooManyRequestsException.class);
+        assertThat(controller.test(other, device, null).result()).isEqualTo("DELIVERED");
     }
 
     @Test

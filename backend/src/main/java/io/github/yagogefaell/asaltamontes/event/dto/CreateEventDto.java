@@ -25,45 +25,45 @@ import jakarta.validation.constraints.Size;
  * publishes it and needs a real meeting point, distance, level and terrain (422 otherwise). Absent: as true (BUG-151).
  */
 public record CreateEventDto(
-    @NotBlank(message = "El título es obligatorio")
-    @Size(max = 120, message = "El título no puede superar los 120 caracteres")
+    @NotBlank(message = "{validation.event.title.required}")
+    @Size(max = 120, message = "{validation.event.title.size}")
     String title,
 
-    @Size(max = 4000, message = "La descripción no puede superar los 4000 caracteres")
+    @Size(max = 4000, message = "{validation.event.description.size}")
     String description,
 
-    @NotNull(message = "El tipo de evento es obligatorio")
+    @NotNull(message = "{validation.event.type.required}")
     EventType type,
 
-    @NotNull(message = "La fecha de inicio es obligatoria")
+    @NotNull(message = "{validation.event.startsAt.required}")
     Instant startsAt,
 
     Instant endsAt,
 
-    @NotBlank(message = "La zona horaria es obligatoria")
-    @Size(max = 40, message = "Zona horaria no válida")
+    @NotBlank(message = "{validation.event.timezone.required}")
+    @Size(max = 40, message = "{validation.event.timezone.invalid}")
     String timezone,
 
-    @Size(max = 200, message = "El punto de encuentro no puede superar los 200 caracteres")
+    @Size(max = 200, message = "{validation.event.meetingPoint.size}")
     String meetingPointName,
 
-    @DecimalMin(value = "-90", message = "Latitud no válida") @DecimalMax(value = "90", message = "Latitud no válida")
+    @DecimalMin(value = "-90", message = "{validation.lat.invalid}") @DecimalMax(value = "90", message = "{validation.lat.invalid}")
     Double latitude,
 
-    @DecimalMin(value = "-180", message = "Longitud no válida") @DecimalMax(value = "180", message = "Longitud no válida")
+    @DecimalMin(value = "-180", message = "{validation.lng.invalid}") @DecimalMax(value = "180", message = "{validation.lng.invalid}")
     Double longitude,
 
-    @Size(max = 80, message = "La ciudad no puede superar los 80 caracteres")
+    @Size(max = 80, message = "{validation.event.city.size}")
     String city,
 
-    @DecimalMin(value = "0.1", message = "La distancia debe ser positiva")
-    @DecimalMax(value = "9999.9", message = "Distancia no válida")
+    @DecimalMin(value = "0.1", message = "{validation.event.distance.positive}")
+    @DecimalMax(value = "9999.9", message = "{validation.event.distance.invalid}")
     BigDecimal distanceKm,
 
-    @Min(value = 0, message = "El desnivel no puede ser negativo") @Max(value = 20000, message = "Desnivel no válido")
+    @Min(value = 0, message = "{validation.event.elevation.negative}") @Max(value = 20000, message = "{validation.event.elevation.invalid}")
     Integer elevationGainM,
 
-    @Min(value = 1, message = "Debe haber al menos una plaza") @Max(value = 500, message = "Como máximo 500 plazas")
+    @Min(value = 1, message = "{validation.event.capacity.min}") @Max(value = 500, message = "{validation.event.capacity.max}")
     Integer capacity,
 
     EventVisibility visibility,
@@ -74,23 +74,23 @@ public record CreateEventDto(
 
     EventTerrain terrain,
 
-    @Min(value = 120, message = "Ritmo no válido") @Max(value = 1200, message = "Ritmo no válido")
+    @Min(value = 120, message = "{validation.event.pace.invalid}") @Max(value = 1200, message = "{validation.event.pace.invalid}")
     Integer paceMinSPerKm,
 
-    @Min(value = 120, message = "Ritmo no válido") @Max(value = 1200, message = "Ritmo no válido")
+    @Min(value = 120, message = "{validation.event.pace.invalid}") @Max(value = 1200, message = "{validation.event.pace.invalid}")
     Integer paceMaxSPerKm,
 
     Boolean noOneLeftBehind,
 
-    @Min(value = 1, message = "La duración debe ser de al menos un minuto") @Max(value = 10080, message = "Como máximo una semana")
+    @Min(value = 1, message = "{validation.event.duration.min}") @Max(value = 10080, message = "{validation.event.duration.max}")
     Integer durationMin,
 
-    @Size(max = 500, message = "El enlace de la ruta no puede superar los 500 caracteres")
-    @Pattern(regexp = EventLinks.HTTPS, message = "El enlace de la ruta debe empezar por https://")
+    @Size(max = 500, message = "{validation.event.routeUrl.size}")
+    @Pattern(regexp = EventLinks.HTTPS, message = "{validation.event.routeUrl.pattern}")
     String routeUrl,
 
-    @Size(max = 500, message = "El enlace de inscripción no puede superar los 500 caracteres")
-    @Pattern(regexp = EventLinks.HTTPS, message = "El enlace de inscripción debe empezar por https://")
+    @Size(max = 500, message = "{validation.event.registrationUrl.size}")
+    @Pattern(regexp = EventLinks.HTTPS, message = "{validation.event.registrationUrl.pattern}")
     String externalUrl,
 
     Boolean hostedByCommunity,
@@ -105,15 +105,15 @@ public record CreateEventDto(
     // (with an optional note) and where they regroup. All optional
     UUID meetingPointPhotoMediaId,
 
-    @Size(max = 300, message = "«Qué llevar» no puede superar los 300 caracteres")
+    @Size(max = 300, message = "{validation.event.whatToBring.size}")
     String whatToBring,
 
     Boolean hasStop,
 
-    @Size(max = 120, message = "La parada no puede superar los 120 caracteres")
+    @Size(max = 120, message = "{validation.event.stop.size}")
     String stopNote,
 
-    @Size(max = 200, message = "El punto de reagrupamiento no puede superar los 200 caracteres")
+    @Size(max = 200, message = "{validation.event.regroupPoint.size}")
     String regroupPoint,
 
     // T80a (D-065): it repeats every week or every two weeks; absent = a single event
@@ -121,7 +121,7 @@ public record CreateEventDto(
     RepeatDto repeat,
 
     // T84 (D-066.6): slugs of the active list, at most 3; absent or empty = none
-    @Size(max = 3, message = "Como máximo 3 etiquetas")
+    @Size(max = 3, message = "{validation.event.tags.max}")
     java.util.List<String> tags
 ) {
 

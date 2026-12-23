@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityMember;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityRole;
 import io.github.yagogefaell.asaltamontes.community.domain.MemberStatus;
@@ -36,8 +37,8 @@ import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 public class CommunityFiguresService {
 
     static final int WEEKS = 12;
-    static final String NOT_FOUND = "Comunidad no encontrada";
-    static final String FORBIDDEN = "Solo las capitanas de una comunidad verificada ven sus cifras";
+    static final MessageKey NOT_FOUND = MessageKey.of("community.notFound");
+    static final MessageKey FORBIDDEN = MessageKey.of("community.figures.captainsOnly");
 
     private static final ZoneId MADRID = ZoneId.of("Europe/Madrid");
     private static final String TZ = "'Europe/Madrid'";

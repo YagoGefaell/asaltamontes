@@ -12,6 +12,7 @@ import io.github.yagogefaell.asaltamontes.analytics.service.ProductEventRecorded
 import io.github.yagogefaell.asaltamontes.auth.service.VerifiedGuard;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
 import io.github.yagogefaell.asaltamontes.report.domain.Report;
 import io.github.yagogefaell.asaltamontes.report.domain.ReportReason;
@@ -49,7 +50,7 @@ public class ReportService {
             details = null;
         }
         if (dto.reason() == ReportReason.OTHER && details == null) {
-            throw new BadRequestException("Cuéntanos qué ocurre para poder revisarlo");
+            throw new BadRequestException(MessageKey.of("report.reason.required"));
         }
 
         ResolvedTarget target = resolver.resolve(reporter, dto.targetType(), dto.target());
@@ -61,7 +62,7 @@ public class ReportService {
         // Not for accounts: a victim must be able to report again if the harassment goes on
         if (dto.targetType() != ReportTargetType.USER
                 && reportRepository.existsDismissedSince(reporter.getId(), dto.targetType(), target.targetId(), Instant.now().minus(DISMISSED_COOLDOWN))) {
-            throw new ConflictException("Ya revisamos tu denuncia sobre esto y no encontramos motivo para actuar");
+            throw new ConflictException(MessageKey.of("report.alreadyReviewed"));
         }
 
         Report report = new Report();
@@ -89,6 +90,6 @@ public class ReportService {
     }
 
     private static ConflictException alreadyReported() {
-        return new ConflictException("Ya has denunciado esto. Lo estamos revisando");
+        return new ConflictException(MessageKey.of("report.already"));
     }
 }

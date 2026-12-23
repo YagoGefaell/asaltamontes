@@ -6,11 +6,11 @@ import jakarta.validation.constraints.Size;
 
 /** Body of the owner's request. The link is optional and only http(s): it is shown as text, never opened by us. */
 public record VerificationRequestInputDto(
-    @NotBlank(message = "Cuéntanos por qué tu comunidad debería estar verificada")
-    @Size(max = 1000, message = "El motivo no puede superar los 1000 caracteres")
+    @NotBlank(message = "{validation.verification.reason.required}")
+    @Size(max = 1000, message = "{validation.verification.reason.size}")
     String reason,
 
-    @Size(max = 300, message = "El enlace no puede superar los 300 caracteres")
-    @Pattern(regexp = "^(?i)https?://\\S+$", message = "El enlace debe empezar por http:// o https://")
+    @Size(max = 300, message = "{validation.verification.link.size}")
+    @Pattern(regexp = "^(?i)https?://\\S+$", message = "{validation.verification.link.pattern}")
     String link
 ) {}

@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 
 /** {@code pageUrl} is the path the user was on; the query and the fragment are dropped on the server. */
 public record CreateFeedbackDto(
-        @NotNull(message = "Elige una categoría") FeedbackCategory category,
-        @NotBlank(message = "Cuéntanos algo") @Size(max = 2000, message = "Máximo 2000 caracteres") String message,
+        @NotNull(message = "{validation.feedback.category.required}") FeedbackCategory category,
+        @NotBlank(message = "{feedback.text.required}") @Size(max = 2000, message = "{validation.size2000}") String message,
         @Size(max = 500) String pageUrl) {
 }

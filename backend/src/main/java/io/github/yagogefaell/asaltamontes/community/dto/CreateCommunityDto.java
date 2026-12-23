@@ -9,15 +9,15 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record CreateCommunityDto(
-    @NotBlank(message = "El nombre de la comunidad es obligatorio")
-    @Size(max = 100, message = "El nombre no puede superar los 100 caracteres")
+    @NotBlank(message = "{validation.community.name.required}")
+    @Size(max = 100, message = "{validation.community.name.size}")
     String name,
 
-    @Size(max = 500, message = "La descripción no puede superar los 500 caracteres")
+    @Size(max = 500, message = "{validation.community.description.size}")
     String description,
 
     // Only a URL of one of our own uploads is accepted (BUG-057); coverMediaId is the preferred way
-    @Size(max = 255, message = "La URL de la imagen no puede superar los 255 caracteres")
+    @Size(max = 255, message = "{validation.imageUrl.size}")
     String imageUrl,
 
     UUID coverMediaId,
@@ -26,7 +26,7 @@ public record CreateCommunityDto(
     CommunityVisibility visibility,
 
     // D-081: its town, required; the zone comes from it (city and province of the community are taken from here)
-    @NotNull(message = "Elige el lugar de la comunidad")
+    @NotNull(message = "{validation.community.place.required}")
     @Valid
     PlaceInputDto place
 ) {

@@ -8,6 +8,7 @@ import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidTokenException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import java.util.Collections;
 
 @Component
@@ -27,10 +28,10 @@ public class GoogleTokenVerifier {
         
         try {
             GoogleIdToken idToken = verifier.verify(token);
-            if (idToken == null) throw new InvalidTokenException("Token de Google inválido");
+            if (idToken == null) throw new InvalidTokenException(MessageKey.of("auth.google.tokenInvalid"));
             return idToken.getPayload();
         } catch (Exception e) {
-            throw new InvalidTokenException("Error al verificar token con Google");
+            throw new InvalidTokenException(MessageKey.of("auth.google.verifyFailed"));
         }
     }
 }

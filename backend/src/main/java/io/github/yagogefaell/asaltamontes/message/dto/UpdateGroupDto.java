@@ -12,10 +12,10 @@ import jakarta.validation.constraints.Size;
  * fields sent, which a record alone cannot tell from null.
  */
 public record UpdateGroupDto(
-    @Size(max = 80, message = "El nombre del grupo no puede superar los 80 caracteres")
+    @Size(max = 80, message = "{validation.group.name.size}")
     String groupName,
 
-    @Size(max = 255, message = "La URL de la imagen no puede superar los 255 caracteres")
+    @Size(max = 255, message = "{validation.imageUrl.size}")
     String groupImage,
 
     java.util.UUID groupMediaId,

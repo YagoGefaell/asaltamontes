@@ -5,5 +5,5 @@ import jakarta.validation.constraints.NotNull;
 
 /** New role of a member: MODERATOR or MEMBER (ownership has its own endpoint). */
 public record ChangeRoleDto(
-    @NotNull(message = "El rol es obligatorio") CommunityRole role
+    @NotNull(message = "{validation.role.required}") CommunityRole role
 ) {}

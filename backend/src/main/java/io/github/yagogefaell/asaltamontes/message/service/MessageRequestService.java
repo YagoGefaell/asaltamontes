@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.message.domain.RequestState;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatSummaryDto;
@@ -40,8 +41,9 @@ public class MessageRequestService {
     public static final Duration DELETED_VETO = Duration.ofDays(30);
     public static final int MAX_PAGE = 50;
     /** The same while pending and once deleted: she must not learn that it was deleted. */
+    /** In Spanish; the error goes by its key, {@code message.request.awaitingAcceptance} (T131c). */
     public static final String AWAITING_ACCEPTANCE = "Podrás escribir más cuando acepte tu mensaje.";
-    static final String NOT_FOUND = "Solicitud no encontrada";
+    static final MessageKey NOT_FOUND = MessageKey.of("request.notFound");
     /** How long after its end a shared event still makes them acquaintances (rule 1). */
     static final int SHARED_EVENT_DAYS = 30;
 
@@ -117,7 +119,7 @@ public class MessageRequestService {
     @Transactional
     public boolean beforeSend(Long conversationId, UUID conversationPublicId, Long senderId, Long otherId) {
         RequestState mine = participantRepository.findRequest(conversationId, senderId)
-                .orElseThrow(() -> new NotFoundException("Chat no encontrado")).state();
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("message.chat.notFound"))).state();
         if (mine != null) {
             accept(conversationId, conversationPublicId, senderId, otherId, mine);
         }
@@ -130,7 +132,7 @@ public class MessageRequestService {
             return false;
         }
         if (other.state() == RequestState.DELETED) {
-            throw new ForbiddenException(AWAITING_ACCEPTANCE);
+            throw new ForbiddenException(MessageKey.of("message.request.awaitingAcceptance"));
         }
         if (participantRepository.useRequestMessage(conversationId, otherId) == 1) {
             return true;
@@ -140,7 +142,7 @@ public class MessageRequestService {
         if (current == null) {
             return false;
         }
-        throw new ForbiddenException(AWAITING_ACCEPTANCE);
+        throw new ForbiddenException(MessageKey.of("message.request.awaitingAcceptance"));
     }
 
     /** Her pending requests, most recent first; for the next page, before = nextBefore (opaque, D-021). */
@@ -151,9 +153,9 @@ public class MessageRequestService {
         if (cursor != null) {
             // Only a chat of hers, and always with a message: requests without one are not listed
             beforeId = conversationRepository.findIdByPublicIdAndParticipantId(cursor.publicId(), userId)
-                    .orElseThrow(() -> new BadRequestException("Cursor no válido"));
+                    .orElseThrow(() -> new BadRequestException(MessageKey.of("error.cursor.invalid")));
             if (cursor.order() == null) {
-                throw new BadRequestException("Cursor no válido");
+                throw new BadRequestException(MessageKey.of("error.cursor.invalid"));
             }
         }
         int pageSize = Math.clamp(limit, 1, MAX_PAGE);

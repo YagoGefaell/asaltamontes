@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility;
 import io.github.yagogefaell.asaltamontes.event.domain.Event;
@@ -47,7 +48,7 @@ public class EventPhotoService {
     /** Photos per person and event: a memory, not an album. */
     static final int MAX_PHOTOS_PER_PERSON = 10;
 
-    private static final String NOT_FOUND = "Foto no encontrada";
+    private static final MessageKey NOT_FOUND = MessageKey.of("event.photo.notFound");
 
     private final EventService eventService;
     private final EventRepository eventRepository;
@@ -65,12 +66,12 @@ public class EventPhotoService {
         // One after the other per event, so the limit cannot be passed by uploading several at once
         eventRepository.lockById(event.getId());
         if (photoRepository.countByEventIdAndUploaderId(event.getId(), user.getId()) >= MAX_PHOTOS_PER_PERSON) {
-            throw new ConflictException("Ya has subido " + MAX_PHOTOS_PER_PERSON + " fotos de esta quedada");
+            throw new ConflictException(MessageKey.of("event.photo.maxPerPerson", String.valueOf(MAX_PHOTOS_PER_PERSON)));
         }
         // Hers, uploaded for this (404 / 400 otherwise); share-locked until the commit, so the cleanup cannot remove it
         UUID linked = mediaReferences.link(mediaId, null, MediaPurpose.EVENT_PHOTO, user.getId(), null).mediaId();
         if (photoRepository.findByMediaId(linked).isPresent()) {
-            throw new ConflictException("Esa foto ya está en una quedada");
+            throw new ConflictException(MessageKey.of("event.photo.alreadyUsed"));
         }
         Media media = mediaRepository.findById(linked).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         EventPhoto photo = photoRepository.save(new EventPhoto(event.getId(), linked, user.getId()));
@@ -143,7 +144,7 @@ public class EventPhotoService {
         Event event = eventService.findVisible(eventPublicId, user);
         boolean went = attendeeRepository.findAttended(event.getId(), user.getId()).map(Boolean.TRUE::equals).orElse(false);
         if (!went) {
-            throw new ForbiddenException("Solo para quienes fueron a la quedada");
+            throw new ForbiddenException(MessageKey.of("event.photo.attendeesOnly"));
         }
         return event;
     }

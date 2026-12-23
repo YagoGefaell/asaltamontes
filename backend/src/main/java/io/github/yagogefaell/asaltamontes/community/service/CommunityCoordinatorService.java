@@ -18,6 +18,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityMember;
@@ -52,8 +53,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class CommunityCoordinatorService {
 
-    private static final String NOT_FOUND = "Comunidad no encontrada";
-    private static final String NO_MEMBER = "Usuaria no encontrada en esta comunidad";
+    private static final MessageKey NOT_FOUND = MessageKey.of("community.notFound");
+    private static final MessageKey NO_MEMBER = MessageKey.of("community.member.notFound");
     private static final int MAX_CAPTAINS = 100;
     private static final int DEFAULT_PAGE = 20;
     private static final int MAX_PAGE = 50;
@@ -94,7 +95,7 @@ public class CommunityCoordinatorService {
         requireNotBanned(member);
         requireUsable(user);
         if (member.getDesignatedAt() != null) {
-            throw new ConflictException("Ya es coordinadora de esta comunidad");
+            throw new ConflictException(MessageKey.of("community.coordinator.already"));
         }
         CommunityRole before = member.getRole();
         if (before == CommunityRole.MEMBER) {
@@ -114,10 +115,10 @@ public class CommunityCoordinatorService {
                 .orElseThrow(() -> new NotFoundException(NO_MEMBER));
         Community community = lockVerified(communityId);
         if (member.getRole() == CommunityRole.OWNER) {
-            throw new ConflictException("Para retirar a la propietaria, transfiere antes la propiedad");
+            throw new ConflictException(MessageKey.of("community.coordinator.ownerTransferFirst"));
         }
         if (member.getRole() != CommunityRole.MODERATOR || member.getStatus() == MemberStatus.BANNED) {
-            throw new ConflictException("No es capitana de esta comunidad");
+            throw new ConflictException(MessageKey.of("community.captain.not"));
         }
         String note = member.getDesignatedAt() != null ? "MODERATOR (designada) → MEMBER" : "MODERATOR → MEMBER";
         member.setRole(CommunityRole.MEMBER);
@@ -137,7 +138,7 @@ public class CommunityCoordinatorService {
         UserAccount user = user(username);
         Long ownerId = memberRepository.findOwnerIds(communityId, Limit.of(1)).stream().findFirst().orElse(null);
         if (user.getId().equals(ownerId)) {
-            throw new ConflictException("Ya es la propietaria");
+            throw new ConflictException(MessageKey.of("community.owner.already"));
         }
         // Both rows locked in a fixed order (by user id), as the owner's own transfer does
         CommunityMember target;
@@ -153,7 +154,7 @@ public class CommunityCoordinatorService {
         }
         Community community = lockVerified(communityId);
         if (ownerId != null && (owner == null || owner.getRole() != CommunityRole.OWNER)) {
-            throw new ConflictException("La propietaria acaba de cambiar. Recarga y vuelve a intentarlo");
+            throw new ConflictException(MessageKey.of("community.owner.justChanged"));
         }
         if (target == null) {
             throw new NotFoundException(NO_MEMBER);
@@ -181,7 +182,7 @@ public class CommunityCoordinatorService {
         int size = limit == null ? DEFAULT_PAGE : Math.clamp(limit, 1, MAX_PAGE);
         OpaqueCursor cursor = OpaqueCursor.decode(before, OpaqueCursor.OWNER_RULE);
         if (cursor != null && cursor.order() == null) {
-            throw new BadRequestException("Cursor no válido");
+            throw new BadRequestException(MessageKey.of("error.cursor.invalid"));
         }
         Instant at = cursor == null ? Instant.EPOCH : cursor.order().toInstant(ZoneOffset.UTC);
         UUID after = cursor == null ? new UUID(0, 0) : cursor.publicId();
@@ -218,7 +219,7 @@ public class CommunityCoordinatorService {
 
     private static void requireAdmin(UserAccount actor) {
         if (actor == null || actor.getRole() != UserAccountRole.ADMIN) {
-            throw new ForbiddenException("No tienes permiso para esto");
+            throw new ForbiddenException(MessageKey.of("error.forbiddenShort"));
         }
     }
 
@@ -229,7 +230,7 @@ public class CommunityCoordinatorService {
     private Community lockVerified(Long communityId) {
         Community community = communityRepository.lockById(communityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         if (community.getVerifiedAt() == null) {
-            throw new ConflictException("Solo se designan coordinadoras en comunidades verificadas");
+            throw new ConflictException(MessageKey.of("community.coordinator.verifiedOnly"));
         }
         return community;
     }
@@ -241,14 +242,14 @@ public class CommunityCoordinatorService {
 
     private static void requireNotBanned(CommunityMember member) {
         if (member.getStatus() == MemberStatus.BANNED) {
-            throw new ConflictException("La usuaria está expulsada de la comunidad");
+            throw new ConflictException(MessageKey.of("community.member.banned"));
         }
     }
 
     /** A suspended account, or one waiting for deletion, cannot be made a coordinator. */
     private static void requireUsable(UserAccount user) {
         if (user.isSuspended() || user.isDeactivated() || user.isStaff()) {
-            throw new ConflictException("Esta cuenta no puede ser coordinadora ahora");
+            throw new ConflictException(MessageKey.of("community.coordinator.notEligible"));
         }
     }
 

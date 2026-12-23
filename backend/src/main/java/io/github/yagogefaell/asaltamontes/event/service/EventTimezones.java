@@ -4,6 +4,7 @@ import java.time.DateTimeException;
 import java.time.ZoneId;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 
 /**
  * Time zone validation for events (D-019): the time belongs to the place, so only region-based IANA identifiers are
@@ -15,14 +16,14 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 final class EventTimezones {
 
     static final String UTC = "UTC";
-    static final String INVALID = "Zona horaria no válida: usa un identificador como Europe/Madrid";
+    static final MessageKey INVALID = MessageKey.of("event.timezone.invalid");
 
     private EventTimezones() {}
 
     /** Returns the canonical id, or throws 400. */
     static String require(String timezone) {
         if (timezone == null || timezone.isBlank()) {
-            throw new BadRequestException("La zona horaria es obligatoria");
+            throw new BadRequestException(MessageKey.of("validation.event.timezone.required"));
         }
         String id = timezone.strip();
         if (!isRegionalIana(id)) {

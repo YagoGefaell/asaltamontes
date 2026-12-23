@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityModerationLog;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityRole;
@@ -38,8 +39,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class CommunityChatService {
 
-    private static final String NOT_FOUND = "Comunidad no encontrada";
-    private static final String CANNOT_DELETE = "No puedes borrar mensajes de este chat";
+    private static final MessageKey NOT_FOUND = MessageKey.of("community.notFound");
+    private static final MessageKey CANNOT_DELETE = MessageKey.of("message.community.cannotDelete");
 
     private final ConversationRepository conversationRepository;
     private final ConversationParticipantRepository participantRepository;
@@ -127,7 +128,7 @@ public class CommunityChatService {
         }
         boolean actorIsOwner = memberRepository.isOwner(communityId, actorId);
         if (!actorIsOwner && memberRepository.isModerator(communityId, authorId)) {
-            throw new ForbiddenException("Solo la propietaria puede borrar mensajes de la moderación");
+            throw new ForbiddenException(MessageKey.of("message.community.deleteModeration.ownerOnly"));
         }
     }
 

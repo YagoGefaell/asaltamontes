@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.event.dto.PublicEventDto;
 import io.github.yagogefaell.asaltamontes.event.service.PublicEventPage;
 import io.github.yagogefaell.asaltamontes.event.service.PublicEventService;
@@ -39,7 +40,7 @@ public class PublicEventController {
     public ResponseEntity<PublicEventDto> get(@PathVariable UUID eventId) {
         String ip = ClientIp.current();
         limiter.publicEventRead(ip);
-        PublicEventDto event = publicEvents.open(eventId, ip == null ? null : ClientIp.key(ip)).orElseThrow(() -> new NotFoundException("Evento no encontrado"));
+        PublicEventDto event = publicEvents.open(eventId, ip == null ? null : ClientIp.key(ip)).orElseThrow(() -> new NotFoundException(MessageKey.of("event.notFound")));
         return ResponseEntity.ok().cacheControl(SHORT).body(event);
     }
 

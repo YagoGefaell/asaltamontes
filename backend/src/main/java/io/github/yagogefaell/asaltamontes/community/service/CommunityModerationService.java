@@ -21,6 +21,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityMember;
@@ -64,8 +65,8 @@ public class CommunityModerationService {
     public static final int MAX_PAGE = 50;
     public static final int DEFAULT_PAGE = 20;
 
-    private static final String NOT_FOUND = "Comunidad no encontrada";
-    private static final String NO_MEMBER = "Usuaria no encontrada en esta comunidad";
+    private static final MessageKey NOT_FOUND = MessageKey.of("community.notFound");
+    private static final MessageKey NO_MEMBER = MessageKey.of("community.member.notFound");
     private static final int NAME_MAX = SlugGenerator.NAME_MAX;
     private static final int DESCRIPTION_MAX = 500;
     private static final int PLACE_MAX = 80;
@@ -96,7 +97,7 @@ public class CommunityModerationService {
     @Transactional
     public void renameByAdmin(UserAccount actor, String slug, String rawName) {
         if (actor == null || actor.getRole() != io.github.yagogefaell.asaltamontes.user.domain.UserAccountRole.ADMIN) {
-            throw new ForbiddenException("No tienes permiso para esto");
+            throw new ForbiddenException(MessageKey.of("error.forbiddenShort"));
         }
         Long communityId = communityRepository.findIdBySlug(slug).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         Community community = communityRepository.lockById(communityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
@@ -105,7 +106,7 @@ public class CommunityModerationService {
             return;
         }
         if (!name.equalsIgnoreCase(community.getName()) && communityRepository.existsByNameIgnoreCase(name)) {
-            throw new ConflictException("Ya existe una comunidad con ese nombre");
+            throw new ConflictException(MessageKey.of("community.name.taken"));
         }
         String previous = community.getName();
         community.setName(name);
@@ -128,7 +129,7 @@ public class CommunityModerationService {
     @Transactional
     public CommunityDetailsDto update(String ref, JsonNode body, UserAccount user) {
         if (body == null || !body.isObject()) {
-            throw new BadRequestException("La petición no es válida");
+            throw new BadRequestException(MessageKey.of("error.request.invalid"));
         }
         Long communityId = resolve(ref);
         CommunityMember actor = requireStaff(communityId, user);
@@ -138,7 +139,7 @@ public class CommunityModerationService {
         if (body.has("name")) {
             String name = SlugGenerator.requireValidName(requiredText(body, "name", NAME_MAX));
             if (!name.equalsIgnoreCase(community.getName()) && communityRepository.existsByNameIgnoreCase(name)) {
-                throw new ConflictException("Ya existe una comunidad con ese nombre");
+                throw new ConflictException(MessageKey.of("community.name.taken"));
             }
             if (!name.equals(community.getName())) {
                 community.setName(name);
@@ -176,7 +177,7 @@ public class CommunityModerationService {
             CommunityVisibility visibility = visibility(body.get("visibility"));
             if (visibility != community.getVisibility()) {
                 if (actor.getRole() != CommunityRole.OWNER) {
-                    throw new ForbiddenException("Solo la propietaria puede cambiar la visibilidad");
+                    throw new ForbiddenException(MessageKey.of("community.visibility.ownerOnly"));
                 }
                 community.setVisibility(visibility);
                 if (visibility == CommunityVisibility.PUBLIC) {
@@ -191,7 +192,7 @@ public class CommunityModerationService {
             io.github.yagogefaell.asaltamontes.event.domain.EventVisibility eventVisibility = eventVisibility(body.get("eventVisibility"));
             if (eventVisibility != community.getEventVisibility()) {
                 if (actor.getRole() != CommunityRole.OWNER) {
-                    throw new ForbiddenException("Solo la propietaria puede cambiar quién ve las quedadas");
+                    throw new ForbiddenException(MessageKey.of("community.eventVisibility.ownerOnly"));
                 }
                 community.setEventVisibility(eventVisibility);
                 eventPublisher.publishEvent(new CommunityEventVisibilityChanged(communityId, eventVisibility));
@@ -201,12 +202,12 @@ public class CommunityModerationService {
         if (body.has("membersOpenEvents")) {
             // T95: whether any member may open one of its events to everyone; only the owner, like eventVisibility
             if (!body.get("membersOpenEvents").isBoolean()) {
-                throw new BadRequestException("membersOpenEvents debe ser verdadero o falso");
+                throw new BadRequestException(MessageKey.of("community.membersOpenEvents.boolean"));
             }
             boolean open = body.get("membersOpenEvents").asBoolean();
             if (open != community.isMembersOpenEvents()) {
                 if (actor.getRole() != CommunityRole.OWNER) {
-                    throw new ForbiddenException("Solo la propietaria puede cambiar quién abre las quedadas");
+                    throw new ForbiddenException(MessageKey.of("community.membersOpenEvents.ownerOnly"));
                 }
                 community.setMembersOpenEvents(open);
                 changed.add("membersOpenEvents");
@@ -234,12 +235,12 @@ public class CommunityModerationService {
             try {
                 mediaId = UUID.fromString(body.get("coverMediaId").asText());
             } catch (IllegalArgumentException e) {
-                throw new BadRequestException("Identificador de imagen no válido");
+                throw new BadRequestException(MessageKey.of("community.image.invalidId"));
             }
         }
         String url = body.hasNonNull("imageUrl") ? body.get("imageUrl").asText() : null;
         if (url != null && url.length() > 255) {
-            throw new BadRequestException("La URL de la imagen no puede superar los 255 caracteres");
+            throw new BadRequestException(MessageKey.of("validation.imageUrl.size"));
         }
         MediaReferenceService.Linked cover = mediaReferences.link(mediaId, url, MediaPurpose.COMMUNITY_COVER, user.getId(), legacyExternal);
         community.setCoverMediaId(cover.mediaId());
@@ -267,14 +268,14 @@ public class CommunityModerationService {
     public void changeRole(UUID communityPublicId, String username, CommunityRole role, UserAccount user) {
         Long communityId = internalId(communityPublicId);
         if (role != CommunityRole.MODERATOR && role != CommunityRole.MEMBER) {
-            throw new BadRequestException("El rol debe ser MODERATOR o MEMBER");
+            throw new BadRequestException(MessageKey.of("community.role.invalid"));
         }
         Acting acting = lockActingPair(communityId, user, username);
         if (acting.actor().getRole() != CommunityRole.OWNER) {
-            throw new ForbiddenException("Solo la propietaria puede cambiar los roles");
+            throw new ForbiddenException(MessageKey.of("community.role.ownerOnly"));
         }
         CommunityMember target = acting.target();
-        rejectSelfOrOwner(target, user, "No se puede cambiar el rol de la propietaria");
+        rejectSelfOrOwner(target, user, MessageKey.of("community.role.ownerFixed"));
         requireNotBanned(target);
         if (target.getRole() == role) {
             return;
@@ -299,7 +300,7 @@ public class CommunityModerationService {
     private void setMuted(UUID communityPublicId, String username, String reason, UserAccount user, boolean muted) {
         Long communityId = internalId(communityPublicId);
         CommunityMember target = lockActingPair(communityId, user, username).target();
-        authorize(communityId, user, target, "No se puede silenciar a la propietaria");
+        authorize(communityId, user, target, MessageKey.of("community.mute.owner"));
         requireNotBanned(target);
         MemberStatus wanted = muted ? MemberStatus.MUTED : MemberStatus.ACTIVE;
         if (target.getStatus() == wanted) {
@@ -330,7 +331,7 @@ public class CommunityModerationService {
         Long communityId = internalId(communityPublicId);
         Acting acting = lockActingPair(communityId, user, username);
         CommunityMember target = acting.target();
-        authorize(communityId, user, target, "No se puede expulsar a la propietaria");
+        authorize(communityId, user, target, MessageKey.of("community.ban.owner"));
         if (target.getStatus() == MemberStatus.BANNED) {
             return;
         }
@@ -361,7 +362,7 @@ public class CommunityModerationService {
             throw new NotFoundException(NO_MEMBER);
         }
         if (target.getBannedByRole() == CommunityRole.OWNER && acting.actor().getRole() != CommunityRole.OWNER) {
-            throw new ForbiddenException("Solo la propietaria puede readmitir a quien ella expulsó");
+            throw new ForbiddenException(MessageKey.of("community.readmit.ownerOnly"));
         }
         // Readmitted, but a silence she had before still applies
         target.setStatus(memberRepository.hasMute(communityId, target.getUserAccount().getId())
@@ -378,10 +379,10 @@ public class CommunityModerationService {
         Long communityId = internalId(communityPublicId);
         Acting acting = lockActingPair(communityId, user, username);
         if (acting.actor().getRole() != CommunityRole.OWNER) {
-            throw new ForbiddenException("Solo la propietaria puede transferir la propiedad");
+            throw new ForbiddenException(MessageKey.of("community.transfer.ownerOnly"));
         }
         CommunityMember target = acting.target();
-        rejectSelfOrOwner(target, user, "Ya eres la propietaria");
+        rejectSelfOrOwner(target, user, MessageKey.of("community.owner.alreadyYou"));
         requireNotBanned(target);
         // The seal belongs to the owner it was granted to (T33)
         verification.revokeIfVerified(communityRepository.lockById(communityId).orElseThrow(() -> new NotFoundException(NOT_FOUND)), user.getId());
@@ -408,9 +409,9 @@ public class CommunityModerationService {
         Long communityId = internalId(communityPublicId);
         requireStaff(communityId, staff);
         UserAccount requester = userAccountRepository.findByUsernameIgnoreCase(username)
-                .orElseThrow(() -> new NotFoundException("Solicitud no encontrada"));
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("request.notFound")));
         if (resolveRequest(communityId, staff, requester, approve) < 0) {
-            throw new NotFoundException("Solicitud no encontrada");
+            throw new NotFoundException(MessageKey.of("request.notFound"));
         }
     }
 
@@ -526,7 +527,7 @@ public class CommunityModerationService {
         if (cursor == null) {
             rows = first.apply(fetch);
         } else {
-            P position = positionOf.apply(cursor).orElseThrow(() -> new BadRequestException("Cursor no válido"));
+            P position = positionOf.apply(cursor).orElseThrow(() -> new BadRequestException(MessageKey.of("error.cursor.invalid")));
             rows = after.apply(position, fetch);
         }
         boolean hasMore = rows.size() > size;
@@ -569,27 +570,27 @@ public class CommunityModerationService {
     }
 
     /** Hierarchy for mute and ban: nobody on herself or on the owner; a moderator only on plain members. */
-    private void authorize(Long communityId, UserAccount user, CommunityMember target, String ownerMessage) {
+    private void authorize(Long communityId, UserAccount user, CommunityMember target, MessageKey ownerMessage) {
         rejectSelfOrOwner(target, user, ownerMessage);
         CommunityMember actor = memberRepository.findByCommunityIdAndUserAccountId(communityId, user.getId())
                 .orElseThrow(() -> new NotFoundException(NOT_FOUND));
         if (actor.getRole() != CommunityRole.OWNER && target.getRole() != CommunityRole.MEMBER) {
-            throw new ForbiddenException("Solo la propietaria puede moderar a otras moderadoras");
+            throw new ForbiddenException(MessageKey.of("community.moderateModerators.ownerOnly"));
         }
     }
 
-    private static void rejectSelfOrOwner(CommunityMember target, UserAccount user, String ownerMessage) {
+    private static void rejectSelfOrOwner(CommunityMember target, UserAccount user, MessageKey ownerMessage) {
         if (target.getRole() == CommunityRole.OWNER) {
             throw new ConflictException(ownerMessage);
         }
         if (target.getUserAccount().getId().equals(user.getId())) {
-            throw new BadRequestException("No puedes aplicarte esta acción a ti misma");
+            throw new BadRequestException(MessageKey.of("community.moderation.self"));
         }
     }
 
     private static void requireNotBanned(CommunityMember target) {
         if (target.getStatus() == MemberStatus.BANNED) {
-            throw new ConflictException("La usuaria está expulsada de la comunidad");
+            throw new ConflictException(MessageKey.of("community.member.banned"));
         }
     }
 
@@ -625,10 +626,10 @@ public class CommunityModerationService {
     private static String requiredText(JsonNode body, String field, int max) {
         JsonNode node = body.get(field);
         if (node == null || !node.isTextual()) {
-            throw new BadRequestException("El campo " + field + " no es válido");
+            throw new BadRequestException(MessageKey.of("error.field.invalid", field));
         }
         if (node.asText().length() > max) {
-            throw new BadRequestException("El campo " + field + " no puede superar los " + max + " caracteres");
+            throw new BadRequestException(MessageKey.of("error.field.tooLong", field, String.valueOf(max)));
         }
         return node.asText();
     }
@@ -648,12 +649,12 @@ public class CommunityModerationService {
         if (node == null || !node.isObject() || !node.path("latitude").isNumber() || !node.path("longitude").isNumber()
                 || !node.path("name").isTextual() || !node.path("country").isTextual()
                 || !(node.path("province").isMissingNode() || node.path("province").isNull() || node.path("province").isTextual())) {
-            throw new BadRequestException("Elige el lugar de la comunidad");
+            throw new BadRequestException(MessageKey.of("validation.community.place.required"));
         }
         // Bounded before normalizing, like optionalText: the bean validation of POST does not run here
         if (node.get("name").asText().length() > PLACE_MAX * 2
                 || (node.path("province").isTextual() && node.get("province").asText().length() > PLACE_MAX * 2)) {
-            throw new BadRequestException("El lugar no puede superar los 80 caracteres");
+            throw new BadRequestException(MessageKey.of("validation.place.name.size"));
         }
         return new io.github.yagogefaell.asaltamontes.community.dto.PlaceInputDto(node.get("name").asText(),
                 node.path("province").isTextual() ? node.get("province").asText() : null, node.get("country").asText(),
@@ -667,14 +668,14 @@ public class CommunityModerationService {
                 return io.github.yagogefaell.asaltamontes.event.domain.EventVisibility.valueOf(value);
             }
         }
-        throw new BadRequestException("Las quedadas de la comunidad pueden ser para todas o solo para sus miembros");
+        throw new BadRequestException(MessageKey.of("community.eventVisibility.invalid"));
     }
 
     private static CommunityVisibility visibility(JsonNode node) {
         try {
             return CommunityVisibility.valueOf(node.asText());
         } catch (IllegalArgumentException e) {
-            throw new BadRequestException("La visibilidad debe ser PUBLIC o PRIVATE");
+            throw new BadRequestException(MessageKey.of("community.visibility.invalid"));
         }
     }
 }

@@ -19,6 +19,7 @@ import io.github.yagogefaell.asaltamontes.auth.service.VerifiedGuard;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.community.domain.MemberStatus;
 import io.github.yagogefaell.asaltamontes.community.dto.CursorPageDto;
@@ -70,10 +71,10 @@ public class PostService {
     public static final int MAX_MEDIA = 4;
     public static final int MAX_COMMENT = 1000;
 
-    private static final String POST_NOT_FOUND = "Publicación no encontrada";
-    private static final String COMMUNITY_NOT_FOUND = "Comunidad no encontrada";
-    private static final String COMMENT_NOT_FOUND = "Comentario no encontrado";
-    private static final String USER_NOT_FOUND = "Usuaria no encontrada";
+    private static final MessageKey POST_NOT_FOUND = MessageKey.of("post.notFound");
+    private static final MessageKey COMMUNITY_NOT_FOUND = MessageKey.of("community.notFound");
+    private static final MessageKey COMMENT_NOT_FOUND = MessageKey.of("post.comment.notFound");
+    private static final MessageKey USER_NOT_FOUND = MessageKey.of("user.notFound");
 
     private final PostRepository postRepository;
     private final PostMediaRepository postMediaRepository;
@@ -100,15 +101,15 @@ public class PostService {
         limiter.postCreate(user.getId());
         String body = dto.body() == null ? "" : dto.body().strip();
         if (body.isEmpty()) {
-            throw new BadRequestException("Escribe algo para publicar");
+            throw new BadRequestException(MessageKey.of("post.content.required"));
         }
         if (body.length() > 2000) {
-            throw new BadRequestException("La publicación no puede superar los 2000 caracteres");
+            throw new BadRequestException(MessageKey.of("post.content.size"));
         }
         List<UUID> mediaIds = dto.mediaIds() == null ? List.of() : dto.mediaIds();
         if (mediaIds.size() > MAX_MEDIA || mediaIds.stream().anyMatch(java.util.Objects::isNull)
                 || new HashSet<>(mediaIds).size() != mediaIds.size()) {
-            throw new BadRequestException("Máximo " + MAX_MEDIA + " fotos distintas por publicación");
+            throw new BadRequestException(MessageKey.of("post.media.max", String.valueOf(MAX_MEDIA)));
         }
 
         Long communityId = null;
@@ -120,7 +121,7 @@ public class PostService {
             if (!memberRepository.isModerator(communityId, user.getId())) {
                 // Whoever cannot even see the community gets its 404; the rest, a 403
                 requireVisible(communityId, user.getId());
-                throw new ForbiddenException("Solo la propietaria y las moderadoras publican en esta comunidad");
+                throw new ForbiddenException(MessageKey.of("post.community.staffOnly"));
             }
         }
 
@@ -173,7 +174,7 @@ public class PostService {
     public void delete(UserAccount user, UUID publicId) {
         PostRow row = queries.one(user.getId(), publicId, true).orElseThrow(() -> new NotFoundException(POST_NOT_FOUND));
         if (!row.canDelete()) {
-            throw new ForbiddenException("No puedes borrar esta publicación");
+            throw new ForbiddenException(MessageKey.of("post.delete.forbidden"));
         }
         List<UUID> mediaIds = postRepository.findMediaIds(row.postId());
         if (postRepository.markDeleted(row.postId(), Instant.now()) == 0) {
@@ -341,7 +342,7 @@ public class PostService {
         int size = limit == null ? DEFAULT_PAGE : Math.clamp(limit, 1, MAX_PAGE);
         OpaqueCursor cursor = OpaqueCursor.decode(after, OpaqueCursor.COMMENT);
         if (cursor != null && cursor.order() == null) {
-            throw new BadRequestException("Cursor no válido");
+            throw new BadRequestException(MessageKey.of("error.cursor.invalid"));
         }
         List<CommentRow> rows = queries.comments(row.postId(), viewer.getId(), row.staff(), isProfileOwner(row, viewer), cursor, size + 1);
         boolean hasMore = rows.size() > size;
@@ -363,10 +364,10 @@ public class PostService {
         limiter.postComment(user.getId());
         String text = dto == null || dto.body() == null ? "" : dto.body().strip();
         if (text.isEmpty()) {
-            throw new BadRequestException("Escribe algo para comentar");
+            throw new BadRequestException(MessageKey.of("post.comment.required"));
         }
         if (text.length() > MAX_COMMENT) {
-            throw new BadRequestException("El comentario no puede superar los " + MAX_COMMENT + " caracteres");
+            throw new BadRequestException(MessageKey.of("post.comment.tooLong", String.valueOf(MAX_COMMENT)));
         }
         PostRow row = interactable(user, publicId);
         requireMember(row, user, true);
@@ -400,7 +401,7 @@ public class PostService {
                 markCommentDeleted(row, comment);
                 return;
             }
-            throw new ForbiddenException("No puedes borrar este comentario");
+            throw new ForbiddenException(MessageKey.of("post.comment.delete.forbidden"));
         }
         markCommentDeleted(row, comment);
     }
@@ -424,12 +425,12 @@ public class PostService {
             return;
         }
         MemberStatus status = memberRepository.findStatus(row.communityId(), user.getId())
-                .orElseThrow(() -> new ForbiddenException("Solo las miembros de la comunidad pueden participar"));
+                .orElseThrow(() -> new ForbiddenException(MessageKey.of("post.community.membersOnly")));
         if (status == MemberStatus.BANNED) {
             throw new NotFoundException(POST_NOT_FOUND);
         }
         if (writing && status == MemberStatus.MUTED) {
-            throw new ForbiddenException("Estás silenciada en esta comunidad y no puedes comentar");
+            throw new ForbiddenException(MessageKey.of("post.community.muted"));
         }
     }
 
@@ -452,7 +453,7 @@ public class PostService {
         int size = limit == null ? DEFAULT_PAGE : Math.clamp(limit, 1, MAX_PAGE);
         OpaqueCursor cursor = OpaqueCursor.decode(before, OpaqueCursor.POST);
         if (cursor != null && cursor.order() == null) {
-            throw new BadRequestException("Cursor no válido");
+            throw new BadRequestException(MessageKey.of("error.cursor.invalid"));
         }
         List<PostRow> rows = queries.page(scope, viewer.getId(), scopeId, cursor, size + 1);
         boolean hasMore = rows.size() > size;

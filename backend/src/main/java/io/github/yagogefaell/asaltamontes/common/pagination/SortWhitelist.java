@@ -8,6 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.JpaSort;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 
 /**
  * Allowed {@code ?sort=} values of one endpoint, mapped to the path of the query that uses them (T14).
@@ -33,7 +34,7 @@ public final class SortWhitelist {
         for (Sort.Order order : pageable.getSort()) {
             String path = pathsByProperty.get(order.getProperty());
             if (path == null) {
-                throw new BadRequestException("Parámetro de ordenación no válido");
+                throw new BadRequestException(MessageKey.of("error.sort.invalid"));
             }
             sort = sort.and(JpaSort.unsafe(order.getDirection(), path));
         }

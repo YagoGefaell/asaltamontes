@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.TooManyRequestsException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.RateLimitProperties;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.RateLimiter;
 import io.github.yagogefaell.asaltamontes.notification.dto.MarkReadRequest;
@@ -56,7 +57,7 @@ public class NotificationController {
             long retryAfter = rateLimiter.tryAcquire("notifications-read:user:" + currentUser.getId(),
                     rateLimitProperties.getNotificationsReadPerMinute(), READ_PERIOD);
             if (retryAfter > 0) {
-                throw new TooManyRequestsException("Demasiadas peticiones. Vuelve a probar en " + retryAfter + " segundos", retryAfter);
+                throw new TooManyRequestsException(MessageKey.of("error.rateLimit", String.valueOf(retryAfter)), retryAfter);
             }
         }
         notificationService.markRead(currentUser.getId(), request);
