@@ -18,6 +18,7 @@ import javax.imageio.stream.ImageOutputStream;
 
 import org.springframework.stereotype.Component;
 
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.media.MediaProperties;
 import lombok.RequiredArgsConstructor;
 import net.coobird.thumbnailator.Thumbnails;
@@ -63,7 +64,7 @@ public class ImageProcessor {
             // Applies the EXIF orientation and shrinks (never enlarges) in one go
             large = flatten(fit(Thumbnails.of(new ByteArrayInputStream(data)), longest));
         } catch (IOException | RuntimeException e) {
-            throw new InvalidImageException("No se ha podido leer la imagen; prueba con otra");
+            throw new InvalidImageException(MessageKey.of("media.image.unreadable"));
         }
         BufferedImage medium = flatten(resize(large, MEDIUM));
         BufferedImage thumb = flatten(resize(large, THUMB));
@@ -84,7 +85,7 @@ public class ImageProcessor {
                 && d[8] == 'W' && d[9] == 'E' && d[10] == 'B' && d[11] == 'P') {
             return Format.WEBP;
         }
-        throw new InvalidImageException("El archivo no es una imagen válida (usa JPEG, PNG o WebP)");
+        throw new InvalidImageException(MessageKey.of("media.image.invalidType"));
     }
 
     /** Reads only the header (returns the longest side), so a decompression bomb is rejected before any pixel is decoded. */
@@ -94,7 +95,7 @@ public class ImageProcessor {
         try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(data))) {
             Iterator<ImageReader> readers = ImageIO.getImageReadersByFormatName(format.readerName);
             if (in == null || !readers.hasNext()) {
-                throw new InvalidImageException("El archivo no es una imagen válida (usa JPEG, PNG o WebP)");
+                throw new InvalidImageException(MessageKey.of("media.image.invalidType"));
             }
             ImageReader reader = readers.next();
             try {
@@ -108,14 +109,14 @@ public class ImageProcessor {
             if (e instanceof InvalidImageException invalid) {
                 throw invalid;
             }
-            throw new InvalidImageException("No se ha podido leer la imagen; prueba con otra");
+            throw new InvalidImageException(MessageKey.of("media.image.unreadable"));
         }
 
         if (Math.min(width, height) < properties.getMinSide()) {
-            throw new InvalidImageException("La imagen es demasiado pequeña (mínimo " + properties.getMinSide() + " px por lado)");
+            throw new InvalidImageException(MessageKey.of("media.image.tooSmall", String.valueOf(properties.getMinSide())));
         }
         if (Math.max(width, height) > properties.getMaxSide() || (long) width * height > properties.getMaxPixels()) {
-            throw new InvalidImageException("La imagen es demasiado grande (máximo " + properties.getMaxSide() + " px por lado)");
+            throw new InvalidImageException(MessageKey.of("media.image.tooLargeSide", String.valueOf(properties.getMaxSide())));
         }
         return Math.max(width, height);
     }

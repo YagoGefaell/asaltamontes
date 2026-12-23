@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.event.dto.EventSummaryDto;
 import io.github.yagogefaell.asaltamontes.event.dto.UpcomingNearDto;
 import io.github.yagogefaell.asaltamontes.event.repository.EventRepository;
@@ -55,7 +56,7 @@ public class UpcomingNearService {
     public UpcomingNearDto upcomingNear(UserAccount user, Integer limit) {
         int size = limit == null ? DEFAULT_LIMIT : limit;
         if (size < 1 || size > MAX_LIMIT) {
-            throw new BadRequestException("'limit' debe estar entre 1 y " + MAX_LIMIT);
+            throw new BadRequestException(MessageKey.of("event.upcoming.limit", String.valueOf(MAX_LIMIT)));
         }
         UserProfile profile = userProfileRepository.findById(user.getId()).orElse(null);
         boolean hasZone = profile != null && profile.getHomeLat() != null && profile.getHomeLng() != null;

@@ -14,6 +14,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.Zone;
 import io.github.yagogefaell.asaltamontes.community.dto.AdminZoneDto;
@@ -40,7 +41,7 @@ public class ZoneService {
     private static final int NEAR_LIMIT = 5;
     private static final int NAME_MAX = 80;
     private static final double KM_PER_DEGREE = 111.32;
-    private static final String ZONE_NOT_FOUND = "Zona no encontrada";
+    private static final MessageKey ZONE_NOT_FOUND = MessageKey.of("zone.notFound");
 
     private final ZoneRepository zones;
     private final CommunityRepository communities;
@@ -63,7 +64,7 @@ public class ZoneService {
     public List<CommunitySearchDto> near(Double latitude, Double longitude, UserAccount user) {
         if (latitude == null || longitude == null || !Double.isFinite(latitude) || !Double.isFinite(longitude)
                 || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
-            throw new BadRequestException("Lugar no válido");
+            throw new BadRequestException(MessageKey.of("zone.place.invalid"));
         }
         double lat = round(latitude);
         double lng = round(longitude);
@@ -83,24 +84,24 @@ public class ZoneService {
      */
     public void applyPlace(Community community, PlaceInputDto place) {
         if (place == null || place.latitude() == null || place.longitude() == null || place.country() == null) {
-            throw new BadRequestException("Elige el lugar de la comunidad");
+            throw new BadRequestException(MessageKey.of("validation.community.place.required"));
         }
         double lat = place.latitude();
         double lng = place.longitude();
         if (!Double.isFinite(lat) || !Double.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
-            throw new BadRequestException("Lugar no válido");
+            throw new BadRequestException(MessageKey.of("zone.place.invalid"));
         }
         String country = place.country().strip().toUpperCase(Locale.ROOT);
         if (!country.matches("[A-Z]{2}")) {
-            throw new BadRequestException("País no válido");
+            throw new BadRequestException(MessageKey.of("validation.country.invalid"));
         }
-        String town = normalizedName(place.name(), "Elige el lugar de la comunidad", "El lugar no puede superar los 80 caracteres");
+        String town = normalizedName(place.name(), MessageKey.of("validation.community.place.required"), MessageKey.of("validation.place.name.size"));
         String province = clean(place.province());
         if (province != null && province.isBlank()) {
             province = null;
         }
         if (province != null && province.length() > NAME_MAX) {
-            throw new BadRequestException("La provincia no puede superar los 80 caracteres");
+            throw new BadRequestException(MessageKey.of("validation.place.province.size"));
         }
         community.setCity(town);
         community.setProvince(province);
@@ -147,24 +148,24 @@ public class ZoneService {
         requireAdmin(actor);
         Zone zone = zones.findByPublicId(id).orElseThrow(() -> new NotFoundException(ZONE_NOT_FOUND));
         if (zones.isInUse(zone.getId())) {
-            throw new ConflictException("Hay comunidades en esta zona: desactívala en lugar de borrarla");
+            throw new ConflictException(MessageKey.of("zone.delete.hasCommunities"));
         }
         try {
             zones.delete(zone);
             zones.flush();
         } catch (DataIntegrityViolationException e) {
             // A community fell in it meanwhile (the FK is the last word)
-            throw new ConflictException("Hay comunidades en esta zona: desactívala en lugar de borrarla");
+            throw new ConflictException(MessageKey.of("zone.delete.hasCommunities"));
         }
     }
 
     // ---- Internals ----
 
     private void apply(Zone zone, ZoneInputDto input, Long selfId) {
-        String name = normalizedName(input.name(), "El nombre de la zona es obligatorio",
-                "El nombre no puede superar los 80 caracteres");
+        String name = normalizedName(input.name(), MessageKey.of("validation.zone.name.required"),
+                MessageKey.of("validation.name.size80"));
         if (zones.existsNameExcept(name, selfId)) {
-            throw new ConflictException("Ya existe una zona con ese nombre");
+            throw new ConflictException(MessageKey.of("zone.name.taken"));
         }
         zone.setName(name);
         zone.setCenterLat(input.centerLat());
@@ -179,7 +180,7 @@ public class ZoneService {
             zones.saveAndFlush(zone);
         } catch (DataIntegrityViolationException e) {
             // Two admins with the same name at once: the unique index decides
-            throw new ConflictException("Ya existe una zona con ese nombre");
+            throw new ConflictException(MessageKey.of("zone.name.taken"));
         }
         // D-081: centre, radius or activity may have changed which communities fall in it (and in the others)
         zones.reassignCommunities();
@@ -197,7 +198,7 @@ public class ZoneService {
      * The name as it is stored, checked again after normalizing: dropping invisible characters can leave it blank and
      * NFKC can make it longer than the bean validation saw.
      */
-    private static String normalizedName(String raw, String blankMessage, String tooLongMessage) {
+    private static String normalizedName(String raw, MessageKey blankMessage, MessageKey tooLongMessage) {
         String name = clean(raw);
         if (name == null || name.isBlank()) {
             throw new BadRequestException(blankMessage);
@@ -216,7 +217,7 @@ public class ZoneService {
 
     private static void requireAdmin(UserAccount actor) {
         if (actor == null || actor.getRole() != UserAccountRole.ADMIN) {
-            throw new ForbiddenException("No tienes permiso para esto");
+            throw new ForbiddenException(MessageKey.of("error.forbiddenShort"));
         }
     }
 }

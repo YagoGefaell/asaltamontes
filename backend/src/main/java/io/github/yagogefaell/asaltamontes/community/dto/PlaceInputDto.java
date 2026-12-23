@@ -12,25 +12,25 @@ import jakarta.validation.constraints.Size;
  * position of whoever creates it: «Usar mi ubicación» turns it into her town before it is sent.
  */
 public record PlaceInputDto(
-    @NotBlank(message = "Elige el lugar de la comunidad")
-    @Size(max = 80, message = "El lugar no puede superar los 80 caracteres")
+    @NotBlank(message = "{validation.community.place.required}")
+    @Size(max = 80, message = "{validation.place.name.size}")
     String name,
 
-    @Size(max = 80, message = "La provincia no puede superar los 80 caracteres")
+    @Size(max = 80, message = "{validation.place.province.size}")
     String province,
 
-    @NotBlank(message = "Elige el lugar de la comunidad")
-    @Pattern(regexp = "^[A-Za-z]{2}$", message = "País no válido")
+    @NotBlank(message = "{validation.community.place.required}")
+    @Pattern(regexp = "^[A-Za-z]{2}$", message = "{validation.country.invalid}")
     String country,
 
-    @NotNull(message = "Elige el lugar de la comunidad")
-    @DecimalMin(value = "-90", message = "Latitud no válida")
-    @DecimalMax(value = "90", message = "Latitud no válida")
+    @NotNull(message = "{validation.community.place.required}")
+    @DecimalMin(value = "-90", message = "{validation.lat.invalid}")
+    @DecimalMax(value = "90", message = "{validation.lat.invalid}")
     Double latitude,
 
-    @NotNull(message = "Elige el lugar de la comunidad")
-    @DecimalMin(value = "-180", message = "Longitud no válida")
-    @DecimalMax(value = "180", message = "Longitud no válida")
+    @NotNull(message = "{validation.community.place.required}")
+    @DecimalMin(value = "-180", message = "{validation.lng.invalid}")
+    @DecimalMax(value = "180", message = "{validation.lng.invalid}")
     Double longitude
 ) {
 }

@@ -9,27 +9,27 @@ import jakarta.validation.constraints.Size;
 
 /** A zone created or edited from the panel (T82); every field is sent, also when editing. */
 public record ZoneInputDto(
-    @NotBlank(message = "El nombre de la zona es obligatorio")
-    @Size(max = 80, message = "El nombre no puede superar los 80 caracteres")
+    @NotBlank(message = "{validation.zone.name.required}")
+    @Size(max = 80, message = "{validation.name.size80}")
     String name,
 
-    @NotNull(message = "La latitud es obligatoria")
-    @DecimalMin(value = "-90", message = "Latitud no válida")
-    @DecimalMax(value = "90", message = "Latitud no válida")
+    @NotNull(message = "{validation.latitude.required}")
+    @DecimalMin(value = "-90", message = "{validation.lat.invalid}")
+    @DecimalMax(value = "90", message = "{validation.lat.invalid}")
     Double centerLat,
 
-    @NotNull(message = "La longitud es obligatoria")
-    @DecimalMin(value = "-180", message = "Longitud no válida")
-    @DecimalMax(value = "180", message = "Longitud no válida")
+    @NotNull(message = "{validation.longitude.required}")
+    @DecimalMin(value = "-180", message = "{validation.lng.invalid}")
+    @DecimalMax(value = "180", message = "{validation.lng.invalid}")
     Double centerLng,
 
-    @NotNull(message = "El radio es obligatorio")
-    @DecimalMin(value = "0.1", message = "El radio va de 0,1 a 500 km")
-    @DecimalMax(value = "500", message = "El radio va de 0,1 a 500 km")
+    @NotNull(message = "{validation.zone.radius.required}")
+    @DecimalMin(value = "0.1", message = "{validation.zone.radius.range}")
+    @DecimalMax(value = "500", message = "{validation.zone.radius.range}")
     Double radiusKm,
 
-    @NotBlank(message = "El país es obligatorio")
-    @Pattern(regexp = "^[A-Za-z]{2}$", message = "El país es un código de dos letras (ES, PT…)")
+    @NotBlank(message = "{validation.country.required}")
+    @Pattern(regexp = "^[A-Za-z]{2}$", message = "{validation.country.pattern}")
     String country,
 
     // Absent = active

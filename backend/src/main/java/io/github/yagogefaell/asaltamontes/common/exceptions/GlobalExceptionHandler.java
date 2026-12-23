@@ -108,7 +108,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(IncompleteEventException.class)
     public ProblemDetail handleIncompleteEvent(IncompleteEventException ex, HttpServletRequest req) {
-        ProblemDetail problem = buildProblem(HttpStatus.UNPROCESSABLE_ENTITY, "Unprocessable Entity", ex.getMessage(), req, ex.getMessages());
+        Locale locale = ServerMessages.locale(req);
+        ProblemDetail problem = buildProblem(HttpStatus.UNPROCESSABLE_ENTITY, "Unprocessable Entity", ex.getMessage(locale), req,
+                ex.getMessages(locale));
         problem.setProperty("code", "EVENT_INCOMPLETE");
         problem.setProperty("missing", ex.getCodes());
         return problem;

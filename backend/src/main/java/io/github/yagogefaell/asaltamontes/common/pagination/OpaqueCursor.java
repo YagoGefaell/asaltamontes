@@ -1,6 +1,7 @@
 package io.github.yagogefaell.asaltamontes.common.pagination;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 
 import java.nio.charset.StandardCharsets;
 import java.time.DateTimeException;
@@ -34,7 +35,7 @@ public record OpaqueCursor(String kind, LocalDateTime order, UUID publicId) {
     /** T76: verified communities that break the owner rule (D-061.3). */
     public static final String OWNER_RULE = "o";
 
-    private static final String INVALID = "Cursor no válido";
+    private static final MessageKey INVALID = MessageKey.of("error.cursor.invalid");
 
     public static String encode(String kind, LocalDateTime order, UUID publicId) {
         String micros = order == null ? "" : Long.toString(toMicros(order));

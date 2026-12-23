@@ -17,6 +17,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.community.service.SlugGenerator;
 import io.github.yagogefaell.asaltamontes.event.domain.Tag;
 import io.github.yagogefaell.asaltamontes.event.dto.AdminTagDto;
@@ -40,8 +41,8 @@ public class TagService {
     /** Room for a «-2» suffix inside the 40 characters of the column. */
     private static final int SLUG_BASE_MAX = 36;
     private static final int POSITION_STEP = 10;
-    private static final String NOT_FOUND = "Etiqueta no encontrada";
-    private static final String TAKEN = "Ya existe una etiqueta con ese nombre";
+    private static final MessageKey NOT_FOUND = MessageKey.of("tag.notFound");
+    private static final MessageKey TAKEN = MessageKey.of("tag.name.taken");
 
     private final TagRepository tags;
 
@@ -61,7 +62,7 @@ public class TagService {
     public Set<Tag> resolve(Collection<String> slugs) {
         Set<String> wanted = normalized(slugs);
         if (wanted.size() > MAX_PER_EVENT) {
-            throw new BadRequestException("Como máximo " + MAX_PER_EVENT + " etiquetas");
+            throw new BadRequestException(MessageKey.of("event.tags.max", String.valueOf(MAX_PER_EVENT)));
         }
         if (wanted.isEmpty()) {
             return new LinkedHashSet<>();
@@ -73,7 +74,7 @@ public class TagService {
         for (String slug : wanted) {
             Tag tag = found.get(slug);
             if (tag == null) {
-                throw new BadRequestException("Etiqueta no válida: " + slug);
+                throw new BadRequestException(MessageKey.of("event.tag.invalidSlug", slug));
             }
             resolved.add(tag);
         }
@@ -123,7 +124,7 @@ public class TagService {
     public AdminTagDto create(UserAccount actor, TagInputDto input) {
         requireAdmin(actor);
         if (tags.count() >= MAX_TAGS) {
-            throw new ConflictException("No caben más etiquetas: desactiva alguna que no se use");
+            throw new ConflictException(MessageKey.of("event.tag.full"));
         }
         Tag tag = new Tag();
         tag.setName(name(input.name(), -1L));
@@ -162,10 +163,10 @@ public class TagService {
         String name = SlugGenerator.normalizeName(raw);
         name = name == null ? null : name.replaceAll("\\p{Cc}", "").strip();
         if (name == null || name.isBlank()) {
-            throw new BadRequestException("El nombre de la etiqueta es obligatorio");
+            throw new BadRequestException(MessageKey.of("validation.tag.name.required"));
         }
         if (name.length() > NAME_MAX) {
-            throw new BadRequestException("El nombre no puede superar los " + NAME_MAX + " caracteres");
+            throw new BadRequestException(MessageKey.of("validation.name.sizeMax", String.valueOf(NAME_MAX)));
         }
         if (tags.existsNameExcept(name, selfId)) {
             throw new ConflictException(TAKEN);
@@ -185,7 +186,7 @@ public class TagService {
 
     private static void requireAdmin(UserAccount actor) {
         if (actor == null || actor.getRole() != UserAccountRole.ADMIN) {
-            throw new ForbiddenException("No tienes permiso para esto");
+            throw new ForbiddenException(MessageKey.of("error.forbiddenShort"));
         }
     }
 }

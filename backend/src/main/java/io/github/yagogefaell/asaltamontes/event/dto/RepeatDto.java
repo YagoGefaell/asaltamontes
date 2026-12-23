@@ -10,7 +10,7 @@ import jakarta.validation.constraints.NotNull;
  * an occurrence may fall on (optional).
  */
 public record RepeatDto(
-    @NotNull(message = "Indica cada cuánto se repite")
+    @NotNull(message = "{validation.repeat.frequency.required}")
     SeriesFrequency frequency,
 
     LocalDate endsOn

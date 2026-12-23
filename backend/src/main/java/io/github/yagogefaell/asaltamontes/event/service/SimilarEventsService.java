@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.event.dto.EventSummaryDto;
 import io.github.yagogefaell.asaltamontes.event.repository.EventRepository;
 import io.github.yagogefaell.asaltamontes.event.repository.EventSearchRepository.Around;
@@ -38,7 +39,7 @@ public class SimilarEventsService {
     @Transactional(readOnly = true)
     public List<EventSummaryDto> similar(UserAccount user, Instant startsAt, double latitude, double longitude) {
         if (!(latitude >= -90 && latitude <= 90 && longitude >= -180 && longitude <= 180)) { // NaN too
-            throw new BadRequestException("Las coordenadas no son válidas");
+            throw new BadRequestException(MessageKey.of("event.coordinates.invalid"));
         }
         Instant now = Instant.now();
         if (startsAt.isBefore(now.minus(window)) || startsAt.isAfter(now.plus(EventService.MAX_AHEAD))) {

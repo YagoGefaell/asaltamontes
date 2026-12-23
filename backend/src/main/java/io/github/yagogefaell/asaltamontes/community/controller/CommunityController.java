@@ -15,6 +15,7 @@ import jakarta.validation.Valid;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunityChatDto;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunityDetailsDto;
@@ -107,7 +108,7 @@ public class CommunityController {
             @PathVariable UUID communityId,
             @AuthenticationPrincipal UserAccount currentUser) {
         if (communityService.isOwner(communityId, currentUser)) {
-            throw new ConflictException("La propietaria no puede salir de la comunidad");
+            throw new ConflictException(MessageKey.of("community.owner.cannotLeave"));
         }
         communityService.leaveCommunity(communityId, currentUser);
         return ResponseEntity.noContent().build();

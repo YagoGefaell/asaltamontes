@@ -23,6 +23,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
 import io.github.yagogefaell.asaltamontes.media.domain.MediaPurpose;
@@ -65,9 +66,9 @@ public class GroupService {
 
     public static final int MAX_PARTICIPANT_PAGE = 50;
     public static final int DEFAULT_PARTICIPANT_PAGE = 20;
-    static final String NOT_FOUND = "Chat no encontrado";
-    static final String MANAGED = "Este grupo se gestiona automáticamente";
-    static final String ARCHIVED = "Este chat está archivado y solo se puede leer";
+    static final MessageKey NOT_FOUND = MessageKey.of("message.chat.notFound");
+    static final MessageKey MANAGED = MessageKey.of("message.group.managed");
+    static final MessageKey ARCHIVED = MessageKey.of("message.chat.archived");
 
     private final ConversationRepository conversationRepository;
     private final ConversationParticipantRepository participantRepository;
@@ -133,10 +134,10 @@ public class GroupService {
         if (changes.has("groupName")) {
             String name = changes.groupName() == null ? "" : changes.groupName().trim();
             if (name.isEmpty()) {
-                throw new BadRequestException("El nombre del grupo es obligatorio");
+                throw new BadRequestException(MessageKey.of("message.group.name.required"));
             }
             if (name.codePoints().anyMatch(c -> Character.isISOControl(c) || Character.getType(c) == Character.FORMAT)) {
-                throw new BadRequestException("El nombre del grupo contiene caracteres no permitidos");
+                throw new BadRequestException(MessageKey.of("message.group.name.invalidChars"));
             }
             if (!name.equals(conversation.getGroupName())) {
                 conversation.setGroupName(name);
@@ -163,7 +164,7 @@ public class GroupService {
 
         if (changes.has("historyVisibleToNew")) {
             if (changes.historyVisibleToNew() == null) {
-                throw new BadRequestException("El historial visible debe ser verdadero o falso");
+                throw new BadRequestException(MessageKey.of("message.group.historyVisible.boolean"));
             }
             requireManual(conversation);
             if (changes.historyVisibleToNew() != conversation.isHistoryVisibleToNew()) {
@@ -192,11 +193,11 @@ public class GroupService {
         Conversation conversation = access.conversation();
         requireNotArchived(conversation);
         if (!writePolicy.isStaff(conversation, user.getId())) {
-            throw new ForbiddenException(switch (conversation.getManagedBy()) {
-                case COMMUNITY -> "Solo la propietaria y las moderadoras pueden cambiarlo";
-                case EVENT -> "Solo la organizadora puede cambiarlo";
-                case NONE -> "Solo las administradoras del grupo pueden hacerlo";
-            });
+            throw new ForbiddenException(MessageKey.of(switch (conversation.getManagedBy()) {
+                case COMMUNITY -> "message.writeMode.communityStaffOnly";
+                case EVENT -> "message.writeMode.organizerOnly";
+                case NONE -> "message.group.adminsOnly";
+            }));
         }
         if (conversation.getWriteMode() != mode) {
             conversation.setWriteMode(mode);
@@ -219,14 +220,14 @@ public class GroupService {
 
         Set<String> wanted = normalize(usernames, user.getUsername());
         if (wanted.isEmpty()) {
-            throw new BadRequestException("Debes indicar al menos una usuaria válida distinta de ti");
+            throw new BadRequestException(MessageKey.of("message.group.participants.required"));
         }
         Map<String, UserAccount> found = userService.loadUsersByUsernames(wanted).stream()
                 .collect(Collectors.toMap(u -> u.getUsername().toLowerCase(Locale.ROOT), u -> u, (a, b) -> a));
         for (String username : wanted) {
             if (!found.containsKey(username)) {
                 // Nothing is added if any of them does not exist
-                throw new NotFoundException("Usuaria no encontrada: " + username);
+                throw new NotFoundException(MessageKey.of("user.notFoundNamed", username));
             }
         }
 
@@ -242,14 +243,14 @@ public class GroupService {
         Set<Long> blockers = blockService.blockersAmong(user.getId(), toAddIds);
         for (UserAccount account : toAdd) {
             if (blockers.contains(account.getId())) {
-                throw new NotFoundException("Usuaria no encontrada: " + account.getUsername().toLowerCase(Locale.ROOT));
+                throw new NotFoundException(MessageKey.of("user.notFoundNamed", account.getUsername().toLowerCase(Locale.ROOT)));
             }
         }
         // T13: no block either way and each one's dm_policy, with one neutral 403
         blockService.requireCanAddToGroup(user.getId(), toAddIds);
         // The row is locked, so this count is the real one for the whole transaction
         if (participantRepository.countByConversationId(conversation.getId()) + toAdd.size() > maxGroupSize) {
-            throw new BadRequestException("Un grupo puede tener como máximo " + maxGroupSize + " participantes");
+            throw new BadRequestException(MessageKey.of("message.group.max", String.valueOf(maxGroupSize)));
         }
 
         // The "added" message and the new members share a timestamp: they see who added them, nothing before
@@ -280,7 +281,7 @@ public class GroupService {
 
         ConversationParticipant target = target(conversation, username);
         if (target.getUser().getId().equals(user.getId())) {
-            throw new BadRequestException("Para salir del grupo usa «Salir del grupo»");
+            throw new BadRequestException(MessageKey.of("message.group.leaveSelf"));
         }
         UserAccount removed = target.getUser();
         requireNotCreator(conversation, removed, user);
@@ -304,7 +305,7 @@ public class GroupService {
         }
         requireNotCreator(conversation, target.getUser(), user);
         if (role == ParticipantRole.MEMBER && participantRepository.countAdmins(conversation.getId()) <= 1) {
-            throw new ConflictException("El grupo debe tener al menos una administradora");
+            throw new ConflictException(MessageKey.of("message.group.needsAdmin"));
         }
         target.setRole(role);
         participantRepository.save(target);
@@ -371,7 +372,7 @@ public class GroupService {
             throw new NotFoundException(NOT_FOUND);
         }
         if (adminOnly && me.getRole() != ParticipantRole.ADMIN) {
-            throw new ForbiddenException("Solo las administradoras del grupo pueden hacerlo");
+            throw new ForbiddenException(MessageKey.of("message.group.adminsOnly"));
         }
         return new Access(conversation, me);
     }
@@ -380,7 +381,7 @@ public class GroupService {
     private static void requireNotCreator(Conversation conversation, UserAccount target, UserAccount actor) {
         UserAccount creator = conversation.getCreatedBy();
         if (creator != null && creator.getId().equals(target.getId()) && !creator.getId().equals(actor.getId())) {
-            throw new ForbiddenException("Solo la creadora del grupo puede hacerlo con ella");
+            throw new ForbiddenException(MessageKey.of("message.group.creatorOnly"));
         }
     }
 
@@ -400,7 +401,7 @@ public class GroupService {
     private ConversationParticipant target(Conversation conversation, String username) {
         String name = username == null ? "" : username.trim().toLowerCase(Locale.ROOT);
         return participantRepository.findByConversationIdAndLowerUsername(conversation.getId(), name)
-                .orElseThrow(() -> new NotFoundException("Participante no encontrada"));
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("message.group.participant.notFound")));
     }
 
     /** Trimmed, lower-cased, without blanks, duplicates or the caller herself. */

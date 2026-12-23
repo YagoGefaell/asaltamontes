@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.event.dto.UpdateEventDto;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
@@ -29,13 +30,13 @@ public class UpdateEventReader {
 
     public UpdateEventDto read(JsonNode body) {
         if (body == null || !body.isObject()) {
-            throw new BadRequestException("La petición no es válida");
+            throw new BadRequestException(MessageKey.of("error.request.invalid"));
         }
         UpdateEventDto dto;
         try {
             dto = objectMapper.treeToValue(body, UpdateEventDto.class);
         } catch (JsonProcessingException | IllegalArgumentException e) {
-            throw new BadRequestException("La petición no es válida");
+            throw new BadRequestException(MessageKey.of("error.request.invalid"));
         }
         Set<String> present = new HashSet<>();
         body.fieldNames().forEachRemaining(present::add);

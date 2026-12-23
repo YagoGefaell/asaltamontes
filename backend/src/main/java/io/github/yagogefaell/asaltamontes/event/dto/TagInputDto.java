@@ -10,12 +10,12 @@ import jakarta.validation.constraints.Size;
  * is created and never changes.
  */
 public record TagInputDto(
-    @NotBlank(message = "El nombre de la etiqueta es obligatorio")
-    @Size(max = 40, message = "El nombre no puede superar los 40 caracteres")
+    @NotBlank(message = "{validation.tag.name.required}")
+    @Size(max = 40, message = "{validation.tag.name.size}")
     String name,
 
     // Absent: last when created, as it was when edited
-    @Min(value = 0, message = "Orden no válido") @Max(value = 10000, message = "Orden no válido")
+    @Min(value = 0, message = "{validation.order.invalid}") @Max(value = 10000, message = "{validation.order.invalid}")
     Integer position,
 
     // Absent: active when created, as it was when edited

@@ -21,6 +21,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.event.domain.Event;
 import io.github.yagogefaell.asaltamontes.event.domain.EventAttendee;
@@ -78,13 +79,13 @@ public class EventSeriesService {
     public EventDetailsDto create(CreateEventDto request, UserAccount organizer) {
         RepeatDto repeat = request.repeat();
         if (Boolean.FALSE.equals(request.publish())) {
-            throw new BadRequestException("Una quedada que se repite se publica al crearla");
+            throw new BadRequestException(MessageKey.of("event.series.publishedOnCreate"));
         }
         String timezone = EventTimezones.require(request.timezone());
         EventService.requireNotTooFar(request.startsAt(), Instant.now()); // before atZone, which overflows (BUG-190)
         ZonedDateTime start = request.startsAt().atZone(ZoneId.of(timezone));
         if (repeat.endsOn() != null && repeat.endsOn().isBefore(start.toLocalDate())) {
-            throw new BadRequestException("La serie no puede terminar antes de la primera quedada");
+            throw new BadRequestException(MessageKey.of("event.series.endsBeforeFirst"));
         }
 
         EventDetailsDto created = eventService.create(request, organizer);
@@ -198,7 +199,7 @@ public class EventSeriesService {
         EventSeries series = requireSeries(event);
         Long organizerId = series.getOrganizer().getId();
         if (organizerId.equals(user.getId())) {
-            throw new ConflictException("La organizadora ya va a todas las quedadas de la serie");
+            throw new ConflictException(MessageKey.of("event.series.organizerInAll"));
         }
         blockService.lockPair(user.getId(), organizerId);
         eventService.lockMembership(event, user);
@@ -206,10 +207,10 @@ public class EventSeriesService {
         // Again with the locks held: an expulsion or a block that committed meanwhile wins
         eventService.requireNotBanned(event, user);
         if (eventService.isBlockedFromEvent(event, user)) {
-            throw new NotFoundException("Evento no encontrado");
+            throw new NotFoundException(MessageKey.of("event.notFound"));
         }
         if (!series.isActive()) {
-            throw new ConflictException("La serie ya no continúa");
+            throw new ConflictException(MessageKey.of("event.series.ended"));
         }
         seriesRepository.addMember(series.getId(), user.getId());
 
@@ -240,7 +241,7 @@ public class EventSeriesService {
         Event event = eventService.findViewable(eventPublicId, user);
         EventSeries series = requireSeries(event);
         if (series.getOrganizer().getId().equals(user.getId())) {
-            throw new ConflictException("La organizadora no puede salir de su serie; si no se va a hacer, cancélala");
+            throw new ConflictException(MessageKey.of("event.series.organizerCannotLeave"));
         }
         lockSeries(series);
         leaveSeries(series, user.getId(), Instant.now());
@@ -261,7 +262,7 @@ public class EventSeriesService {
         lockSeries(series);
         if (seriesRepository.answerStillIn(series.getId(), user.getId(), Instant.now()) == 0
                 && !seriesRepository.isMember(series.getId(), user.getId())) {
-            throw new ConflictException("Ya no estás en esta serie");
+            throw new ConflictException(MessageKey.of("event.series.notIn"));
         }
         return eventService.details(event, user);
     }
@@ -332,25 +333,25 @@ public class EventSeriesService {
         UpdateEventDto changes = request.fields();
         for (String dated : List.of("startsAt", "endsAt", "timezone")) {
             if (changes.has(dated)) {
-                throw new BadRequestException("La fecha de la serie no se cambia así: cambia la hora (time) o edita una quedada");
+                throw new BadRequestException(MessageKey.of("event.series.dateChange"));
             }
         }
         EventService.requireRequiredFields(changes);
         if (changes.has("noOneLeftBehind") && changes.noOneLeftBehind() == null) {
-            throw new BadRequestException("El campo noOneLeftBehind no puede quedar vacío");
+            throw new BadRequestException(MessageKey.of("event.series.noOneLeftBehind.required"));
         }
         if (changes.has("hasStop") && changes.hasStop() == null) {
-            throw new BadRequestException("El campo hasStop no puede quedar vacío");
+            throw new BadRequestException(MessageKey.of("event.series.hasStop.required"));
         }
         Event event = eventService.findVisible(eventPublicId, user);
         EventSeries series = requireSeries(event);
         if (!eventService.canEdit(event, user)) {
-            throw new ForbiddenException("Solo la organizadora o la moderación de la comunidad pueden editar la serie");
+            throw new ForbiddenException(MessageKey.of("event.series.edit.forbidden"));
         }
         seriesRepository.lockCommunityForShare(series.getId());
         lockSeries(series);
         if (!series.isActive()) {
-            throw new ConflictException("No se puede editar una serie cancelada");
+            throw new ConflictException(MessageKey.of("event.series.edit.cancelled"));
         }
         if (changes.has("visibility") && changes.visibility() != null) {
             eventService.requireVisibilityChoice(series.getCommunity(), user, changes.visibility());
@@ -360,7 +361,7 @@ public class EventSeriesService {
             tagService.resolve(changes.tags());
         }
         if (request.hasEndsOn() && request.endsOn() != null && request.endsOn().isBefore(series.getFirstDate())) {
-            throw new BadRequestException("La serie no puede terminar antes de la primera quedada");
+            throw new BadRequestException(MessageKey.of("event.series.endsBeforeFirst"));
         }
 
         // T80b: the host of the series (a member of it or its organizer) and the photo of the meeting point, checked once
@@ -451,7 +452,7 @@ public class EventSeriesService {
         Event event = eventService.findVisible(eventPublicId, user);
         EventSeries series = requireSeries(event);
         if (!eventService.canEdit(event, user)) {
-            throw new ForbiddenException("Solo la organizadora o la moderación de la comunidad pueden cancelar la serie");
+            throw new ForbiddenException(MessageKey.of("event.series.cancel.forbidden"));
         }
         eventService.endSeries(series.getId(), reason, user.getId(), Instant.now());
         return eventService.details(event, user);
@@ -476,7 +477,7 @@ public class EventSeriesService {
 
     private static EventSeries requireSeries(Event event) {
         if (event.getSeries() == null) {
-            throw new NotFoundException("Esta quedada no se repite");
+            throw new NotFoundException(MessageKey.of("event.series.notRepeating"));
         }
         return event.getSeries();
     }

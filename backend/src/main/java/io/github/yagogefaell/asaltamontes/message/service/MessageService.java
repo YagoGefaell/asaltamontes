@@ -1,5 +1,6 @@
 package io.github.yagogefaell.asaltamontes.message.service;
 
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.media.domain.MediaPurpose;
 import io.github.yagogefaell.asaltamontes.media.service.MediaReferenceService;
 import io.github.yagogefaell.asaltamontes.auth.service.VerifiedGuard;
@@ -67,7 +68,7 @@ public class MessageService {
     private final int maxGroupSize;
 
     public static final int MAX_CONTENT_LENGTH = 2000;
-    static final String ARCHIVED = "Este chat está archivado y solo se puede leer";
+    static final MessageKey ARCHIVED = MessageKey.of("message.chat.archived");
     public static final int MAX_HISTORY_PAGE = 50;
     public static final int MAX_CHAT_PAGE = 50;
     private static final int PREVIEW_LENGTH = 30;
@@ -116,7 +117,7 @@ public class MessageService {
         Long conversationId = conversationPublicId == null ? null
                 : conversationRepository.findIdByPublicId(conversationPublicId).orElse(null);
         if (conversationId == null || !participantRepository.existsByConversationIdAndUserId(conversationId, senderId)) {
-            throw new NotFoundException("Chat no encontrado");
+            throw new NotFoundException(MessageKey.of("message.chat.notFound"));
         }
         // Archived chats (every community chat, T65c / D-052.6): their participants read, nobody writes
         if (conversationRepository.isArchived(conversationId)) {
@@ -133,7 +134,7 @@ public class MessageService {
             blockService.requireNotBlocked(senderId, otherId);
             // The other account asked to be deleted (or is gone): nobody would read it
             if (userService.loadUserById(otherId).isDeactivated()) {
-                throw new NotFoundException("Esta usuaria ya no está disponible");
+                throw new NotFoundException(MessageKey.of("message.user.unavailable"));
             }
             // T130a (D-083): one message per request; answering one accepts it
             newRequest = requests.beforeSend(conversationId, conversationPublicId, senderId, otherId);
@@ -182,7 +183,7 @@ public class MessageService {
         Long conversationId = participantConversationId(conversationPublicId, userId);
         conversationRepository.lockById(conversationId);
         Message message = messageRepository.findByPublicIdAndConversationId(messagePublicId, conversationId)
-                .orElseThrow(() -> new NotFoundException("Mensaje no encontrado"));
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("message.notFound")));
         Long authorId = message.getSender() == null ? null : message.getSender().getId();
         boolean own = authorId != null && authorId.equals(userId);
         Long communityId = null;
@@ -190,19 +191,19 @@ public class MessageService {
             // BUG-101: what she cannot read (sent before she joined a group with hidden history) is not there for her,
             // so it must not answer 403 where an unknown id answers 404
             if (message.getSentAt().isBefore(historyStart(conversationId, userId))) {
-                throw new NotFoundException("Mensaje no encontrado");
+                throw new NotFoundException(MessageKey.of("message.notFound"));
             }
             communityId = communityChat.requireModerator(conversationId, userId);
         }
         if (message.getType() != MessageType.USER) {
-            throw new ConflictException("Solo se pueden borrar mensajes de usuarias");
+            throw new ConflictException(MessageKey.of("message.delete.usersOnly"));
         }
         if (!own) {
             communityChat.requireCanDeleteFrom(communityId, userId, authorId);
         }
         // One statement: two deletions of the same message at once get 204 and 404, never a 500
         if (messageRepository.deleteByIdReturningCount(message.getId()) == 0) {
-            throw new NotFoundException("Mensaje no encontrado");
+            throw new NotFoundException(MessageKey.of("message.notFound"));
         }
         refreshLastMessage(conversationId);
         if (!own) {
@@ -253,10 +254,10 @@ public class MessageService {
     private static String validateContent(String content) {
         String text = content == null ? "" : content.trim();
         if (text.isEmpty()) {
-            throw new BadRequestException("El mensaje no puede estar vacío");
+            throw new BadRequestException(MessageKey.of("message.content.empty"));
         }
         if (text.length() > MAX_CONTENT_LENGTH) {
-            throw new BadRequestException("El mensaje no puede superar los " + MAX_CONTENT_LENGTH + " caracteres");
+            throw new BadRequestException(MessageKey.of("message.content.tooLong", String.valueOf(MAX_CONTENT_LENGTH)));
         }
         return text;
     }
@@ -285,7 +286,7 @@ public class MessageService {
     @Transactional
     public ChatResponseDto createOrGetPrivateConversation(String currentUsername, String recipientUsername) {
         if (currentUsername.equalsIgnoreCase(recipientUsername)) {
-            throw new BadRequestException("No puedes abrir un chat contigo misma");
+            throw new BadRequestException(MessageKey.of("message.chat.self"));
         }
 
         UserAccount me = (UserAccount) userService.loadUserByUsername(currentUsername);
@@ -335,7 +336,7 @@ public class MessageService {
                 creator.getId(), null);
 
         if (users == null || users.isEmpty()) {
-            throw new BadRequestException("Debes añadir al menos un usuario al grupo");
+            throw new BadRequestException(MessageKey.of("message.group.addOne"));
         }
 
         Set<String> normalizedUsernames = new LinkedHashSet<>();
@@ -349,12 +350,12 @@ public class MessageService {
         }
 
         if (normalizedUsernames.isEmpty()) {
-            throw new BadRequestException("Debes añadir usuarios válidos distintos de tu cuenta");
+            throw new BadRequestException(MessageKey.of("message.group.addValid"));
         }
 
         // The creator is also a participant
         if (normalizedUsernames.size() + 1 > maxGroupSize) {
-            throw new BadRequestException("Un grupo puede tener como máximo " + maxGroupSize + " participantes");
+            throw new BadRequestException(MessageKey.of("message.group.max", String.valueOf(maxGroupSize)));
         }
 
         List<UserAccount> members = normalizedUsernames.stream()
@@ -371,7 +372,7 @@ public class MessageService {
         Set<Long> blockers = blockService.blockersAmong(creator.getId(), memberIds);
         for (UserAccount member : members) {
             if (blockers.contains(member.getId())) {
-                throw new NotFoundException("Usuaria no encontrada: " + member.getUsername());
+                throw new NotFoundException(MessageKey.of("user.notFoundNamed", member.getUsername()));
             }
         }
         // T13: no block either way and each one's dm_policy, with one neutral 403
@@ -421,7 +422,7 @@ public class MessageService {
         Long conversationId = participantConversationId(conversationPublicId, userId);
         Long after = messageCursor(afterToken, conversationId);
         if (after == null) {
-            throw new BadRequestException("Cursor no válido");
+            throw new BadRequestException(MessageKey.of("error.cursor.invalid"));
         }
 
         int pageSize = Math.clamp(limit, 1, MAX_HISTORY_PAGE);
@@ -458,7 +459,7 @@ public class MessageService {
         Long conversationId = conversationPublicId == null ? null
                 : conversationRepository.findIdByPublicId(conversationPublicId).orElse(null);
         if (conversationId == null || participantRepository.resetUnread(conversationId, userId) == 0) {
-            throw new NotFoundException("Chat no encontrado");
+            throw new NotFoundException(MessageKey.of("message.chat.notFound"));
         }
     }
 
@@ -482,7 +483,7 @@ public class MessageService {
         Long conversationId = conversationPublicId == null ? null
                 : conversationRepository.findIdByPublicId(conversationPublicId).orElse(null);
         if (conversationId == null || participantRepository.setMutedUntil(conversationId, userId, until) == 0) {
-            throw new NotFoundException("Chat no encontrado");
+            throw new NotFoundException(MessageKey.of("message.chat.notFound"));
         }
     }
 
@@ -490,7 +491,7 @@ public class MessageService {
     private Long participantConversationId(UUID conversationPublicId, Long userId) {
         Long conversationId = conversationRepository.findIdByPublicId(conversationPublicId).orElse(null);
         if (conversationId == null || !participantRepository.existsByConversationIdAndUserId(conversationId, userId)) {
-            throw new NotFoundException("Chat no encontrado");
+            throw new NotFoundException(MessageKey.of("message.chat.notFound"));
         }
         return conversationId;
     }
@@ -502,7 +503,7 @@ public class MessageService {
      */
     public LocalDateTime historyStart(Long conversationId, Long userId) {
         ConversationParticipant participant = participantRepository.findByConversationIdAndUserId(conversationId, userId)
-                .orElseThrow(() -> new NotFoundException("Chat no encontrado"));
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("message.chat.notFound")));
         Conversation conversation = participant.getConversation();
         boolean fromJoin = conversation.getType() == ChatType.GROUP && conversation.getManagedBy() == ManagedBy.NONE
                 && !conversation.isHistoryVisibleToNew();
@@ -519,10 +520,10 @@ public class MessageService {
             return null;
         }
         if (cursor.order() == null) {
-            throw new BadRequestException("Cursor no válido");
+            throw new BadRequestException(MessageKey.of("error.cursor.invalid"));
         }
         return messageRepository.findIdByPublicIdAndSentAt(cursor.publicId(), conversationId, cursor.order())
-                .orElseThrow(() -> new BadRequestException("Cursor no válido"));
+                .orElseThrow(() -> new BadRequestException(MessageKey.of("error.cursor.invalid")));
     }
 
     private Conversation createPrivateConversation(UserAccount user1, UserAccount user2, boolean asRequest) {
@@ -595,7 +596,7 @@ public class MessageService {
         // checked against the row: the queries below only ever return her chats.
         Long beforeId = cursor == null ? null
                 : conversationRepository.findIdByPublicIdAndParticipant(cursor.publicId(), username)
-                        .orElseThrow(() -> new BadRequestException("Cursor no válido"));
+                        .orElseThrow(() -> new BadRequestException(MessageKey.of("error.cursor.invalid")));
         LocalDateTime beforeAt = cursor == null ? null : cursor.order();
 
         int pageSize = Math.clamp(limit, 1, MAX_CHAT_PAGE);

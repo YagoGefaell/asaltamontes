@@ -5,6 +5,7 @@ import java.time.Duration;
 import org.springframework.stereotype.Component;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.TooManyRequestsException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
@@ -221,7 +222,7 @@ public class UserActionLimiter {
         }
         long retryAfter = rateLimiter.tryAcquire(action + ":key:" + key, limit, period);
         if (retryAfter > 0) {
-            throw new TooManyRequestsException("Demasiadas peticiones. Vuelve a probar en " + retryAfter + " segundos", retryAfter);
+            throw new TooManyRequestsException(MessageKey.of("error.rateLimit", String.valueOf(retryAfter)), retryAfter);
         }
     }
 
@@ -231,7 +232,7 @@ public class UserActionLimiter {
         }
         long retryAfter = rateLimiter.tryAcquire(action + ":user:" + userId, limit, period);
         if (retryAfter > 0) {
-            throw new TooManyRequestsException("Demasiadas peticiones. Vuelve a probar en " + retryAfter + " segundos", retryAfter);
+            throw new TooManyRequestsException(MessageKey.of("error.rateLimit", String.valueOf(retryAfter)), retryAfter);
         }
     }
 }

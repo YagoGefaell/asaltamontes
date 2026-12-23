@@ -17,6 +17,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityVisibility;
 import io.github.yagogefaell.asaltamontes.community.dto.CommunityMergePreviewDto;
@@ -46,7 +47,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class CommunityMergeService {
 
-    private static final String NOT_FOUND = "Comunidad no encontrada";
+    private static final MessageKey NOT_FOUND = MessageKey.of("community.notFound");
 
     private final CommunityRepository communityRepository;
     private final CommunityModerationService moderation;
@@ -296,7 +297,7 @@ public class CommunityMergeService {
      */
     private static void requireNoExposure(Community keep, Community from) {
         if (from.getVisibility() == CommunityVisibility.PRIVATE && keep.getVisibility() != CommunityVisibility.PRIVATE) {
-            throw new ConflictException("La comunidad que se fusiona es privada y la que se conserva, pública: su contenido quedaría a la vista");
+            throw new ConflictException(MessageKey.of("community.merge.privateIntoPublic"));
         }
     }
 
@@ -306,13 +307,13 @@ public class CommunityMergeService {
 
     private static void requireDistinct(Long keepId, Long fromId) {
         if (keepId.equals(fromId)) {
-            throw new BadRequestException("Elige dos comunidades distintas");
+            throw new BadRequestException(MessageKey.of("community.merge.sameCommunity"));
         }
     }
 
     private static void requireAdmin(UserAccount actor) {
         if (actor == null || actor.getRole() != UserAccountRole.ADMIN) {
-            throw new ForbiddenException("No tienes permiso para esto");
+            throw new ForbiddenException(MessageKey.of("error.forbiddenShort"));
         }
     }
 }

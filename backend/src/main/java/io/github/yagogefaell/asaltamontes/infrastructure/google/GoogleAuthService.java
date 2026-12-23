@@ -5,6 +5,7 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
 import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidTokenException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -35,7 +36,7 @@ public class GoogleAuthService {
             return tokenResponse.getIdToken();
 
         } catch (Exception e) {
-            throw new InvalidTokenException("Error al realizar el intercambio de código con Google: " + e.getMessage());
+            throw new InvalidTokenException(MessageKey.of("auth.google.exchangeFailed", String.valueOf(e.getMessage())));
         }
     }
 }

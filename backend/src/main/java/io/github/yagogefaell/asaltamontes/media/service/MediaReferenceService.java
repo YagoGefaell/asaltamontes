@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.media.domain.Media;
 import io.github.yagogefaell.asaltamontes.media.domain.MediaPurpose;
 import io.github.yagogefaell.asaltamontes.media.repository.MediaRepository;
@@ -95,13 +96,13 @@ public class MediaReferenceService {
             }
             return linked;
         }
-        throw new BadRequestException("Solo se pueden usar imágenes subidas a la aplicación");
+        throw new BadRequestException(MessageKey.of("media.image.notUploaded"));
     }
 
     private Linked linkMedia(UUID mediaId, MediaPurpose expected, Long userId) {
         Media media = mediaRepository.findByIdForShare(mediaId)
                 .filter(found -> found.getOwnerId().equals(userId))
-                .orElseThrow(() -> new NotFoundException("La imagen no existe"));
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("media.image.notFound")));
         if (media.getPurpose() != expected) {
             throw invalid();
         }
@@ -109,6 +110,6 @@ public class MediaReferenceService {
     }
 
     private static BadRequestException invalid() {
-        return new BadRequestException("Esa imagen no se puede usar aquí");
+        return new BadRequestException(MessageKey.of("media.image.notAllowedHere"));
     }
 }

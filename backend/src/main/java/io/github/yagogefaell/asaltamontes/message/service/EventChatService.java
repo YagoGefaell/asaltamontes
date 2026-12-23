@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.user.service.BlockService;
 import io.github.yagogefaell.asaltamontes.event.domain.AttendeeStatus;
@@ -60,7 +61,7 @@ public class EventChatService {
     public static final String CANCELLED = "CANCELLED";
     public static final String ARCHIVED = "ARCHIVED";
 
-    private static final String NOT_FOUND = "Chat no encontrado";
+    private static final MessageKey NOT_FOUND = MessageKey.of("message.chat.notFound");
 
     private final ConversationRepository conversationRepository;
     private final ConversationParticipantRepository participantRepository;
@@ -176,10 +177,10 @@ public class EventChatService {
         }
         String reason = readOnlyReason(eventRepository.findTiming(eventId).orElseThrow(() -> new NotFoundException(NOT_FOUND)), Instant.now());
         if (CANCELLED.equals(reason)) {
-            throw new ConflictException("La quedada está cancelada: el chat es de solo lectura");
+            throw new ConflictException(MessageKey.of("message.eventChat.cancelled"));
         }
         if (ARCHIVED.equals(reason)) {
-            throw new ConflictException("El chat de esta quedada está archivado y es de solo lectura");
+            throw new ConflictException(MessageKey.of("message.eventChat.archived"));
         }
         limiter.eventMessage(userId);
     }

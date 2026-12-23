@@ -3,6 +3,7 @@ package io.github.yagogefaell.asaltamontes.push.service;
 import java.time.Duration;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -11,6 +12,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
+import io.github.yagogefaell.asaltamontes.common.i18n.ServerMessages;
 import io.github.yagogefaell.asaltamontes.push.domain.PushChannel;
 import io.github.yagogefaell.asaltamontes.push.domain.PushDevice;
 import io.github.yagogefaell.asaltamontes.push.dto.PushTestResultDto;
@@ -29,9 +32,8 @@ public class PushTestService {
 
     private static final Logger log = LoggerFactory.getLogger(PushTestService.class);
 
-    static final PushMessage TEST_MESSAGE = new PushMessage("Aviso de prueba",
-            "Si ves esto, los avisos funcionan en este dispositivo.", "/settings/notifications", "push-test",
-            "notification", "TEST", Urgency.HIGH, Duration.ofMinutes(2));
+    /** In Spanish; {@link #testMessage(Locale)} in her language (T131c). */
+    static final PushMessage TEST_MESSAGE = testMessage(ServerMessages.DEFAULT);
 
     private final PushDeviceRepository devices;
     private final Map<PushChannel, PushSender> senders = new EnumMap<>(PushChannel.class);
@@ -46,23 +48,32 @@ public class PushTestService {
         pushSenders.stream().filter(PushSender::isEnabled).forEach(s -> senders.put(s.channel(), s));
     }
 
+    static PushMessage testMessage(Locale locale) {
+        return new PushMessage(ServerMessages.get(locale, "push.test.title"), ServerMessages.get(locale, "push.test.body"),
+                "/settings/notifications", "push-test", "notification", "TEST", Urgency.HIGH, Duration.ofMinutes(2));
+    }
+
     public PushTestResultDto send(Long userId, UUID devicePublicId) {
+        return send(userId, devicePublicId, ServerMessages.DEFAULT);
+    }
+
+    /** The notice and the answer in {@code locale}: the language of the app she pressed the button in. */
+    public PushTestResultDto send(Long userId, UUID devicePublicId, Locale locale) {
         PushDevice device = devices.findByPublicIdAndUserId(devicePublicId, userId)
-                .orElseThrow(() -> new NotFoundException("Dispositivo no encontrado"));
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("push.device.notFound")));
         PushSender sender = senders.get(device.getChannel());
         if (sender == null) {
-            return new PushTestResultDto("FAILED", 0, "SENDER_OFF", device.getChannel() == PushChannel.WEB_PUSH
-                    ? "El servidor no tiene los avisos configurados. Avisa a quien administra la app."
-                    : "Este tipo de dispositivo todavía no recibe avisos.");
+            return new PushTestResultDto("FAILED", 0, "SENDER_OFF", ServerMessages.get(locale,
+                    device.getChannel() == PushChannel.WEB_PUSH ? "push.test.senderOff" : "push.test.unsupportedDevice"));
         }
         if (!slots.tryAcquire()) {
             throw new io.github.yagogefaell.asaltamontes.common.exceptions.TooManyRequestsException(
-                    "Hay muchas pruebas en curso. Vuelve a probar en unos segundos", 5);
+                    MessageKey.of("push.test.busy"), 5);
         }
         PushSender.Outcome outcome;
         try {
             outcome = sender.deliver(new PushTarget(device.getChannel(), device.getToken(), device.getP256dh(), device.getAuth()),
-                    TEST_MESSAGE);
+                    testMessage(locale));
         } catch (RuntimeException e) {
             log.warn("Push test failed ({})", e.getClass().getSimpleName());
             outcome = PushSender.Outcome.of(PushSender.Result.FAILED);
@@ -74,22 +85,29 @@ public class PushTestService {
             log.info("Web Push: device removed after HTTP {} from the push service (test notice)", outcome.status());
             devices.deleteGone(device.getId(), device.getToken());
         }
-        return new PushTestResultDto(outcome.result().name(), outcome.status(), outcome.reason(), describe(outcome));
+        return new PushTestResultDto(outcome.result().name(), outcome.status(), outcome.reason(), describe(outcome, locale));
     }
 
     static String describe(PushSender.Outcome outcome) {
+        return describe(outcome, ServerMessages.DEFAULT);
+    }
+
+    static String describe(PushSender.Outcome outcome, Locale locale) {
         int status = outcome.status();
-        return switch (outcome.result()) {
-            case DELIVERED -> "El servicio de avisos ha aceptado el aviso. Debería aparecer en unos segundos; si no, revisa los "
-                    + "ajustes de notificaciones del móvil.";
-            case GONE -> "El servicio de avisos dice que este dispositivo ya no existe. Lo hemos quitado: vuelve a activar los avisos.";
+        String key = switch (outcome.result()) {
+            case DELIVERED -> "push.test.delivered";
+            case GONE -> "push.test.gone";
             case FAILED -> status == 401 || status == 403
-                    ? "El servicio de avisos ha rechazado la identidad del servidor (HTTP " + status + "). Avisa a quien administra la app."
+                    ? "push.test.identityRejected"
                     : status > 0
-                            ? "El servicio de avisos ha rechazado el aviso (HTTP " + status + "). Inténtalo más tarde."
-                            : "TIMEOUT".equals(outcome.reason()) ? "El servicio de avisos ha tardado demasiado en responder. Inténtalo más tarde."
-                            : "TLS".equals(outcome.reason()) ? "No se ha podido establecer una conexión segura con el servicio de avisos."
-                            : "No se ha podido contactar con el servicio de avisos. Inténtalo más tarde.";
+                            ? "push.test.rejected"
+                            : "TIMEOUT".equals(outcome.reason()) ? "push.test.timeout"
+                            : "TLS".equals(outcome.reason()) ? "push.test.tls"
+                            : "push.test.unreachable";
         };
+        // Only the two with the HTTP status take an argument: a text without one is not run through MessageFormat
+        return status > 0 && outcome.result() == PushSender.Result.FAILED
+                ? ServerMessages.get(locale, key, String.valueOf(status))
+                : ServerMessages.get(locale, key);
     }
 }

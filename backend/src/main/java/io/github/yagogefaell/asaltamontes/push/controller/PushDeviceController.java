@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.TooManyRequestsException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
+import io.github.yagogefaell.asaltamontes.common.i18n.ServerMessages;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.RateLimitProperties;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.RateLimiter;
 import io.github.yagogefaell.asaltamontes.push.dto.PushDeviceDto;
@@ -25,6 +27,7 @@ import io.github.yagogefaell.asaltamontes.push.dto.PushTestResultDto;
 import io.github.yagogefaell.asaltamontes.push.service.PushDeviceService;
 import io.github.yagogefaell.asaltamontes.push.service.PushTestService;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -56,15 +59,16 @@ public class PushDeviceController {
 
     /** T49c: a fixed test notice to one of her own devices, with the real outcome. 404 if the device is not hers. */
     @PostMapping("/{publicId}/test")
-    public PushTestResultDto test(@AuthenticationPrincipal UserAccount currentUser, @PathVariable UUID publicId) {
+    public PushTestResultDto test(@AuthenticationPrincipal UserAccount currentUser, @PathVariable UUID publicId,
+            HttpServletRequest request) {
         if (rateLimitProperties.isEnabled()) {
             long retryAfter = rateLimiter.tryAcquire("push-test:user:" + currentUser.getId(),
                     rateLimitProperties.getPushTestsPerMinute(), PERIOD);
             if (retryAfter > 0) {
-                throw new TooManyRequestsException("Demasiadas pruebas seguidas. Vuelve a probar en " + retryAfter + " segundos", retryAfter);
+                throw new TooManyRequestsException(MessageKey.of("push.test.rateLimit", String.valueOf(retryAfter)), retryAfter);
             }
         }
-        return testService.send(currentUser.getId(), publicId);
+        return testService.send(currentUser.getId(), publicId, ServerMessages.locale(request));
     }
 
     @DeleteMapping("/{publicId}")
@@ -88,7 +92,7 @@ public class PushDeviceController {
             long retryAfter = rateLimiter.tryAcquire("push-devices:user:" + user.getId(),
                     rateLimitProperties.getPushDevicesPerMinute(), PERIOD);
             if (retryAfter > 0) {
-                throw new TooManyRequestsException("Demasiadas peticiones. Vuelve a probar en " + retryAfter + " segundos", retryAfter);
+                throw new TooManyRequestsException(MessageKey.of("error.rateLimit", String.valueOf(retryAfter)), retryAfter);
             }
         }
     }

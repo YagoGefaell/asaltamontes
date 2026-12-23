@@ -9,6 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.MemberStatus;
 import io.github.yagogefaell.asaltamontes.community.repository.CommunityMemberRepository;
@@ -40,7 +41,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ReportTargetResolver {
 
-    private static final String NOT_FOUND = "No encontramos lo que quieres denunciar";
+    private static final MessageKey NOT_FOUND = MessageKey.of("report.target.notFound");
 
     private final UserAccountRepository userRepository;
     private final PostQueryRepository postQueries;
@@ -110,7 +111,7 @@ public class ReportTargetResolver {
             throw new NotFoundException(NOT_FOUND);
         }
         if (message.getType() != MessageType.USER || message.getSender() == null) {
-            throw new BadRequestException("Los mensajes del sistema no se pueden denunciar");
+            throw new BadRequestException(MessageKey.of("report.systemMessage"));
         }
         notYourself(reporter, message.getSender().getId());
         // The original may be deleted later: the text is kept with the report
@@ -150,7 +151,7 @@ public class ReportTargetResolver {
 
     private static void notYourself(UserAccount reporter, Long ownerId) {
         if (reporter.getId().equals(ownerId)) {
-            throw new BadRequestException("No puedes denunciar tu propio contenido");
+            throw new BadRequestException(MessageKey.of("report.ownContent"));
         }
     }
 

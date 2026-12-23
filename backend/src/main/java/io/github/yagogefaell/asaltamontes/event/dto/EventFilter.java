@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.event.domain.EventLevel;
 import io.github.yagogefaell.asaltamontes.event.domain.EventTerrain;
 import io.github.yagogefaell.asaltamontes.event.domain.EventType;
@@ -102,7 +103,7 @@ public record EventFilter(
             return false;
         }
         if (!"me".equals(value)) {
-            throw new BadRequestException("'" + name + "' solo admite el valor 'me'");
+            throw new BadRequestException(MessageKey.of("event.filter.onlyMe", name));
         }
         return true;
     }

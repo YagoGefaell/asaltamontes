@@ -7,10 +7,10 @@ import jakarta.validation.constraints.Size;
 
 /** Removal by token, for the client that logs out and does not keep the public id of its device. */
 public record UnregisterPushDeviceRequest(
-    @NotNull(message = "Canal requerido")
+    @NotNull(message = "{validation.push.channel.required}")
     PushChannel channel,
 
-    @NotBlank(message = "Token requerido")
-    @Size(max = 1024, message = "Token demasiado largo")
+    @NotBlank(message = "{validation.push.token.required}")
+    @Size(max = 1024, message = "{validation.push.token.size}")
     String token
 ) {}

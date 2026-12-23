@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Size;
 
 public record AddParticipantsDto(
-    @NotEmpty(message = "Debes indicar al menos una usuaria")
-    @Size(max = 50, message = "Como máximo 50 usuarias por petición")
+    @NotEmpty(message = "{validation.participants.required}")
+    @Size(max = 50, message = "{validation.participants.max}")
     List<String> usernames
 ) {}

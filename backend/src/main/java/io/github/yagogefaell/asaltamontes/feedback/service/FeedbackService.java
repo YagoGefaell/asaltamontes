@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.community.dto.CursorPageDto;
 import io.github.yagogefaell.asaltamontes.feedback.domain.Feedback;
@@ -54,7 +55,7 @@ public class FeedbackService {
         feedback.setCategory(dto.category());
         String message = CONTROL_KEEP_NEWLINES.matcher(dto.message()).replaceAll("").strip();
         if (message.isEmpty()) {
-            throw new BadRequestException("Cuéntanos algo");
+            throw new BadRequestException(MessageKey.of("feedback.text.required"));
         }
         feedback.setMessage(message);
         feedback.setPageUrl(pathOnly(dto.pageUrl()));
@@ -84,7 +85,7 @@ public class FeedbackService {
     @Transactional
     public void markSeen(UUID id) {
         if (repository.markSeen(id) == 0) {
-            throw new NotFoundException("Comentario no encontrado");
+            throw new NotFoundException(MessageKey.of("feedback.notFound"));
         }
     }
 

@@ -4,6 +4,7 @@ import java.text.Normalizer;
 import java.util.Locale;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 
 /**
  * URL slug of a community name (T14): lowercase ASCII letters, digits and single hyphens.
@@ -55,10 +56,10 @@ public final class SlugGenerator {
     public static String requireValidName(String raw) {
         String name = raw == null ? "" : normalizeName(raw);
         if (name.isEmpty()) {
-            throw new BadRequestException("El nombre de la comunidad es obligatorio");
+            throw new BadRequestException(MessageKey.of("validation.community.name.required"));
         }
         if (name.length() > NAME_MAX) {
-            throw new BadRequestException("El nombre no puede superar los " + NAME_MAX + " caracteres");
+            throw new BadRequestException(MessageKey.of("validation.name.sizeMax", String.valueOf(NAME_MAX)));
         }
         return name;
     }

@@ -21,6 +21,7 @@ import io.github.yagogefaell.asaltamontes.auth.service.VerifiedGuard;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.community.domain.Community;
 import io.github.yagogefaell.asaltamontes.community.domain.CommunityMember;
@@ -53,7 +54,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class CommunityVerificationService {
 
-    private static final String NOT_FOUND = "Comunidad no encontrada";
+    private static final MessageKey NOT_FOUND = MessageKey.of("community.notFound");
     private static final int DEFAULT_LIMIT = 20;
     private static final int MAX_LIMIT = 50;
 
@@ -77,14 +78,14 @@ public class CommunityVerificationService {
                 .filter(c -> c.getMergedIntoId() == null && c.getDeletedAt() == null)
                 .orElseThrow(() -> new NotFoundException(NOT_FOUND));
         if (community.getVerifiedAt() != null) {
-            throw new ConflictException("La comunidad ya está verificada");
+            throw new ConflictException(MessageKey.of("community.verification.already"));
         }
         if (requestRepository.existsPending(communityId)) {
-            throw new ConflictException("Ya hay una solicitud en revisión");
+            throw new ConflictException(MessageKey.of("community.verification.pending"));
         }
         Instant again = cooldownEnd(communityId);
         if (again != null && again.isAfter(Instant.now())) {
-            throw new ConflictException("Podrás volver a solicitarla el " + again.atZone(ZoneOffset.UTC).toLocalDate());
+            throw new ConflictException(MessageKey.of("community.verification.cooldown", again.atZone(ZoneOffset.UTC).toLocalDate().toString()));
         }
         CommunityVerificationRequest request = new CommunityVerificationRequest();
         request.setCommunityId(communityId);
@@ -95,7 +96,7 @@ public class CommunityVerificationService {
             // The partial unique index is the real guard; the lock above makes this branch an edge case
             requestRepository.saveAndFlush(request);
         } catch (DataIntegrityViolationException e) {
-            throw new ConflictException("Ya hay una solicitud en revisión");
+            throw new ConflictException(MessageKey.of("community.verification.pending"));
         }
         return toDto(request);
     }
@@ -153,7 +154,7 @@ public class CommunityVerificationService {
         requireAdmin(actor);
         // Same lock order as rename/transfer (community first, then the request), so they cannot deadlock
         Long communityId = requestRepository.findCommunityIdByPublicId(requestId)
-                .orElseThrow(() -> new NotFoundException("Solicitud no encontrada"));
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("request.notFound")));
         Community community = communityRepository.lockById(communityId).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         CommunityVerificationRequest request = lockPending(requestId);
         close(request, VerificationStatus.APPROVED, actor, null);
@@ -179,7 +180,7 @@ public class CommunityVerificationService {
         Long id = communityRepository.findIdBySlug(slug).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         Community community = communityRepository.lockById(id).orElseThrow(() -> new NotFoundException(NOT_FOUND));
         if (community.getVerifiedAt() == null) {
-            throw new ConflictException("La comunidad no está verificada");
+            throw new ConflictException(MessageKey.of("community.verification.notVerified"));
         }
         community.setVerifiedAt(null);
         communityRepository.save(community);
@@ -198,12 +199,12 @@ public class CommunityVerificationService {
                 .filter(m -> m.getStatus() != MemberStatus.BANNED).orElse(null);
         if (member == null) {
             if (communityRepository.isPublic(communityId)) {
-                throw new ForbiddenException("Solo la propietaria puede solicitar la verificación");
+                throw new ForbiddenException(MessageKey.of("community.verification.ownerOnly"));
             }
             throw new NotFoundException(NOT_FOUND);
         }
         if (member.getRole() != CommunityRole.OWNER) {
-            throw new ForbiddenException("Solo la propietaria puede solicitar la verificación");
+            throw new ForbiddenException(MessageKey.of("community.verification.ownerOnly"));
         }
         return communityId;
     }
@@ -215,9 +216,9 @@ public class CommunityVerificationService {
 
     private CommunityVerificationRequest lockPending(UUID requestId) {
         CommunityVerificationRequest request = requestRepository.lockByPublicId(requestId)
-                .orElseThrow(() -> new NotFoundException("Solicitud no encontrada"));
+                .orElseThrow(() -> new NotFoundException(MessageKey.of("request.notFound")));
         if (request.getStatus() != VerificationStatus.PENDING) {
-            throw new ConflictException("Esta solicitud ya está resuelta");
+            throw new ConflictException(MessageKey.of("community.verification.resolved"));
         }
         return request;
     }
@@ -242,7 +243,7 @@ public class CommunityVerificationService {
 
     private static void requireAdmin(UserAccount actor) {
         if (actor == null || actor.getRole() != UserAccountRole.ADMIN) {
-            throw new ForbiddenException("No tienes permiso para esto");
+            throw new ForbiddenException(MessageKey.of("error.forbiddenShort"));
         }
     }
 

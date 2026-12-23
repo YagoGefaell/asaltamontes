@@ -19,13 +19,15 @@ import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLim
 import io.github.yagogefaell.asaltamontes.message.dto.SendMessageCommandDto;
 import io.github.yagogefaell.asaltamontes.message.service.MessageService;
 import io.github.yagogefaell.asaltamontes.push.service.AppPresence;
+import io.github.yagogefaell.asaltamontes.user.repository.UserProfileRepository;
 
 /** BUG-189: /chat.send is limited per user before the message is processed. */
 class ChatControllerTest {
 
     private final MessageService messageService = mock(MessageService.class);
     private final UserActionLimiter limiter = mock(UserActionLimiter.class);
-    private final ChatController controller = new ChatController(messageService, mock(AppPresence.class), limiter);
+    private final ChatController controller = new ChatController(messageService, mock(AppPresence.class), limiter,
+            mock(UserProfileRepository.class));
     private final Principal principal = () -> "7";
 
     @Test

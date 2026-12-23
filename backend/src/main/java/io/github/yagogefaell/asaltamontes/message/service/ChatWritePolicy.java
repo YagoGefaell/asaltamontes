@@ -4,6 +4,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.event.repository.EventRepository;
 import io.github.yagogefaell.asaltamontes.message.domain.ChatType;
 import io.github.yagogefaell.asaltamontes.message.domain.ChatWriteMode;
@@ -22,7 +23,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ChatWritePolicy {
 
-    static final String STAFF_ONLY = "Solo la moderación puede escribir en este chat";
+    static final MessageKey STAFF_ONLY = MessageKey.of("message.chat.staffOnly");
 
     private final ConversationRepository conversationRepository;
     private final ConversationParticipantRepository participantRepository;

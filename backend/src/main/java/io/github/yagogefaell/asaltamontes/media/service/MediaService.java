@@ -12,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.PayloadTooLargeException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.TooManyRequestsException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.RateLimiter;
 import io.github.yagogefaell.asaltamontes.media.MediaProperties;
 import io.github.yagogefaell.asaltamontes.media.domain.Media;
@@ -56,16 +57,14 @@ public class MediaService {
 
     public MediaDto upload(UserAccount owner, MediaPurpose purpose, MultipartFile file) {
         if (file.isEmpty()) {
-            throw new InvalidImageException("No se ha enviado ninguna imagen");
+            throw new InvalidImageException(MessageKey.of("media.image.missing"));
         }
         if (file.getSize() > properties.getMaxBytes()) {
-            throw new PayloadTooLargeException("La imagen es demasiado grande (máximo "
-                    + properties.getMaxBytes() / (1024 * 1024) + " MB)");
+            throw new PayloadTooLargeException(MessageKey.of("media.image.tooLargeBytes", String.valueOf(properties.getMaxBytes() / (1024 * 1024))));
         }
         long retryAfter = rateLimiter.tryAcquire("media:user:" + owner.getId(), properties.getUploadsPerHour(), UPLOAD_PERIOD);
         if (retryAfter > 0) {
-            throw new TooManyRequestsException("Has subido demasiadas imágenes. Vuelve a probar en "
-                    + Math.max(1, retryAfter / 60) + " minutos", retryAfter);
+            throw new TooManyRequestsException(MessageKey.of("media.upload.rateLimit", String.valueOf(Math.max(1, retryAfter / 60))), retryAfter);
         }
 
         long used = mediaRepository.sumBytesByOwner(owner.getId());
@@ -108,8 +107,7 @@ public class MediaService {
     private void checkQuota(long used, long adding) {
         long max = properties.getMaxBytesPerUser().toBytes();
         if (used + adding > max || used >= max) {
-            throw new ConflictException("Has alcanzado tu límite de almacenamiento de imágenes ("
-                    + max / (1024 * 1024) + " MB). Cambia o elimina alguna imagen y vuelve a intentarlo");
+            throw new ConflictException(MessageKey.of("media.quota", String.valueOf(max / (1024 * 1024))));
         }
     }
 
@@ -120,21 +118,20 @@ public class MediaService {
             acquired = processing.tryAcquire(properties.getProcessingWaitSeconds(), TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new TooManyRequestsException("El servidor está ocupado; inténtalo de nuevo en unos segundos", 5);
+            throw new TooManyRequestsException(MessageKey.of("media.busy"), 5);
         }
         if (!acquired) {
-            throw new TooManyRequestsException("El servidor está ocupado; inténtalo de nuevo en unos segundos", 5);
+            throw new TooManyRequestsException(MessageKey.of("media.busy"), 5);
         }
         try {
             byte[] data;
             try (var in = file.getInputStream()) {
                 data = in.readNBytes((int) properties.getMaxBytes() + 1);
             } catch (IOException e) {
-                throw new InvalidImageException("No se ha podido leer el archivo");
+                throw new InvalidImageException(MessageKey.of("media.file.unreadable"));
             }
             if (data.length > properties.getMaxBytes()) {
-                throw new PayloadTooLargeException("La imagen es demasiado grande (máximo "
-                        + properties.getMaxBytes() / (1024 * 1024) + " MB)");
+                throw new PayloadTooLargeException(MessageKey.of("media.image.tooLargeBytes", String.valueOf(properties.getMaxBytes() / (1024 * 1024))));
             }
             return imageProcessor.process(data);
         } finally {

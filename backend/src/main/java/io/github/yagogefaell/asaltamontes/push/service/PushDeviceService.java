@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.common.identifier.UuidV7;
 import io.github.yagogefaell.asaltamontes.push.domain.PushChannel;
 import io.github.yagogefaell.asaltamontes.push.domain.PushDevice;
@@ -112,21 +113,21 @@ public class PushDeviceService {
     private static void validate(PushChannel channel, PushPlatform platform, String token, String p256dh, String auth) {
         if (channel == PushChannel.EXPO) {
             if (platform == PushPlatform.WEB) {
-                throw new BadRequestException("La plataforma no corresponde al canal");
+                throw new BadRequestException(MessageKey.of("push.device.platformMismatch"));
             }
             if (!EXPO_TOKEN.matcher(token).matches()) {
-                throw new BadRequestException("Token de dispositivo no válido");
+                throw new BadRequestException(MessageKey.of("push.device.tokenInvalid"));
             }
             return;
         }
         if (platform != PushPlatform.WEB) {
-            throw new BadRequestException("La plataforma no corresponde al canal");
+            throw new BadRequestException(MessageKey.of("push.device.platformMismatch"));
         }
         if (p256dh == null || auth == null) {
-            throw new BadRequestException("Faltan las claves de la suscripción");
+            throw new BadRequestException(MessageKey.of("push.device.keysMissing"));
         }
         if (!isPublicHttpsEndpoint(token)) {
-            throw new BadRequestException("Endpoint de suscripción no válido");
+            throw new BadRequestException(MessageKey.of("push.device.endpointInvalid"));
         }
     }
 

@@ -3,6 +3,7 @@ package io.github.yagogefaell.asaltamontes.message.controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatMuteDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatPageDto;
 import io.github.yagogefaell.asaltamontes.message.dto.ChatResponseDto;
@@ -150,7 +151,7 @@ public class ConversationController {
             @RequestParam(defaultValue = "30") int limit) {
         if (after != null && !after.isBlank()) {
             if (before != null && !before.isBlank()) {
-                throw new BadRequestException("Usa before o after, no los dos");
+                throw new BadRequestException(MessageKey.of("message.page.beforeOrAfter"));
             }
             return ResponseEntity.ok(messageService.getMessagesAfter(conversationId, currentUser.getId(), after, limit));
         }

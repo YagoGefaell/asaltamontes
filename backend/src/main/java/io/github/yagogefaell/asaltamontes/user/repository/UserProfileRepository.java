@@ -92,6 +92,10 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     @Query("select p.isPublicProfile from UserProfile p where p.user.id = :userId")
     Optional<Boolean> findIsPublicProfile(@Param("userId") Long userId);
 
+    /** Her saved language (T131c): null when she has not chosen one. */
+    @Query("select p.locale from UserProfile p where p.user.id = :userId")
+    Optional<String> findLocale(@Param("userId") Long userId);
+
     /** Several follows approved at once (a profile turned public): one statement per counter, not one per follower. */
     @Modifying
     @Query("update UserProfile p set p.followersCount = p.followersCount + :n where p.user.id = :userId")
