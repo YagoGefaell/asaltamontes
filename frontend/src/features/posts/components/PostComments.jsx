@@ -217,7 +217,7 @@ export default function PostComments({ postId, onCountChange }) {
         </ul>
       )}
       {!loading && !failed && (
-        <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} label="Cargar más comentarios" className="post-comments__more" />
+        <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} label={t("posts.moreComments")} className="post-comments__more" />
       )}
       </div>
 

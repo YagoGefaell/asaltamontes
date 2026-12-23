@@ -1373,7 +1373,8 @@
     "noOrganizedOwn": "No organizas ninguna quedada.",
     "organizeOne": "Organiza una",
     "noOrganized": "No hay quedadas a la vista.",
-    "draftsMore": "{{count}}+ borradores"
+    "draftsMore": "{{count}}+ borradores",
+    "none": "No hay perfil disponible."
   },
   "posts": {
     "open": "Ver la publicación completa",
@@ -1410,7 +1411,8 @@
     "photosMax": "Máximo {{max}} fotos por publicación",
     "removePhoto": "Quitar foto",
     "addMorePhotos": "Añadir más fotos",
-    "gone": "Esta publicación ya no está disponible."
+    "gone": "Esta publicación ya no está disponible.",
+    "moreComments": "Cargar más comentarios"
   },
   "communities": {
     "members_one": "{{count}} miembro",
@@ -1456,7 +1458,8 @@
     "seeMembers": "Ver miembros",
     "upcoming": "Próximas",
     "youCaptain": "Eres capitana",
-    "private": "Comunidad privada"
+    "private": "Comunidad privada",
+    "invalidSlug": "Nombre de comunidad inválido"
   },
   "communitySettings": {
     "verificationState": {
@@ -1527,7 +1530,10 @@
     "captains": "Solo las capitanas",
     "anyMember": "Cualquier miembro",
     "ownerOnly": "Solo la propietaria puede cambiar la visibilidad.",
-    "privateHint": "Quien no sea miembro solo verá el nombre, la imagen, la descripción y el número de miembros."
+    "privateHint": "Quien no sea miembro solo verá el nombre, la imagen, la descripción y el número de miembros.",
+    "renameUnverifies": "Si cambias el nombre, la comunidad dejará de estar verificada.",
+    "noPlace": "Sin lugar no sale en las recomendaciones.",
+    "alsoScheduled": "También cambia las ya programadas."
   },
   "moderationLog": {
     "deletedAccount": "una cuenta eliminada",
@@ -1587,7 +1593,8 @@
       "reason": "Motivo",
       "link": "Enlace (opcional)",
       "linkHint": "Tu web o el Instagram del club, por ejemplo.",
-      "send": "Enviar solicitud"
+      "send": "Enviar solicitud",
+      "loadError": "No se ha podido cargar el estado de la verificación."
     },
     "members": {
       "roles": {
@@ -1741,7 +1748,8 @@
       "reject": "No se pudo rechazar la solicitud",
       "banned": "No se pudo cargar la lista de expulsadas",
       "requests": "No se pudieron cargar las solicitudes",
-      "log": "No se pudo cargar el registro"
+      "log": "No se pudo cargar el registro",
+      "detail": "Error cargando comunidad"
     },
     "posts": {
       "create": "No se ha podido publicar",
@@ -1772,7 +1780,9 @@
       "followers": "Error obteniendo lista de seguidoras",
       "block": "Error al bloquear a la usuaria",
       "unblock": "Error al desbloquear a la usuaria",
-      "blocked": "Error obteniendo las usuarias bloqueadas"
+      "blocked": "Error obteniendo las usuarias bloqueadas",
+      "searchProvider": "Error al buscar usuarias",
+      "getProvider": "Error al obtener información de la usuaria"
     }
   }
 }

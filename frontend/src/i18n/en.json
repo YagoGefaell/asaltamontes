@@ -1373,7 +1373,8 @@
     "noOrganizedOwn": "You don't organize any meetups.",
     "organizeOne": "Organize one",
     "noOrganized": "No meetups coming up.",
-    "draftsMore": "{{count}}+ drafts"
+    "draftsMore": "{{count}}+ drafts",
+    "none": "No profile available."
   },
   "posts": {
     "open": "See the whole post",
@@ -1410,7 +1411,8 @@
     "photosMax": "Up to {{max}} photos per post",
     "removePhoto": "Remove photo",
     "addMorePhotos": "Add more photos",
-    "gone": "This post is no longer available."
+    "gone": "This post is no longer available.",
+    "moreComments": "Load more comments"
   },
   "communities": {
     "members_one": "{{count}} member",
@@ -1456,7 +1458,8 @@
     "seeMembers": "See members",
     "upcoming": "Upcoming",
     "youCaptain": "You're the captain",
-    "private": "Private community"
+    "private": "Private community",
+    "invalidSlug": "Invalid community name"
   },
   "communitySettings": {
     "verificationState": {
@@ -1527,7 +1530,10 @@
     "captains": "Only the captains",
     "anyMember": "Any member",
     "ownerOnly": "Only the owner can change the visibility.",
-    "privateHint": "Non-members will only see the name, image, description and number of members."
+    "privateHint": "Non-members will only see the name, image, description and number of members.",
+    "renameUnverifies": "If you change the name, the community will stop being verified.",
+    "noPlace": "Without a place it won't show up in recommendations.",
+    "alsoScheduled": "It also changes the ones already scheduled."
   },
   "moderationLog": {
     "deletedAccount": "a deleted account",
@@ -1587,7 +1593,8 @@
       "reason": "Reason",
       "link": "Link (optional)",
       "linkHint": "Your website or the club's Instagram, for example.",
-      "send": "Send request"
+      "send": "Send request",
+      "loadError": "Couldn't load the verification status."
     },
     "members": {
       "roles": {
@@ -1741,7 +1748,8 @@
       "reject": "Couldn't reject the request",
       "banned": "Couldn't load the banned list",
       "requests": "Couldn't load the requests",
-      "log": "Couldn't load the log"
+      "log": "Couldn't load the log",
+      "detail": "Couldn't load the community"
     },
     "posts": {
       "create": "Couldn't post",
@@ -1772,7 +1780,9 @@
       "followers": "Couldn't get the followers list",
       "block": "Couldn't block the user",
       "unblock": "Couldn't unblock the user",
-      "blocked": "Couldn't get the blocked users"
+      "blocked": "Couldn't get the blocked users",
+      "searchProvider": "Couldn't search for users",
+      "getProvider": "Couldn't get the user's information"
     }
   }
 }

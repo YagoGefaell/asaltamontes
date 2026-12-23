@@ -96,7 +96,7 @@ export default function CommunityEditForm({ community, onSaved }) {
           disabled={saving}
         />
         {community.verified && (
-          <p className="moderation-note">Si cambias el nombre, la comunidad dejará de estar verificada.</p>
+          <p className="moderation-note">{t("communityForm.renameUnverifies")}</p>
         )}
         <Input
           as="textarea"
@@ -109,7 +109,7 @@ export default function CommunityEditForm({ community, onSaved }) {
           disabled={saving}
         />
         <CommunityPlacePicker id="community-edit-place" value={place} onChange={setPlace} disabled={saving} />
-        {!community.place && !community.zone && <p className="moderation-hint">Sin lugar no sale en las recomendaciones.</p>}
+        {!community.place && !community.zone && <p className="moderation-hint">{t("communityForm.noPlace")}</p>}
       </SectionCard>
 
       <SectionCard title={t("communityForm.visibility")}>
@@ -136,7 +136,7 @@ export default function CommunityEditForm({ community, onSaved }) {
           <option value="COMMUNITY">{t("communityForm.onlyMembers")}</option>
         </Input>
         {isOwner && eventVisibility !== (community.eventVisibility || "PUBLIC") && (
-          <p className="moderation-hint">También cambia las ya programadas.</p>
+          <p className="moderation-hint">{t("communityForm.alsoScheduled")}</p>
         )}
         {/* T95: with members-only events, who may open one to everyone */}
         {eventVisibility === "COMMUNITY" && (

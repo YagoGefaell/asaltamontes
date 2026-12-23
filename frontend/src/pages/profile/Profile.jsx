@@ -133,7 +133,7 @@ function Profile({
 
   if (!profileData) {
     return isOwnProfile ? (
-      <p className="no-profile">No hay perfil disponible.</p>
+      <p className="no-profile">{t("profile.none")}</p>
     ) : null;
   }
 

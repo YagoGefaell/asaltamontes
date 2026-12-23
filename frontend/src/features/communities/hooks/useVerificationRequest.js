@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getVerificationRequestRequest } from '../services/verification.service.js'
+import i18n from '../../../i18n/index.js'
 
-const LOAD_ERROR = 'No se ha podido cargar el estado de la verificación.'
+const loadError = () => i18n.t('moderation.verification.loadError')
 
 /** Whether a rejected request still blocks a new one (cooldown, T33 rule 3). */
 export function cooldownActive(request, now = Date.now()) {
@@ -35,7 +36,7 @@ export function useVerificationRequest(slug, enabled = true) {
       const last = await getVerificationRequestRequest(slug)
       if (mine === generation.current) setRequest(last)
     } catch {
-      if (mine === generation.current) setError(LOAD_ERROR)
+      if (mine === generation.current) setError(loadError())
     } finally {
       if (mine === generation.current) setLoading(false)
     }
