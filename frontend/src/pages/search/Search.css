@@ -1,4 +1,7 @@
 .search-page {
+  width: 100%;
+  max-width: 600px; /* T128: the same central column as Inicio, Comunidades and Perfil */
+  margin-inline: auto;
   background-color: var(--background);
   min-height: 100vh;
   min-height: 100dvh;
