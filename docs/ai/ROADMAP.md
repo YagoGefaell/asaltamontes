@@ -70,6 +70,12 @@ Aprobados por Yago sobre maquetas (2026-12-21). Van **detrás de los bloques 1�
 | 26 | [T129 Cuenta privada: sus quedadas, «Seguidoras» por defecto](tasks/T129-private-account-followers-default.md) | — | S. Privacidad: va antes de T122 (Yago, 2026-12-22). Migración Flyway |
 | 27 | [T130 Solicitudes de mensaje](tasks/T130-message-requests.md) | — | L: T130a backend → T130b frontend. D-083. `security-reviewer` en T130a |
 
+### 7. Idiomas (pedido por Yago, 2026-12-22)
+Después del bloque 6 (T124–T128 tocan los mismos textos). Preguntas abiertas en la ficha.
+| # | Tarea | Depende de | Notas |
+|---|---|---|---|
+| 28 | [T131 Cambiar el idioma de la aplicación](tasks/T131-language-switch.md) | — | L: T131a base + Ajustes + migración → T131b resto de pantallas → T131c servidor (errores, push, correo; `security-reviewer` por el mensaje de acceso) |
+
 ## Después (lo operativo de Yago y lo diferido)
 
 Por este orden, sin prisa hasta la preparación del lanzamiento (antes del ~21 feb):
