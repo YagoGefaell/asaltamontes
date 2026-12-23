@@ -49,6 +49,7 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 
 ## D-011 · Idiomas (2026-10-21)
 - **Decisión:** código, identificadores y commits en inglés; UI, mensajes a la usuaria y documentación de trabajo (`docs/ai/`) en español.
+- **Modificada por D-084 (2026-12-23):** la interfaz admite varios idiomas, con el español por defecto.
 
 ## D-012 · Respetar la arquitectura actual del backend, sobre todo la autenticación (2026-10-21)
 - **Contexto (Yago):** el backend lo diseñó y escribió Yago casi sin IA y le tiene aprecio, especialmente a la autenticación: `JwtUtil`, `JwtAuthFilter`, `AuthService`, `AuthController`, `CookieUtil`, el refresh por cookie httpOnly, el access token en memoria del frontend y `WebSocketJwtInterceptor`.
@@ -708,3 +709,15 @@ Formato: contexto → decisión → consecuencias. Las nuevas se añaden **al fi
 - **Contexto:** brief M-3 y guía de producto («bandeja de solicitudes para mensajes de desconocidas»), aplazados a fase 2 (BRIEF-GAP-ANALYSIS). Hoy, con «Todas» (D-018), cualquier chat privado entra directo con aviso por mensaje. Yago (2026-12-22) lo propone al hablar de T129: lo más restrictivo por defecto.
 - **Decisión (Yago):** con `dm_policy = EVERYONE`, un chat privado nuevo de una **desconocida** llega como **solicitud**. Es conocida si ella la sigue, si comparten comunidad o si comparten quedada; en esos casos el chat entra directo. Mientras es solicitud: la emisora manda **un solo mensaje**; ella lo lee sin confirmación de lectura y sin enlaces activos, y puede **aceptar**, **eliminar** (sin aviso, y esa persona no puede volver a escribirle durante **30 días**, con el mismo 403 neutro que un bloqueo), **bloquear** o **denunciar**. Llega **un** aviso por solicitud («X quiere hablarte»), no uno por mensaje.
 - **Consecuencias:** sustituye a D-018 en lo que significa «Todas» (el valor por defecto sigue siendo `EVERYONE`). `FOLLOWING`, `MUTUALS` y `NOBODY` no cambian. Los chats existentes no cambian. Los grupos siguen con `dm_policy` (T13). Se implementa en T130 (T130a backend, T130b frontend).
+
+## D-084 · La interfaz en varios idiomas: español e inglés (2026-12-23)
+- **Contexto:** Yago (2026-12-22) pidió poder cambiar el idioma de la aplicación, «al menos los básicos». Hasta ahora todo el texto estaba en español dentro de los componentes (D-011). Propuesta en la ficha T131 (#588); Yago la mergeó sin responder a sus cuatro preguntas, así que se aplica la propuesta. **Sustituye a D-011 solo en lo de la interfaz.**
+- **Decisión:**
+  1. La interfaz admite varios idiomas; **español** es el idioma por defecto y el de referencia (los textos nuevos se escriben primero en español). Código, identificadores, commits y `docs/ai/` siguen como en D-011.
+  2. Idiomas: **español e inglés**. Otro idioma (p. ej. gallego) se añade, cuando Yago lo pida, como un archivo de traducción más.
+  3. Librería: **`i18next` + `react-i18next`**, con los diccionarios en `frontend/src/i18n/{es,en}.json` y claves por pantalla. Un test falla si una clave está en un idioma y no en el otro.
+  4. **Idioma inicial:** el que eligió en ese dispositivo; si no, el del navegador si es uno de los admitidos; si no, español. La elección en Ajustes → Idioma se guarda en el dispositivo (`localStorage`, también para las pantallas sin sesión) y en la cuenta (`user_profiles.locale`, devuelto en `GET /api/users/me`), y la de la cuenta manda al entrar en otro dispositivo. Fechas y números siguen al idioma de la interfaz; la zona horaria sigue siendo la del navegador (D-019).
+  5. Los **textos legales** se quedan en español en todos los idiomas, con una línea que lo dice, hasta tener una traducción revisada.
+  6. El **contenido de las usuarias** (publicaciones, nombres de quedadas, mensajes) no se traduce.
+  7. Errores del servidor, push y correos en el idioma de la usuaria: en **T131c**, no en la primera entrega.
+- **Consecuencias:** T131 en tres entregas (T131a base y Ajustes, T131b resto de pantallas, T131c servidor). Mientras no llegue T131b, las pantallas aún sin traducir siguen en español aunque se elija inglés. El panel de administración queda en español.
