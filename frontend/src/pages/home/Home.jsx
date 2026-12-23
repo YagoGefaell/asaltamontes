@@ -2,11 +2,14 @@ import "./Home.css";
 import "../../shared/ui/SectionTitle.css";
 import { Fragment, useCallback, useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { FiBell, FiMessageCircle, FiSearch } from "react-icons/fi";
 import PageHeader from "../../shared/ui/PageHeader";
 import CountBadge from "../../shared/ui/CountBadge";
 import Button from "../../shared/forms/Button";
 import Skeleton from "../../shared/ui/Skeleton";
+import ConnectionNotice from "../../shared/ui/ConnectionNotice";
+import { isConnectionError } from "../../lib/api-client";
 import PostCard from "../../features/posts/components/PostCard";
 import { getFeedRequest } from "../../features/posts/services/posts.service";
 import { useCursorList } from "../../features/communities/hooks/useCursorList";
@@ -110,6 +113,7 @@ const Home = () => {
   const fetchRecommended = useCallback((cursor) => getRecommendedCommunitiesRequest({ cursor, limit: SUGGESTED_COMMUNITIES }), []);
   const suggested = useCursorList(fetchRecommended);
 
+  const { t } = useTranslation();
   const { items: posts, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(getFeedRequest);
   // A failed next page keeps what is loaded, and LoadMore to retry only that page (BUG-219)
   const failed = Boolean(error) && posts.length === 0;
@@ -160,7 +164,10 @@ const Home = () => {
           <Skeleton height="260px" />
         </div>
       )}
-      {!loading && failed && (
+      {!loading && failed && isConnectionError(error) && (
+        <ConnectionNotice title={t("offline.home")} onRetry={reload} />
+      )}
+      {!loading && failed && !isConnectionError(error) && (
         <div className="home-error" role="alert">
           <p>{error.message || "No se ha podido cargar el inicio"}</p>
           <Button variant="outline" size="small" onClick={reload}>Reintentar</Button>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getEventsInBoundsRequest } from '../services/events.service.js'
+import { isConnectionError } from '../../../lib/api-client.js'
 
 export const BOUNDS_DEBOUNCE_MS = 400
 
@@ -7,12 +8,14 @@ export const BOUNDS_DEBOUNCE_MS = 400
  * Events of the visible map area. The search waits for the map to stop moving (debounce) and only the answer to
  * the latest one counts; the previous pins stay on screen meanwhile. `filters` must be memoized; no `bounds` yet = no request.
  * `loaded`: some search has answered already (the map frames its first view on that answer, T111).
+ * `offline`: the error is a request without an answer (T127).
  */
 export function useEventsInBounds(bounds, filters, debounceMs = BOUNDS_DEBOUNCE_MS) {
   const [events, setEvents] = useState([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
+  const [offline, setOffline] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [attempt, setAttempt] = useState(0)
 
@@ -28,9 +31,12 @@ export function useEventsInBounds(bounds, filters, debounceMs = BOUNDS_DEBOUNCE_
         setEvents(result.items)
         setTotal(result.total)
         setError(null)
+        setOffline(false)
         setLoaded(true)
       } catch (err) {
-        if (!superseded) setError(err.message)
+        if (superseded) return
+        setError(err.message)
+        setOffline(isConnectionError(err))
       } finally {
         if (!superseded) setLoading(false)
       }
@@ -43,5 +49,5 @@ export function useEventsInBounds(bounds, filters, debounceMs = BOUNDS_DEBOUNCE_
 
   const refetch = useCallback(() => setAttempt((n) => n + 1), [])
 
-  return { events, total, loading, loaded, error, refetch }
+  return { events, total, loading, loaded, error, offline, refetch }
 }

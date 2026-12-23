@@ -161,4 +161,22 @@ describe('EventsCalendar', () => {
     fireEvent.touchEnd(grid, { changedTouches: [{ clientX: 80 }] })
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Diciembre de 2026')
   })
+
+  it('without network shows the connection notice and asks for the month again (T127)', async () => {
+    getEventsRequest.mockRejectedValueOnce(Object.assign(new Error('No internet connection'), { code: 'NETWORK_ERROR' }))
+    renderCalendar()
+    expect(await screen.findByText('No se han podido cargar las quedadas')).toBeInTheDocument()
+    expect(screen.getByText('Revisa tu conexión e inténtalo de nuevo.')).toBeInTheDocument()
+    expect(screen.queryByText('No internet connection')).toBeNull()
+    getEventsRequest.mockResolvedValueOnce({ items: [ev('a', '2026-11-21T08:00:00Z', 'Subida al Galiñeiro')], hasMore: false, page: 0 })
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Subida al Galiñeiro')).toBeInTheDocument()
+  })
+
+  it('a server error keeps its text and no connection notice (T127)', async () => {
+    getEventsRequest.mockRejectedValueOnce(Object.assign(new Error('Fechas no válidas'), { status: 400 }))
+    renderCalendar()
+    expect(await screen.findByText('Fechas no válidas')).toBeInTheDocument()
+    expect(screen.queryByText('Revisa tu conexión e inténtalo de nuevo.')).toBeNull()
+  })
 })

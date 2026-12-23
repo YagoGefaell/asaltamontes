@@ -1,6 +1,6 @@
 # T127 — Sin conexión: un aviso que se entienda y permita reintentar
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Arreglos de interfaz aprobados · 3. Lo ocasional
 - **Depende de:** T122 (reutiliza su aviso)
 - **Rama sugerida:** `feat/T127-offline-notice`

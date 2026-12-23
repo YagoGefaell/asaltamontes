@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
 import { getCommunityRequest } from '../services/communities.service'
+import { isConnectionError } from '../../../lib/api-client.js'
 
 // BUG-203: the result remembers the slug it was asked for. While another slug loads, the previous
 // community is not returned (so the page never shows it nor redirects to it) and late answers are dropped.
+// `offline`: the error is a request without an answer (T127).
 export function useCommunityDetail(slug) {
-  const [result, setResult] = useState({ slug: null, community: null, error: null })
+  const [result, setResult] = useState({ slug: null, community: null, error: null, offline: false })
   const [reloads, setReloads] = useState(0)
 
   useEffect(() => {
@@ -13,10 +15,10 @@ export function useCommunityDetail(slug) {
     let current = true
     getCommunityRequest(slug)
       .then((communityData) => {
-        if (current) setResult({ slug, community: communityData, error: null })
+        if (current) setResult({ slug, community: communityData, error: null, offline: false })
       })
       .catch((err) => {
-        if (current) setResult({ slug, community: null, error: err.message || 'Error cargando comunidad' })
+        if (current) setResult({ slug, community: null, error: err.message || 'Error cargando comunidad', offline: isConnectionError(err) })
       })
     return () => {
       current = false
@@ -39,6 +41,7 @@ export function useCommunityDetail(slug) {
   const community = fresh ? result.community : null
   const error = !slug ? 'Nombre de comunidad inválido' : fresh ? result.error : null
   const loading = Boolean(slug) && !fresh
+  const offline = fresh && result.offline
 
-  return { community, setCommunity, loading, error, refetch }
+  return { community, setCommunity, loading, error, offline, refetch }
 }

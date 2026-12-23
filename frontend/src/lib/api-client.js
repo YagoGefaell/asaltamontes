@@ -233,6 +233,12 @@ class ApiClient {
       return networkError
     }
 
+    // fetch rejects with a TypeError when there is no answer at all; its text depends on the browser («Failed to
+    // fetch», «Load failed», «NetworkError when…»), so it is recognised by its type and marked (T127)
+    if (error instanceof TypeError && error.status === undefined && !error.code) {
+      error.code = 'NETWORK_ERROR'
+    }
+
     return error
   }
 
@@ -271,6 +277,15 @@ class ApiClient {
 }
 
 // Create and export instances
+/**
+ * The request got no answer (no network, airplane mode, timeout): screens show the connection notice with «Reintentar»
+ * instead of the error text (T127). A server answer (403, 404, 5xx…) is not one, so its own message still shows.
+ */
+export function isConnectionError(error) {
+  if (!error || error.status !== undefined) return false
+  return error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT' || error instanceof TypeError
+}
+
 export const apiClient = new ApiClient()
 
 // Auth client without automatic refresh (to avoid infinite loops)

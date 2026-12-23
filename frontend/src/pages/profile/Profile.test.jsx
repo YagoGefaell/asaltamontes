@@ -92,6 +92,40 @@ describe('Profile (own)', () => {
     expect(sectionTitles()).toEqual(['Comunidades', 'Publicaciones'])
   })
 
+  // T127: the three sections failing for the connection make a single notice that reloads them all
+  it('without network, one notice for the three sections, and «Reintentar» reloads them all', async () => {
+    const offline = () => new TypeError('Failed to fetch')
+    getUserEventsRequest.mockRejectedValueOnce(offline())
+    getMyCommunitiesRequest.mockRejectedValueOnce(offline())
+    getUserPostsRequest.mockRejectedValueOnce(offline())
+    renderProfile({ userData: { ...data, attendedCount: 2 }, isOwnProfile: true })
+    expect(await screen.findByText('No se ha podido cargar tu perfil')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Reintentar' })).toHaveLength(1)
+    expect(screen.queryByText('Failed to fetch')).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Niebla')).toBeTruthy()
+    expect(await screen.findByText('Rodaje del martes')).toBeTruthy()
+    expect(await screen.findByText('Cabras')).toBeTruthy()
+    expect(screen.queryByText('No se ha podido cargar tu perfil')).toBeNull()
+  })
+
+  it('without network in one section only, that section says so in Spanish with its own retry (T127)', async () => {
+    getMyCommunitiesRequest.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    renderProfile({ userData: { ...data, attendedCount: 2 }, isOwnProfile: true })
+    expect(await screen.findByText('Niebla')).toBeTruthy()
+    expect(await screen.findByText('Revisa tu conexión e inténtalo de nuevo.')).toBeTruthy()
+    expect(screen.queryByText('No se ha podido cargar tu perfil')).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Reintentar' })).toHaveLength(1)
+  })
+
+  it('a server refusal in a section keeps its text (T127)', async () => {
+    getMyCommunitiesRequest.mockRejectedValueOnce(Object.assign(new Error('Acceso denegado'), { status: 403 }))
+    renderProfile({ userData: { ...data, attendedCount: 2 }, isOwnProfile: true })
+    expect(await screen.findByText('Acceso denegado')).toBeTruthy()
+    expect(screen.queryByText('Revisa tu conexión e inténtalo de nuevo.')).toBeNull()
+  })
+
   it('links her number of attended events to her list', () => {
     renderProfile({ userData: { ...data, attendedCount: 4 }, isOwnProfile: true })
     expect(screen.getByRole('link', { name: /4\s*quedadas a las que has ido/ })).toHaveAttribute('href', '/me/attended')

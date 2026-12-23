@@ -667,3 +667,38 @@ describe('EventDetail right after publishing (T64a, UX-8)', () => {
     await waitFor(() => expect(getEventAttendeesRequest).toHaveBeenCalled())
   })
 })
+
+describe('EventDetail without network (T127)', () => {
+  const failWith = (state) => {
+    useAuth.mockReturnValue({ currentUser: { username: 'ana' } })
+    const refetch = vi.fn()
+    useEvent.mockReturnValue({ event: null, setEvent, loading: false, refetch, ...state })
+    render(
+      <MemoryRouter initialEntries={['/events/e-1']}>
+        <Routes>
+          <Route path="events/:id" element={<EventDetail />} />
+          <Route path="events" element={<p>Lista de quedadas</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    return refetch
+  }
+
+  it('says so in Spanish, retries and keeps «Ver quedadas»', () => {
+    const refetch = failWith({ error: 'Failed to fetch', offline: true })
+    expect(screen.getByText('No se ha podido cargar la quedada')).toBeInTheDocument()
+    expect(screen.getByText('Revisa tu conexión e inténtalo de nuevo.')).toBeInTheDocument()
+    expect(screen.queryByText('Failed to fetch')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(refetch).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver quedadas' }))
+    expect(screen.getByText('Lista de quedadas')).toBeInTheDocument()
+  })
+
+  it('a 404 keeps the server text, with no connection notice', () => {
+    failWith({ error: 'La quedada no existe', offline: false })
+    expect(screen.getByText('La quedada no existe')).toBeInTheDocument()
+    expect(screen.queryByText('Revisa tu conexión e inténtalo de nuevo.')).toBeNull()
+  })
+})
+

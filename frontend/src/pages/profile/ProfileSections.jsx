@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { FiChevronRight } from "react-icons/fi";
 import EmptyNote from "../../shared/ui/EmptyNote";
@@ -6,6 +7,8 @@ import Skeleton from "../../shared/ui/Skeleton";
 import Avatar from "../../shared/ui/Avatar";
 import Button from "../../shared/forms/Button";
 import LoadMore from "../../shared/ui/LoadMore";
+import ConnectionNotice from "../../shared/ui/ConnectionNotice";
+import { isConnectionError } from "../../lib/api-client";
 import EventCard from "../../features/events/components/EventCard";
 import { EVENT_ORIGINS } from "../../features/events/utils/eventOrigins.js";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
@@ -35,12 +38,54 @@ export function Rows({ count = 2, height, testId = "profile-skeleton" }) {
 }
 
 export function ErrorBox({ message, onRetry }) {
+  const { t } = useTranslation();
   return (
     <div className="pf-error" role="alert">
       <p>{message}</p>
-      <Button variant="outline" size="small" onClick={onRetry}>Reintentar</Button>
+      <Button variant="outline" size="small" onClick={onRetry}>{t("offline.retry")}</Button>
     </div>
   );
+}
+
+const OfflineGroupContext = createContext(null);
+const PROFILE_SECTIONS = 3;
+
+/**
+ * T127: on her own profile, when every section fails for the connection, a single notice whose «Reintentar» reloads
+ * them all (the sections hide meanwhile). If only some fail, each one says so in its own box.
+ */
+export function ProfileSectionsGroup({ enabled, children }) {
+  const { t } = useTranslation();
+  const [retries, setRetries] = useState({}); // section -> its retry, only while it failed for the connection
+  const report = useCallback((key, retry) => setRetries((prev) => {
+    if (prev[key] === retry || (!retry && !(key in prev))) return prev;
+    const next = { ...prev };
+    if (retry) next[key] = retry;
+    else delete next[key];
+    return next;
+  }), []);
+  const allOffline = Boolean(enabled) && Object.keys(retries).length >= PROFILE_SECTIONS;
+  const value = useMemo(() => ({ report, allOffline }), [report, allOffline]);
+  const retryAll = () => Object.values(retries).forEach((retry) => retry());
+
+  return (
+    <OfflineGroupContext.Provider value={value}>
+      {allOffline && <ConnectionNotice title={t("offline.profile")} onRetry={retryAll} />}
+      {children}
+    </OfflineGroupContext.Provider>
+  );
+}
+
+/** Tells the group whether this section failed for the connection; true when the group shows the single notice. */
+function useOfflineGroup(key, offline, retry) {
+  const group = useContext(OfflineGroupContext);
+  const report = group?.report;
+  useEffect(() => {
+    if (!report) return undefined;
+    report(key, offline ? retry : null);
+    return () => report(key, null);
+  }, [report, key, offline, retry]);
+  return Boolean(group?.allOffline);
 }
 
 /**
@@ -82,6 +127,7 @@ function useDraftCount(enabled) {
  * friends (D-072.3), and the first upcoming events she organizes (D-023). Never which events she goes to.
  */
 export function ProfileEventsSection({ username, isOwn, attendedCount = 0, canViewAttended = false }) {
+  const { t } = useTranslation();
   const from = useMemo(() => new Date().toISOString(), []);
   const organized = useSearchSection(
     (page) => getUserEventsRequest(username, { page, size: PROFILE_EVENTS_PREVIEW, from }),
@@ -90,13 +136,15 @@ export function ProfileEventsSection({ username, isOwn, attendedCount = 0, canVi
   );
   const drafts = useDraftCount(isOwn);
   const base = isOwn ? "/me" : `/users/${username}`;
-  const { items, loading, error, hasMore, retry } = organized;
+  const { items, loading, error, offline, hasMore, retry } = organized;
+  const grouped = useOfflineGroup("events", !loading && offline, retry);
   const attended = Number(attendedCount) || 0;
   const hasOrganized = !loading && !error && items.length > 0;
 
   // An empty section is not shown (D-079); on her own profile neither, unless she has drafts: «Apúntate a una quedada»
   // is already in «Primeros pasos» (Yago, PR 489)
   if (attended === 0 && !loading && !error && items.length === 0 && !(isOwn && drafts.count > 0)) return null;
+  if (grouped) return null;
 
   const attendedText = isOwn
     ? (attended === 1 ? "quedada a la que has ido" : "quedadas a las que has ido")
@@ -124,7 +172,7 @@ export function ProfileEventsSection({ username, isOwn, attendedCount = 0, canVi
         </Link>
       )}
       {loading && <Rows height="104px" />}
-      {!loading && error && <ErrorBox message={error} onRetry={retry} />}
+      {!loading && error && <ErrorBox message={offline ? t("offline.description") : error} onRetry={retry} />}
       {hasOrganized && (
         <>
           <div className="pf-subhead">
@@ -150,7 +198,8 @@ export function ProfileEventsSection({ username, isOwn, attendedCount = 0, canVi
 
 /** «Comunidades»: a horizontal row (her own: all of hers; someone else's: the public ones) and «Ver todas». */
 export function ProfileCommunitiesSection({ username, isOwn }) {
-  const { items, loading, error, hasMore, retry } = useSearchSection(
+  const { t } = useTranslation();
+  const { items, loading, error, offline, hasMore, retry } = useSearchSection(
     (page) => (isOwn
       ? getMyCommunitiesRequest({ page, size: COMMUNITIES_ROW_SIZE })
       : getUserCommunitiesRequest(username, { page, size: COMMUNITIES_ROW_SIZE })),
@@ -158,13 +207,16 @@ export function ProfileCommunitiesSection({ username, isOwn }) {
     isOwn || Boolean(username),
   );
 
+  const grouped = useOfflineGroup("communities", !loading && offline, retry);
+
+  if (grouped) return null;
   if (!isOwn && !loading && !error && items.length === 0) return null;
   const seeAll = !loading && !error && (hasMore || items.length > COMMUNITIES_ON_SCREEN);
 
   return (
     <Section title="Comunidades" busy={loading} seeAllTo={seeAll ? (isOwn ? "/me/communities" : `/users/${username}/communities`) : null}>
       {loading && <Rows count={1} height="96px" />}
-      {!loading && error && <ErrorBox message={error} onRetry={retry} />}
+      {!loading && error && <ErrorBox message={offline ? t("offline.description") : error} onRetry={retry} />}
       {!loading && !error && items.length === 0 && (
         <EmptyNote text="Aún no estás en ninguna comunidad." actionLabel="Únete a una" to="/communities" />
       )}
@@ -210,14 +262,18 @@ function ProfilePosts({ username, isOwn }) {
   const { items, loading, loadingMore, error, hasMore, loadMore, reload, removeItem } = useCursorList(fetchPage);
   // A failed next page keeps what is loaded, and LoadMore to retry only that page (BUG-219)
   const failed = Boolean(error) && items.length === 0;
+  const offline = failed && isConnectionError(error);
+  const grouped = useOfflineGroup("posts", !loading && offline, reload);
+  const { t } = useTranslation();
 
+  if (grouped) return null;
   if (!isOwn && !loading && !failed && items.length === 0) return null;
 
   return (
     <Section title="Publicaciones" busy={loading}>
       {loading && <Rows height="220px" testId="posts-skeleton" />}
       {!loading && failed && (
-        <ErrorBox message={error.message || "No se han podido cargar las publicaciones"} onRetry={reload} />
+        <ErrorBox message={offline ? t("offline.description") : error.message || "No se han podido cargar las publicaciones"} onRetry={reload} />
       )}
       {!loading && !failed && items.length === 0 && (
         <EmptyNote text="Aún no has publicado nada." actionLabel="Publica algo" to="/posts/new" />

@@ -189,3 +189,30 @@ describe('CommunityProfileDetail list (T65b)', () => {
     expect(screen.getByText('Pantalla de miembros')).toBeInTheDocument()
   })
 })
+
+describe('CommunityProfileDetail without network (T127)', () => {
+  const failWith = (state) => {
+    useSearchSection.mockReturnValue({ items: [], loading: false, error: null, hasMore: false })
+    useCommunityDetail.mockReturnValue({ community: null, setCommunity: vi.fn(), loading: false, ...state })
+    render(
+      <MemoryRouter initialEntries={['/communities/cabras']}>
+        <Routes><Route path="/communities/:slug" element={<CommunityProfileDetail />} /></Routes>
+      </MemoryRouter>,
+    )
+  }
+
+  it('shows the connection notice and retries', () => {
+    const refetch = vi.fn()
+    failWith({ error: 'Failed to fetch', offline: true, refetch })
+    expect(screen.getByText('No se ha podido cargar la comunidad')).toBeInTheDocument()
+    expect(screen.queryByText('Failed to fetch')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(refetch).toHaveBeenCalled()
+  })
+
+  it('a 404 keeps saying so, with no connection notice', () => {
+    failWith({ error: 'Comunidad no encontrada', offline: false, refetch: vi.fn() })
+    expect(screen.getByText('Comunidad no encontrada')).toBeInTheDocument()
+    expect(screen.queryByText('Revisa tu conexión e inténtalo de nuevo.')).toBeNull()
+  })
+})

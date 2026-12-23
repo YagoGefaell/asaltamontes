@@ -824,5 +824,16 @@
     "members_one": "{{count}} member",
     "members_other": "{{count}} members",
     "loadError": "Couldn't load"
+  },
+  "offline": {
+    "description": "Check your connection and try again.",
+    "retry": "Try again",
+    "home": "Couldn't load your feed",
+    "events": "Couldn't load the meetups",
+    "communities": "Couldn't load your communities",
+    "community": "Couldn't load the community",
+    "members": "Couldn't load the member list",
+    "profile": "Couldn't load your profile",
+    "event": "Couldn't load the meetup"
   }
 }

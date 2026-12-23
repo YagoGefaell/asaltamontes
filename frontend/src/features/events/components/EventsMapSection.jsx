@@ -5,9 +5,9 @@ import { MAP_EVENTS_LIMIT } from '../services/events.service.js'
 import { frameFor } from '../utils/mapFraming.js'
 import { EVENT_ORIGINS } from '../utils/eventOrigins.js'
 import EventCard from './EventCard.jsx'
-import EmptyState from '../../../shared/ui/EmptyState.jsx'
+import { useTranslation } from 'react-i18next'
+import ConnectionNotice from '../../../shared/ui/ConnectionNotice.jsx'
 import Skeleton from '../../../shared/ui/Skeleton.jsx'
-import Button from '../../../shared/forms/Button.jsx'
 import './EventsMapSection.css'
 
 // Leaflet only travels when she opens the map view
@@ -20,7 +20,8 @@ const EventsMapView = lazy(() => import('./EventsMapView.jsx'))
  */
 export default function EventsMapSection({ filters }) {
   const [bounds, setBounds] = useState(null)
-  const { events, total, loading, loaded, error, refetch } = useEventsInBounds(bounds, filters)
+  const { t } = useTranslation()
+  const { events, total, loading, loaded, error, offline, refetch } = useEventsInBounds(bounds, filters)
   const pins = useMemo(() => events.filter((e) => e.latitude != null && e.longitude != null), [events])
   const home = useHomeArea()
 
@@ -43,11 +44,7 @@ export default function EventsMapSection({ filters }) {
       <p className="events-map-section__status" role="status">{status}</p>
 
       {error && (
-        <EmptyState
-          title="No se han podido cargar las quedadas"
-          description={error}
-          action={<Button variant="outline" onClick={refetch}>Reintentar</Button>}
-        />
+        <ConnectionNotice title={t('offline.events')} description={offline ? undefined : error} onRetry={refetch} />
       )}
 
       {pins.length > 0 && (

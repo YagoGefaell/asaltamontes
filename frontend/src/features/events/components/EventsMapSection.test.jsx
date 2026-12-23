@@ -101,12 +101,23 @@ describe('EventsMapSection', () => {
   })
 
   it('shows the error with a retry', async () => {
-    getEventsInBoundsRequest.mockRejectedValueOnce(new Error('Sin conexión'))
+    getEventsInBoundsRequest.mockRejectedValueOnce(Object.assign(new Error('Petición no válida'), { status: 400 }))
     renderSection()
-    expect(await screen.findByText('Sin conexión')).toBeInTheDocument()
+    expect(await screen.findByText('Petición no válida')).toBeInTheDocument()
     getEventsInBoundsRequest.mockResolvedValueOnce({ items: [ev(1)], total: 1 })
     screen.getByRole('button', { name: 'Reintentar' }).click()
     expect(await screen.findByRole('list', { name: 'Quedadas del mapa' })).toBeInTheDocument()
     expect(pinsShown()).toEqual(['Quedada 1'])
+  })
+
+  it('without network shows the connection notice in Spanish, not the browser text (T127)', async () => {
+    getEventsInBoundsRequest.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    renderSection()
+    expect(await screen.findByText('Revisa tu conexión e inténtalo de nuevo.')).toBeInTheDocument()
+    expect(screen.getByText('No se han podido cargar las quedadas')).toBeInTheDocument()
+    expect(screen.queryByText('Failed to fetch')).toBeNull()
+    getEventsInBoundsRequest.mockResolvedValueOnce({ items: [ev(1)], total: 1 })
+    screen.getByRole('button', { name: 'Reintentar' }).click()
+    expect(await screen.findByRole('list', { name: 'Quedadas del mapa' })).toBeInTheDocument()
   })
 })

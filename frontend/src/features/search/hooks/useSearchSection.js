@@ -1,5 +1,6 @@
 import i18n from '../../../i18n/index.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isConnectionError } from '../../../lib/api-client.js'
 
 const keyOf = (item) => item.id ?? item.username
 
@@ -9,6 +10,7 @@ const keyOf = (item) => item.id ?? item.username
  * Disabled = no request and an empty list. Only the answer to the latest request counts.
  * A failed next page keeps the loaded items and `hasMore`, so «Cargar más» retries only that page (BUG-223):
  * pages hide the list only when `error && items.length === 0`.
+ * `offline`: the error is a request without an answer (T127).
  */
 export function useSearchSection(fetchPage, searchKey, enabled = true) {
   const [items, setItems] = useState([])
@@ -16,6 +18,7 @@ export function useSearchSection(fetchPage, searchKey, enabled = true) {
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(false)
   const [error, setError] = useState(null)
+  const [offline, setOffline] = useState(false)
   const pageRef = useRef(0)
   const requestRef = useRef(0)
   const fetchRef = useRef(fetchPage)
@@ -25,6 +28,7 @@ export function useSearchSection(fetchPage, searchKey, enabled = true) {
     const requestId = ++requestRef.current
     setLoading(true)
     setError(null)
+    setOffline(false)
     try {
       const result = await fetchRef.current(0)
       if (requestId !== requestRef.current) return
@@ -34,6 +38,7 @@ export function useSearchSection(fetchPage, searchKey, enabled = true) {
     } catch (err) {
       if (requestId !== requestRef.current) return
       setError(err.message || i18n.t('search.loadError'))
+      setOffline(isConnectionError(err))
       setItems([])
       setHasMore(false)
     } finally {
@@ -46,6 +51,7 @@ export function useSearchSection(fetchPage, searchKey, enabled = true) {
     const requestId = requestRef.current
     setLoadingMore(true)
     setError(null)
+    setOffline(false)
     try {
       const result = await fetchRef.current(pageRef.current + 1)
       if (requestId !== requestRef.current) return
@@ -56,7 +62,10 @@ export function useSearchSection(fetchPage, searchKey, enabled = true) {
       })
       setHasMore(result.hasMore)
     } catch (err) {
-      if (requestId === requestRef.current) setError(err.message || i18n.t('search.loadError'))
+      if (requestId === requestRef.current) {
+        setError(err.message || i18n.t('search.loadError'))
+        setOffline(isConnectionError(err))
+      }
     } finally {
       setLoadingMore(false)
     }
@@ -69,10 +78,11 @@ export function useSearchSection(fetchPage, searchKey, enabled = true) {
       requestRef.current += 1
       setItems([])
       setError(null)
+      setOffline(false)
       setLoading(false)
       setHasMore(false)
     }
   }, [enabled, searchKey, load])
 
-  return { items, loading, loadingMore, hasMore, error, loadMore, retry: load }
+  return { items, loading, loadingMore, hasMore, error, offline, loadMore, retry: load }
 }

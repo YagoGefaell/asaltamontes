@@ -250,4 +250,23 @@ describe('Home feed (T22c)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByTestId('post')).toBeTruthy()
   })
+
+  // T127: without network, the connection notice in Spanish and «Reintentar», never the browser text
+  it('without network says so in Spanish and retries without reloading', async () => {
+    getFeedRequest.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    renderHome()
+    expect(await screen.findByText('No se ha podido cargar el inicio')).toBeTruthy()
+    expect(screen.getByText('Revisa tu conexión e inténtalo de nuevo.')).toBeTruthy()
+    expect(screen.queryByText('Failed to fetch')).toBeNull()
+    getFeedRequest.mockResolvedValueOnce({ items: [{ id: 'p1', body: 'Hola' }], nextBefore: null })
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Hola')).toBeTruthy()
+  })
+
+  it('a server answer keeps its own text, with no connection notice (T127)', async () => {
+    getFeedRequest.mockRejectedValueOnce(Object.assign(new Error('Acceso denegado'), { status: 403 }))
+    renderHome()
+    expect(await screen.findByText('Acceso denegado')).toBeTruthy()
+    expect(screen.queryByText('Revisa tu conexión e inténtalo de nuevo.')).toBeNull()
+  })
 })

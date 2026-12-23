@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import Button from "../forms/Button.jsx";
 import EmptyState from "./EmptyState.jsx";
 
@@ -7,16 +8,17 @@ import EmptyState from "./EmptyState.jsx";
  */
 export default function ConnectionNotice({
   title,
-  description = "Revisa tu conexión e inténtalo de nuevo.",
+  description,
   onRetry,
   className = "",
 }) {
+  const { t } = useTranslation();
   return (
     <EmptyState
       className={className}
       title={title}
-      description={description}
-      action={<Button variant="outline" onClick={onRetry}>Reintentar</Button>}
+      description={description ?? t("offline.description")}
+      action={<Button variant="outline" onClick={onRetry}>{t("offline.retry")}</Button>}
     />
   );
 }
