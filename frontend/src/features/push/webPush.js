@@ -3,6 +3,7 @@
 import { detectPlatform, isStandalone } from '../pwa/platform.js'
 import { storage } from '../../utils/helpers.js'
 import { holdReload } from '../pwa/reloadGate.js'
+import i18n from '../../i18n/index.js'
 import {
   getWebPushConfigRequest,
   registerPushDeviceRequest,
@@ -138,7 +139,7 @@ function untilState(worker, states, timeout = ACTIVATE_TIMEOUT_MS) {
 /** The active service worker cannot show a push and there is no newer one to take over. */
 export class PushWorkerError extends Error {
   constructor() {
-    super('La app tiene que actualizarse para poder mostrar avisos. Ciérrala del todo, vuelve a abrirla y prueba otra vez.')
+    super(i18n.t('settings.pushCheck.workerError'))
     this.name = 'PushWorkerError'
   }
 }

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import CommunityJoinButton from '../../../shared/components/CommunityJoinButton'
 import CommunityRequestButton from '../../../shared/components/CommunityRequestButton'
 import Avatar from '../../../shared/ui/Avatar'
@@ -8,7 +9,8 @@ import './CommunityRow.css'
 
 /** Compact row of a community: image, name, city · members and a small join button. */
 export default function CommunityRow({ community }) {
-  const members = `${community.memberCount} ${community.memberCount === 1 ? 'miembro' : 'miembros'}`
+  const { t } = useTranslation()
+  const members = t('search.members', { count: community.memberCount })
   const meta = [community.city, members].filter(Boolean).join(' · ')
 
   return (
@@ -27,8 +29,6 @@ export default function CommunityRow({ community }) {
           <CommunityJoinButton
             communityId={community.id}
             role={community.role}
-            joinLabel="Unirse"
-            memberLabel="Miembro"
             outline
           />
         )}

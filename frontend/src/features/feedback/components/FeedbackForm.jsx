@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "../../../i18n/index.js";
 import Button from "../../../shared/forms/Button";
 import FormError from "../../../shared/forms/FormError";
 import Input from "../../../shared/forms/Input";
@@ -10,15 +12,16 @@ function feedbackErrorMessage(error) {
   if (error?.status === 429) {
     const wait = formatWait(error.retryAfter);
     return wait
-      ? `Has enviado muchos comentarios hoy. Podrás enviar otro en ${wait}.`
-      : "Has enviado muchos comentarios hoy. Inténtalo de nuevo más tarde.";
+      ? i18n.t("feedback.tooManyWait", { wait })
+      : i18n.t("feedback.tooMany");
   }
-  if (error?.code === "NETWORK_ERROR" || error?.code === "TIMEOUT") return "Sin conexión con el servidor. Inténtalo de nuevo.";
-  return error?.message || "No se ha podido enviar el comentario.";
+  if (error?.code === "NETWORK_ERROR" || error?.code === "TIMEOUT") return i18n.t("feedback.offline");
+  return error?.message || i18n.t("feedback.error");
 }
 
 /** «Enviar feedback» (T25d, pantalla propia desde T29z). `pageUrl` is the screen the feedback is about. */
 export default function FeedbackForm({ onDone, pageUrl }) {
+  const { t } = useTranslation();
   const [category, setCategory] = useState("");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -45,8 +48,8 @@ export default function FeedbackForm({ onDone, pageUrl }) {
   if (sent) {
     return (
       <div className="feedback-form">
-        <p className="feedback-form__text">Gracias. Hemos recibido tu comentario y lo leeremos.</p>
-        <Button variant="secondary" onClick={onDone}>Cerrar</Button>
+        <p className="feedback-form__text">{t("feedback.thanks")}</p>
+        <Button variant="secondary" onClick={onDone}>{t("feedback.close")}</Button>
       </div>
     );
   }
@@ -56,27 +59,27 @@ export default function FeedbackForm({ onDone, pageUrl }) {
       <Input
         as="select"
         id="feedback-category"
-        label="¿Sobre qué quieres escribirnos?"
+        label={t("feedback.category")}
         value={category}
         onChange={(e) => setCategory(e.target.value)}
       >
-        <option value="" disabled>Elige una opción</option>
-        {FEEDBACK_CATEGORIES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+        <option value="" disabled>{t("feedback.choose")}</option>
+        {FEEDBACK_CATEGORIES.map((value) => <option key={value} value={value}>{t(`feedback.categories.${value}`)}</option>)}
       </Input>
       <Input
         as="textarea"
         id="feedback-message"
-        label="Cuéntanos"
+        label={t("feedback.message")}
         rows={5}
         maxLength={FEEDBACK_MAX}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
       />
       <p className="feedback-form__note">
-        Guardamos tu texto, la pantalla en la que estabas y el tipo de dispositivo. Nada más.
+        {t("feedback.note")}
       </p>
       <FormError message={error} />
-      <Button type="submit" variant="primary" loading={sending} disabled={!ready}>Enviar</Button>
+      <Button type="submit" variant="primary" loading={sending} disabled={!ready}>{t("feedback.send")}</Button>
     </form>
   );
 }

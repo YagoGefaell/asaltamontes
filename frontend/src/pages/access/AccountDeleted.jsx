@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Button from "../../shared/forms/Button";
 import "./VerifyEmail.css";
 import { intlLocale } from "../../i18n/locale.js";
@@ -11,22 +12,20 @@ function formatDate(iso) {
 
 /** Farewell after asking to delete the account (T24c2). Public: the session is already closed. */
 export default function AccountDeleted() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const date = formatDate(useLocation().state?.scheduledFor);
 
   return (
     <div className="verify-email">
-      <h1 className="verify-email__title">Hasta pronto</h1>
+      <h1 className="verify-email__title">{t("accountDeleted.title")}</h1>
       <p className="verify-email__text">
-        Tu cuenta se ha desactivado y ya no es visible para nadie.
-        {date
-          ? ` Se borrará para siempre el ${date}.`
-          : " Se borrará para siempre pasados 14 días."}
+        {date ? t("accountDeleted.textOn", { date }) : t("accountDeleted.text")}
       </p>
       <p className="verify-email__text">
-        Si cambias de idea, inicia sesión antes de esa fecha y la recuperarás tal como la dejaste.
+        {t("accountDeleted.undo")}
       </p>
-      <Button onClick={() => navigate("/access", { replace: true })}>Volver al inicio</Button>
+      <Button onClick={() => navigate("/access", { replace: true })}>{t("accountDeleted.back")}</Button>
     </div>
   );
 }

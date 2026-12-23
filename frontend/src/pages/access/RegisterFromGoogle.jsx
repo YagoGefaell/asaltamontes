@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n/index.js";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { useRegistrationMode } from "../../features/auth/hooks/useRegistrationMode.js";
 import { isGoogleSignupExpired, isInviteError, isTermsError } from "../../features/auth/services/auth.service.js";
@@ -15,10 +17,7 @@ import { validators } from "../../utils/validation.js";
 import "./Register.css";
 
 // Same messages as the normal registration form
-const INVITE_INVALID_MESSAGE = "Código no válido o caducado";
-const INVITE_REQUIRED_MESSAGE = "Escribe tu código de invitación para crear la cuenta.";
-const TERMS_MESSAGE = "Para crear la cuenta tienes que aceptar los términos y la política de privacidad.";
-const ACCOUNT_EXISTS_MESSAGE = "Ya existe una cuenta con este email. Vuelve a pulsar «Continuar con Google» para entrar.";
+const termsMessage = () => i18n.t("register.termsRequired");
 
 /**
  * First time with Google (BUG-112): the registration form, without the Google button and without passwords, filled in
@@ -26,6 +25,7 @@ const ACCOUNT_EXISTS_MESSAGE = "Ya existe una cuenta con este email. Vuelve a pu
  * the terms accepted. `pending` is { signupToken, email, fullName, suggestedUsername }.
  */
 export default function RegisterFromGoogle({ pending, initialInviteCode = "", routerState }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { completeGoogleSignup } = useAuth();
   const mode = useRegistrationMode();
@@ -64,8 +64,8 @@ export default function RegisterFromGoogle({ pending, initialInviteCode = "", ro
     setFieldErrors(errors);
 
     const missingInvite = mode === "INVITE_ONLY" && !cleanCode();
-    if (missingInvite) setInviteError(INVITE_REQUIRED_MESSAGE);
-    if (!termsAccepted) setTermsError(TERMS_MESSAGE);
+    if (missingInvite) setInviteError(t("register.inviteRequired"));
+    if (!termsAccepted) setTermsError(termsMessage());
     if (nameError || userError || missingInvite || !termsAccepted) return;
 
     setSubmitting(true);
@@ -85,15 +85,15 @@ export default function RegisterFromGoogle({ pending, initialInviteCode = "", ro
         return;
       }
       if (isInviteError(err)) {
-        setInviteError(INVITE_INVALID_MESSAGE);
+        setInviteError(t("register.inviteInvalid"));
       } else if (isTermsError(err)) {
-        setTermsError(err.message || TERMS_MESSAGE);
+        setTermsError(err.message || termsMessage());
       } else if (err.errors) {
         setFieldErrors({ fullName: err.errors.fullName || "", username: err.errors.username || "" });
       } else if (err.status === 409) {
-        setFormError(ACCOUNT_EXISTS_MESSAGE);
+        setFormError(t("googleSignup.accountExists"));
       } else {
-        setFormError(err.message || "Error al crear la cuenta");
+        setFormError(err.message || t("googleSignup.error"));
       }
     } finally {
       setSubmitting(false);
@@ -102,17 +102,17 @@ export default function RegisterFromGoogle({ pending, initialInviteCode = "", ro
 
   return (
     <div className="register-container has-legal-footer">
-      <h2 className="register-title">Termina tu registro</h2>
-      <p className="register-subtitle">Hemos rellenado tus datos con tu cuenta de Google. Revísalos y completa lo que falta.</p>
+      <h2 className="register-title">{t("googleSignup.title")}</h2>
+      <p className="register-subtitle">{t("googleSignup.subtitle")}</p>
 
       {showInvite && (
         <div className="register-invite">
           <Input
             id="invite-code"
-            label="Código de invitación"
+            label={t("register.inviteLabel")}
             value={inviteCode}
             onChange={(e) => { setInviteCode(e.target.value); setInviteError(""); }}
-            placeholder="Tu código"
+            placeholder={t("register.invitePlaceholder")}
             error={inviteError}
             autoComplete="off"
             autoCapitalize="characters"
@@ -124,7 +124,7 @@ export default function RegisterFromGoogle({ pending, initialInviteCode = "", ro
 
       <form className="form" onSubmit={handleSubmit} noValidate>
         <Input
-          label="Nombre completo"
+          label={t("register.fullName")}
           type="text"
           value={fullName}
           onChange={(e) => { setFullName(e.target.value); setFieldErrors((prev) => ({ ...prev, fullName: "" })); }}
@@ -133,11 +133,11 @@ export default function RegisterFromGoogle({ pending, initialInviteCode = "", ro
         />
 
         <Input
-          label="Nombre de usuaria"
+          label={t("common.username")}
           type="text"
           value={username}
           onChange={(e) => { setUsername(e.target.value); setFieldErrors((prev) => ({ ...prev, username: "" })); }}
-          placeholder="Ej.: lucia_corre"
+          placeholder={t("common.usernamePlaceholder")}
           error={fieldErrors.username}
           autoCapitalize="none"
           autoCorrect="off"
@@ -154,13 +154,13 @@ export default function RegisterFromGoogle({ pending, initialInviteCode = "", ro
         <FormError message={formError} />
 
         <Button type="submit" variant="primary" disabled={submitting}>
-          Crear cuenta
+          {t("common.createAccount")}
         </Button>
       </form>
 
       <p className="register-login">
         <button type="button" className="register-link-button" onClick={() => backToRegister(undefined)}>
-          Prefiero registrarme con otro email
+          {t("googleSignup.otherEmail")}
         </button>
       </p>
       <CookieNotice />

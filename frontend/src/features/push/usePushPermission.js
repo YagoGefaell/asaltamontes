@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../auth/hooks/useAuth'
+import i18n from '../../i18n/index.js'
 import { getWebPushConfigRequest } from './push.service.js'
 import { currentSubscription, disablePush, enablePush, getPushSupport, PushWorkerError } from './webPush.js'
 
@@ -47,7 +48,7 @@ export function usePushPermission() {
       if (result === 'on') setStatus('on')
       else if (result === 'denied') setStatus('denied')
     } catch (err) {
-      setError(err instanceof PushWorkerError ? err.message : 'No hemos podido activar las notificaciones. Inténtalo de nuevo.')
+      setError(err instanceof PushWorkerError ? err.message : i18n.t('settings.notifications.enableError'))
     } finally {
       setBusy(false)
     }
@@ -62,7 +63,7 @@ export function usePushPermission() {
       await disablePush()
       setStatus('ask')
     } catch {
-      setError('No hemos podido desactivar las notificaciones. Inténtalo de nuevo.')
+      setError(i18n.t('settings.notifications.disableError'))
     } finally {
       setBusy(false)
     }

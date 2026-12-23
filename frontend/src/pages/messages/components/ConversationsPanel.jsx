@@ -1,4 +1,5 @@
 import { FiBellOff, FiInbox, FiPlus } from "react-icons/fi";
+import { useTranslation } from "react-i18next";
 import { isMuted } from "../../../features/messages/utils/chatMute";
 import Skeleton from "../../../shared/ui/Skeleton";
 import PageHeader from "../../../shared/ui/PageHeader";
@@ -13,6 +14,7 @@ import LoadMore from "../../../shared/ui/LoadMore";
  * its unread count in grey.
  */
 export const ChatRow = ({ chat, avatarUrl, initial, onEnterChat, onAvatarError, formatMessageTime }) => {
+  const { t } = useTranslation();
   const muted = isMuted(chat);
 
   return (
@@ -42,7 +44,7 @@ export const ChatRow = ({ chat, avatarUrl, initial, onEnterChat, onAvatarError, 
           {chat.type === "INDIVIDUAL" && chat.username && chat.username !== chat.name && (
             <span className="contact-username"> @{chat.username}</span>
           )}
-          {muted && <FiBellOff className="contact-muted-icon" role="img" aria-label="Silenciado" />}
+          {muted && <FiBellOff className="contact-muted-icon" role="img" aria-label={t("messages.muted")} />}
         </span>
         <span className="contact-preview">{chat.lastMsg}</span>
       </div>
@@ -55,7 +57,7 @@ export const ChatRow = ({ chat, avatarUrl, initial, onEnterChat, onAvatarError, 
         <span
           className={`unread-count${muted ? " unread-count--muted" : ""}`}
           role="img"
-          aria-label={`${chat.unreadCount} mensajes sin leer`}
+          aria-label={t("messages.unread", { count: chat.unreadCount })}
         >
           {chat.unreadCount > 99 ? "99+" : chat.unreadCount}
         </span>
@@ -65,7 +67,9 @@ export const ChatRow = ({ chat, avatarUrl, initial, onEnterChat, onAvatarError, 
 };
 
 /** T130 (D-083): the row that opens her message requests, like a chat; its count is grey, it is not unread. */
-const RequestsRow = ({ count, onOpen }) => (
+const RequestsRow = ({ count, onOpen }) => {
+  const { t } = useTranslation();
+  return (
   <button type="button" className="contact-item" onClick={onOpen}>
     <div className="avatar-wrapper">
       <div className="contact-avatar contact-avatar--icon" aria-hidden="true">
@@ -73,13 +77,14 @@ const RequestsRow = ({ count, onOpen }) => (
       </div>
     </div>
     <div className="contact-info">
-      <span className="contact-name">Solicitudes</span>
+      <span className="contact-name">{t("messages.requests")}</span>
     </div>
-    <span className="unread-count unread-count--muted" role="img" aria-label={`${count} ${count === 1 ? "solicitud" : "solicitudes"}`}>
+    <span className="unread-count unread-count--muted" role="img" aria-label={t("messages.requestCount", { count })}>
       {count > 99 ? "99+" : count}
     </span>
   </button>
-);
+  );
+};
 
 const ConversationsPane = ({
   loadingChats,
@@ -97,13 +102,14 @@ const ConversationsPane = ({
   requestCount = 0,
   onOpenRequests,
 }) => {
+  const { t } = useTranslation();
   return (
     <>
       <PageHeader
-        title="Mensajes"
+        title={t("messages.title")}
         onBack={onBack}
         actions={
-          <button type="button" onClick={onCreateGroup} disabled={creatingGroup} aria-label="Crear grupo" title="Crear grupo">
+          <button type="button" onClick={onCreateGroup} disabled={creatingGroup} aria-label={t("messages.createGroup")} title={t("messages.createGroup")}>
             <FiPlus aria-hidden="true" />
           </button>
         }
@@ -111,7 +117,7 @@ const ConversationsPane = ({
 
       <div className="contacts-list">
         {loadingChats && (
-          <div role="status" aria-label="Cargando conversaciones" className="contacts-skeleton">
+          <div role="status" aria-label={t("messages.loading")} className="contacts-skeleton">
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="contacts-skeleton__row">
                 <Skeleton circle width="44px" height="44px" />
@@ -122,13 +128,13 @@ const ConversationsPane = ({
         )}
 
         {!loadingChats && errorChats && (
-          <EmptyState title="No se pudieron cargar las conversaciones." description={errorChats} />
+          <EmptyState title={t("messages.loadError")} description={errorChats} />
         )}
 
         {!loadingChats && requestCount > 0 && <RequestsRow count={requestCount} onOpen={onOpenRequests} />}
 
         {!loadingChats && !errorChats && chats.length === 0 && (
-          <EmptyNote text="Aún no tienes conversaciones." actionLabel="Crea un grupo" onAction={onCreateGroup} />
+          <EmptyNote text={t("messages.empty")} actionLabel={t("messages.createGroupAction")} onAction={onCreateGroup} />
         )}
 
         {!loadingChats && !errorChats && chats.map((chat) => {
@@ -153,7 +159,7 @@ const ConversationsPane = ({
             hasMore={hasMoreChats}
             loading={loadingMoreChats}
             onLoadMore={onLoadMoreChats}
-            label="Cargar más conversaciones"
+            label={t("messages.loadMore")}
             className="contacts-load-more"
           />
         )}

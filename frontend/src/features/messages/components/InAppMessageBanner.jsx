@@ -1,5 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import Avatar from '../../../shared/ui/Avatar'
 import { dismissMessageBanner, getMessageBanner, subscribeMessageBanner } from '../utils/messageBanner'
 import './InAppMessageBanner.css'
@@ -12,6 +13,7 @@ const SWIPE_UP_PX = 30
  * it goes by itself after 4 s or when swiped up. Not on the chat list, which already shows it.
  */
 export default function InAppMessageBanner() {
+  const { t } = useTranslation()
   const banner = useSyncExternalStore(subscribeMessageBanner, getMessageBanner, () => null)
   const navigate = useNavigate()
   const location = useLocation()
@@ -42,7 +44,7 @@ export default function InAppMessageBanner() {
           if (touchY.current != null && e.changedTouches[0].clientY - touchY.current < -SWIPE_UP_PX) dismissMessageBanner()
           touchY.current = null
         }}
-        aria-label={`Mensaje de ${banner.title}: ${banner.text}. Abrir el chat`}
+        aria-label={t('messages.bannerLabel', { title: banner.title, text: banner.text })}
       >
         <Avatar src={banner.avatarUrl} name={banner.name || banner.title} size="sm" />
         <span className="message-banner__text">

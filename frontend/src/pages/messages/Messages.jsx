@@ -1,6 +1,8 @@
 import "./Messages.css";
 import { useEffect, useRef, useState, useContext, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n/index.js";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useVisualViewport } from "../../hooks/useVisualViewport";
 import { formatters } from "../../utils/helpers";
@@ -20,25 +22,22 @@ import { canGoBackInApp, goBackInApp } from "../../shared/hooks/canGoBackInApp";
 import { reportPath } from "../../features/reports/utils/reportPath";
 
 // T37: with "Solo la moderación puede escribir" on, the composer gives way to who still writes
-const LOCKED_TEXT = {
-  COMMUNITY: "Solo la moderación puede escribir en este chat",
-  EVENT: "Solo la organizadora puede escribir en este chat",
-};
-const ARCHIVED_TEXT = "Este chat está archivado";
-const GROUP_LOCKED_TEXT = "Solo las administradoras pueden escribir en este chat";
+const LOCKED_KEY = { COMMUNITY: "lockedCommunity", EVENT: "lockedEvent" };
 const PUSH_LINK_WAIT_MS = 6000;
 // T130 (D-083): her request waits for the other one, after her one message (the server's 403 says the same)
-const AWAITING_TEXT = "Podrás escribir más cuando acepte tu mensaje.";
+// The server sends it in Spanish until it speaks her language (T131c): it is not shown twice in either language
+const AWAITING_SERVER_TEXT = "Podrás escribir más cuando acepte tu mensaje.";
 const sameId = (a, b) => String(a) === String(b);
 const OPEN_TO_ALL = { canWrite: true, lockedText: "" };
 const writeAccessOf = (details) => ({
   // An older server sends no canWrite: everybody writes, as before T37
   canWrite: details?.canWrite !== false,
   // T65c: the community chats are archived, read only for everybody
-  lockedText: details?.archived ? ARCHIVED_TEXT : LOCKED_TEXT[details?.origin?.type] || GROUP_LOCKED_TEXT,
+  lockedText: i18n.t(`messages.${details?.archived ? "archived" : LOCKED_KEY[details?.origin?.type] || "lockedGroup"}`),
 });
 
 const Messages = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const goBack = useBack("/home");
   const location = useLocation();
@@ -91,7 +90,7 @@ const Messages = () => {
     const username = selectedConversation.username
       || selectedConversation.displayName
       || selectedConversation.name
-      || "usuaria";
+      || i18n.t("messages.user");
     const name = selectedConversation.fullName || selectedConversation.displayName || username;
 
     return {
@@ -102,7 +101,7 @@ const Messages = () => {
       avatar: name.trim().charAt(0).toUpperCase() || "?",
       avatarUrl: formatters.avatar(selectedConversation.displayImage || selectedConversation.avatarUrl, name, username),
       unreadCount: 0,
-      lastMsg: selectedConversation.lastMessage || "Empieza la conversación",
+      lastMsg: selectedConversation.lastMessage || i18n.t("messages.startConversation"),
     };
   });
   const [draftMessage, setDraftMessage] = useState("");
@@ -338,7 +337,7 @@ const Messages = () => {
       avatar: name.charAt(0).toUpperCase() || "?",
       avatarUrl: formatters.avatar(participant.profilePictureUrl, participant.fullName, participant.username),
       unreadCount: 0,
-      lastMsg: "Empieza la conversación",
+      lastMsg: i18n.t("messages.startConversation"),
     });
   }, [chats, handleEnterChat]);
 
@@ -359,7 +358,7 @@ const Messages = () => {
       setIsGroupInfoOpen(false);
       setSelectedChat(null);
       navigate("/messages", { replace: true, state: {} });
-      setRemovedNotice(removedChat.reason === "REMOVED" ? "Ya no formas parte de este grupo." : "");
+      setRemovedNotice(removedChat.reason === "REMOVED" ? i18n.t("messages.removedFromGroup") : "");
     }
     clearRemovedChat();
   }, [removedChat, selectedChat?.id, clearRemovedChat, navigate]);
@@ -456,7 +455,7 @@ const Messages = () => {
         setActiveChatId(ensuredChat.id);
       } catch (error) {
         // E.g. a block or the other user's privacy setting (403 with a neutral message)
-        setSendError(error.message || "No se ha podido iniciar la conversación");
+        setSendError(error.message || i18n.t("messages.startError"));
         return;
       } finally {
         creatingChatRef.current = false;
@@ -470,7 +469,7 @@ const Messages = () => {
 
     const wasSent = sendMessage("/app/chat.send", payload);
     if (!wasSent) {
-      setSendError("No hay conexión con el chat. Inténtalo de nuevo en unos segundos.");
+      setSendError(i18n.t("messages.noConnection"));
       return;
     }
     lastSentRef.current = content;
@@ -478,7 +477,7 @@ const Messages = () => {
 
     setChats((prevChats) => {
       const isGroupChat = selectedChat?.type === "GROUP";
-      const senderLabel = isGroupChat ? (currentUser?.username || "usuaria") : "Tú";
+      const senderLabel = isGroupChat ? (currentUser?.username || i18n.t("messages.user")) : i18n.t("messages.you");
       const myPreview = `${senderLabel}: ${content}`;
       const sentAt = new Date().toISOString();
 
@@ -509,7 +508,7 @@ const Messages = () => {
   const isRequest = Boolean(chatFlags?.request);
   const awaitingAcceptance = chatFlags ? chatFlags.awaitingAcceptance : Boolean(selectedChat?.awaitingAcceptance);
   const sentHerMessage = currentMessages.some((message) => message.type !== "SYSTEM" && message.senderUsername === currentUser?.username);
-  const awaitingNotice = !selectedChatIsGroup && awaitingAcceptance && sentHerMessage ? AWAITING_TEXT : "";
+  const awaitingNotice = !selectedChatIsGroup && awaitingAcceptance && sentHerMessage ? t("messages.awaiting") : "";
 
   const runRequestAction = useCallback(async (action) => {
     setRequestBusy(true);
@@ -663,7 +662,7 @@ const Messages = () => {
           currentUsername={currentUser?.username}
           draftMessage={draftMessage}
           onDraftChange={handleDraftChange}
-          sendError={awaitingNotice && sendError === AWAITING_TEXT ? null : sendError}
+          sendError={awaitingNotice && [awaitingNotice, AWAITING_SERVER_TEXT].includes(sendError) ? null : sendError}
           requestActions={requestActions}
           awaitingNotice={awaitingNotice}
           hasMoreHistory={Boolean(selectedChat && historyPaging[selectedChat.id]?.hasMore)}
@@ -695,11 +694,11 @@ const Messages = () => {
 
       <ConfirmSheet
         open={Boolean(messageToDelete)}
-        title="¿Eliminar este mensaje?"
+        title={t("messages.deleteMessageTitle")}
         message={messageToDelete?.senderUsername === currentUser?.username
-          ? "Se eliminará para todas las participantes del chat."
-          : "Se eliminará para todas las participantes y quedará registrado en el historial de moderación."}
-        confirmLabel="Eliminar"
+          ? t("messages.deleteOwnText")
+          : t("messages.deleteModeratedText")}
+        confirmLabel={t("messages.delete")}
         loading={deletingMessage}
         error={deleteError}
         destructive
@@ -709,8 +708,8 @@ const Messages = () => {
 
       <ConfirmSheet
         open={confirmDeleteRequest}
-        title="¿Eliminar la solicitud?"
-        confirmLabel="Eliminar"
+        title={t("messages.deleteRequestTitle")}
+        confirmLabel={t("messages.delete")}
         loading={requestBusy}
         error={deleteRequestError}
         destructive

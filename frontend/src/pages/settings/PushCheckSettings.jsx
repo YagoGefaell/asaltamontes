@@ -1,5 +1,6 @@
 import "./NotificationSettings.css";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { getPushDevicesRequest, testPushDeviceRequest } from "../../features/push/push.service";
 import { diagnosePush, pushProblem } from "../../features/push/pushDiagnosis";
 import { usePushPermission } from "../../features/push/usePushPermission";
@@ -7,17 +8,19 @@ import { renewPushDevice, thisPushDeviceId } from "../../features/push/webPush";
 import { SettingsAction, SettingsGroup, SettingsItem } from "../../shared/ui/SettingsRows";
 import FormError from "../../shared/forms/FormError";
 
-const PERMISSION = { granted: "Concedido", denied: "Bloqueado", default: "Sin pedir", unsupported: "—" };
-const WORKER = { ok: "Al día", waiting: "Por actualizar", outdated: "Por actualizar", none: "No instalado" };
-const SERVER = { on: "Configurados", off: "Sin configurar", unknown: "Sin respuesta" };
-
-const yesNo = (value) => (value ? "Sí" : "No");
+// The key of each state under settings.pushCheck (the dash is not text)
+const PERMISSION = { granted: "permissionGranted", denied: "permissionDenied", default: "permissionDefault" };
+const WORKER = { ok: "workerOk", waiting: "workerOutdated", outdated: "workerOutdated", none: "workerNone" };
+const SERVER = { on: "serverOn", off: "serverOff", unknown: "serverUnknown" };
 
 /**
  * T49c2: Ajustes → Notificaciones → «Comprobar los avisos». Shows each link of the chain on this device, says which
  * one breaks it and lets her send a test notice to any of her devices (T49c1 endpoint, with the real outcome).
  */
 export default function PushCheckSettings() {
+  const { t } = useTranslation();
+  const state = (keys, value) => (keys[value] ? t(`settings.pushCheck.${keys[value]}`) : "—");
+  const yesNo = (value) => (value ? t("settings.pushCheck.yes") : t("settings.pushCheck.no"));
   const [diagnosis, setDiagnosis] = useState(null);
   const [devices, setDevices] = useState(null);
   const [checks, setChecks] = useState(0);
@@ -54,7 +57,7 @@ export default function PushCheckSettings() {
       await renewPushDevice();
       recheck();
     } catch (err) {
-      setFixError(err.message || "No hemos podido registrar este dispositivo. Inténtalo de nuevo.");
+      setFixError(err.message || t("settings.pushCheck.registerError"));
     } finally {
       setFixing(false);
     }
@@ -71,14 +74,14 @@ export default function PushCheckSettings() {
     } catch (err) {
       setResults((current) => ({
         ...current,
-        [device.publicId]: { ok: false, text: err.message || "No se ha podido enviar el aviso de prueba" },
+        [device.publicId]: { ok: false, text: err.message || t("settings.pushCheck.testError") },
       }));
     } finally {
       setTesting(null);
     }
   };
 
-  if (!diagnosis) return <p className="notification-settings-hint">Comprobando…</p>;
+  if (!diagnosis) return <p className="notification-settings-hint">{t("settings.pushCheck.checking")}</p>;
 
   const thisId = thisPushDeviceId();
   const thisDevice = devices?.find((d) => d.publicId === thisId) ?? null;
@@ -100,36 +103,36 @@ export default function PushCheckSettings() {
 
       {(problem.code === "off" || problem.code === "worker") && (
         <SettingsAction
-          label={push.busy ? "Activando…" : problem.code === "off" ? "Activar notificaciones" : "Activar de nuevo"}
-          description="Te pedirá permiso si aún no lo has dado."
+          label={push.busy ? t("settings.notifications.enabling") : problem.code === "off" ? t("settings.notifications.enable") : t("settings.pushCheck.enableAgain")}
+          description={t("settings.pushCheck.enableHint")}
           onClick={push.enable}
         />
       )}
       {problem.code === "not-registered" && (
         <SettingsAction
-          label={fixing ? "Registrando…" : "Volver a registrar este dispositivo"}
-          description="El servidor volverá a enviarle avisos."
+          label={fixing ? t("settings.notifications.registering") : t("settings.notifications.registerAgain")}
+          description={t("settings.pushCheck.registerHint")}
           onClick={fixing ? undefined : handleRegisterAgain}
         />
       )}
       {push.error && <FormError message={push.error} />}
       {fixError && <FormError message={fixError} />}
 
-      <SettingsGroup title="Este dispositivo">
-        <SettingsItem label="Navegador compatible" detail={yesNo(diagnosis.supported)} />
-        {diagnosis.ios && <SettingsItem label="App en la pantalla de inicio" detail={yesNo(diagnosis.installed)} />}
-        <SettingsItem label="Permiso" detail={PERMISSION[diagnosis.permission] ?? "—"} />
-        <SettingsItem label="Suscripción en este navegador" detail={yesNo(diagnosis.subscribed)} />
-        <SettingsItem label="Registrado en el servidor" detail={registered === null ? "—" : yesNo(registered)} />
-        <SettingsItem label="Avisos de la app" detail={WORKER[diagnosis.worker]} />
-        <SettingsItem label="Avisos en el servidor" detail={SERVER[diagnosis.server]} />
+      <SettingsGroup title={t("settings.notifications.thisOne")}>
+        <SettingsItem label={t("settings.pushCheck.supported")} detail={yesNo(diagnosis.supported)} />
+        {diagnosis.ios && <SettingsItem label={t("settings.pushCheck.installed")} detail={yesNo(diagnosis.installed)} />}
+        <SettingsItem label={t("settings.pushCheck.permission")} detail={state(PERMISSION, diagnosis.permission)} />
+        <SettingsItem label={t("settings.pushCheck.subscribed")} detail={yesNo(diagnosis.subscribed)} />
+        <SettingsItem label={t("settings.pushCheck.registered")} detail={registered === null ? "—" : yesNo(registered)} />
+        <SettingsItem label={t("settings.pushCheck.worker")} detail={state(WORKER, diagnosis.worker)} />
+        <SettingsItem label={t("settings.pushCheck.server")} detail={state(SERVER, diagnosis.server)} />
       </SettingsGroup>
 
       {thisDevice && (
         <>
           <SettingsAction
-            label={testing === thisDevice.publicId ? "Enviando…" : "Enviar aviso de prueba"}
-            description="Llega a este dispositivo en unos segundos, aunque tengas la app abierta."
+            label={testing === thisDevice.publicId ? t("settings.pushCheck.sending") : t("settings.pushCheck.sendTest")}
+            description={t("settings.pushCheck.sendTestHint")}
             onClick={testing ? undefined : () => handleTest(thisDevice)}
           />
           {resultLine(thisDevice.publicId)}
@@ -137,11 +140,11 @@ export default function PushCheckSettings() {
       )}
 
       {otherDevices.length > 0 && (
-        <SettingsGroup title="Tus otros dispositivos">
+        <SettingsGroup title={t("settings.pushCheck.otherDevices")}>
           {otherDevices.map((device) => (
             <SettingsItem
               key={device.publicId}
-              label={device.label || "Dispositivo"}
+              label={device.label || t("settings.notifications.device")}
               description={
                 results[device.publicId]?.text && (
                   <span className={results[device.publicId].ok ? undefined : "notification-settings-error"}>
@@ -149,8 +152,8 @@ export default function PushCheckSettings() {
                   </span>
                 )
               }
-              actionLabel={testing === device.publicId ? "Enviando…" : "Probar"}
-              actionLabelFor={`aviso de prueba en ${device.label || "dispositivo"}`}
+              actionLabel={testing === device.publicId ? t("settings.pushCheck.sending") : t("settings.pushCheck.test")}
+              actionLabelFor={t("settings.pushCheck.testOn", { device: device.label || t("settings.notifications.deviceLower") })}
               actionDisabled={testing !== null}
               actionDanger={false}
               onAction={() => handleTest(device)}

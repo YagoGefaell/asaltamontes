@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+import i18n from "../../../i18n/index.js";
 import { useAuth } from "../hooks/useAuth.js";
 import { resendVerificationEmailRequest } from "../services/auth.service.js";
 import Button from "../../../shared/forms/Button";
@@ -10,10 +12,10 @@ const COOLDOWN_SECONDS = 60;
 function resendError(error) {
   if (error.status === 429) {
     return error.retryAfter > 60
-      ? `Has pedido muchos enlaces. Inténtalo de nuevo en ${Math.ceil(error.retryAfter / 60)} min.`
-      : "Espera un momento antes de pedir otro enlace.";
+      ? i18n.t("common.tooManyLinks", { minutes: Math.ceil(error.retryAfter / 60) })
+      : i18n.t("common.waitForLink");
   }
-  return "No se ha podido enviar el enlace. Inténtalo de nuevo.";
+  return i18n.t("common.linkError");
 }
 
 /**
@@ -21,6 +23,7 @@ function resendError(error) {
  * Cooldown and errors stay inline.
  */
 export default function VerifyEmailPanel() {
+  const { t } = useTranslation();
   const { currentUser, setCurrentUser } = useAuth();
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -37,7 +40,7 @@ export default function VerifyEmailPanel() {
 
   if (currentUser.isVerified !== false) {
     return (
-      <p className="verify-panel__verified">Tu email {currentUser.email} está verificado.</p>
+      <p className="verify-panel__verified">{t("verifyEmail.verified", { email: currentUser.email })}</p>
     );
   }
 
@@ -66,12 +69,12 @@ export default function VerifyEmailPanel() {
     <div className="verify-panel">
       <p className="verify-panel__text">
         {sent
-          ? `Te hemos enviado el enlace a ${currentUser.email}. Ábrelo para verificarlo.`
-          : `Tu email ${currentUser.email} aún no está verificado. Abre el enlace que te enviamos al registrarte.`}
+          ? t("verifyEmail.sent", { email: currentUser.email })
+          : t("verifyEmail.pending", { email: currentUser.email })}
       </p>
       <FormError message={error} />
       <Button onClick={resend} loading={sending} disabled={cooldown > 0}>
-        {cooldown > 0 ? `Reenviar (${cooldown} s)` : "Reenviar enlace"}
+        {cooldown > 0 ? t("verifyEmail.resendIn", { seconds: cooldown }) : t("verifyEmail.resend")}
       </Button>
     </div>
   );

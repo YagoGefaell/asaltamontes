@@ -1,10 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import { usePwaUpdate } from '../../hooks/usePwaUpdate'
 import { formatAge } from '../notifications/utils/notificationText'
 import { useInstallApp } from './useInstallApp'
 import Button from '../../shared/forms/Button'
 import './AppVersionRow.css'
 
-const BUILD = typeof __APP_VERSION__ === 'undefined' ? 'Versión de desarrollo' : __APP_VERSION__
+const BUILD = typeof __APP_VERSION__ === 'undefined' ? null : __APP_VERSION__
 const COMMIT = typeof __APP_COMMIT__ === 'undefined' ? '' : __APP_COMMIT__
 
 /**
@@ -13,18 +14,20 @@ const COMMIT = typeof __APP_COMMIT__ === 'undefined' ? '' : __APP_COMMIT__
  * ofrece «Actualizar ahora»; si no, «Buscar actualizaciones».
  */
 export default function AppVersionRow() {
+  const { t } = useTranslation()
   const { needRefresh, checkState, lastCheckedAt, update, checkForUpdates } = usePwaUpdate()
   const { standalone } = useInstallApp()
 
   const status = needRefresh
-    ? 'Hay una versión nueva'
-    : { checking: 'Buscando…', upToDate: 'Ya tienes la última versión', offline: 'Sin conexión, no se ha podido comprobar' }[checkState] || 'Al día'
+    ? t('appVersion.newVersion')
+    : ['checking', 'upToDate', 'offline'].includes(checkState) ? t(`appVersion.${checkState}`) : t('appVersion.current')
+  const build = BUILD ?? t('appVersion.development')
 
   const rows = [
-    ['Compilación', COMMIT ? `${BUILD} · ${COMMIT}` : BUILD],
-    ['Estado', status],
-    ['Última comprobación', lastCheckedAt ? formatAge(lastCheckedAt.toISOString()) : 'En esta sesión, aún no'],
-    ['Se usa como', standalone ? 'App instalada' : 'Navegador'],
+    [t('appVersion.build'), COMMIT ? `${build} · ${COMMIT}` : build],
+    [t('appVersion.status'), status],
+    [t('appVersion.lastCheck'), lastCheckedAt ? formatAge(lastCheckedAt.toISOString()) : t('appVersion.notYet')],
+    [t('appVersion.usedAs'), standalone ? t('appVersion.installed') : t('appVersion.browser')],
   ]
 
   return (
@@ -38,10 +41,10 @@ export default function AppVersionRow() {
         ))}
       </dl>
       {needRefresh ? (
-        <Button size="small" onClick={update}>Actualizar ahora</Button>
+        <Button size="small" onClick={update}>{t('appVersion.update')}</Button>
       ) : (
         <Button size="small" variant="outline" loading={checkState === 'checking'} onClick={checkForUpdates}>
-          Buscar actualizaciones
+          {t('appVersion.check')}
         </Button>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { FaCheck, FaChevronRight, FaPen, FaPlus, FaTimes, FaUsers } from "react-icons/fa";
 import Button from "../../../shared/forms/Button.jsx";
@@ -28,14 +29,11 @@ import { isMuted } from "../../../features/messages/utils/chatMute";
 
 const PAGE_SIZE = 20;
 
-const ORIGIN_LABEL = { COMMUNITY: "Chat de la comunidad", EVENT: "Chat de la quedada" };
+// groups.origin.<type>: «Chat de la comunidad» / «Chat de la quedada»
+const ORIGIN_TYPES = ["COMMUNITY", "EVENT"];
 
-// T37: who still writes with the mode on, named after the kind of chat
-const WRITE_MODE_LABEL = {
-  COMMUNITY: "Solo la moderación puede escribir",
-  EVENT: "Solo la organizadora puede escribir",
-};
-const GROUP_WRITE_MODE_LABEL = "Solo las administradoras pueden escribir";
+// T37: who still writes with the mode on, named after the kind of chat (groups.writeMode.<type>)
+const WRITE_MODE_TYPES = ["COMMUNITY", "EVENT"];
 
 /**
  * "Info del grupo" (T12, T29r): foto y nombre arriba (editables en el sitio por las administradoras), ajustes,
@@ -43,6 +41,7 @@ const GROUP_WRITE_MODE_LABEL = "Solo las administradoras pueden escribir";
  * cortesía: el servidor decide quién puede hacer qué.
  */
 const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft, onOpenProfile, onSendMessage, onOpenOrigin }) => {
+  const { t } = useTranslation();
   const conversationId = chat.id;
   const [details, setDetails] = useState(null);
   const [participants, setParticipants] = useState([]);
@@ -134,7 +133,7 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
       await action();
       return true;
     } catch (error) {
-      setActionError(error.message || "No se pudo completar la acción");
+      setActionError(error.message || t("common.actionErrorDot"));
       return false;
     } finally {
       setBusy(false);
@@ -272,11 +271,11 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
 
   if (adding) {
     return (
-      <div className="group-creator-page group-info" aria-label="Añadir participantes">
-        <PageHeader title="Añadir participantes" onBack={closeAdding} backLabel="Volver a la info del grupo" />
+      <div className="group-creator-page group-info" aria-label={t("groups.addParticipants")}>
+        <PageHeader title={t("groups.addParticipants")} onBack={closeAdding} backLabel={t("groups.backToInfo")} />
         <div className="group-info__body">
-          <SearchField label="Buscar usuarias" value={query} onChange={setQuery} onClear={() => setQuery("")} />
-          {searching && <p className="group-info__hint" role="status">Buscando usuarias...</p>}
+          <SearchField label={t("groups.searchUsers")} value={query} onChange={setQuery} onClear={() => setQuery("")} />
+          {searching && <p className="group-info__hint" role="status">{t("groups.searching")}</p>}
           {actionError && <p className="group-info__error" role="alert">{actionError}</p>}
           <ul className="group-info__list">
             {results.map((user) => (
@@ -297,11 +296,11 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
   }
 
   return (
-    <div className="group-creator-page group-info" aria-label="Info del grupo">
-      <PageHeader title="Info del grupo" onBack={onClose} backLabel="Volver al chat" />
+    <div className="group-creator-page group-info" aria-label={t("groups.info")}>
+      <PageHeader title={t("groups.info")} onBack={onClose} backLabel={t("groups.backToChat")} />
 
       {status === "loading" && (
-        <div className="group-info__body group-info__body--loading" role="status" aria-label="Cargando el grupo">
+        <div className="group-info__body group-info__body--loading" role="status" aria-label={t("groups.loading")}>
           <Skeleton width="112px" height="112px" circle />
           <Skeleton width="60%" height="1.5rem" />
           <Skeleton width="100%" height="3rem" />
@@ -311,8 +310,8 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
 
       {status === "error" && (
         <div className="group-info__body">
-          <p className="group-info__error" role="alert">No se pudo cargar el grupo.</p>
-          <Button variant="secondary" size="small" onClick={load}>Reintentar</Button>
+          <p className="group-info__error" role="alert">{t("groups.loadError")}</p>
+          <Button variant="secondary" size="small" onClick={load}>{t("common.retry")}</Button>
         </div>
       )}
 
@@ -324,9 +323,9 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
                 value={details.imageUrl || ""}
                 onChange={changeImage}
                 purpose={MEDIA_PURPOSE.GROUP_IMAGE}
-                label="Imagen del grupo"
-                chooseLabel="Elegir imagen"
-                changeLabel="Cambiar imagen"
+                label={t("groups.image")}
+                chooseLabel={t("groups.chooseImage")}
+                changeLabel={t("groups.changeImage")}
                 disabled={busy}
                 tapToChoose
                 emptyIcon={<FaUsers />}
@@ -341,17 +340,17 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
                   ref={nameInputRef}
                   type="text"
                   className="group-info__rename-input"
-                  aria-label="Nombre del grupo"
+                  aria-label={t("groups.name")}
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   onKeyDown={(event) => event.key === "Escape" && cancelEditingName()}
                   maxLength={80}
                   disabled={busy}
                 />
-                <button type="submit" className="group-info__icon-button" aria-label="Guardar nombre" disabled={busy || !name.trim()}>
+                <button type="submit" className="group-info__icon-button" aria-label={t("groups.saveName")} disabled={busy || !name.trim()}>
                   <FaCheck aria-hidden="true" />
                 </button>
-                <button type="button" className="group-info__icon-button" aria-label="Cancelar" onClick={cancelEditingName} disabled={busy}>
+                <button type="button" className="group-info__icon-button" aria-label={t("groups.cancel")} onClick={cancelEditingName} disabled={busy}>
                   <FaTimes aria-hidden="true" />
                 </button>
               </form>
@@ -359,14 +358,14 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
               <div className="group-info__title">
                 <h2 className="group-info__group-name">{details.name}</h2>
                 {isAdmin && (
-                  <button type="button" className="group-info__icon-button" aria-label="Editar nombre del grupo" onClick={startEditingName}>
+                  <button type="button" className="group-info__icon-button" aria-label={t("groups.editName")} onClick={startEditingName}>
                     <FaPen aria-hidden="true" />
                   </button>
                 )}
               </div>
             )}
             <p className="group-info__hint">
-              Grupo · {details.participantCount} {details.participantCount === 1 ? "participante" : "participantes"}
+              {t("groups.summary", { count: details.participantCount })}
             </p>
           </section>
 
@@ -375,7 +374,7 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
           {managed && origin && (
             <button type="button" className="group-info__row group-info__row--card" onClick={() => onOpenOrigin?.(origin)}>
               <span className="group-info__text">
-                <span className="group-info__name">{ORIGIN_LABEL[origin.type] || "Chat de"} {origin.name}</span>
+                <span className="group-info__name">{t(`groups.origin.${ORIGIN_TYPES.includes(origin.type) ? origin.type : "OTHER"}`)} {origin.name}</span>
               </span>
               <FaChevronRight className="group-info__chevron" aria-hidden="true" />
             </button>
@@ -383,7 +382,7 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
 
           {/* T55c (D-049): on or off; muted, no push or banner and out of the counters */}
           <div className="group-info__setting">
-            <ToggleSwitch checked={muted} onChange={toggleMute} label="Silenciar el chat" />
+            <ToggleSwitch checked={muted} onChange={toggleMute} label={t("groups.mute")} />
           </div>
           {muteError && <p className="group-info__error" role="alert">{muteError}</p>}
 
@@ -392,7 +391,7 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
               <ToggleSwitch
                 checked={details.writeMode === "STAFF"}
                 onChange={changeWriteMode}
-                label={WRITE_MODE_LABEL[origin?.type] || GROUP_WRITE_MODE_LABEL}
+                label={t(`groups.writeMode.${WRITE_MODE_TYPES.includes(origin?.type) ? origin.type : "GROUP"}`)}
               />
             </div>
           )}
@@ -402,18 +401,18 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
               <ToggleSwitch
                 checked={Boolean(details.historyVisibleToNew)}
                 onChange={changeHistory}
-                label="Las nuevas participantes ven los mensajes anteriores"
+                label={t("groups.history")}
               />
             </div>
           )}
 
-          <h3 className="group-info__section">Participantes</h3>
+          <h3 className="group-info__section">{t("groups.participants")}</h3>
           <ul className="group-info__list">
             {isAdmin && !managed && (
               <li>
                 <button type="button" className="group-info__row" onClick={() => setAdding(true)} disabled={busy}>
                   <span className="group-info__add-icon" aria-hidden="true"><FaPlus /></span>
-                  <span className="group-info__name">Añadir participantes</span>
+                  <span className="group-info__name">{t("groups.addParticipants")}</span>
                 </button>
               </li>
             )}
@@ -424,9 +423,9 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
                   <Avatar src={participant.profilePictureUrl} name={participant.fullName || participant.username} size="md" />
                   <span className="group-info__text">
                     <span className="group-info__name">{participant.fullName || participant.username}</span>
-                    <span className="group-info__username">@{participant.username}{isMe ? " (tú)" : ""}</span>
+                    <span className="group-info__username">@{participant.username}{isMe ? ` ${t("groups.me")}` : ""}</span>
                   </span>
-                  {participant.role === "ADMIN" && <span className="group-info__badge">Admin</span>}
+                  {participant.role === "ADMIN" && <span className="group-info__badge">{t("groups.admin")}</span>}
                 </>
               );
               return (
@@ -438,7 +437,7 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
                       type="button"
                       className="group-info__row"
                       onClick={(event) => openActions(participant, event.currentTarget)}
-                      aria-label={`Opciones de ${participant.fullName || participant.username}`}
+                      aria-label={t("groups.optionsOf", { name: participant.fullName || participant.username })}
                     >
                       {content}
                     </button>
@@ -451,7 +450,7 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
 
           {!managed && (
             <button type="button" className="group-info__leave" onClick={() => setConfirmLeave(true)} disabled={busy}>
-              Salir del grupo
+              {t("groups.leave")}
             </button>
           )}
         </div>
@@ -459,22 +458,22 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
 
       <PopoverMenu
         open={Boolean(selected) && !toExpel}
-        label={selected?.fullName || selected?.username || "Participante"}
+        label={selected?.fullName || selected?.username || t("groups.participant")}
         anchorRect={selectedRect}
         onClose={closeActions}
         closeOnSelect={false}
       >
         {selected && (
           <>
-            <PopoverMenuItem onClick={() => pick((user) => onOpenProfile?.(user.username))}>Ver perfil</PopoverMenuItem>
-            <PopoverMenuItem onClick={() => pick(onSendMessage)}>Enviar mensaje</PopoverMenuItem>
+            <PopoverMenuItem onClick={() => pick((user) => onOpenProfile?.(user.username))}>{t("chat.viewProfile")}</PopoverMenuItem>
+            <PopoverMenuItem onClick={() => pick(onSendMessage)}>{t("groups.sendMessage")}</PopoverMenuItem>
             {isAdmin && !managed && (
               <>
                 <PopoverMenuItem onClick={() => toggleRole(selected)} disabled={busy}>
-                  {selected.role === "ADMIN" ? "Quitar admin" : "Hacer admin"}
+                  {selected.role === "ADMIN" ? t("groups.removeAdmin") : t("groups.makeAdmin")}
                 </PopoverMenuItem>
                 <PopoverMenuItem danger onClick={() => { setActionError(null); setToExpel(selected); }} disabled={busy}>
-                  Expulsar
+                  {t("groups.expel")}
                 </PopoverMenuItem>
               </>
             )}
@@ -485,9 +484,9 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
 
       <ConfirmSheet
         open={Boolean(toExpel)}
-        title={`¿Expulsar a ${toExpel?.fullName || toExpel?.username || ""}?`}
-        message="Dejará de recibir los mensajes del grupo y perderá el historial. No se puede deshacer: solo volverá si la añaden de nuevo."
-        confirmLabel="Expulsar"
+        title={t("groups.expelTitle", { name: toExpel?.fullName || toExpel?.username || "" })}
+        message={t("groups.expelText")}
+        confirmLabel={t("groups.expel")}
         destructive
         loading={busy}
         error={toExpel ? actionError || "" : ""}
@@ -502,9 +501,9 @@ const GroupInfoPanel = ({ chat, currentUsername, onClose, onGroupChanged, onLeft
 
       <ConfirmSheet
         open={confirmLeave}
-        title="¿Salir del grupo?"
-        message="Dejarás de recibir los mensajes de este grupo y no podrás volver a leer el historial salvo que te vuelvan a añadir."
-        confirmLabel="Salir"
+        title={t("groups.leaveTitle")}
+        message={t("groups.leaveText")}
+        confirmLabel={t("groups.leaveConfirm")}
         destructive
         loading={busy}
         error={confirmLeave ? actionError || "" : ""}

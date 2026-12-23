@@ -2,33 +2,34 @@ import "./SettingsMenu.css";
 import "./DeleteAccount.css";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n/index.js";
 import { useAuth } from "../../features/auth/hooks/useAuth.js";
 import { deleteAccountRequest, startGoogleReauthRequest } from "../../features/auth/services/auth.service.js";
 import { rememberReauthState } from "../../features/auth/utils/googleReauth.js";
-import { LAST_ADMIN_MESSAGE } from "../../features/auth/utils/accountDeletion.js";
+import { lastAdminMessage } from "../../features/auth/utils/accountDeletion.js";
 import Button from "../../shared/forms/Button";
 import Input from "../../shared/forms/Input";
 import ConfirmSheet from "../../shared/ui/ConfirmSheet";
 
-const NOT_YOU = "No hemos podido confirmar que seas tú. Inténtalo de nuevo.";
-
 function deletionError(error) {
   switch (error.status) {
     case 403:
-      return NOT_YOU;
+      return i18n.t("settings.deleteAccount.notYou");
     case 409:
-      return LAST_ADMIN_MESSAGE;
+      return lastAdminMessage();
     case 429:
       return error.retryAfter > 60
-        ? `Has hecho muchos intentos. Inténtalo de nuevo en ${Math.ceil(error.retryAfter / 60)} min.`
-        : "Espera un momento antes de volver a intentarlo.";
+        ? i18n.t("settings.changeEmail.tooManyAttempts", { minutes: Math.ceil(error.retryAfter / 60) })
+        : i18n.t("settings.changeEmail.wait");
     default:
-      return "No se ha podido eliminar la cuenta. Inténtalo de nuevo.";
+      return i18n.t("settings.deleteAccount.error");
   }
 }
 
 /** Ajustes → Seguridad → Eliminar cuenta (T24c2). 14 days of grace; she confirms with her password or, if she only uses Google, with a fresh Google login. */
 export default function DeleteAccount() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { currentUser, logout } = useAuth();
   const usesPassword = currentUser?.hasPassword !== false;
@@ -62,7 +63,7 @@ export default function DeleteAccount() {
       rememberReauthState(state);
       window.location.assign(url);
     } catch (failure) {
-      setError(failure.status === 429 ? deletionError(failure) : "No se ha podido abrir Google. Inténtalo de nuevo.");
+      setError(failure.status === 429 ? deletionError(failure) : t("settings.googleOpenError"));
       setWorking(false);
     }
   };
@@ -70,7 +71,7 @@ export default function DeleteAccount() {
   const handleStart = (event) => {
     event.preventDefault();
     if (usesPassword && !password) {
-      setFieldError("Escribe tu contraseña para confirmar");
+      setFieldError(t("settings.deleteAccount.passwordRequired"));
       return;
     }
     setFieldError("");
@@ -96,23 +97,20 @@ export default function DeleteAccount() {
   return (
     <div className="settings-menu">
       <form className="form" onSubmit={handleStart} noValidate>
-        <p>
-          Tu cuenta se desactivará y se ocultará al momento: nadie podrá ver tu perfil, las publicaciones de tu perfil ni tus quedadas.
-          Si vuelves a iniciar sesión en los próximos 14 días, se recupera. Pasado ese plazo se borra para siempre.
-        </p>
+        <p>{t("settings.deleteAccount.intro")}</p>
         <div>
-          <p className="delete-account__subtitle">Qué se borra</p>
+          <p className="delete-account__subtitle">{t("settings.deleteAccount.whatGoes")}</p>
           <ul className="delete-account__list">
-            <li>Tu perfil, tu foto, tus seguidoras y a quién sigues.</li>
-            <li>Las publicaciones de tu perfil, tus comentarios y tus «me gusta».</li>
-            <li>Las quedadas que organizas (se cancelan y avisamos a las asistentes) y tu plaza en las demás.</li>
-            <li>Tu pertenencia a comunidades y grupos; tus mensajes se conservan como «Usuaria eliminada».</li>
-            <li>Lo que publicaste en una comunidad se queda en ella, firmado por la comunidad.</li>
+            <li>{t("settings.deleteAccount.goesProfile")}</li>
+            <li>{t("settings.deleteAccount.goesPosts")}</li>
+            <li>{t("settings.deleteAccount.goesEvents")}</li>
+            <li>{t("settings.deleteAccount.goesCommunities")}</li>
+            <li>{t("settings.deleteAccount.staysCommunityPosts")}</li>
           </ul>
         </div>
         {usesPassword ? (
           <Input
-            label="Contraseña"
+            label={t("common.password")}
             id="delete-password"
             type="password"
             autoComplete="current-password"
@@ -123,15 +121,15 @@ export default function DeleteAccount() {
             required
           />
         ) : (
-          <p className="delete-account__hint">Para confirmar, te pediremos que vuelvas a iniciar sesión con Google.</p>
+          <p className="delete-account__hint">{t("settings.deleteAccount.googleHint")}</p>
         )}
-        <Button type="submit" variant="danger">Eliminar mi cuenta</Button>
+        <Button type="submit" variant="danger">{t("settings.deleteAccount.submit")}</Button>
       </form>
       <ConfirmSheet
         open={confirming}
-        title="¿Eliminar tu cuenta?"
-        message="Se desactiva ahora y se borra para siempre en 14 días. Cerraremos tu sesión en todos los dispositivos."
-        confirmLabel="Eliminar mi cuenta"
+        title={t("settings.deleteAccount.confirmTitle")}
+        message={t("settings.deleteAccount.confirmText")}
+        confirmLabel={t("settings.deleteAccount.submit")}
         destructive
         loading={working}
         error={error}

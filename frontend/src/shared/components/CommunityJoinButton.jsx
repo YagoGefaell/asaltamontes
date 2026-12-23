@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useOptimisticToggle } from '../../hooks/useOptimisticToggle'
 import { joinCommunityRequest, leaveCommunityRequest } from '../../features/communities/services/communities.service'
 import './CommunityJoinButton.css'
@@ -7,13 +8,14 @@ function CommunityJoinButton({
   communityId, 
   delayBeforeRequest = 500,
   onToggle = null,
-  joinLabel = "Unirse",
-  memberLabel = "Miembro",
+  joinLabel,
+  memberLabel,
   role = null,
-  ownerLabel = "Capitana",
+  ownerLabel,
   // T113: in a row (Buscar, Inicio) «Unirse» goes in outline; filled only on the community profile
   outline = false
 }) {
+  const { t } = useTranslation()
   const isMember = role !== null
   const isOwner = role === 'OWNER'
 
@@ -62,16 +64,16 @@ function CommunityJoinButton({
   let buttonClass = 'community-join-button'
   
   if (role === 'OWNER') {
-    buttonText = ownerLabel
+    buttonText = ownerLabel ?? t('communityButton.owner')
     buttonClass += ' owner'
   } else if (role === 'MODERATOR') {
-    buttonText = 'Moderadora'
+    buttonText = t('communityButton.moderator')
     buttonClass += ' moderator'
   } else if (state === true) {
-    buttonText = memberLabel
+    buttonText = memberLabel ?? t('communityButton.member')
     buttonClass += ' member'
   } else {
-    buttonText = joinLabel
+    buttonText = joinLabel ?? t('communityButton.join')
     buttonClass += ' not-member'
     if (outline) buttonClass += ' community-join-button--outline'
   }
@@ -84,7 +86,7 @@ function CommunityJoinButton({
         className={buttonClass}
         onClick={handleClick}
         disabled={isDisabled}
-        aria-label={isOwner ? 'Eres capitana de esta comunidad' : `${isMember ? 'Salir de' : 'Unirse a'} la comunidad`}
+        aria-label={t(isOwner ? 'communityButton.ownerLabel' : isMember ? 'communityButton.leaveLabel' : 'communityButton.joinLabel')}
       >
         {buttonText}
       </button>

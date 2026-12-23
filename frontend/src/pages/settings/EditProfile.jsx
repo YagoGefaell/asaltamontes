@@ -1,6 +1,7 @@
 import "./EditProfile.css";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Input from "../../shared/forms/Input.jsx";
 import Button from "../../shared/forms/Button.jsx";
 import AvatarUploader from "../../shared/ui/AvatarUploader.jsx";
@@ -34,6 +35,7 @@ function useFocusedField(ready, avatarRef) {
 }
 
 export default function EditProfile() {
+  const { t } = useTranslation();
   const { userProfile, loading, updateUserProfile, clearHomeZone } = useUserProfile();
   const navigate = useNavigate();
   const avatarRef = useRef(null);
@@ -133,7 +135,7 @@ export default function EditProfile() {
       setProfilePictureError(errors.avatarMediaId || errors.profilePictureUrl || "");
       const shownByField = ["fullName", "username", "bio", "city", "avatarMediaId", "profilePictureUrl"]
         .some((field) => errors[field]);
-      if (!shownByField) setFormError(err?.message || "No se han podido guardar los cambios");
+      if (!shownByField) setFormError(err?.message || t("settings.profile.saveError"));
       return;
     }
 
@@ -166,14 +168,14 @@ export default function EditProfile() {
       </div>
 
       <Input
-        label="Nombre completo"
+        label={t("register.fullName")}
         value={form.fullName}
         onChange={(e) => handleChange("fullName", e.target.value)}
         error={fullNameError}
       />
 
       <Input
-        label="Nombre de usuaria"
+        label={t("common.username")}
         value={form.username}
         onChange={(e) => handleChange("username", e.target.value)}
         error={usernameError}
@@ -181,8 +183,8 @@ export default function EditProfile() {
 
       <Input
         id={BIO_ID}
-        label="Biografía"
-        placeholder="Corro por el monte los domingos"
+        label={t("settings.profile.bio")}
+        placeholder={t("settings.profile.bioPlaceholder")}
         value={form.bio}
         onChange={(e) => handleChange("bio", e.target.value)}
         as="textarea"
@@ -190,19 +192,18 @@ export default function EditProfile() {
       />
 
       <Input
-        label="Tu zona"
+        label={t("settings.profile.zone")}
         value={form.city}
         onChange={(e) => handleChange("city", e.target.value)}
         error={cityError}
         aria-describedby="edit-profile-zone-hint"
       />
       <p id="edit-profile-zone-hint" className="edit-profile__hint">
-        Privada: solo la usamos para sugerirte quedadas, personas y comunidades cercanas. Nadie más la ve. Si quieres contar
-        de dónde eres, ponlo en tu biografía.
+        {t("settings.profile.zoneHint")}
       </p>
 
       <FormError message={formError} />
-      <Button type="submit" disabled={uploadingPicture}>Guardar cambios</Button>
+      <Button type="submit" disabled={uploadingPicture}>{t("settings.profile.save")}</Button>
     </form>
   );
 }

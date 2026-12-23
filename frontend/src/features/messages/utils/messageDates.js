@@ -1,4 +1,5 @@
 import { intlLocale } from '../../../i18n/locale.js'
+import i18n from '../../../i18n/index.js'
 // Date helpers for the chat. They use the interface language (T131) and the viewer's own time zone (D-019).
 
 /** The backend sends LocalDateTime-like strings in UTC: add "Z" when there is no offset. */
@@ -32,8 +33,8 @@ export function formatDayLabel(dateLike, now = new Date()) {
   if (!date) return "";
 
   const dayDiff = Math.round((startOfDay(now).getTime() - startOfDay(date).getTime()) / 86400000);
-  if (dayDiff === 0) return "Hoy";
-  if (dayDiff === 1) return "Ayer";
+  if (dayDiff === 0) return i18n.t("chat.today");
+  if (dayDiff === 1) return i18n.t("chat.yesterday");
 
   const options = { weekday: "long", day: "numeric", month: "long" };
   if (date.getFullYear() !== now.getFullYear()) options.year = "numeric";
@@ -47,7 +48,7 @@ export function formatChatListTime(dateLike, now = new Date()) {
 
   const dayDiff = Math.round((startOfDay(now).getTime() - startOfDay(date).getTime()) / 86400000);
   if (dayDiff <= 0) return formatMessageTime(dateLike);
-  if (dayDiff === 1) return "Ayer";
+  if (dayDiff === 1) return i18n.t("chat.yesterday");
   if (dayDiff < 7) return new Intl.DateTimeFormat(intlLocale(), { weekday: "short" }).format(date);
 
   const options = { day: "numeric", month: "short" };

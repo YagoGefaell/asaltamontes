@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import Button from "../forms/Button";
 import { useLoadMoreOnView } from "../hooks/useLoadMoreOnView";
 import "./LoadMore.css";
@@ -8,12 +9,13 @@ import "./LoadMore.css";
  * error (after a failed page it does not ask again by itself until the end leaves and comes back into view,
  * BUG-206). Nothing when there is no more.
  */
-export default function LoadMore({ hasMore, loading = false, onLoadMore, label = "Cargar más", variant = "ghost", className = "" }) {
+export default function LoadMore({ hasMore, loading = false, onLoadMore, label, variant = "ghost", className = "" }) {
+  const { t } = useTranslation();
   const sentinelRef = useLoadMoreOnView(onLoadMore, Boolean(hasMore) && !loading);
   if (!hasMore) return null;
   return (
     <div ref={sentinelRef} className={["load-more", className].filter(Boolean).join(" ")}>
-      <Button variant={variant} onClick={onLoadMore} loading={loading}>{label}</Button>
+      <Button variant={variant} onClick={onLoadMore} loading={loading}>{label ?? t("common.loadMore")}</Button>
     </div>
   );
 }

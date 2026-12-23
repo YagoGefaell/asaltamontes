@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Notifications from './Notifications.jsx'
 import { NotificationsContext } from '../../features/notifications/hooks/notifications.context'
+import i18n from '../../i18n/index.js'
 
 vi.mock('../../shared/components/FollowUserButton', () => ({
   default: ({ userId, initialIsFollowing, initialIsRequested, isPrivate, followLabel }) => (
@@ -43,6 +44,16 @@ describe('Notifications page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     getFollowRequestsRequest.mockResolvedValue({ totalElements: 0, content: [] })
+  })
+
+  it('speaks English when the interface is in English (T131)', () => {
+    i18n.changeLanguage('en')
+    renderPage({ items: [follower, cancelled], unreadCount: 1 })
+    expect(screen.getByRole('heading', { level: 1, name: 'Notifications' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['New', 'Earlier'])
+    expect(screen.getByText('Ana Ruiz started following you')).toBeInTheDocument()
+    expect(screen.getByText('«Trail» has been cancelled')).toBeInTheDocument()
+    expect(screen.getAllByText('now')).toHaveLength(2)
   })
 
   it('groups them into «Nuevas» and «Anteriores» only when there are both (T117)', () => {

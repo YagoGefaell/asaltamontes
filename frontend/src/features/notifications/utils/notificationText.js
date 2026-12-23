@@ -1,36 +1,31 @@
 import { formatEventDateTime, formatViewerDateTime } from '../../events/utils/eventFormat.js'
 import { EVENT_ORIGINS } from '../../events/utils/eventOrigins.js'
+import i18n from '../../../i18n/index.js'
+import { intlLocale } from '../../../i18n/locale.js'
 
-/** Types in the order of the settings page, with the label of each switch. */
-export const NOTIFICATION_TYPE_LABELS = {
-  NEW_FOLLOWER: 'Alguien empieza a seguirme',
-  FOLLOW_REQUEST: 'Alguien pide seguirme (perfil privado)',
-  FOLLOW_REQUEST_APPROVED: 'Aceptan mi solicitud de seguimiento',
-  EVENT_JOINED: 'Alguien se apunta a una quedada mía',
-  EVENT_FIRST_TIMER: 'Alguien viene por primera vez a una quedada mía',
-  EVENT_HOST_LEFT: 'La anfitriona de una quedada mía se desapunta',
-  EVENT_UPDATED: 'Cambian la hora o el lugar de una quedada en la que estoy',
-  EVENT_CANCELLED: 'Se cancela una quedada en la que estoy',
-  WAITLIST_PROMOTED: 'Consigo plaza desde la lista de espera',
-  EVENT_REMINDER: 'Recordatorios de quedadas (24 h y 2 h antes)',
-  EVENT_DID_YOU_GO: 'Me preguntan si fui a una quedada en la que estaba',
-  COMMUNITY_EVENT_PUBLISHED: 'Una comunidad mía publica una quedada',
-  ADDED_TO_GROUP: 'Me añaden a un grupo',
-  POST_COMMENT: 'Comentan una publicación mía',
-  POST_LIKED: 'Les gusta una publicación mía',
-  COMMENT_LIKED: 'Les gusta un comentario mío',
-}
+/** Types in the order of the settings page; the label of each switch is `notifications.types.<TYPE>`. */
+const SETTING_TYPES = [
+  'NEW_FOLLOWER', 'FOLLOW_REQUEST', 'FOLLOW_REQUEST_APPROVED', 'EVENT_JOINED', 'EVENT_FIRST_TIMER', 'EVENT_HOST_LEFT',
+  'EVENT_UPDATED', 'EVENT_CANCELLED', 'WAITLIST_PROMOTED', 'EVENT_REMINDER', 'EVENT_DID_YOU_GO', 'COMMUNITY_EVENT_PUBLISHED',
+  'ADDED_TO_GROUP', 'POST_COMMENT', 'POST_LIKED', 'COMMENT_LIKED',
+]
 
-const FALLBACK = 'Tienes una notificación nueva'
+/** The label of each switch, in the active language (read when shown: each property looks it up). */
+export const NOTIFICATION_TYPE_LABELS = Object.defineProperties({}, Object.fromEntries(SETTING_TYPES.map((type) => [
+  type,
+  { enumerable: true, get: () => i18n.t(`notifications.types.${type}`) },
+])))
+
+const t = (key, values) => i18n.t(`notifications.text.${key}`, values)
 
 function actorName(notification) {
   const actor = notification.actor
-  if (!actor) return 'Alguien'
+  if (!actor) return t('someone')
   return actor.fullName || `@${actor.username}`
 }
 
 function quoted(title) {
-  return title ? `«${title}»` : 'una quedada'
+  return title ? `«${title}»` : t('anEvent')
 }
 
 // Time of the event at its own place (D-019) and, when the viewer's zone differs, in hers too
@@ -39,15 +34,17 @@ function eventWhen(payload, options) {
   const { locale, viewerZone } = options
   const at = formatEventDateTime(payload.startsAt, payload.timeZone, locale, viewerZone)
   const mine = formatViewerDateTime(payload.startsAt, payload.timeZone, locale, viewerZone)
-  return mine ? `${at} · en tu zona: ${mine}` : at
+  return mine ? t('inYourZone', { at, mine }) : at
 }
 
-const CHANGED_LABELS = { startsAt: 'la hora', timezone: 'la hora', city: 'el lugar', meetingPoint: 'el lugar' }
+const CHANGED_PARTS = { startsAt: 'time', timezone: 'time', city: 'place', meetingPoint: 'place' }
 
-function changedText(changed) {
-  const parts = [...new Set((changed || []).map((field) => CHANGED_LABELS[field]).filter(Boolean))]
-  if (parts.length === 0) return 'ha cambiado'
-  return `ha cambiado ${parts.join(' y ')}`
+/** «la hora», «el lugar» or both, in the order they changed */
+function changedKey(changed) {
+  const parts = [...new Set((changed || []).map((field) => CHANGED_PARTS[field]).filter(Boolean))]
+  if (parts.length === 0) return 'updated'
+  if (parts.length === 1) return parts[0] === 'time' ? 'updatedTime' : 'updatedPlace'
+  return parts[0] === 'time' ? 'updatedTimePlace' : 'updatedPlaceTime'
 }
 
 /**
@@ -59,101 +56,92 @@ function actorsLabel(notification) {
   const recent = notification.recentActors?.length ? notification.recentActors : notification.actor ? [notification.actor] : []
   const name = (actor) => actor.fullName || `@${actor.username}`
   if (count <= 1 || recent.length === 0) return actorName(notification)
-  if (count === 2 && recent.length >= 2) return `${name(recent[0])} y ${name(recent[1])}`
-  const others = count - 1
-  return `${name(recent[0])} y ${others} ${others === 1 ? 'persona' : 'personas'} más`
+  if (count === 2 && recent.length >= 2) return t('actorsTwo', { first: name(recent[0]), second: name(recent[1]) })
+  return t('actorsMore', { first: name(recent[0]), count: count - 1 })
 }
 
 /** Several people behind a grouped notification: the verb goes in the plural */
 const isGroup = (notification) => (notification?.actorCount || 1) > 1
 
 /**
- * The message of a notification, in Spanish: the server only sends type + payload (D-019).
+ * The message of a notification, in the active language: the server only sends type + payload (D-019).
  * Returns { text, detail } (detail may be ''). `options` ({ locale, viewerZone }) is for tests.
  */
 export function notificationText(notification, options = {}) {
   const payload = notification?.payload || {}
-  const plural = isGroup(notification)
+  // `count` picks the verb: «ha empezado» with one person, «han empezado» with several
+  const count = isGroup(notification) ? 2 : 1
   const who = notification?.type ? actorsLabel(notification) : ''
+  const event = quoted(payload.title)
   switch (notification?.type) {
     case 'NEW_FOLLOWER':
-      return { text: `${who} ${plural ? 'han empezado' : 'ha empezado'} a seguirte`, detail: '' }
+      return { text: t('newFollower', { who, count }), detail: '' }
     case 'FOLLOW_REQUEST':
-      return { text: `${who} quiere seguirte`, detail: '' }
+      return { text: t('followRequest', { who }), detail: '' }
     case 'FOLLOW_REQUEST_APPROVED':
-      return { text: `${who} ha aceptado tu solicitud de seguimiento`, detail: '' }
+      return { text: t('followRequestApproved', { who }), detail: '' }
     case 'EVENT_JOINED':
-      if (plural) return { text: `${who} se han apuntado a ${quoted(payload.title)}`, detail: '' }
-      return {
-        text: payload.waitlisted
-          ? `${who} se ha apuntado a la lista de espera de ${quoted(payload.title)}`
-          : `${who} se ha apuntado a ${quoted(payload.title)}`,
-        detail: '',
-      }
+      if (count > 1) return { text: t('eventJoined', { who, event, count }), detail: '' }
+      return { text: t(payload.waitlisted ? 'eventJoinedWaitlist' : 'eventJoined', { who, event, count }), detail: '' }
     case 'EVENT_UPDATED':
-      return { text: `${quoted(payload.title)} ${changedText(payload.changed)}`, detail: eventWhen(payload, options) }
+      return { text: t(changedKey(payload.changed), { event }), detail: eventWhen(payload, options) }
     // T59d (V-3)
     case 'COMMUNITY_EVENT_PUBLISHED':
       return {
         // T75: a captain's own event in the community speaks as her, not as the community
         text: payload.hosted === false
-          ? `${who} ha publicado ${quoted(payload.title)} en «${payload.communityName || 'tu comunidad'}»`
-          : `«${payload.communityName || 'Tu comunidad'}» ha publicado ${quoted(payload.title)}`,
+          ? t('communityEventByMember', { who, event, community: payload.communityName || t('yourCommunity') })
+          : t('communityEvent', { event, community: payload.communityName || t('yourCommunityStart') }),
         detail: eventWhen(payload, options),
       }
     case 'EVENT_MOVED_TO_DRAFT':
-      return {
-        text: `${quoted(payload.title)} ha vuelto a borrador`,
-        detail: 'Para publicarla, añade el punto en el mapa, la distancia, el nivel y el terreno',
-      }
+      return { text: t('movedToDraft', { event }), detail: t('movedToDraftDetail') }
     case 'EVENT_CANCELLED':
-      return { text: `${quoted(payload.title)} se ha cancelado`, detail: payload.reason || '' }
+      return { text: t('eventCancelled', { event }), detail: payload.reason || '' }
     case 'WAITLIST_PROMOTED':
-      return { text: `¡Ya tienes plaza en ${quoted(payload.title)}!`, detail: eventWhen(payload, options) }
+      return { text: t('waitlistPromoted', { event }), detail: eventWhen(payload, options) }
     case 'EVENT_REMINDER':
       return {
-        text: payload.hoursBefore === 2
-          ? `${quoted(payload.title)} empieza en 2 horas`
-          : `Mañana tienes ${quoted(payload.title)}`,
+        text: t(payload.hoursBefore === 2 ? 'reminderSoon' : 'reminderTomorrow', { event }),
         detail: eventWhen(payload, options),
       }
     // T87a (D-067.1): to the organizer and the host
     case 'EVENT_FIRST_TIMER':
-      return {
-        text: `${who} ${plural ? 'vienen' : 'viene'} por primera vez a ${quoted(payload.title)}`,
-        detail: eventWhen(payload, options),
-      }
+      return { text: t('firstTimer', { who, event, count }), detail: eventWhen(payload, options) }
     case 'EVENT_HOST_LEFT':
-      return { text: `La anfitriona de ${quoted(payload.title)} se ha desapuntado`, detail: 'Elige otra entre las que van' }
+      return { text: t('hostLeft', { event }), detail: t('hostLeftDetail') }
     // T79a (D-063): the event is over
     case 'EVENT_DID_YOU_GO':
-      return { text: `¿Fuiste a ${quoted(payload.title)}?`, detail: 'Cuéntanos si estuviste: solo lo ve quien organiza' }
+      return { text: t('didYouGo', { event }), detail: t('didYouGoDetail') }
     // T80c (D-065.4b): several occurrences of her series in a row without confirming she went
     case 'EVENT_SERIES_STILL_IN':
-      return { text: `¿Sigues en ${quoted(payload.title)}?`, detail: '' }
+      return { text: t('seriesStillIn', { event }), detail: '' }
     // T130 (D-083): one per request, never per message
     case 'MESSAGE_REQUEST':
-      return { text: `${who} quiere hablarte`, detail: '' }
+      return { text: t('messageRequest', { who }), detail: '' }
     case 'ADDED_TO_GROUP':
-      return { text: `${who} te ha añadido al grupo «${payload.groupName || 'sin nombre'}»`, detail: '' }
+      return { text: t('addedToGroup', { who, group: payload.groupName || t('unnamed') }), detail: '' }
     case 'POST_COMMENT':
-      return { text: `${who} ${plural ? 'han comentado' : 'ha comentado'} tu publicación`, detail: payload.excerpt || '' }
+      return { text: t('postComment', { who, count }), detail: payload.excerpt || '' }
     // T55e (D-050): «A Ana y 4 más les gusta tu publicación»
     case 'POST_LIKED':
-      return { text: `A ${who} ${plural ? 'les gusta' : 'le gusta'} tu publicación`, detail: '' }
+      return { text: t('postLiked', { who, count }), detail: '' }
     case 'COMMENT_LIKED':
-      return { text: `A ${who} ${plural ? 'les gusta' : 'le gusta'} tu comentario`, detail: payload.excerpt || '' }
+      return { text: t('commentLiked', { who, count }), detail: payload.excerpt || '' }
     case 'COMMUNITY_JOIN_REQUEST':
-      return { text: `${who} ${plural ? 'quieren' : 'quiere'} unirse a «${payload.communityName || 'tu comunidad'}»`, detail: '' }
+      return { text: t('joinRequest', { who, count, community: payload.communityName || t('yourCommunity') }), detail: '' }
     case 'COMMUNITY_JOIN_APPROVED':
-      return { text: `Tu solicitud para unirte a «${payload.communityName || 'la comunidad'}» ha sido aceptada`, detail: '' }
+      return { text: t('joinApproved', { community: payload.communityName || t('theCommunity') }), detail: '' }
     case 'COMMUNITY_JOIN_REJECTED':
-      return { text: `Tu solicitud para unirte a «${payload.communityName || 'la comunidad'}» no ha sido aceptada`, detail: '' }
+      return { text: t('joinRejected', { community: payload.communityName || t('theCommunity') }), detail: '' }
     // T66: her community was merged into another one, where she is now
     case 'COMMUNITY_MERGED':
-      return { text: `«${payload.fromName || 'Tu comunidad'}» ahora es «${payload.communityName || 'otra comunidad'}»`, detail: '' }
+      return {
+        text: t('merged', { from: payload.fromName || t('yourCommunityStart'), community: payload.communityName || t('anotherCommunity') }),
+        detail: '',
+      }
     default:
-      return { text: FALLBACK, detail: '' }
+      return { text: t('fallback'), detail: '' }
   }
 }
 
@@ -202,14 +190,14 @@ export function notificationDestination(notification) {
 }
 
 /** Relative age for the list ("ahora", "hace 5 min", "hace 3 h", "hace 2 d", then the date). */
-export function formatAge(iso, now = Date.now(), locale) {
+export function formatAge(iso, now = Date.now(), locale = intlLocale()) {
   const seconds = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 1000))
-  if (seconds < 60) return 'ahora'
+  if (seconds < 60) return i18n.t('notifications.age.now')
   const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `hace ${minutes} min`
+  if (minutes < 60) return i18n.t('notifications.age.minutes', { count: minutes })
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `hace ${hours} h`
+  if (hours < 24) return i18n.t('notifications.age.hours', { count: hours })
   const days = Math.floor(hours / 24)
-  if (days < 7) return `hace ${days} d`
+  if (days < 7) return i18n.t('notifications.age.days', { count: days })
   return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).format(new Date(iso))
 }

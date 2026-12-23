@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { formatAge, NOTIFICATION_TYPE_LABELS, notificationDestination, notificationText } from './notificationText.js'
+import i18n from '../../../i18n/index.js'
 
 const ana = { username: 'ana', fullName: 'Ana Ruiz' }
 const event = { title: 'Trail nocturno', startsAt: '2026-11-01T22:30:00Z', timeZone: 'Asia/Tokyo' }
@@ -252,3 +253,20 @@ describe('like notifications (T55e, D-050)', () => {
   })
 })
 
+
+describe('in English (T131)', () => {
+  it('composes the texts, plurals and ages in the interface language', () => {
+    i18n.changeLanguage('en')
+    const like = { type: 'POST_LIKED', actor: { username: 'ana', fullName: 'Ana' }, payload: {} }
+    expect(notificationText({ ...like, actorCount: 1 }).text).toBe('Ana likes your post')
+    expect(notificationText({ ...like, actorCount: 2 }).text).toBe('Ana and 1 other like your post')
+    expect(notificationText({ ...like, actorCount: 5 }).text).toBe('Ana and 4 others like your post')
+    expect(notificationText({ type: 'EVENT_UPDATED', payload: { title: 'Trail', changed: ['startsAt', 'city'] } }).text)
+      .toBe('«Trail» has changed time and place')
+    expect(notificationText({ type: 'UNKNOWN' }).text).toBe('You have a new notification')
+    expect(NOTIFICATION_TYPE_LABELS.POST_LIKED).toBe('Someone likes my post')
+    const now = Date.parse('2026-10-27T12:00:00Z')
+    expect(formatAge('2026-10-27T11:55:00Z', now)).toBe('5 min ago')
+    expect(formatAge('2026-10-25T12:00:00Z', now)).toBe('2 d ago')
+  })
+})

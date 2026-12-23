@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { joinCommunityRequest } from '../../features/communities/services/communities.service'
 import { communityErrorMessage } from '../../features/communities/utils/communityErrors'
 import './CommunityJoinButton.css'
@@ -9,6 +10,7 @@ import './CommunityJoinButton.css'
  * and a 403 carries a neutral message that does not reveal why. `outline`: drawn in outline inside a row (T113).
  */
 export default function CommunityRequestButton({ communityId, joinRequested = false, onRequested, outline = false }) {
+  const { t } = useTranslation()
   const [sent, setSent] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
@@ -23,7 +25,7 @@ export default function CommunityRequestButton({ communityId, joinRequested = fa
       setSent(true)
       onRequested?.()
     } catch (err) {
-      setError(communityErrorMessage(err, 'No se pudo enviar la solicitud.'))
+      setError(communityErrorMessage(err, t('communityButton.requestError')))
     } finally {
       setLoading(false)
     }
@@ -38,7 +40,7 @@ export default function CommunityRequestButton({ communityId, joinRequested = fa
         disabled={pending || loading}
         aria-busy={loading || undefined}
       >
-        {pending ? 'Solicitud enviada' : loading ? 'Enviando...' : 'Solicitar unirse'}
+        {pending ? t('communityButton.requestSent') : loading ? t('communityButton.sending') : t('communityButton.request')}
       </button>
       {error && (
         <div className="community-join-error" role="alert">

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import Skeleton from "./Skeleton";
 import "./RowsSkeleton.css";
 
@@ -11,10 +12,11 @@ const DETAIL_WIDTHS = ["30%", "25%", "35%", "28%", "32%", "22%"];
  * `action`: `"end"` (botón a la derecha, como Seguir), `"toggle"` (interruptor a la derecha, como un ajuste),
  * `"below"` (dos botones debajo, como una solicitud) o nada. `flush` quita el margen lateral, para listas que ya lo tienen.
  */
-export default function RowsSkeleton({ count = 4, avatar = 44, lines = 2, action = null, label = "Cargando", flush = false, className = "" }) {
+export default function RowsSkeleton({ count = 4, avatar = 44, lines = 2, action = null, label, flush = false, className = "" }) {
+  const { t } = useTranslation();
   const classes = ["rows-skeleton", flush ? "rows-skeleton--flush" : "", className].filter(Boolean).join(" ");
   return (
-    <div className={classes} role="status" aria-label={label}>
+    <div className={classes} role="status" aria-label={label ?? t("common.loadingShort")}>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="rows-skeleton__row">
           <div className="rows-skeleton__main">

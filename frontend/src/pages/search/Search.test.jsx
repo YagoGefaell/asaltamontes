@@ -25,6 +25,7 @@ import { getCommunitiesRequest } from '../../features/communities/services/commu
 import { getEventsRequest } from '../../features/events/services/events.service'
 import { getExplorePostsRequest } from '../../features/posts/services/posts.service'
 import { recentKey } from '../../features/search/hooks/useRecentSearches.js'
+import i18n from '../../i18n/index.js'
 
 const RECENT_KEY = recentKey('yo')
 
@@ -78,6 +79,17 @@ describe('Search (T29d)', () => {
     renderAt('/search?q=ana')
     await settle()
     expect(screen.queryByRole('list', { name: 'Publicaciones para descubrir' })).not.toBeInTheDocument()
+  })
+
+  it('speaks English when the interface is in English (T131)', async () => {
+    i18n.changeLanguage('en')
+    getAllUsersRequest.mockResolvedValue(users(0))
+    getCommunitiesRequest.mockResolvedValue(communities(0))
+    getEventsRequest.mockResolvedValue(events(0))
+    renderAt('/search?q=zzz')
+    expect(await screen.findByText('No results for «zzz»')).toBeInTheDocument()
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['All', 'People', 'Communities', 'Events'])
+    expect(screen.getAllByRole('button', { name: 'Clear search' })).toHaveLength(2)
   })
 
   it('titles each kind of result in "Todo"', async () => {

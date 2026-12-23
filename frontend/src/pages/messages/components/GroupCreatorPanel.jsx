@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import i18n from "../../../i18n/index.js";
 import { useCallback, useEffect, useState } from "react";
 import { FaUsers } from "react-icons/fa";
 import Button from "../../../shared/forms/Button.jsx";
@@ -13,6 +15,7 @@ const GroupCreatorPanel = ({
   onClose,
   onSubmitGroup,
 }) => {
+  const { t } = useTranslation();
   const [groupName, setGroupName] = useState("");
   const [groupImage, setGroupImage] = useState("");
   const [groupMediaId, setGroupMediaId] = useState(null);
@@ -81,7 +84,7 @@ const GroupCreatorPanel = ({
         setParticipantResults(filtered);
       } catch (error) {
         if (cancelled) return;
-        setParticipantSearchError(error?.message || "Error buscando participantes");
+        setParticipantSearchError(error?.message || i18n.t("groups.searchError"));
       } finally {
         if (!cancelled) {
           setParticipantSearchLoading(false);
@@ -127,7 +130,7 @@ const GroupCreatorPanel = ({
     if (creatingGroup || uploadingImage) return;
 
     if (selectedParticipants.length === 0) {
-      setCreateGroupError("Debes seleccionar al menos un participante.");
+      setCreateGroupError(i18n.t("groups.needsMember"));
       return;
     }
 
@@ -141,7 +144,7 @@ const GroupCreatorPanel = ({
       });
       onClose();
     } catch (error) {
-      setCreateGroupError(error?.message || "No se pudo crear el grupo");
+      setCreateGroupError(error?.message || i18n.t("messages.groupCreateError"));
     }
   }, [creatingGroup, uploadingImage, selectedParticipants, onSubmitGroup, groupName, groupMediaId, onClose]);
 
@@ -150,8 +153,8 @@ const GroupCreatorPanel = ({
   }
 
   return (
-    <div className="group-creator-page" aria-label="Crear grupo">
-      <PageHeader title="Crear grupo" onBack={handleClose} backDisabled={creatingGroup} backLabel="Volver a contactos" />
+    <div className="group-creator-page" aria-label={t("messages.createGroup")}>
+      <PageHeader title={t("messages.createGroup")} onBack={handleClose} backDisabled={creatingGroup} backLabel={t("groups.backToChats")} />
 
       <form className="group-creator-form" onSubmit={handleSubmit}>
           <ImageUploader
@@ -162,15 +165,15 @@ const GroupCreatorPanel = ({
             }}
             onUploadingChange={setUploadingImage}
             purpose={MEDIA_PURPOSE.GROUP_IMAGE}
-            label="Imagen del grupo"
-            chooseLabel="Elegir imagen"
-            changeLabel="Cambiar imagen"
+            label={t("groups.image")}
+            chooseLabel={t("groups.chooseImage")}
+            changeLabel={t("groups.changeImage")}
             disabled={creatingGroup}
             tapToChoose
             emptyIcon={<FaUsers />}
           />
 
-          <label className="group-creator-label" htmlFor="group-name-input">Nombre del grupo</label>
+          <label className="group-creator-label" htmlFor="group-name-input">{t("groups.name")}</label>
           <input
             id="group-name-input"
             type="text"
@@ -181,7 +184,7 @@ const GroupCreatorPanel = ({
             disabled={creatingGroup}
           />
 
-          <label className="group-creator-label" htmlFor="group-users-input">Buscar participantes</label>
+          <label className="group-creator-label" htmlFor="group-users-input">{t("groups.searchParticipants")}</label>
           <input
             id="group-users-input"
             type="text"
@@ -192,13 +195,13 @@ const GroupCreatorPanel = ({
             autoComplete="off"
           />
 
-          {participantSearchLoading && <p className="group-creator-hint" role="status">Buscando usuarias...</p>}
+          {participantSearchLoading && <p className="group-creator-hint" role="status">{t("groups.searching")}</p>}
           {!participantSearchLoading && participantSearchError && (
             <p className="group-creator-error" role="alert">{participantSearchError}</p>
           )}
 
           {!participantSearchLoading && !participantSearchError && participantsQuery.trim().length >= 2 && participantResults.length === 0 && (
-            <p className="group-creator-hint" role="status">Sin resultados para esa búsqueda.</p>
+            <p className="group-creator-hint" role="status">{t("groups.noResults")}</p>
           )}
 
           {!participantSearchLoading && !participantSearchError && participantResults.length > 0 && (
@@ -239,7 +242,7 @@ const GroupCreatorPanel = ({
                   className="group-chip-remove"
                   onClick={() => removeParticipant(participant.username)}
                   disabled={creatingGroup}
-                  aria-label={`Quitar ${participant.username}`}
+                  aria-label={t("groups.removeChip", { username: participant.username })}
                 >
                   <span aria-hidden="true">×</span>
                 </Button>
@@ -250,7 +253,7 @@ const GroupCreatorPanel = ({
           {createGroupError && <p className="group-creator-error" role="alert">{createGroupError}</p>}
 
           <Button type="submit" className="group-creator-submit" disabled={creatingGroup || uploadingImage}>
-            {creatingGroup ? "Creando..." : "Crear grupo"}
+            {creatingGroup ? t("groups.creating") : t("messages.createGroup")}
           </Button>
       </form>
     </div>
