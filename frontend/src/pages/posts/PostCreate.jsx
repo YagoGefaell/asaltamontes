@@ -11,16 +11,18 @@ import { POST_BODY_MAX, createPostRequest } from "../../features/posts/services/
 import { getOrganizableCommunitiesRequest } from "../../features/communities/services/communities.service";
 import "./PostCreate.css";
 import useBack from "../../shared/hooks/useBack";
+import i18n from "../../i18n/index.js";
+import { useTranslation } from "react-i18next";
 
 const PROFILE = "";
 
 function submitError(error) {
   if (error.status === 429) {
     const minutes = error.retryAfter ? Math.ceil(error.retryAfter / 60) : null;
-    return minutes ? `Has publicado mucho hoy. Inténtalo de nuevo en ${minutes} min.` : "Has publicado mucho hoy. Inténtalo más tarde.";
+    return minutes ? i18n.t("postCreate.tooManyIn", { minutes }) : i18n.t("postCreate.tooMany");
   }
   if (error.code === "EMAIL_NOT_VERIFIED") return error.message;
-  if (error.status === 403) return "Solo la propietaria y las moderadoras pueden publicar en esta comunidad.";
+  if (error.status === 403) return i18n.t("postCreate.forbidden");
   return error.message;
 }
 
@@ -30,6 +32,7 @@ function submitError(error) {
  * `?community=<slug>` starts in that community, if she can publish there (BUG-220).
  */
 export default function PostCreate() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const goBack = useBack("/home");
   const [searchParams] = useSearchParams();
@@ -59,7 +62,7 @@ export default function PostCreate() {
   const destination = chosen ?? linked;
   // Until her communities arrive the linked one is unknown: publishing now would send it to her profile
   const resolvingLink = fromLink !== PROFILE && loadingCommunities;
-  const destinationName = communities.find((community) => community.slug === destination)?.name ?? "Mi perfil";
+  const destinationName = communities.find((community) => community.slug === destination)?.name ?? t("postCreate.myProfile");
 
   const choose = (slug) => {
     setChosen(slug);
@@ -70,7 +73,7 @@ export default function PostCreate() {
     event.preventDefault();
     const text = body.trim();
     if (!text) {
-      setBodyError("Escribe algo para publicar");
+      setBodyError(t("postCreate.bodyRequired"));
       return;
     }
     setBodyError("");
@@ -92,17 +95,17 @@ export default function PostCreate() {
 
   return (
     <div className="post-create">
-      <PageHeader title="Nueva publicación" onBack={goBack} backLabel="Volver" />
+      <PageHeader title={t("postCreate.title")} onBack={goBack} backLabel={t("events.back")} />
       <form className="post-create__form" onSubmit={submit} noValidate>
         <PostPhotosPicker photos={photos} onChange={setPhotos} onUploadingChange={setUploading} disabled={submitting} />
         <div>
           <Input
             as="textarea"
             id="post-body"
-            aria-label="Texto"
+            aria-label={t("postCreate.text")}
             rows={6}
             maxLength={POST_BODY_MAX}
-            placeholder="¿Qué quieres compartir?"
+            placeholder={t("postCreate.placeholder")}
             value={body}
             error={bodyError}
             onChange={(e) => setBody(e.target.value)}
@@ -111,18 +114,18 @@ export default function PostCreate() {
         </div>
         {communities.length > 0 && (
           <p className="post-create__destination">
-            <span>Publicas en <strong>{destinationName}</strong></span>
+            <span>{t("postCreate.postingIn")} <strong>{destinationName}</strong></span>
             <button type="button" className="post-create__change" onClick={() => setDestinationOpen(true)} disabled={submitting}>
-              Cambiar
+              {t("eventForm.change")}
             </button>
           </p>
         )}
         <FormError message={error} />
-        <Button type="submit" variant="primary" loading={submitting} disabled={submitting || uploading || resolvingLink}>Publicar</Button>
+        <Button type="submit" variant="primary" loading={submitting} disabled={submitting || uploading || resolvingLink}>{t("eventForm.publish")}</Button>
       </form>
-      <BottomSheet open={destinationOpen} title="Publicar en" onClose={() => setDestinationOpen(false)}>
+      <BottomSheet open={destinationOpen} title={t("postCreate.postIn")} onClose={() => setDestinationOpen(false)}>
         <SettingsGroup>
-          {[{ slug: PROFILE, name: "Mi perfil" }, ...communities].map((option) => (
+          {[{ slug: PROFILE, name: t("postCreate.myProfile") }, ...communities].map((option) => (
             <li key={option.slug}>
               <label className="settings-row post-create__option">
                 <span className="settings-row__text">{option.name}</span>

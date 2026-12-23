@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import CommunityProfileDetail from './CommunityProfileDetail.jsx'
 import { useCommunityDetail } from '../../features/communities/hooks/useCommunityDetail'
 import { useSearchSection } from '../../features/search/hooks/useSearchSection'
+import i18n from '../../i18n/index.js'
 
 vi.mock('../../features/communities/hooks/useCommunityDetail', () => ({ useCommunityDetail: vi.fn() }))
 vi.mock('../../features/auth/hooks/useAuth', () => ({ useAuth: () => ({ currentUser: { username: 'ana' } }) }))
@@ -154,6 +155,14 @@ describe('CommunityProfileDetail captains (Yago, PR 456)', () => {
     expect(header()).toHaveTextContent('Capitana: Irene')
     expect(header()).toHaveAttribute('href', '/users/irene')
     expect(actionsAfter(header())).toBe(true)
+  })
+
+  it('speaks English when the interface is in English (T131)', () => {
+    i18n.changeLanguage('en')
+    open('MEMBER', { captains: [{ username: 'irene', fullName: 'Irene Pazos', role: 'OWNER' }, { username: 'bea', fullName: null, role: 'MODERATOR' }] })
+    expect(screen.getByRole('link', { name: /^Captains/ })).toHaveTextContent('Captains: Irene and bea')
+    expect(screen.getByText('Members')).toBeInTheDocument()
+    expect(screen.getByText('Upcoming')).toBeInTheDocument()
   })
 
   it('two captains: both names; several: two names and how many more, opening the members screen', () => {

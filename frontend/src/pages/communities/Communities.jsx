@@ -26,6 +26,7 @@ import Skeleton from "../../shared/ui/Skeleton";
 import ConnectionNotice from "../../shared/ui/ConnectionNotice";
 import LoadMore from "../../shared/ui/LoadMore";
 import { intlLocale } from "../../i18n/locale.js";
+import i18n from "../../i18n/index.js";
 
 const SKELETON_ROWS = 4;
 const SUGGESTIONS = 5;
@@ -37,14 +38,15 @@ const formatEventDate = (event) =>
     timeZone: event.timezone || undefined,
   }).format(new Date(event.startsAt));
 
-const membersLabel = (count) => `${count} ${count === 1 ? "miembro" : "miembros"}`;
+const membersLabel = (count) => i18n.t("communities.members", { count });
 
 function PendingSection({ pending }) {
+  const { t } = useTranslation();
   const { toApprove, mine } = pending;
   if (toApprove.length === 0 && mine.length === 0) return null;
   return (
-    <section className="communities-section" aria-label="Pendiente">
-      <h2 className="communities-section__title">Pendiente</h2>
+    <section className="communities-section" aria-label={t("communities.pending")}>
+      <h2 className="communities-section__title">{t("communities.pending")}</h2>
       <ul className="communities-pending">
         {toApprove.map(({ community, pendingCount }) => (
           <li key={`approve-${community.id}`}>
@@ -53,7 +55,7 @@ function PendingSection({ pending }) {
               <span className="communities-pending__text">
                 <CommunityName name={community.name} verified={community.verified} className="community-row__name" />
                 <span className="community-members">
-                  {pendingCount === 1 ? "1 solicitud por aprobar" : `${pendingCount} solicitudes por aprobar`}
+                  {t("communities.toApprove", { count: pendingCount })}
                 </span>
               </span>
               <FaChevronRight aria-hidden="true" className="communities-pending__chevron" />
@@ -66,7 +68,7 @@ function PendingSection({ pending }) {
               <Avatar src={community.imageUrl} name={community.name} size="md" />
               <span className="communities-pending__text">
                 <CommunityName name={community.name} verified={community.verified} className="community-row__name" />
-                <span className="community-members">Tu solicitud está esperando respuesta</span>
+                <span className="community-members">{t("communities.requestWaiting")}</span>
               </span>
               <FaChevronRight aria-hidden="true" className="communities-pending__chevron" />
             </Link>
@@ -79,6 +81,7 @@ function PendingSection({ pending }) {
 
 // T65c: the community chats are archived, so the row no longer shows one; it says when they meet next
 function MyCommunityRow({ community }) {
+  const { t } = useTranslation();
   const { nextEvent } = community;
   return (
     <li className="my-community">
@@ -87,7 +90,7 @@ function MyCommunityRow({ community }) {
         <span className="my-community__text">
           <CommunityName name={community.name} verified={community.verified} className="community-row__name" />
           {nextEvent ? (
-            <span className="my-community__event">Próxima quedada · {formatEventDate(nextEvent)}</span>
+            <span className="my-community__event">{t("communities.nextEvent")} · {formatEventDate(nextEvent)}</span>
           ) : (
             <span className="my-community__members">{membersLabel(community.memberCount ?? 0)}</span>
           )}
@@ -99,6 +102,7 @@ function MyCommunityRow({ community }) {
 
 /** T86b: in no community yet, one line that leads to hers (the verified one of her zone, D-069), or to the search. */
 function NoCommunities() {
+  const { t } = useTranslation();
   const zoneCity = useAuth()?.currentUser?.homeZone?.city;
   // undefined while it asks, so the line does not change its link halfway
   const [community, setCommunity] = useState(undefined);
@@ -113,16 +117,17 @@ function NoCommunities() {
     };
   }, [zoneCity]);
 
-  const text = "Aún no estás en ninguna comunidad.";
+  const text = t("communities.none");
   if (community === undefined) return <EmptyNote text={text} />;
   return community ? (
-    <EmptyNote text={text} actionLabel={`Únete a ${community.name}`} to={communityPath(community)} />
+    <EmptyNote text={text} actionLabel={t("firstSteps.joinCommunity", { community: community.name })} to={communityPath(community)} />
   ) : (
-    <EmptyNote text={text} actionLabel="Busca la tuya" to="/search" />
+    <EmptyNote text={text} actionLabel={t("communities.findYours")} to="/search" />
   );
 }
 
 function Suggestions({ city }) {
+  const { t } = useTranslation();
   const fetchPage = useCallback(async () => {
     const result = await getCommunitiesRequest({ city });
     return { items: result.items.filter((c) => !c.role).slice(0, SUGGESTIONS), hasMore: false };
@@ -130,8 +135,8 @@ function Suggestions({ city }) {
   const { items } = useSearchSection(fetchPage, city, !!city);
   if (items.length === 0) return null;
   return (
-    <section className="communities-section" aria-label={`Comunidades en ${city}`}>
-      <h2 className="communities-section__title">En {city}</h2>
+    <section className="communities-section" aria-label={t("communities.inCityLabel", { city })}>
+      <h2 className="communities-section__title">{t("communities.inCity", { city })}</h2>
       <div className="communities-list">
         {items.map((community) => (
           <div key={community.id} className="community-row">
@@ -148,7 +153,7 @@ function Suggestions({ city }) {
               {community.visibility === "PRIVATE" ? (
                 <CommunityRequestButton communityId={community.id} joinRequested={Boolean(community.joinRequested)} />
               ) : (
-                <CommunityJoinButton communityId={community.id} role={community.role} joinLabel="Unirse" memberLabel="Miembro" />
+                <CommunityJoinButton communityId={community.id} role={community.role} joinLabel={t("home.join")} memberLabel={t("home.member")} />
               )}
             </div>
           </div>
@@ -180,14 +185,14 @@ const Communities = () => {
   return (
     <div className="communities-page">
       <PageHeader
-        title="Comunidades"
+        title={t("nav.communities")}
         actions={
           <>
           {/* T63: the search lives in the header; creating a community keeps its own «+» until C-4/C-5 */}
-          <Link to="/search" aria-label="Buscar" title="Buscar">
+          <Link to="/search" aria-label={t("events.search")} title={t("events.search")}>
             <FiSearch aria-hidden="true" />
           </Link>
-          <Link to="/communities/new" aria-label="Crear comunidad" title="Crear comunidad">
+          <Link to="/communities/new" aria-label={t("communities.create")} title={t("communities.create")}>
             <FiPlus aria-hidden="true" />
           </Link>
           </>
@@ -196,7 +201,7 @@ const Communities = () => {
 
       <PendingSection pending={pending} />
 
-      <section className="communities-section" aria-label="Tus comunidades" aria-busy={mine.loading || undefined}>
+      <section className="communities-section" aria-label={t("communities.yours")} aria-busy={mine.loading || undefined}>
         {mine.loading && (
           <ul className="my-communities">
             {Array.from({ length: SKELETON_ROWS }, (_, i) => (
@@ -217,7 +222,7 @@ const Communities = () => {
         {!mine.loading && mineFailed && !mine.offline && (
           <div className="communities-error" role="alert">
             <p>{mine.error}</p>
-            <Button variant="secondary" onClick={mine.retry}>Reintentar</Button>
+            <Button variant="secondary" onClick={mine.retry}>{t("offline.retry")}</Button>
           </div>
         )}
 

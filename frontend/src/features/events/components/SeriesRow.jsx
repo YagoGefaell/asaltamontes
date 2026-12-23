@@ -5,6 +5,7 @@ import { consumePushAction } from '../../push/pushActions.js'
 import { joinSeriesRequest, leaveEventRequest, leaveSeriesRequest, staySeriesRequest } from '../services/events.service.js'
 import { formatRepeat, hasStarted } from '../utils/eventFormat.js'
 import './SeriesRow.css'
+import { useTranslation } from 'react-i18next'
 
 const IN_IT = ['GOING', 'WAITLIST', 'MAYBE']
 
@@ -18,6 +19,7 @@ const IN_IT = ['GOING', 'WAITLIST', 'MAYBE']
  * `onChange(event)` gets the occurrence as the server returns it; `onGone()` when a block hides it from her (204).
  */
 export default function SeriesRow({ event, isOrganizer = false, week = null, onChange, onGone, onError }) {
+  const { t } = useTranslation()
   const [pending, setPending] = useState(null)
   const skipTried = useRef(false)
   const series = event.series
@@ -59,33 +61,33 @@ export default function SeriesRow({ event, isOrganizer = false, week = null, onC
       <div className="event-series">
         <p className="event-series__text">
           <FiRepeat aria-hidden="true" className="event-series__icon" />
-          <span>{repeat}{member && ' · Vas a todas'}</span>
+          <span>{repeat}{member && ` · ${t('events.series.member')}`}</span>
         </p>
         {canJoin && (
           <Button variant="outline" size="small" onClick={run('join', joinSeriesRequest)} disabled={busy} loading={pending === 'join'}>
-            Apuntarme a todas
+            {t('events.series.join')}
           </Button>
         )}
         {member && !isOrganizer && !asked && (
           <Button variant="ghost" size="small" onClick={run('leave', leaveSeriesRequest)} disabled={busy} loading={pending === 'leave'}>
-            Salir de la serie
+            {t('events.series.leave')}
           </Button>
         )}
       </div>
       {asked && (
-        <section className="series-prompt" aria-label="¿Sigues en la serie?">
-          <p className="series-prompt__title">¿Sigues en la serie?</p>
+        <section className="series-prompt" aria-label={t('events.series.ask')}>
+          <p className="series-prompt__title">{t('events.series.ask')}</p>
           <div className="series-prompt__buttons">
-            <Button onClick={run('stay', staySeriesRequest)} disabled={busy} loading={pending === 'stay'}>Sí</Button>
+            <Button onClick={run('stay', staySeriesRequest)} disabled={busy} loading={pending === 'stay'}>{t('events.yes')}</Button>
             <Button variant="secondary" onClick={run('leave', leaveSeriesRequest)} disabled={busy} loading={pending === 'leave'}>
-              Salir
+              {t('events.action.leave')}
             </Button>
           </div>
         </section>
       )}
       {canSkip && (week === 'ask' || week === 'skip') && (
         <Button variant="secondary" className="series-skip" onClick={skipWeek} disabled={busy} loading={pending === 'skip'}>
-          Esta semana no puedo
+          {t('events.series.skip')}
         </Button>
       )}
     </>

@@ -12,19 +12,22 @@ import MemberAdminList from "./MemberAdminList";
 import ModerationLog from "./ModerationLog";
 import { BannedList, JoinRequestList } from "./PersonRequestList";
 import "./CommunityModeration.css";
+import { useTranslation } from "react-i18next";
 
 const SECTIONS = {
-  edit: { title: "Datos de la comunidad" },
-  members: { title: "Miembros" },
-  requests: { title: "Solicitudes de unión", privateOnly: true },
-  banned: { title: "Expulsadas" },
-  log: { title: "Registro de moderación" },
-  verification: { title: "Verificación", ownerOnly: true },
-  figures: { title: "Cifras de la comunidad", verifiedOnly: true },
+  // The title of each one is communitySettings.sections.<section>
+  edit: {},
+  members: {},
+  requests: { privateOnly: true },
+  banned: {},
+  log: {},
+  verification: { ownerOnly: true },
+  figures: { verifiedOnly: true },
 };
 
 /** One screen of the moderation area: /communities/:slug/settings/:section (owner and moderators). */
 export default function CommunitySettingsSection() {
+  const { t } = useTranslation();
   const { slug, section } = useParams();
   const navigate = useNavigate();
   const { community, setCommunity, loading, error, refetch } = useCommunityDetail(slug);
@@ -36,18 +39,18 @@ export default function CommunitySettingsSection() {
   }, [loading, community, allowed, navigate]);
 
   if (loading) return <Loading />;
-  if (error || !community) return <FormError message={error || "Comunidad no encontrada"} />;
+  if (error || !community) return <FormError message={error || t("community.notFound")} />;
   if (!allowed) return null;
 
   const settingsPath = communityPath(community, "/settings");
   if (!definition || (definition.privateOnly && community.visibility !== "PRIVATE") || (definition.ownerOnly && community.role !== "OWNER")
     || (definition.verifiedOnly && !community.verified)) {
-    return <FormError message="Esta sección no existe." />;
+    return <FormError message={t("communitySettings.noSection")} />;
   }
 
   return (
     <div className="community-settings-section">
-      <h2 className="moderation-section-title">{definition.title}</h2>
+      <h2 className="moderation-section-title">{t(`communitySettings.sections.${section}`)}</h2>
       {section === "edit" && (
         <CommunityEditForm
           community={community}

@@ -93,12 +93,13 @@ function useOfflineGroup(key, offline, retry) {
  * `hideTitle` drops the visible head (the section keeps its accessible name).
  */
 function Section({ title, seeAllTo, busy, hideTitle = false, children }) {
+  const { t } = useTranslation();
   return (
     <section className="pf-section" aria-label={title} aria-busy={busy || undefined}>
       {!hideTitle && (
         <div className="pf-section__head">
           <h2 className="pf-section__title">{title}</h2>
-          {seeAllTo && <Link className="pf-section__more" to={seeAllTo} aria-label={`Ver todas: ${title}`}>Ver todas</Link>}
+          {seeAllTo && <Link className="pf-section__more" to={seeAllTo} aria-label={t("profile.seeAllOf", { title })}>{t("eventDetail.seeAll")}</Link>}
         </div>
       )}
       {children}
@@ -146,13 +147,11 @@ export function ProfileEventsSection({ username, isOwn, attendedCount = 0, canVi
   if (attended === 0 && !loading && !error && items.length === 0 && !(isOwn && drafts.count > 0)) return null;
   if (grouped) return null;
 
-  const attendedText = isOwn
-    ? (attended === 1 ? "quedada a la que has ido" : "quedadas a las que has ido")
-    : (attended === 1 ? "quedada a la que ha ido" : "quedadas a las que ha ido");
+  const attendedText = t(isOwn ? "profile.attendedOwn" : "profile.attended", { count: attended });
 
   // Her own profile before her first quedada: no «Quedadas» title (Yago, PR 464)
   return (
-    <Section title="Quedadas" busy={loading} hideTitle={isOwn && attended === 0}>
+    <Section title={t("nav.events")} busy={loading} hideTitle={isOwn && attended === 0}>
       {attended > 0 && (canViewAttended || isOwn ? (
         <Link className="pf-count" to={`${base}/attended`}>
           <span className="pf-count__number">{attended}</span>
@@ -167,7 +166,7 @@ export function ProfileEventsSection({ username, isOwn, attendedCount = 0, canVi
       ))}
       {isOwn && drafts.count > 0 && (
         <Link className="pf-drafts-link" to="/me/events">
-          <span>{drafts.count === 1 && !drafts.more ? "1 borrador" : `${drafts.count}${drafts.more ? "+" : ""} borradores`}</span>
+          <span>{drafts.more ? t("profile.draftsMore", { count: drafts.count }) : t("profile.drafts", { count: drafts.count })}</span>
           <FiChevronRight aria-hidden="true" />
         </Link>
       )}
@@ -176,14 +175,14 @@ export function ProfileEventsSection({ username, isOwn, attendedCount = 0, canVi
       {hasOrganized && (
         <>
           <div className="pf-subhead">
-            <p className="pf-subhead__label">{isOwn ? "Organizas" : "Organiza"}</p>
+            <p className="pf-subhead__label">{isOwn ? t("events.card.organizing") : t("profile.organizes")}</p>
             {(hasMore || items.length > EVENTS_ON_SCREEN) && (
-              <Link className="pf-section__more" to={`${base}/events`} aria-label={isOwn ? "Ver todas las que organizas" : "Ver todas las que organiza"}>
-                Ver todas
+              <Link className="pf-section__more" to={`${base}/events`} aria-label={isOwn ? t("profile.seeAllOwn") : t("profile.seeAllOrganized")}>
+                {t("eventDetail.seeAll")}
               </Link>
             )}
           </div>
-          <ul className="pf-events" aria-label={isOwn ? "Quedadas que organizas" : "Quedadas que organiza"}>
+          <ul className="pf-events" aria-label={isOwn ? t("profile.organizedOwn") : t("profile.organized")}>
             {items.map((event) => (
               <li className="pf-events__item" key={event.id}>
                 <EventCard event={event} variant="compact" ofOrganizer origin={EVENT_ORIGINS.PROFILE} />
@@ -214,14 +213,14 @@ export function ProfileCommunitiesSection({ username, isOwn }) {
   const seeAll = !loading && !error && (hasMore || items.length > COMMUNITIES_ON_SCREEN);
 
   return (
-    <Section title="Comunidades" busy={loading} seeAllTo={seeAll ? (isOwn ? "/me/communities" : `/users/${username}/communities`) : null}>
+    <Section title={t("nav.communities")} busy={loading} seeAllTo={seeAll ? (isOwn ? "/me/communities" : `/users/${username}/communities`) : null}>
       {loading && <Rows count={1} height="96px" />}
       {!loading && error && <ErrorBox message={offline ? t("offline.description") : error} onRetry={retry} />}
       {!loading && !error && items.length === 0 && (
-        <EmptyNote text="Aún no estás en ninguna comunidad." actionLabel="Únete a una" to="/communities" />
+        <EmptyNote text={t("communities.none")} actionLabel={t("profile.joinOne")} to="/communities" />
       )}
       {!loading && !error && items.length > 0 && (
-        <ul className="pf-communities" aria-label="Sus comunidades">
+        <ul className="pf-communities" aria-label={t("profile.theirCommunities")}>
           {items.map((community) => (
             <li key={community.id}>
               <Link className="pf-community" to={communityPath(community)}>
@@ -241,13 +240,14 @@ export function ProfileCommunitiesSection({ username, isOwn }) {
  * never get that far. Without IntersectionObserver, at once.
  */
 export function ProfilePostsSection({ username, isOwn }) {
+  const { t } = useTranslation();
   const [near, setNear] = useState(() => typeof IntersectionObserver === "undefined");
   const sentinelRef = useLoadMoreOnView(() => setNear(true), !near);
 
   if (!near) {
     return (
       <div ref={sentinelRef} data-testid="posts-pending">
-        <Section title="Publicaciones" busy>
+        <Section title={t("profile.posts")} busy>
           <Rows count={1} height="220px" testId="posts-skeleton" />
         </Section>
       </div>
@@ -270,13 +270,13 @@ function ProfilePosts({ username, isOwn }) {
   if (!isOwn && !loading && !failed && items.length === 0) return null;
 
   return (
-    <Section title="Publicaciones" busy={loading}>
+    <Section title={t("profile.posts")} busy={loading}>
       {loading && <Rows height="220px" testId="posts-skeleton" />}
       {!loading && failed && (
-        <ErrorBox message={offline ? t("offline.description") : error.message || "No se han podido cargar las publicaciones"} onRetry={reload} />
+        <ErrorBox message={offline ? t("offline.description") : error.message || t("profile.postsError")} onRetry={reload} />
       )}
       {!loading && !failed && items.length === 0 && (
-        <EmptyNote text="Aún no has publicado nada." actionLabel="Publica algo" to="/posts/new" />
+        <EmptyNote text={t("profile.noPosts")} actionLabel={t("profile.postSomething")} to="/posts/new" />
       )}
       {!loading && !failed && items.map((post) => (
         <PostCard key={post.id} post={post} onDeleted={(deleted) => removeItem((item) => item.id === deleted.id)} />

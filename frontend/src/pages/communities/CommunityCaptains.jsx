@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import Avatar from "../../shared/ui/Avatar";
 import { communityPath } from "../../features/communities/utils/communityPath";
+import i18n from "../../i18n/index.js";
+import { useTranslation } from "react-i18next";
 
 const firstName = (person) => (person.fullName || person.username).trim().split(/\s+/)[0];
 
@@ -8,8 +10,8 @@ const firstName = (person) => (person.fullName || person.username).trim().split(
 function captainsLabel(captains) {
   const [first, second] = captains.map(firstName);
   if (captains.length === 1) return first;
-  if (captains.length === 2) return `${first} y ${second}`;
-  return `${first}, ${second} y ${captains.length - 2} más`;
+  if (captains.length === 2) return i18n.t("community.captainsTwo", { first, second });
+  return i18n.t("community.captainsMore", { first, second, count: captains.length - 2 });
 }
 
 /**
@@ -18,6 +20,7 @@ function captainsLabel(captains) {
  * (a private community hides them from outsiders, BUG-066).
  */
 export default function CommunityCaptains({ community }) {
+  const { t } = useTranslation();
   const captains = community.captains ?? [];
   if (captains.length === 0) return null;
   const single = captains.length === 1;
@@ -34,7 +37,7 @@ export default function CommunityCaptains({ community }) {
         ))}
       </span>
       <span className="cp-captains__text">
-        {single ? "Capitana: " : "Capitanas: "}
+        {t("community.captains", { count: captains.length })}{" "}
         <strong>{captainsLabel(captains)}</strong>
       </span>
     </Link>

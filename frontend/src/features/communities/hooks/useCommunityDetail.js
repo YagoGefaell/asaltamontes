@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { getCommunityRequest } from '../services/communities.service'
 import { isConnectionError } from '../../../lib/api-client.js'
+import i18n from '../../../i18n/index.js'
 
 // BUG-203: the result remembers the slug it was asked for. While another slug loads, the previous
 // community is not returned (so the page never shows it nor redirects to it) and late answers are dropped.
@@ -18,7 +19,7 @@ export function useCommunityDetail(slug) {
         if (current) setResult({ slug, community: communityData, error: null, offline: false })
       })
       .catch((err) => {
-        if (current) setResult({ slug, community: null, error: err.message || 'Error cargando comunidad', offline: isConnectionError(err) })
+        if (current) setResult({ slug, community: null, error: err.message || i18n.t('serviceErrors.communities.detail'), offline: isConnectionError(err) })
       })
     return () => {
       current = false
@@ -39,7 +40,7 @@ export function useCommunityDetail(slug) {
 
   const fresh = Boolean(slug) && result.slug === slug
   const community = fresh ? result.community : null
-  const error = !slug ? 'Nombre de comunidad inválido' : fresh ? result.error : null
+  const error = !slug ? i18n.t('community.invalidSlug') : fresh ? result.error : null
   const loading = Boolean(slug) && !fresh
   const offline = fresh && result.offline
 

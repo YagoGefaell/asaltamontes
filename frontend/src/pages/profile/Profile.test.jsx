@@ -29,6 +29,7 @@ vi.mock('../../features/posts/components/PostCard', () => ({ default: ({ post })
 import { getMyDraftsRequest, getUserEventsRequest } from '../../features/events/services/events.service'
 import { getMyCommunitiesRequest, getUserCommunitiesRequest } from '../../features/communities/services/communities.service'
 import { getUserPostsRequest } from '../../features/posts/services/posts.service'
+import i18n from '../../i18n/index.js'
 
 const data = {
   username: 'ana',
@@ -78,6 +79,21 @@ describe('Profile (own)', () => {
     expect(sectionTitles()).toEqual(['Quedadas', 'Comunidades', 'Publicaciones'])
     // Her own communities, all of them
     expect(getMyCommunitiesRequest).toHaveBeenCalled()
+  })
+
+  it('speaks English when the interface is in English (T131)', async () => {
+    i18n.changeLanguage('en')
+    getUserEventsRequest.mockResolvedValue(empty)
+    getMyCommunitiesRequest.mockResolvedValue(empty)
+    getUserPostsRequest.mockResolvedValue({ items: [], nextBefore: null })
+    renderProfile({ userData: { ...data, attendedCount: 2 }, isOwnProfile: true })
+    const actions = screen.getByRole('button', { name: 'Edit' }).closest('.pf-actions')
+    expect([...actions.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Edit', 'Share profile'])
+    expect(screen.getByText('Followers')).toBeTruthy()
+    expect(screen.getByText("meetups you've been to")).toBeTruthy()
+    expect(await screen.findByText(/You haven.t posted anything yet/)).toBeTruthy()
+    expect(await screen.findByText(/You.re not in any community yet/)).toBeTruthy()
+    expect(sectionTitles()).toEqual(['Meetups', 'Communities', 'Posts'])
   })
 
   it('shows the empty sections of her own profile, each with one line', async () => {

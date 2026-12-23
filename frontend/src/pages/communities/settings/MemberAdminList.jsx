@@ -19,8 +19,10 @@ import {
 import { communityErrorMessage } from "../../../features/communities/utils/communityErrors";
 import "./CommunityModeration.css";
 import LoadMore from "../../../shared/ui/LoadMore";
+import { useTranslation } from "react-i18next";
 
-const ROLE_LABEL = { OWNER: "Propietaria", MODERATOR: "Moderadora" };
+// moderation.members.roles.<role>
+const ROLES = ["OWNER", "MODERATOR"];
 const REASON_MAX = 300;
 
 /**
@@ -28,6 +30,7 @@ const REASON_MAX = 300;
  * (the backend enforces it too; here the buttons just are not offered).
  */
 export default function MemberAdminList({ community, onOwnershipTransferred }) {
+  const { t } = useTranslation();
   const isOwner = community.role === "OWNER";
   const [members, setMembers] = useState([]);
   const [page, setPage] = useState(0);
@@ -168,7 +171,7 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
     return <FormError message={error} />;
   }
   if (members.length === 0) {
-    return <EmptyState title="Todavía no hay más miembros" description="Cuando alguien se una, aparecerá aquí." />;
+    return <EmptyState title={t("moderation.members.empty")} description={t("moderation.members.emptyText")} />;
   }
 
   return (
@@ -187,8 +190,8 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
                 <strong>{name}</strong>
                 <span className="moderation-item__meta">@{member.username}</span>
                 <span className="moderation-item__badges">
-                  {ROLE_LABEL[member.role] && <span className="moderation-badge">{ROLE_LABEL[member.role]}</span>}
-                  {muted && <span className="moderation-badge moderation-badge--warning">Silenciada</span>}
+                  {ROLES.includes(member.role) && <span className="moderation-badge">{t(`moderation.members.roles.${member.role}`)}</span>}
+                  {muted && <span className="moderation-badge moderation-badge--warning">{t("moderation.members.muted")}</span>}
                 </span>
               </div>
             </>
@@ -200,7 +203,7 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
                   type="button"
                   className="moderation-item moderation-item--button"
                   onClick={() => { setActionError(""); setSelected(member); }}
-                  aria-label={`Opciones de ${name}`}
+                  aria-label={t("eventDetail.optionsOf", { name })}
                 >
                   {content}
                   <FiMoreHorizontal className="moderation-item__more" aria-hidden="true" />
@@ -223,19 +226,19 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
           <div className="moderation-actions">
             {isOwner && (
               <button type="button" className="moderation-actions__item" disabled={!!busy} onClick={() => pick(toggleModerator)}>
-                {selected.role === "MODERATOR" ? "Quitar moderación" : "Hacer moderadora"}
+                {selected.role === "MODERATOR" ? t("moderation.members.demote") : t("moderation.members.promote")}
               </button>
             )}
             <button type="button" className="moderation-actions__item" disabled={!!busy} onClick={() => pick(toggleMute)}>
-              {selected.status === "MUTED" ? "Quitar silencio" : "Silenciar"}
+              {selected.status === "MUTED" ? t("moderation.members.unmute") : t("moderation.members.mute")}
             </button>
             {isOwner && (
               <button type="button" className="moderation-actions__item" disabled={!!busy} onClick={() => pick(setTransferTarget)}>
-                Transferir propiedad
+                {t("moderation.members.transfer")}
               </button>
             )}
             <button type="button" className="moderation-actions__item moderation-actions__item--danger" disabled={!!busy} onClick={() => pick(setBanTarget)}>
-              Expulsar
+              {t("moderation.members.ban")}
             </button>
           </div>
         )}
@@ -243,9 +246,9 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
 
       <ConfirmSheet
         open={!!banTarget}
-        title={banTarget ? `Expulsar a @${banTarget.username}` : ""}
-        message="Dejará de ver la comunidad como miembro y no podrá volver a unirse hasta que la readmitas."
-        confirmLabel="Expulsar"
+        title={banTarget ? t("moderation.members.banTitle", { username: banTarget.username }) : ""}
+        message={t("moderation.members.banText")}
+        confirmLabel={t("moderation.members.ban")}
         destructive
         loading={!!busy}
         error={dialogError || ""}
@@ -255,20 +258,20 @@ export default function MemberAdminList({ community, onOwnershipTransferred }) {
         <Input
           as="textarea"
           id="ban-reason"
-          label="Motivo (opcional)"
+          label={t("eventDetail.reason")}
           rows="3"
           maxLength={REASON_MAX}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="Queda en el registro de moderación"
+          placeholder={t("moderation.members.banPlaceholder")}
         />
       </ConfirmSheet>
 
       <ConfirmSheet
         open={!!transferTarget}
-        title="Transferir la propiedad"
-        message={`@${transferTarget?.username} pasará a ser la propietaria de la comunidad y tú serás moderadora. Solo ella podrá devolvértela.${community.verified ? " La comunidad dejará de estar verificada." : ""}`}
-        confirmLabel="Transferir"
+        title={t("moderation.members.transferTitle")}
+        message={`${t("moderation.members.transferText", { username: transferTarget?.username })}${community.verified ? ` ${t("moderation.members.transferVerified")}` : ""}`}
+        confirmLabel={t("moderation.members.transferConfirm")}
         destructive
         loading={!!busy}
         error={dialogError || ""}

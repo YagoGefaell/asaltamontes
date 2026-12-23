@@ -4,18 +4,14 @@ import ReportForm from "../../features/reports/components/ReportForm";
 import { REPORT_TARGET_TYPES } from "../../features/reports/utils/reportPath";
 import "./ReportPage.css";
 import useBack from "../../shared/hooks/useBack";
+import { useTranslation } from "react-i18next";
 
-const TITLES = {
-  USER: (target) => `Denunciar a @${target}`,
-  MESSAGE: () => "Denunciar mensaje",
-  POST: () => "Denunciar publicación",
-  COMMENT: () => "Denunciar comentario",
-  EVENT: () => "Denunciar quedada",
-  COMMUNITY: () => "Denunciar comunidad",
-};
+// report.titles.<type>; the user's has her name
+
 
 /** Report screen (T23b2): `/report?type=…&target=…`. «Volver» and «Cerrar» go back to where it was opened from. */
 export default function ReportPage() {
+  const { t } = useTranslation();
   const goBack = useBack("/home");
   const [params] = useSearchParams();
   const type = params.get("type");
@@ -25,7 +21,7 @@ export default function ReportPage() {
 
   return (
     <div className="report-page">
-      <PageHeader title={TITLES[type](target)} onBack={goBack} backLabel="Volver" />
+      <PageHeader title={t(`report.titles.${type}`, { target })} onBack={goBack} backLabel={t("events.back")} />
       <div className="report-page__body">
         <ReportForm targetType={type} target={target} onDone={goBack} />
       </div>

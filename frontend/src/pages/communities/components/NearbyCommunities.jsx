@@ -6,14 +6,17 @@ import Avatar from "../../../shared/ui/Avatar";
 import CommunityName from "../../../shared/ui/VerifiedBadge";
 import "../Communities.css";
 import "./CommunityPlace.css";
+import i18n from "../../../i18n/index.js";
+import { useTranslation } from "react-i18next";
 
-const membersLabel = (count) => `${count} ${count === 1 ? "miembro" : "miembros"}`;
+const membersLabel = (count) => i18n.t("communities.members", { count });
 
 /** D-064.3, D-081: the communities near the place she picked, the verified ones first; joining one is a tap away. */
 export default function NearbyCommunities({ communities }) {
+  const { t } = useTranslation();
   return (
-    <section className="nearby-communities" aria-label="Comunidades cerca">
-      <h2 className="nearby-communities__title">Comunidades cerca</h2>
+    <section className="nearby-communities" aria-label={t("communities.nearby")}>
+      <h2 className="nearby-communities__title">{t("communities.nearby")}</h2>
       <div className="communities-list">
         {communities.map((community) => (
           <div key={community.id} className="community-row">
@@ -30,7 +33,7 @@ export default function NearbyCommunities({ communities }) {
               {community.visibility === "PRIVATE" && !community.role ? (
                 <CommunityRequestButton communityId={community.id} joinRequested={Boolean(community.joinRequested)} />
               ) : (
-                <CommunityJoinButton communityId={community.id} role={community.role} joinLabel="Unirme" memberLabel="Miembro" />
+                <CommunityJoinButton communityId={community.id} role={community.role} joinLabel={t("communities.joinMe")} memberLabel={t("home.member")} />
               )}
             </div>
           </div>

@@ -9,12 +9,14 @@ import PostCard from "../../features/posts/components/PostCard";
 import { getCommunityPostsRequest } from "../../features/posts/services/posts.service";
 import { useCursorList } from "../../features/communities/hooks/useCursorList";
 import { isStaff } from "../../features/communities/utils/communityErrors";
+import { useTranslation } from "react-i18next";
 
 /**
  * The wall: posts of the captains (signed by the community, D-032), newest first. The past events have their own strip
  * above, «Últimas quedadas» (Yago, PR 456).
  */
 function CommunityWall({ community }) {
+  const { t } = useTranslation();
   const slug = community.slug || community.name;
   const fetchPage = useMemo(
     () => (before) => getCommunityPostsRequest(slug, before).catch((error) => {
@@ -36,8 +38,8 @@ function CommunityWall({ community }) {
   if (error && items.length === 0) {
     return (
       <div className="pf-error" role="alert">
-        <p>{error.message || "No se ha podido cargar el muro"}</p>
-        <Button variant="outline" size="small" onClick={reload}>Reintentar</Button>
+        <p>{error.message || t("community.wallError")}</p>
+        <Button variant="outline" size="small" onClick={reload}>{t("offline.retry")}</Button>
       </div>
     );
   }
@@ -46,8 +48,8 @@ function CommunityWall({ community }) {
       {/* Empty: only the captains, who can do something about it, get a line (DESIGN §4: nothing empty for the rest) */}
       {items.length === 0 && isStaff(community.role) && (
         <EmptyNote
-          text="Aún no hay publicaciones."
-          actionLabel="Publica la primera"
+          text={t("community.noPosts")}
+          actionLabel={t("community.firstPost")}
           to={`/posts/new?community=${encodeURIComponent(slug)}`}
         />
       )}
@@ -64,12 +66,13 @@ function CommunityWall({ community }) {
  * already in «Próxima quedada», CommunityHighlights), then the wall of posts. Someone outside a private community sees no wall.
  */
 export default function CommunityFeed({ community, eventsSection }) {
+  const { t } = useTranslation();
   const { items, loading, loadingMore, hasMore, loadMore } = eventsSection;
   const upcoming = loading ? [] : items.slice(1);
   const canSeeWall = community.visibility !== "PRIVATE" || Boolean(community.role);
 
   return (
-    <section className="cp-feed" aria-label="Quedadas y publicaciones">
+    <section className="cp-feed" aria-label={t("community.feed")}>
       {upcoming.map((event) => (
         <div className="pf-item" key={event.id}>
           <EventCard event={event} origin={EVENT_ORIGINS.COMMUNITY} />

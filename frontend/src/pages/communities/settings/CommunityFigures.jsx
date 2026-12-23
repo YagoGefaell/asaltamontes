@@ -6,12 +6,15 @@ import Skeleton from "../../../shared/ui/Skeleton";
 import { getCommunityFiguresRequest } from "../../../features/communities/services/figures.service";
 import { weekLabel } from "../../../features/communities/utils/weekLabel";
 import "./CommunityFigures.css";
+import i18n from "../../../i18n/index.js";
+import { useTranslation } from "react-i18next";
 
-const LOAD_ERROR = "No se han podido cargar las cifras.";
+const loadError = () => i18n.t("moderation.figures.error");
+// The heading of each one is moderation.figures.<key>
 const COLUMNS = [
-  { key: "uniqueAttendees", label: "Asistentes" },
-  { key: "celebratedEvents", label: "Quedadas" },
-  { key: "activeOrganizers", label: "Organizadoras" },
+  { key: "uniqueAttendees" },
+  { key: "celebratedEvents" },
+  { key: "activeOrganizers" },
 ];
 
 /**
@@ -19,6 +22,7 @@ const COLUMNS = [
  * newest week first.
  */
 export default function CommunityFigures({ community }) {
+  const { t } = useTranslation();
   const { figures, loading, error, reload } = useCommunityFigures(community.slug);
 
   if (loading) return <FiguresSkeleton />;
@@ -26,7 +30,7 @@ export default function CommunityFigures({ community }) {
     return (
       <>
         <FormError message={error} />
-        <Button variant="ghost" onClick={reload}>Reintentar</Button>
+        <Button variant="ghost" onClick={reload}>{t("offline.retry")}</Button>
       </>
     );
   }
@@ -39,11 +43,11 @@ export default function CommunityFigures({ community }) {
   return (
     <>
       <div className="community-figures__wrap">
-        <table className="community-figures__table" aria-label="Cifras por semana">
+        <table className="community-figures__table" aria-label={t("moderation.figures.label")}>
           <thead>
             <tr>
-              <th scope="col">Semana</th>
-              {COLUMNS.map((column) => <th key={column.key} scope="col">{column.label}</th>)}
+              <th scope="col">{t("moderation.figures.week")}</th>
+              {COLUMNS.map((column) => <th key={column.key} scope="col">{t(`moderation.figures.${column.key}`)}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -56,7 +60,7 @@ export default function CommunityFigures({ community }) {
           </tbody>
         </table>
       </div>
-      {empty && <EmptyNote text="Aún no hay quedadas celebradas en la comunidad." />}
+      {empty && <EmptyNote text={t("moderation.figures.empty")} />}
     </>
   );
 }
@@ -83,7 +87,7 @@ function useCommunityFigures(slug) {
       const result = await getCommunityFiguresRequest(slug);
       if (mine === generation.current) setFigures(result);
     } catch (err) {
-      if (mine === generation.current) setError(err?.status === 403 ? err.message || LOAD_ERROR : LOAD_ERROR);
+      if (mine === generation.current) setError(err?.status === 403 ? err.message || loadError() : loadError());
     } finally {
       if (mine === generation.current) setLoading(false);
     }

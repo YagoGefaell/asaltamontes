@@ -10,15 +10,17 @@ import { communityErrorMessage } from "../../../features/communities/utils/commu
 import "./CommunityModeration.css";
 import LoadMore from "../../../shared/ui/LoadMore";
 import { intlLocale } from "../../../i18n/locale.js";
+import { useTranslation } from "react-i18next";
 
 export default function ModerationLog({ community }) {
+  const { t } = useTranslation();
   const fetchPage = useCallback((before) => getModerationLogRequest(community.id, before), [community.id]);
   const list = useCursorList(fetchPage);
 
   if (list.loading) return <Skeleton width="100%" height="4rem" />;
   if (list.error && list.items.length === 0) return <FormError message={communityErrorMessage(list.error)} />;
   if (list.items.length === 0) {
-    return <EmptyState title="Sin actividad de moderación" description="Las acciones de la moderación quedarán registradas aquí." />;
+    return <EmptyState title={t("moderationLog.empty")} description={t("moderationLog.emptyText")} />;
   }
 
   return (

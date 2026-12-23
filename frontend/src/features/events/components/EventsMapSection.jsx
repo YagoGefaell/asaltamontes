@@ -31,9 +31,9 @@ export default function EventsMapSection({ filters }) {
   if (framing === undefined && loaded && (pins.length > 0 || home !== undefined)) setFraming(frameFor(pins, home))
 
   let status = ''
-  if (loading) status = 'Buscando quedadas…'
-  else if (!error && bounds && loaded && total === 0) status = 'No hay quedadas en esta zona. Mueve el mapa para ver otras.'
-  else if (!error && total > MAP_EVENTS_LIMIT) status = `Mostrando las ${pins.length} primeras de ${total}. Acerca el mapa para ver el resto.`
+  if (loading) status = t('events.map.loading')
+  else if (!error && bounds && loaded && total === 0) status = t('events.map.empty')
+  else if (!error && total > MAP_EVENTS_LIMIT) status = t('events.map.limited', { shown: pins.length, total })
 
   return (
     <div className="events-map-section">
@@ -48,7 +48,7 @@ export default function EventsMapSection({ filters }) {
       )}
 
       {pins.length > 0 && (
-        <ul className="events-map-section__list" aria-label="Quedadas del mapa">
+        <ul className="events-map-section__list" aria-label={t('events.map.list')}>
           {pins.map((event) => (
             <li key={event.id}>
               <EventCard event={event} origin={EVENT_ORIGINS.MAP} />

@@ -1,3 +1,5 @@
+import i18n from '../../../i18n/index.js'
+
 const isCaptain = (community) => community.role === 'OWNER' || community.role === 'MODERATOR'
 
 /**
@@ -6,13 +8,13 @@ const isCaptain = (community) => community.role === 'OWNER' || community.role ==
  * «Organiza» drop-down (T103).
  */
 export function organizerOptions(communities) {
-  const options = [{ key: 'self', communityId: '', hostedByCommunity: false, title: 'Yo' }]
+  const options = [{ key: 'self', communityId: '', hostedByCommunity: false, title: i18n.t('eventForm.organizer.self') }]
   // Signing as the community first: for a captain it is the usual choice
   for (const c of communities.filter(isCaptain)) {
     options.push({ key: `as-${c.id}`, communityId: String(c.id), hostedByCommunity: true, title: c.name })
   }
   for (const c of communities) {
-    options.push({ key: `in-${c.id}`, communityId: String(c.id), hostedByCommunity: false, title: `Yo, en ${c.name}` })
+    options.push({ key: `in-${c.id}`, communityId: String(c.id), hostedByCommunity: false, title: i18n.t('eventForm.organizer.selfIn', { community: c.name }) })
   }
   return options
 }

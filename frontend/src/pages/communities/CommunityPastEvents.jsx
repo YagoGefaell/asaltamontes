@@ -3,12 +3,14 @@ import LoadMore from "../../shared/ui/LoadMore";
 import EventCard from "../../features/events/components/EventCard";
 import { EVENT_ORIGINS } from "../../features/events/utils/eventOrigins.js";
 import "../../features/events/components/UpcomingNearStrip.css";
+import { useTranslation } from "react-i18next";
 
 /**
  * «Últimas quedadas» (Yago, PR 456): a strip of compact cards that scrolls sideways and brings more pages at its end.
  * Nothing while loading or when there are none. Its list comes from useCommunityPastEvents.
  */
 export default function CommunityPastEvents({ section }) {
+  const { t } = useTranslation();
   const { canSee, items, loading, loadingMore, error, hasMore, loadMore, retry } = section;
 
   if (!canSee || loading) return null;
@@ -16,7 +18,7 @@ export default function CommunityPastEvents({ section }) {
     return (
       <div className="pf-error" role="alert">
         <p>{error}</p>
-        <Button variant="outline" size="small" onClick={retry}>Reintentar</Button>
+        <Button variant="outline" size="small" onClick={retry}>{t("offline.retry")}</Button>
       </div>
     );
   }
@@ -26,7 +28,7 @@ export default function CommunityPastEvents({ section }) {
 
   return (
     <section className="cp-past" aria-labelledby="cp-past-title">
-      <h2 id="cp-past-title" className="cp-heading cp-past__title">Últimas quedadas</h2>
+      <h2 id="cp-past-title" className="cp-heading cp-past__title">{t("community.pastEvents")}</h2>
       <ul className={`upcoming-strip${single ? " cp-past__strip--single" : ""}`}>
         {items.map((event) => (
           <li key={event.id} className="upcoming-strip__item">
@@ -35,7 +37,7 @@ export default function CommunityPastEvents({ section }) {
         ))}
         {hasMore && (
           <li className="upcoming-strip__item cp-past__more">
-            <LoadMore hasMore loading={loadingMore} onLoadMore={loadMore} label="Ver más" />
+            <LoadMore hasMore loading={loadingMore} onLoadMore={loadMore} label={t("community.seeMore")} />
           </li>
         )}
       </ul>

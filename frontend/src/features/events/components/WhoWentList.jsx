@@ -4,12 +4,14 @@ import FormError from '../../../shared/forms/FormError'
 import LoadMore from '../../../shared/ui/LoadMore'
 import { getEventAttendeesRequest, markAttendanceRequest } from '../services/events.service.js'
 import './WhoWentList.css'
+import { useTranslation } from 'react-i18next'
 
 /**
  * «¿Quién fue?» (T79b, D-063.2): the organizer (or the captains of a signed event) marks or corrects, for 7 days after
  * the celebration, whether each person going was there. Her mark wins over the answer of each one.
  */
 export default function WhoWentList({ event, onChanged }) {
+  const { t } = useTranslation()
   const [people, setPeople] = useState([])
   const [page, setPage] = useState(0)
   const [hasMore, setHasMore] = useState(false)
@@ -76,8 +78,8 @@ export default function WhoWentList({ event, onChanged }) {
 
   return (
     <section className="event-detail__section who-went" aria-labelledby="who-went-title">
-      <h2 id="who-went-title" className="event-detail__section-title">¿Quién fue?</h2>
-      <p className="who-went__hint">Puedes marcarlo o corregirlo durante 7 días. Lo que marques cuenta por encima de lo que diga cada una.</p>
+      <h2 id="who-went-title" className="event-detail__section-title">{t('events.whoWent.title')}</h2>
+      <p className="who-went__hint">{t('events.whoWent.hint')}</p>
       <ul className="who-went__list">
         {people.map((person) => {
           const name = person.fullName || person.username
@@ -85,8 +87,8 @@ export default function WhoWentList({ event, onChanged }) {
             <li key={person.username} className="who-went__row">
               <Avatar src={person.profilePictureUrl} name={name} size="sm" />
               <span className="who-went__name">{name}</span>
-              <div className="who-went__choice" role="group" aria-label={`¿Fue ${name}?`}>
-                {[[true, 'Fue'], [false, 'No fue']].map(([value, label]) => (
+              <div className="who-went__choice" role="group" aria-label={t('events.whoWent.label', { name })}>
+                {[[true, t('events.whoWent.went')], [false, t('events.whoWent.didNotGo')]].map(([value, label]) => (
                   <button
                     key={label}
                     type="button"
@@ -103,8 +105,8 @@ export default function WhoWentList({ event, onChanged }) {
           )
         })}
       </ul>
-      <FormError message={loadMoreFailed ? 'No se han podido cargar más.' : ''} />
-      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} label={loadMoreFailed ? 'Reintentar' : undefined} />
+      <FormError message={loadMoreFailed ? t('events.whoWent.moreError') : ''} />
+      <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} label={loadMoreFailed ? t('offline.retry') : undefined} />
       <FormError message={error} />
     </section>
   )

@@ -11,10 +11,13 @@ import { isStaff } from "../../features/communities/utils/communityErrors";
 import Loading from "../../shared/components/Loading";
 import { useAuth } from "../../features/auth/hooks/useAuth";
 import { useVerificationRequest, verificationState } from "../../features/communities/hooks/useVerificationRequest";
+import { useTranslation } from "react-i18next";
 
-const VERIFICATION_LABEL = { verified: "Verificada", pending: "En revisión", rejected: "Rechazada", none: "Sin solicitar" };
+// communitySettings.verification.<state>
+
 
 export default function CommunitySettingsMenu() {
+  const { t } = useTranslation();
   const { slug } = useParams();
   const navigate = useNavigate();
   const { community, loading } = useCommunityDetail(slug);
@@ -24,7 +27,7 @@ export default function CommunitySettingsMenu() {
   const [deleting, setDeleting] = useState(false);
   const isOwner = community?.role === 'OWNER';
   const { request: verification, loading: verificationLoading } = useVerificationRequest(slug, isOwner);
-  const verificationDetail = verificationLoading ? "" : VERIFICATION_LABEL[verificationState(community?.verified, verification)];
+  const verificationDetail = verificationLoading ? "" : t(`communitySettings.verificationState.${verificationState(community?.verified, verification)}`);
   const staff = isStaff(community?.role);
   const archivedChat = useArchivedChat(community);
 
@@ -46,7 +49,7 @@ export default function CommunitySettingsMenu() {
       }
     } catch (err) {
       console.error("Error al borrar la comunidad:", err);
-      setError("No se ha podido borrar la comunidad: " + err.message);
+      setError(t("communitySettings.deleteError", { message: err.message }));
     } finally {
       setDeleting(false);
     }
@@ -57,8 +60,8 @@ export default function CommunitySettingsMenu() {
   if (loading || !community) return <Loading />;
 
   const chatGroup = archivedChat && (
-    <SettingsGroup title="Chat">
-      <SettingsLink label="Chat archivado" to="/messages" state={archivedChat} />
+    <SettingsGroup title={t("events.chat")}>
+      <SettingsLink label={t("communitySettings.archivedChat")} to="/messages" state={archivedChat} />
     </SettingsGroup>
   );
 
@@ -66,25 +69,25 @@ export default function CommunitySettingsMenu() {
 
   return (
     <div className="community-settings-menu">
-      <SettingsGroup title="Información">
-        <SettingsLink label="Editar comunidad" to={to("edit")} />
-        {isOwner && <SettingsLink label="Verificación" detail={verificationDetail} to={to("verification")} />}
+      <SettingsGroup title={t("communitySettings.info")}>
+        <SettingsLink label={t("communitySettings.edit")} to={to("edit")} />
+        {isOwner && <SettingsLink label={t("communitySettings.verification")} detail={verificationDetail} to={to("verification")} />}
         {/* T76 (D-061.5): how the direction designates the captains of a verified community (Yago, PR 510: here, not on its page) */}
-        {community.verified && <SettingsLink label="Cómo se designan las coordinadoras" to="/legal/coordinadoras" />}
+        {community.verified && <SettingsLink label={t("communitySettings.coordinators")} to="/legal/coordinadoras" />}
         {/* T69c-2: weekly counts for the captains of a verified community (in its settings, not on its page) */}
-        {community.verified && <SettingsLink label="Cifras de la comunidad" to={to("figures")} />}
+        {community.verified && <SettingsLink label={t("communitySettings.figures")} to={to("figures")} />}
       </SettingsGroup>
-      <SettingsGroup title="Gestión">
-        <SettingsLink label="Miembros" to={to("members")} />
-        {community.visibility === "PRIVATE" && <SettingsLink label="Solicitudes de unión" to={to("requests")} />}
-        <SettingsLink label="Expulsadas" to={to("banned")} />
-        <SettingsLink label="Registro de moderación" to={to("log")} />
+      <SettingsGroup title={t("communitySettings.management")}>
+        <SettingsLink label={t("community.membersTitle")} to={to("members")} />
+        {community.visibility === "PRIVATE" && <SettingsLink label={t("communitySettings.requests")} to={to("requests")} />}
+        <SettingsLink label={t("communitySettings.banned")} to={to("banned")} />
+        <SettingsLink label={t("communitySettings.log")} to={to("log")} />
       </SettingsGroup>
       {chatGroup}
       {isOwner && (
         <SettingsAction
-          label="Borrar comunidad"
-          description="Se borra para todas sus miembros y no se puede deshacer."
+          label={t("communitySettings.delete")}
+          description={t("communitySettings.deleteHint")}
           danger
           onClick={() => setConfirmingDelete(true)}
         />
@@ -92,9 +95,9 @@ export default function CommunitySettingsMenu() {
       <FormError message={confirmingDelete ? "" : error} />
       <ConfirmSheet
         open={confirmingDelete}
-        title="Borrar comunidad"
-        message="¿Seguro que quieres borrar la comunidad? No se puede deshacer."
-        confirmLabel="Borrar"
+        title={t("communitySettings.delete")}
+        message={t("communitySettings.deleteText")}
+        confirmLabel={t("events.photos.deleteConfirm")}
         destructive
         loading={deleting}
         error={error}

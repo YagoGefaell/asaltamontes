@@ -7,12 +7,14 @@ import { queryKeys } from "../../lib/query/queryKeys";
 import { STALE } from "../../lib/query/queryClient";
 import Profile from "./Profile";
 import useBack from "../../shared/hooks/useBack";
+import { useTranslation } from "react-i18next";
 
 /**
  * Somebody else's profile (T36a): from the data cache, so going back to it shows it at once and refreshes it if it is
  * older than half a minute; following her refreshes it (lib/query/invalidations.js).
  */
 function UserProfile() {
+  const { t } = useTranslation();
   const { username } = useParams();
   const { currentUser } = useAuth();
   const navigate = useNavigate();
@@ -37,7 +39,7 @@ function UserProfile() {
       userData={data ?? null}
       isOwnProfile={false}
       loading={isPending && !error}
-      error={error ? error.message || "Error al cargar el perfil" : null}
+      error={error ? error.message || t("profile.loadError") : null}
       onBack={goBack}
     />
   );

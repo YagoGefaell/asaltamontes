@@ -3,6 +3,7 @@ import { FaMapMarkerAlt } from 'react-icons/fa'
 import Input from '../../../shared/forms/Input.jsx'
 import { searchPlaces } from '../services/places.service.js'
 import './PlaceAutocomplete.css'
+import { useTranslation } from 'react-i18next'
 
 const MIN_CHARS = 3
 const DEBOUNCE_MS = 350
@@ -16,12 +17,13 @@ const DEBOUNCE_MS = 350
  */
 export default function PlaceAutocomplete({
   value, onChange, onPick, near = null, layer = null, error, maxLength, id, disabled = false,
-  label = 'Nombre del lugar',
-  ariaLabel = 'Lugar',
-  placeholder = 'Busca un sitio o escribe el nombre',
-  errorText = 'No se ha podido buscar. Marca el punto en el mapa.',
-  emptyText = 'Sin resultados. Puedes dejar el nombre y marcar el punto en el mapa.',
+  label,
+  ariaLabel,
+  placeholder,
+  errorText,
+  emptyText,
 }) {
+  const { t } = useTranslation()
   const listId = useId()
   const [places, setPlaces] = useState([])
   const [status, setStatus] = useState('idle') // idle | loading | done | error
@@ -86,9 +88,9 @@ export default function PlaceAutocomplete({
     <div className="place-search">
       <Input
         id={id}
-        label={label}
-        aria-label={ariaLabel}
-        placeholder={placeholder}
+        label={label ?? t('events.place.label')}
+        aria-label={ariaLabel ?? t('events.place.ariaLabel')}
+        placeholder={placeholder ?? t('events.place.placeholder')}
         maxLength={maxLength}
         disabled={disabled}
         value={value}
@@ -110,12 +112,12 @@ export default function PlaceAutocomplete({
       />
       {showList && (
         <div className="place-search__panel">
-          {status === 'loading' && places.length === 0 && <p className="place-search__status" role="status">Buscando…</p>}
-          {status === 'error' && <p className="place-search__status" role="status">{errorText}</p>}
+          {status === 'loading' && places.length === 0 && <p className="place-search__status" role="status">{t('eventForm.locating')}</p>}
+          {status === 'error' && <p className="place-search__status" role="status">{errorText ?? t('events.place.error')}</p>}
           {status === 'done' && places.length === 0 && (
-            <p className="place-search__status" role="status">{emptyText}</p>
+            <p className="place-search__status" role="status">{emptyText ?? t('events.place.empty')}</p>
           )}
-          <ul id={listId} role="listbox" aria-label="Lugares encontrados" className="place-search__list">
+          <ul id={listId} role="listbox" aria-label={t('events.place.found')} className="place-search__list">
             {places.map((place, i) => (
               <li
                 key={place.id}
@@ -135,7 +137,7 @@ export default function PlaceAutocomplete({
               </li>
             ))}
           </ul>
-          {places.length > 0 && <p className="place-search__credit">Lugares de OpenStreetMap</p>}
+          {places.length > 0 && <p className="place-search__credit">{t('events.place.credit')}</p>}
         </div>
       )}
     </div>

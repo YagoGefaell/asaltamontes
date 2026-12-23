@@ -3,12 +3,14 @@ import Button from '../../../shared/forms/Button'
 import FormError from '../../../shared/forms/FormError'
 import { markMyAttendanceRequest } from '../services/events.service.js'
 import './DidYouGoCard.css'
+import { useTranslation } from 'react-i18next'
 
 /**
  * «¿Fuiste?» (T79b, D-063): once the event is celebrated, whoever was going says whether she went, for 7 days. Without
  * an answer she stays «sin confirmar», which is not «no». Shown only while attendance is open and she was going.
  */
 export default function DidYouGoCard({ event, onAnswered }) {
+  const { t } = useTranslation()
   const [saving, setSaving] = useState(null)
   const [error, setError] = useState('')
   const [changing, setChanging] = useState(false)
@@ -31,20 +33,20 @@ export default function DidYouGoCard({ event, onAnswered }) {
 
   const answered = event.myAttended != null && !changing
   return (
-    <section className="did-you-go" aria-label="¿Fuiste?">
+    <section className="did-you-go" aria-label={t('events.didYouGo.title')}>
       {answered ? (
         <div className="did-you-go__answered">
-          <p className="did-you-go__title">{event.myAttended ? 'Fuiste a esta quedada' : 'No pudiste ir'}</p>
-          <Button variant="ghost" size="small" onClick={() => setChanging(true)}>Cambiar</Button>
+          <p className="did-you-go__title">{event.myAttended ? t('events.didYouGo.went') : t('events.didYouGo.didNotGo')}</p>
+          <Button variant="ghost" size="small" onClick={() => setChanging(true)}>{t('eventForm.change')}</Button>
         </div>
       ) : (
         <>
-          <p className="did-you-go__title">¿Fuiste?</p>
-          <p className="did-you-go__hint">Solo lo ve quien organiza. Si no contestas, no cuenta como que no fuiste.</p>
+          <p className="did-you-go__title">{t('events.didYouGo.title')}</p>
+          <p className="did-you-go__hint">{t('events.didYouGo.hint')}</p>
           <div className="did-you-go__buttons">
-            <Button onClick={() => answer(true)} loading={saving === true} disabled={saving != null}>Sí, fui</Button>
+            <Button onClick={() => answer(true)} loading={saving === true} disabled={saving != null}>{t('events.didYouGo.yes')}</Button>
             <Button variant="secondary" onClick={() => answer(false)} loading={saving === false} disabled={saving != null}>
-              No pude ir
+              {t('events.didYouGo.no')}
             </Button>
           </div>
         </>

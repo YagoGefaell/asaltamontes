@@ -6,6 +6,7 @@ import { queryKeys } from "../../../lib/query/queryKeys";
 import { STALE } from "../../../lib/query/queryClient";
 import { UserProfileContext } from "./user.context";
 import { setLanguage } from "../../../i18n/index.js";
+import i18n from "../../../i18n/index.js";
 
 /**
  * Her own profile (T36a): read from the data cache, so coming back to a screen does not ask /api/users/me again for a
@@ -52,7 +53,7 @@ export function UserProfileProvider({ children }) {
       try {
         return await getUsersByUsername(query);
       } catch {
-        throw "Error al buscar usuarias";
+        throw i18n.t("serviceErrors.users.searchProvider");
       }
     };
 
@@ -60,7 +61,7 @@ export function UserProfileProvider({ children }) {
       try {
         return await getUserByUsername(username);
       } catch {
-        throw "Error al obtener información de la usuaria";
+        throw i18n.t("serviceErrors.users.getProvider");
       }
     };
 

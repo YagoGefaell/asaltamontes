@@ -7,6 +7,8 @@ import RowsSkeleton from "../../shared/ui/RowsSkeleton";
 import "./FollowersFollowing.css";
 import LoadMore from "../../shared/ui/LoadMore";
 import useBack from "../../shared/hooks/useBack";
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n/index.js";
 
 function FollowListPage({ 
   type, 
@@ -16,6 +18,7 @@ function FollowListPage({
   searchPlaceholder,
   username = null
 }) {
+  const { t } = useTranslation();
   // T71: without a screen before, the profile whose list this is
   const goBack = useBack(username ? `/users/${username}` : "/me");
   const { currentUser } = useAuth();
@@ -63,7 +66,7 @@ function FollowListPage({
       setCurrentPage(page);
     } catch (err) {
       console.error(`Error fetching ${type}:`, err);
-      setError(err.message || `Error al cargar ${type}`);
+      setError(err.message || i18n.t("profile.listError", { type }));
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -95,12 +98,12 @@ function FollowListPage({
           onChange={setSearchTerm}
           onClear={() => setSearchTerm("")}
           label={searchPlaceholder}
-          placeholder="Buscar"
+          placeholder={t("events.search")}
         />
       </div>
 
       <div className={`${type}-results`}>
-        {loading && <RowsSkeleton count={6} action="end" label="Cargando la lista" />}
+        {loading && <RowsSkeleton count={6} action="end" label={t("profile.loadingList")} />}
         
         {error && (
           <p className={`${type}-error`}>{error}</p>
@@ -131,7 +134,7 @@ function FollowListPage({
             ) : (
               <p className="no-results">
                 {searchTerm ? 
-                  `No se encontraron usuarias que coincidan con "${searchTerm}"` :
+                  t("profile.noMatch", { term: searchTerm }) :
                   emptyMessage
                 }
               </p>

@@ -36,8 +36,9 @@ export const HOME_SEEN_KEY = "asaltamontes.homeSeen";
 const SUGGESTED_USERS = 10;
 
 function HeaderLink({ to, label, count, badge, children }) {
+  const { t } = useTranslation();
   return (
-    <Link to={to} className="home-header__link" aria-label={count > 0 ? `${label}, ${count} sin leer` : label}>
+    <Link to={to} className="home-header__link" aria-label={count > 0 ? t("home.unread", { label, count }) : label}>
       {children}
       <CountBadge count={count} variant={badge} />
     </Link>
@@ -58,17 +59,18 @@ function Section({ title, children }) {
 
 /** Horizontal row of recommended communities, shown between blocks of content. */
 function RecommendedCommunities({ items }) {
+  const { t } = useTranslation();
   return (
-    <Section title="Comunidades recomendadas">
+    <Section title={t("home.communities")}>
       <ul className="home-rail">
         {items.map((community) => (
           <li key={community.id} className="home-rail__item home-rail__item--community">
             <Link to={communityPath(community)} className="home-rail__link">
               <Avatar src={community.imageUrl} name={community.name} size={SUGGESTION_AVATAR} />
               <CommunityName name={community.name} verified={community.verified} className="home-rail__name" />
-              <span className="home-rail__meta">{community.city || `${community.memberCount} miembros`}</span>
+              <span className="home-rail__meta">{community.city || t("home.members", { count: community.memberCount })}</span>
             </Link>
-            <CommunityJoinButton communityId={community.id} role={community.role} joinLabel="Unirse" memberLabel="Miembro" outline />
+            <CommunityJoinButton communityId={community.id} role={community.role} joinLabel={t("home.join")} memberLabel={t("home.member")} outline />
           </li>
         ))}
       </ul>
@@ -78,8 +80,9 @@ function RecommendedCommunities({ items }) {
 
 /** Horizontal row of users she may want to follow (followed by her follows, or in her communities). */
 function SuggestedUsers({ items }) {
+  const { t } = useTranslation();
   return (
-    <Section title="Usuarias para seguir">
+    <Section title={t("home.people")}>
       <ul className="home-rail">
         {items.map((user) => (
           <li key={user.username} className="home-rail__item">
@@ -135,19 +138,19 @@ const Home = () => {
   return (
     <div className="home-container">
       <PageHeader
-        title={<span className="home-header__title">Inicio</span>}
+        title={<span className="home-header__title">{t("nav.home")}</span>}
         leadingActions={
           // T63: creating moved to «+» in the bar; the search moved here
-          <HeaderLink to="/search" label="Buscar" count={0}>
+          <HeaderLink to="/search" label={t("events.search")} count={0}>
             <FiSearch aria-hidden="true" />
           </HeaderLink>
         }
         actions={
           <>
-            <HeaderLink to="/notifications" label="Notificaciones" count={unreadNotifications} badge="dot">
+            <HeaderLink to="/notifications" label={t("home.notifications")} count={unreadNotifications} badge="dot">
               <FiBell aria-hidden="true" />
             </HeaderLink>
-            <HeaderLink to="/messages" label="Mensajes" count={totalUnreadCount} badge="dot">
+            <HeaderLink to="/messages" label={t("home.messages")} count={totalUnreadCount} badge="dot">
               <FiMessageCircle aria-hidden="true" />
             </HeaderLink>
           </>
@@ -169,8 +172,8 @@ const Home = () => {
       )}
       {!loading && failed && !isConnectionError(error) && (
         <div className="home-error" role="alert">
-          <p>{error.message || "No se ha podido cargar el inicio"}</p>
-          <Button variant="outline" size="small" onClick={reload}>Reintentar</Button>
+          <p>{error.message || t("offline.home")}</p>
+          <Button variant="outline" size="small" onClick={reload}>{t("offline.retry")}</Button>
         </div>
       )}
       {/* T86b (D-053.2): no empty state on Home; an empty feed just shows the rows below */}

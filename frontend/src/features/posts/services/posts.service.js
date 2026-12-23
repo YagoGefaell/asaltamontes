@@ -1,4 +1,5 @@
 import { apiClient } from '../../../lib/api-client.js'
+import i18n from '../../../i18n/index.js'
 
 export const POST_BODY_MAX = 2000
 export const COMMENT_BODY_MAX = 1000
@@ -32,55 +33,55 @@ const toPage = (response) => ({
 
 /** `communitySlug` null = on her own profile. `mediaIds` are the ids returned by POST /api/media (POST_IMAGE). */
 export const createPostRequest = ({ communitySlug = null, body, mediaIds = [] }) =>
-  call(() => apiClient.post('/api/posts', { communitySlug, body, mediaIds }), 'No se ha podido publicar')
+  call(() => apiClient.post('/api/posts', { communitySlug, body, mediaIds }), i18n.t('serviceErrors.posts.create'))
 
 export const getPostRequest = (id) =>
-  call(() => apiClient.get(`/api/posts/${encodeURIComponent(id)}`), 'No se ha podido cargar la publicación')
+  call(() => apiClient.get(`/api/posts/${encodeURIComponent(id)}`), i18n.t('serviceErrors.posts.get'))
 
 export const deletePostRequest = (id) =>
-  call(() => apiClient.delete(`/api/posts/${encodeURIComponent(id)}`), 'No se ha podido eliminar la publicación')
+  call(() => apiClient.delete(`/api/posts/${encodeURIComponent(id)}`), i18n.t('serviceErrors.posts.delete'))
 
 export const getCommunityPostsRequest = (slug, before = null, limit = 10) =>
-  call(() => apiClient.get(`/api/communities/${encodeURIComponent(slug)}/posts?${cursorQuery('before', before, limit)}`), 'No se han podido cargar las publicaciones')
+  call(() => apiClient.get(`/api/communities/${encodeURIComponent(slug)}/posts?${cursorQuery('before', before, limit)}`), i18n.t('serviceErrors.posts.list'))
     .then(toPage)
 
 export const getUserPostsRequest = (username, before = null, limit = 10) =>
-  call(() => apiClient.get(`/api/users/${encodeURIComponent(username)}/posts?${cursorQuery('before', before, limit)}`), 'No se han podido cargar las publicaciones')
+  call(() => apiClient.get(`/api/users/${encodeURIComponent(username)}/posts?${cursorQuery('before', before, limit)}`), i18n.t('serviceErrors.posts.list'))
     .then(toPage)
 
 /** Home: posts of her communities and of the people she follows, newest first. */
 export const getFeedRequest = (before = null, limit = 10) =>
-  call(() => apiClient.get(`/api/feed?${cursorQuery('before', before, limit)}`), 'No se ha podido cargar el inicio')
+  call(() => apiClient.get(`/api/feed?${cursorQuery('before', before, limit)}`), i18n.t('serviceErrors.posts.feed'))
     .then(toPage)
 
 /** Search grid: posts with a photo to discover what she does not follow. */
 export const getExplorePostsRequest = (before = null, limit = 21) =>
-  call(() => apiClient.get(`/api/explore/posts?${cursorQuery('before', before, limit)}`), 'No se han podido cargar las publicaciones')
+  call(() => apiClient.get(`/api/explore/posts?${cursorQuery('before', before, limit)}`), i18n.t('serviceErrors.posts.list'))
     .then(toPage)
 
 /** T50b: like or unlike a comment. Idempotent; both answer { likedByMe, likeCount } as they are after the call. */
 export const likeCommentRequest = (postId, commentId) =>
   call(() => apiClient.put(`/api/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/like`, {}),
-    'No se ha podido dar me gusta')
+    i18n.t('serviceErrors.posts.like'))
 
 export const unlikeCommentRequest = (postId, commentId) =>
   call(() => apiClient.delete(`/api/posts/${encodeURIComponent(postId)}/comments/${encodeURIComponent(commentId)}/like`),
-    'No se ha podido quitar el me gusta')
+    i18n.t('serviceErrors.posts.unlike'))
 
 /** Idempotent: both answer { likedByMe, likeCount } as they are after the call. */
 export const likePostRequest = (id) =>
-  call(() => apiClient.put(`/api/posts/${encodeURIComponent(id)}/like`, {}), 'No se ha podido dar me gusta')
+  call(() => apiClient.put(`/api/posts/${encodeURIComponent(id)}/like`, {}), i18n.t('serviceErrors.posts.like'))
 
 export const unlikePostRequest = (id) =>
-  call(() => apiClient.delete(`/api/posts/${encodeURIComponent(id)}/like`), 'No se ha podido quitar el me gusta')
+  call(() => apiClient.delete(`/api/posts/${encodeURIComponent(id)}/like`), i18n.t('serviceErrors.posts.unlike'))
 
 /** Oldest first; `after` is the nextBefore of the previous page. */
 export const getCommentsRequest = (id, after = null, limit = 20) =>
-  call(() => apiClient.get(`/api/posts/${encodeURIComponent(id)}/comments?${cursorQuery('after', after, limit)}`), 'No se han podido cargar los comentarios')
+  call(() => apiClient.get(`/api/posts/${encodeURIComponent(id)}/comments?${cursorQuery('after', after, limit)}`), i18n.t('serviceErrors.posts.comments'))
     .then(toPage)
 
 export const createCommentRequest = (id, body) =>
-  call(() => apiClient.post(`/api/posts/${encodeURIComponent(id)}/comments`, { body }), 'No se ha podido comentar')
+  call(() => apiClient.post(`/api/posts/${encodeURIComponent(id)}/comments`, { body }), i18n.t('serviceErrors.posts.comment'))
 
 export const deleteCommentRequest = (id, commentId) =>
-  call(() => apiClient.delete(`/api/posts/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`), 'No se ha podido eliminar el comentario')
+  call(() => apiClient.delete(`/api/posts/${encodeURIComponent(id)}/comments/${encodeURIComponent(commentId)}`), i18n.t('serviceErrors.posts.deleteComment'))

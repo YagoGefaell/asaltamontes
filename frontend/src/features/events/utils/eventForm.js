@@ -1,5 +1,9 @@
 // Event form: initial values, validation mirroring the API (CreateEventDto / UpdateEventDto) and request payloads.
 // Dates are typed as local wall time ("2026-11-02T09:30") and mean that time in the event's timezone.
+import i18n from '../../../i18n/index.js'
+
+// Read at call time, so the message is in the language active when she submits (T131)
+const t = (key, values) => i18n.t(`eventForm.errors.${key}`, values)
 
 export const TITLE_MAX = 120
 export const DESCRIPTION_MAX = 4000
@@ -160,72 +164,72 @@ const toNumber = (text) => (String(text).trim() === '' ? null : Number(String(te
 export function validateEventForm(values, { timeZone = values.timezone || browserTimeZone(), now = new Date(), original = null } = {}) {
   const errors = {}
   const title = values.title.trim()
-  if (!title) errors.title = 'El título es obligatorio'
-  else if (title.length > TITLE_MAX) errors.title = `El título no puede superar los ${TITLE_MAX} caracteres`
+  if (!title) errors.title = t('titleRequired')
+  else if (title.length > TITLE_MAX) errors.title = t('titleMax', { max: TITLE_MAX })
 
-  if (values.description.length > DESCRIPTION_MAX) errors.description = `La descripción no puede superar los ${DESCRIPTION_MAX} caracteres`
-  if (!values.type) errors.type = 'El tipo de evento es obligatorio'
+  if (values.description.length > DESCRIPTION_MAX) errors.description = t('descriptionMax', { max: DESCRIPTION_MAX })
+  if (!values.type) errors.type = t('typeRequired')
 
   const startsIso = zonedLocalToIso(values.startsAt, timeZone)
   // T64a: day and time are two fields, so one of them can be missing ("2026-12-08T" / "T19:30")
   const [startDate, startTime] = (values.startsAt || '').split('T')
-  if (!startDate) errors.startsAt = 'La fecha de inicio es obligatoria'
-  else if (!startTime) errors.startsAt = 'Falta la hora'
-  else if (!startsIso) errors.startsAt = 'Fecha de inicio no válida'
+  if (!startDate) errors.startsAt = t('startRequired')
+  else if (!startTime) errors.startsAt = t('timeRequired')
+  else if (!startsIso) errors.startsAt = t('startInvalid')
   else if (new Date(startsIso) <= now && (!original || values.startsAt !== original.startsAt || values.timezone !== original.timezone)) {
-    errors.startsAt = 'El evento tiene que empezar en el futuro'
+    errors.startsAt = t('startPast')
   }
 
   if (values.endsAt) {
     const endsIso = zonedLocalToIso(values.endsAt, timeZone)
-    if (!endsIso) errors.endsAt = 'Fecha de fin no válida'
-    else if (startsIso && new Date(endsIso) <= new Date(startsIso)) errors.endsAt = 'El evento tiene que terminar después de empezar'
+    if (!endsIso) errors.endsAt = t('endInvalid')
+    else if (startsIso && new Date(endsIso) <= new Date(startsIso)) errors.endsAt = t('endBeforeStart')
   }
 
-  if (values.meetingPointName.length > MEETING_POINT_MAX) errors.meetingPointName = `El punto de encuentro no puede superar los ${MEETING_POINT_MAX} caracteres`
-  if (values.city.length > CITY_MAX) errors.city = `La ciudad no puede superar los ${CITY_MAX} caracteres`
+  if (values.meetingPointName.length > MEETING_POINT_MAX) errors.meetingPointName = t('meetingPointMax', { max: MEETING_POINT_MAX })
+  if (values.city.length > CITY_MAX) errors.city = t('cityMax', { max: CITY_MAX })
 
   // The point is set through the map, so both or none always hold; the check mirrors the API anyway
-  if ((values.latitude == null) !== (values.longitude == null)) errors.location = 'Indica latitud y longitud, o ninguna de las dos'
+  if ((values.latitude == null) !== (values.longitude == null)) errors.location = t('latLng')
   else if (values.latitude != null && (values.latitude < -90 || values.latitude > 90 || values.longitude < -180 || values.longitude > 180)) {
-    errors.location = 'Ubicación no válida'
+    errors.location = t('locationInvalid')
   }
 
   const distance = toNumber(values.distanceKm)
-  if (distance != null && (Number.isNaN(distance) || distance < 0.1)) errors.distanceKm = 'La distancia debe ser positiva'
-  else if (distance != null && distance > 9999.9) errors.distanceKm = 'Distancia no válida'
+  if (distance != null && (Number.isNaN(distance) || distance < 0.1)) errors.distanceKm = t('distancePositive')
+  else if (distance != null && distance > 9999.9) errors.distanceKm = t('distanceInvalid')
 
   const elevation = toNumber(values.elevationGainM)
-  if (elevation != null && (!Number.isInteger(elevation) || elevation < 0)) errors.elevationGainM = 'El desnivel no puede ser negativo'
-  else if (elevation != null && elevation > 20000) errors.elevationGainM = 'Desnivel no válido'
+  if (elevation != null && (!Number.isInteger(elevation) || elevation < 0)) errors.elevationGainM = t('elevationNegative')
+  else if (elevation != null && elevation > 20000) errors.elevationGainM = t('elevationInvalid')
 
   const capacity = toNumber(values.capacity)
-  if (capacity != null && (!Number.isInteger(capacity) || capacity < 1)) errors.capacity = 'Debe haber al menos una plaza'
-  else if (capacity != null && capacity > 500) errors.capacity = 'Como máximo 500 plazas'
+  if (capacity != null && (!Number.isInteger(capacity) || capacity < 1)) errors.capacity = t('capacityMin')
+  else if (capacity != null && capacity > 500) errors.capacity = t('capacityMax')
 
   if (values.visibility === 'COMMUNITY' && !values.communityId) errors.communityId = 'Un evento solo para miembros necesita una comunidad'
 
   const duration = toNumber(values.durationMin)
-  if (duration != null && (!Number.isInteger(duration) || duration < 1)) errors.durationMin = 'La duración debe ser de al menos un minuto'
-  else if (duration != null && duration > DURATION_MAX) errors.durationMin = 'Como máximo una semana'
+  if (duration != null && (!Number.isInteger(duration) || duration < 1)) errors.durationMin = t('durationMin')
+  else if (duration != null && duration > DURATION_MAX) errors.durationMin = t('durationMax')
 
   const paceMin = toNumber(values.paceMinSPerKm)
   const paceMax = toNumber(values.paceMaxSPerKm)
-  if (paceMin != null && paceMax != null && paceMin > paceMax) errors.pace = 'El ritmo más rápido no puede ser mayor que el más lento'
+  if (paceMin != null && paceMax != null && paceMin > paceMax) errors.pace = t('pace')
 
-  for (const [name, max, message] of [
-    ['whatToBring', WHAT_TO_BRING_MAX, '«Qué llevar»'],
-    ['stopNote', STOP_NOTE_MAX, 'La parada'],
-    ['regroupPoint', REGROUP_POINT_MAX, 'El punto de reagrupamiento'],
+  for (const [name, max] of [
+    ['whatToBring', WHAT_TO_BRING_MAX],
+    ['stopNote', STOP_NOTE_MAX],
+    ['regroupPoint', REGROUP_POINT_MAX],
   ]) {
-    if ((values[name] ?? '').length > max) errors[name] = `${message} no puede superar los ${max} caracteres`
+    if ((values[name] ?? '').length > max) errors[name] = t(`${name}Max`, { max })
   }
 
-  for (const [name, label] of [['routeUrl', 'de la ruta'], ['externalUrl', 'de inscripción']]) {
+  for (const name of ['routeUrl', 'externalUrl']) {
     const link = values[name].trim()
     if (!link) continue
-    if (link.length > LINK_MAX) errors[name] = `El enlace ${label} no puede superar los ${LINK_MAX} caracteres`
-    else if (!/^https:\/\/[^\s]+$/.test(link)) errors[name] = `El enlace ${label} debe empezar por https://`
+    if (link.length > LINK_MAX) errors[name] = t(`${name}Max`, { max: LINK_MAX })
+    else if (!/^https:\/\/[^\s]+$/.test(link)) errors[name] = t(`${name}Https`)
   }
   return errors
 }
@@ -243,11 +247,11 @@ const isUndefinedPlace = (name) => {
  */
 export function missingToPublish(values) {
   const missing = {}
-  if (values.latitude == null || values.longitude == null) missing.meetingPoint = 'Marca el punto en el mapa'
-  if (isUndefinedPlace(values.meetingPointName)) missing.meetingPointName = 'Escribe el punto de encuentro'
-  if (toNumber(values.distanceKm) == null) missing.distanceKm = 'Indica la distancia'
-  if (!values.level) missing.level = 'Elige el nivel'
-  if (!values.terrain) missing.terrain = 'Elige el terreno'
+  if (values.latitude == null || values.longitude == null) missing.meetingPoint = t('missingMeetingPoint')
+  if (isUndefinedPlace(values.meetingPointName)) missing.meetingPointName = t('missingMeetingPointName')
+  if (toNumber(values.distanceKm) == null) missing.distanceKm = t('missingDistance')
+  if (!values.level) missing.level = t('missingLevel')
+  if (!values.terrain) missing.terrain = t('missingTerrain')
   return missing
 }
 

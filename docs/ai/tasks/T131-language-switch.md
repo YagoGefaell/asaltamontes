@@ -1,6 +1,6 @@
 # T131 — Cambiar el idioma de la aplicación (español e inglés, base para más)
 
-- **Estado:** en curso (T131a y la parte 1 de T131c hechas; T131b parte 1 en revisión)
+- **Estado:** en curso (T131a, T131b y T131c parte 1 hechas: la interfaz entera está en los dos idiomas; falta T131c parte 2, los errores del servidor de los demás dominios)
 - **Fase:** 7 — idiomas
 - **Depende de:** — (mejor después del bloque 6: T124–T128 tocan textos de las mismas pantallas)
 - **Rama sugerida:** `feat/T131a-i18n-base`, `feat/T131b-i18n-screens`, `feat/T131c-i18n-server`
@@ -50,7 +50,15 @@ Yago mergeó la ficha (#588) sin responder a las preguntas: se aplica la propues
   - Ajustes y acceso que dejó T131a: Editar perfil, Notificaciones y Comprobar los avisos (con `pushDiagnosis.js`, `usePushPermission.js`, `webPush.js`), Crear contraseña, Eliminar cuenta y la vuelta de Google, Verificar email (`VerifyEmailPanel`, `VerifyEmail`, `VerifyEmailRequired`), Instalar app, Versión de la app, Enviar feedback, `RegisterFromGoogle`, `ConfirmEmailChange`, `AccountDeleted`.
   - Compartidos que salen en esas pantallas (los valores por defecto, sin cambiar a quien ya pasa su texto): `LoadMore`, `RowsSkeleton`, `ConfirmSheet`, `OverflowMenu`, `SearchField`, `ImageUploader`/`AvatarUploader` y los errores de `media.service.js`, `VerifiedBadge`, `UserCard`, `ProfileFollowButton`/`FollowUserButton`, `CommunityJoinButton`, `CommunityRequestButton`, y `formatWait` de `communityErrors.js`.
   - El aviso «Podrás escribir más cuando acepte tu mensaje» lo manda también el servidor (en español hasta T131c): Mensajes lo compara con los dos textos para no mostrarlo dos veces.
-- **Parte 2 (pendiente):** Inicio, Quedadas (calendario, mapa, ficha, crear/editar, `EventForm.jsx` con su `es` fijo, `eventFormat.js` `EVENT_TYPES`), Comunidades (y el resto de `communityErrorMessage`), Perfil, publicaciones (`PostCard`, comentarios, crear publicación), denuncias, `PushPermissionCard` de Inicio, `ConnectionNotice` (lo toca T127) y lo que quede de avisos y estados vacíos.
+- **Parte 2 (`feat/T131b-i18n-screens-2`) hecha.** Con ella la interfaz queda completa en inglés salvo el panel de administración (fuera de alcance), los textos legales (D-084.4) y los errores del servidor que aún no tienen clave (T131c parte 2):
+  - Inicio: cabecera, filas de sugerencias, `PushPermissionCard`, «Primeros pasos» (`FirstStepsCard`), «Próximas cerca de ti» y «¿Fuiste a…?».
+  - Quedadas: calendario (iniciales de los días, «Hoy/Mañana», estados vacíos), mapa, tarjeta (`EventCard`: «Vas tú y 3 más van · 6 de 12», plurales), ficha (`EventDetail` y sus piezas: barra de acción, serie, «¿Fuiste?», «¿Quién fue?», fotos, compartir, calendario, chat), recuerdo, página pública, crear/editar (`EventForm.jsx` con su `es` fijo → `intlLocale()`, `eventForm.js`, `eventFormSteps.js`, `organizerOptions.js`), `eventFormat.js` (`EVENT_TYPES`, niveles, terrenos, «Este domingo 9:00», «¡Te esperamos…!», duración, «Se repite cada…»).
+  - Comunidades: lista, ficha (capitanas, destacados, muro, últimas quedadas), miembros, crear (y comunidades cerca), ajustes de la comunidad, editar, moderación (miembros, expulsadas, solicitudes, registro con `moderationLog.js`), verificación y cifras (`weekLabel.js`), y el resto de `communityErrorMessage`.
+  - Perfil propio y ajeno: cabecera, menú, secciones, listas de seguidoras/siguiendo, quedadas organizadas y a las que fue, comunidades.
+  - Publicaciones (tarjeta, comentarios, fotos, crear y ver una) y denuncias (formulario, pantalla, `ReportMenu`, motivos).
+  - Los mensajes de reserva de los servicios (`events`, `eventPhotos`, `places`, `communities`, `posts`, `users`), que salen cuando el servidor no da texto.
+  - Los mapas de etiquetas que se importan como constantes (`EVENT_TYPES`, `EVENT_LEVELS`, `STEPS`…) leen el diccionario al usarse (`i18n/labels.js`), así que siguen el cambio de idioma sin recargar.
+  - El español se ve igual que antes. Los tests existentes siguen en español; un test por dominio monta una pantalla en inglés (calendario, comunidades, ficha de comunidad, perfil, inicio).
 ### T131c — Servidor
 - Errores para la usuaria: `MessageSource` de Spring con `messages_es.properties` / `messages_en.properties` y `Accept-Language` (el front lo envía desde `lib/api-client.js` con el idioma activo). Las excepciones de dominio pasan una clave en lugar del texto; el manejador global resuelve el texto. Hacerlo por dominios, sin tocar el diseño de la autenticación (D-012): en `auth` solo cambia de dónde sale el texto; el mensaje de acceso sigue sin distinguir usuaria inexistente de contraseña mala (pasar `security-reviewer`).
 - Push y correos: `PushContentFactory` y las plantillas de correo usan el `locale` guardado de la destinataria.

@@ -5,6 +5,7 @@ import EventCard from "../../features/events/components/EventCard";
 import { EVENT_ORIGINS } from "../../features/events/utils/eventOrigins.js";
 import CommunityPastEvents from "./CommunityPastEvents";
 import { useCommunityPastEvents } from "../../features/communities/hooks/useCommunityPastEvents";
+import { useTranslation } from "react-i18next";
 
 /**
  * T65a (C-1, V-4): what the page says at a glance below the header: the next event (with «Voy») and then the last
@@ -12,6 +13,7 @@ import { useCommunityPastEvents } from "../../features/communities/hooks/useComm
  * says so instead of a gap (T114, C-3). The captains, the city and the seal are in the header (CommunityCaptains, CommunityFacts).
  */
 export default function CommunityHighlights({ community, eventsSection }) {
+  const { t } = useTranslation();
   const { items, loading, error, retry } = eventsSection;
   const next = items[0];
   const past = useCommunityPastEvents(community);
@@ -20,20 +22,20 @@ export default function CommunityHighlights({ community, eventsSection }) {
   return (
     <>
       {(loading || error || next) && (
-        <section className="cp-next" aria-label="Próxima quedada">
-          <h2 className="cp-heading">Próxima quedada</h2>
+        <section className="cp-next" aria-label={t("communities.nextEvent")}>
+          <h2 className="cp-heading">{t("communities.nextEvent")}</h2>
           {loading && <Skeleton height="104px" />}
           {!loading && error && (
             <div className="pf-error" role="alert">
               <p>{error}</p>
-              <Button variant="outline" size="small" onClick={retry}>Reintentar</Button>
+              <Button variant="outline" size="small" onClick={retry}>{t("offline.retry")}</Button>
             </div>
           )}
           {!loading && !error && <EventCard event={next} origin={EVENT_ORIGINS.COMMUNITY} />}
         </section>
       )}
 
-      {noEvents && <EmptyNote text="Aún no hay quedadas." className="cp-none" />}
+      {noEvents && <EmptyNote text={t("community.noEvents")} className="cp-none" />}
 
       <CommunityPastEvents section={past} />
     </>

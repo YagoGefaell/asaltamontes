@@ -1,3 +1,4 @@
+import i18n from '../../../i18n/index.js'
 // Place search for the meeting point (D-024): Photon, a geocoder over OpenStreetMap data, called from the browser.
 // No key; komoot's public instance is fine for the demo, with real traffic it must be self-hosted or replaced.
 
@@ -40,7 +41,7 @@ export async function searchPlaces(query, { near = null, layer = null, signal } 
     params.set('lon', String(near.longitude))
   }
   const response = await fetch(`${PHOTON_URL}?${params}`, { signal })
-  if (!response.ok) throw new Error('No se pudo buscar el lugar')
+  if (!response.ok) throw new Error(i18n.t("serviceErrors.places.search"))
   const data = await response.json()
   return (data.features || [])
     .map(toPlace)
@@ -58,7 +59,7 @@ export async function zoneAt({ latitude, longitude }, { signal } = {}) {
   const near = { latitude: Number(latitude.toFixed(2)), longitude: Number(longitude.toFixed(2)) }
   const params = new URLSearchParams({ lat: String(near.latitude), lon: String(near.longitude), limit: '1' })
   const response = await fetch(`${PHOTON_REVERSE_URL}?${params}`, { signal })
-  if (!response.ok) throw new Error('No se pudo saber tu ciudad')
+  if (!response.ok) throw new Error(i18n.t("serviceErrors.places.city"))
   const [feature] = (await response.json()).features || []
   const p = feature?.properties || {}
   const city = cleanCity(p.type === 'city' ? p.name : p.city || p.town || p.village || p.county)
@@ -91,7 +92,7 @@ export async function locateCity(name, { signal, near = null } = {}) {
     params.set('lon', String(near.longitude))
   }
   const response = await fetch(`${PHOTON_URL}?${params}`, { signal })
-  if (!response.ok) throw new Error('No se pudo localizar la ciudad')
+  if (!response.ok) throw new Error(i18n.t("serviceErrors.places.locate"))
   const [feature] = (await response.json()).features || []
   const [longitude, latitude] = feature?.geometry?.coordinates || []
   const centre = Number.isFinite(latitude) && Number.isFinite(longitude) ? { latitude, longitude } : null

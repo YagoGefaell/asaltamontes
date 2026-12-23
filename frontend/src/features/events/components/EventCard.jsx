@@ -11,6 +11,7 @@ import { EventIcon, LevelBars } from './EventIcons.jsx'
 import LiveLabel from './LiveLabel.jsx'
 import { originState } from '../utils/eventOrigins.js'
 import './EventCard.css'
+import { useTranslation } from 'react-i18next'
 
 const MAX_AVATARS = 3
 const TERRAIN_ICONS = { ROAD: 'road', TRACK: 'track', TRAIL: 'mountain', MIXED: 'mixed' }
@@ -24,10 +25,11 @@ function Main({ asLink, to, state, className, children }) {
 }
 
 function Organizer({ event }) {
+  const { t } = useTranslation()
   if (event.hostedByCommunity && event.communityName) {
     return (
       <p className="event-card__by">
-        Quedada de <CommunityName name={event.communityName} verified={event.communityVerified} className="event-card__by-name" />
+        {t('events.card.by')} <CommunityName name={event.communityName} verified={event.communityVerified} className="event-card__by-name" />
       </p>
     )
   }
@@ -37,13 +39,14 @@ function Organizer({ event }) {
   if (!name) return null
   return (
     <p className="event-card__by">
-      Quedada de <UserName name={name} verified={event.organizerVerified} className="event-card__by-name" />
+      {t('events.card.by')} <UserName name={name} verified={event.organizerVerified} className="event-card__by-name" />
     </p>
   )
 }
 
 /** Distance · level · terrain · pace, always icon and text (UX-1, UX-2). The compact card keeps the first two. */
 function Chips({ event, compact }) {
+  const { t } = useTranslation()
   const chips = []
   // Compact (272 px, T59b): without the elevation, so the two chips fit without being cut
   const distance = formatDistance(event.distanceKm, compact ? null : event.elevationGainM)
@@ -58,7 +61,7 @@ function Chips({ event, compact }) {
   if (pace) chips.push(<span key="pace" className="event-chip"><EventIcon name="clock" />{pace}</span>)
   const shown = compact ? chips.slice(0, 2) : chips
   if (!compact && event.noOneLeftBehind) {
-    shown.push(<span key="nobody" className="event-chip event-chip--nobody"><EventIcon name="heart" />Nadie se queda atrás</span>)
+    shown.push(<span key="nobody" className="event-chip event-chip--nobody"><EventIcon name="heart" />{t('eventForm.noOneLeftBehind')}</span>)
   }
   if (shown.length === 0) return null
   return <div className={`event-card__chips${compact ? ' event-card__chips--scroll' : ''}`}>{shown}</div>
@@ -69,21 +72,22 @@ function Chips({ event, compact }) {
  * (D-052.4). Without a place limit, no «de N».
  */
 function Who({ event, anon, draft }) {
-  if (draft) return <span className="event-card__who">Solo la ves tú</span>
+  const { t } = useTranslation()
+  if (draft) return <span className="event-card__who">{t('events.card.onlyYou')}</span>
   const count = event.attendeeCount ?? 0
-  const of = event.capacity != null ? ` de ${event.capacity}` : ''
+  const of = event.capacity != null ? ` ${t('events.card.of', { capacity: event.capacity })}` : ''
   const full = isFull(event)
   const preview = anon ? [] : (event.attendeePreview ?? []).slice(0, MAX_AVATARS)
   let text
   if (count === 0) {
-    text = <>Aún no va nadie{of && <> · <b>0{of}</b></>}</>
+    text = <>{t('events.card.nobody')}{of && <> · <b>0{of}</b></>}</>
   } else if (preview.length === 0) {
-    text = <><b>{count}{of}</b> {count === 1 ? 'va' : 'van'}</>
+    text = <><b>{count}{of}</b> {t('events.card.go', { count })}</>
   } else {
     const rest = count - 1
-    const lead = event.myStatus === 'GOING' ? 'Vas tú' : firstName(preview[0])
-    const verb = event.myStatus === 'GOING' ? '' : rest > 0 ? ' van' : ' va'
-    text = <><b>{lead}</b>{rest > 0 ? ` y ${rest} más` : ''}{verb}{of && ` · ${count}${of}`}</>
+    const lead = event.myStatus === 'GOING' ? t('events.card.youLead') : firstName(preview[0])
+    const verb = event.myStatus === 'GOING' ? t('events.card.youVerb', { count }) : ` ${t('events.card.go', { count })}`
+    text = <><b>{lead}</b>{rest > 0 ? ` ${t('events.card.andMore', { count: rest })}` : ''}{verb}{of && ` · ${count}${of}`}</>
   }
   return (
     <>
@@ -96,7 +100,7 @@ function Who({ event, anon, draft }) {
       )}
       <span className={`event-card__who${full ? ' event-card__who--full' : ''}`}>
         {text}
-        {full && ' · completo'}
+        {full && ` · ${t('events.card.full')}`}
       </span>
     </>
   )
@@ -104,6 +108,7 @@ function Who({ event, anon, draft }) {
 
 /** The one action of the card: «Voy» · «Ya vas» · «En espera» · «Lista de espera» · «Organizas», with the detail's join flow. */
 function CardAction({ event, onChange, origin }) {
+  const { t } = useTranslation()
   const currentUser = useAuth()?.currentUser
   const [error, setError] = useState('')
   const { pending, join, leave } = useEventAttendance(event, onChange, { onError: setError, origin })
@@ -114,19 +119,19 @@ function CardAction({ event, onChange, origin }) {
   // BUG-231: over, nothing to do from the card, not even leaving for whoever went (the detail returns FINISHED)
   if (event.finished || event.status === 'FINISHED') return null
   if (currentUser?.username && event.organizerUsername === currentUser.username) {
-    return <span className="event-card__tag"><EventIcon name="flag" />Organizas</span>
+    return <span className="event-card__tag"><EventIcon name="flag" />{t('events.card.organizing')}</span>
   }
   let button
   if (event.myStatus === 'GOING') {
     button = (
-      <button type="button" className="event-card__btn event-card__btn--going" onClick={attempt(leave)} disabled={pending} aria-label="Ya vas. Pulsa para salir de la quedada">
-        Ya vas<EventIcon name="check" />
+      <button type="button" className="event-card__btn event-card__btn--going" onClick={attempt(leave)} disabled={pending} aria-label={t('events.card.goingLabel')}>
+        {t('events.action.going')}<EventIcon name="check" />
       </button>
     )
   } else if (event.myStatus === 'WAITLIST') {
     button = (
-      <button type="button" className="event-card__btn event-card__btn--wait" onClick={attempt(leave)} disabled={pending} aria-label="En lista de espera. Pulsa para salir">
-        En espera
+      <button type="button" className="event-card__btn event-card__btn--wait" onClick={attempt(leave)} disabled={pending} aria-label={t('events.card.waitlistLabel')}>
+        {t('events.action.waiting')}
       </button>
     )
   } else if (hasStarted(event)) {
@@ -136,7 +141,7 @@ function CardAction({ event, onChange, origin }) {
     const full = isFull(event)
     button = (
       <button type="button" className={`event-card__btn ${full ? 'event-card__btn--wait' : 'event-card__btn--primary'}`} onClick={attempt(join)} disabled={pending}>
-        {full ? 'Lista de espera' : 'Voy'}
+        {full ? t('events.action.waitlist') : t('events.action.join')}
       </button>
     )
   }
@@ -161,6 +166,7 @@ function CardAction({ event, onChange, origin }) {
 export default function EventCard({
   event: given, onChange, grouped = false, draft = false, variant = 'full', asLink = true, origin, ofOrganizer = false,
 }) {
+  const { t } = useTranslation()
   const currentUser = useAuth()?.currentUser
   const [own, setOwn] = useState(null)
   const event = !onChange && own?.id === given.id ? own : given
@@ -171,13 +177,13 @@ export default function EventCard({
   const place = ofOrganizer ? null : event.meetingPointName || event.city
   const live = event.inProgress
   // In progress: a quiet «● En curso» in the when line, the block stays the date or time (Yago, PR 463)
-  const when = grouped ? null : live ? `desde las ${time}` : formatWhen(event.startsAt, event.timezone)
+  const when = grouped ? null : live ? t('events.card.since', { time }) : formatWhen(event.startsAt, event.timezone)
   const className = ['event-card', compact && 'event-card--compact', draft && 'event-card--draft']
     .filter(Boolean)
     .join(' ')
 
   let action = null
-  if (draft) action = <span className="event-card__state event-card__state--draft">Borrador</span>
+  if (draft) action = <span className="event-card__state event-card__state--draft">{t('events.card.draft')}</span>
   else if (!anon) action = <CardAction event={event} onChange={onChange ?? setOwn} origin={origin} />
 
   return (

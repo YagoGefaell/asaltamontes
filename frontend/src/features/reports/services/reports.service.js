@@ -1,15 +1,17 @@
 import { apiClient } from '../../../lib/api-client.js'
+import i18n from '../../../i18n/index.js'
 
 export const REPORT_DETAILS_MAX = 1000
 
 export const REPORT_REASONS = [
-  { value: 'SPAM', label: 'Spam o publicidad' },
-  { value: 'HARASSMENT', label: 'Acoso o intimidación' },
-  { value: 'HATE', label: 'Odio o discriminación' },
-  { value: 'INAPPROPRIATE', label: 'Contenido inapropiado' },
-  { value: 'DANGEROUS', label: 'Peligroso o ilegal' },
-  { value: 'FAKE_ACCOUNT', label: 'Cuenta falsa' },
-  { value: 'OTHER', label: 'Otro motivo' },
+  // The label of each one is report.reasons.<value> (T131)
+  { value: 'SPAM' },
+  { value: 'HARASSMENT' },
+  { value: 'HATE' },
+  { value: 'INAPPROPRIATE' },
+  { value: 'DANGEROUS' },
+  { value: 'FAKE_ACCOUNT' },
+  { value: 'OTHER' },
 ]
 
 /**
@@ -21,7 +23,7 @@ export async function createReportRequest({ targetType, target, reason, details 
   try {
     return await apiClient.post('/api/reports', { targetType, target, reason, details: details?.trim() || null })
   } catch (error) {
-    const wrapped = new Error(error.message || 'No se ha podido enviar la denuncia')
+    const wrapped = new Error(error.message || i18n.t('report.errorShort'))
     wrapped.status = error.status
     wrapped.retryAfter = error.retryAfter
     throw wrapped

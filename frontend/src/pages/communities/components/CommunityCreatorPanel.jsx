@@ -13,6 +13,7 @@ import { MEDIA_PURPOSE } from "../../../features/media/services/media.service.js
 import { getNearbyCommunitiesRequest, toPlaceBody } from "../../../features/communities/services/places.service.js";
 import CommunityPlacePicker from "./CommunityPlacePicker.jsx";
 import NearbyCommunities from "./NearbyCommunities.jsx";
+import { useTranslation } from "react-i18next";
 
 /**
  * D-064.3, D-081: the communities near the place she picked. `null` while they load; a failure counts as none, so it
@@ -37,7 +38,8 @@ function useNearbyCommunities(place) {
 }
 
 // Names of the steps, only for the screen reader: the bars show none (as in «Crear quedada»)
-const STEPS = ["Cómo es", "Dónde"];
+// communityForm.steps.<key>
+const STEPS = ["what", "where"];
 
 /**
  * Create a community in two steps (D-081), with the same guided form as «Crear quedada» (T64a, Yago PR 454): the bars
@@ -49,6 +51,7 @@ const CommunityCreatorPanel = ({
   onClose,
   onSubmitCommunity,
 }) => {
+  const { t } = useTranslation();
   const formRef = useRef(null);
   const nameRef = useRef(null);
   const [step, setStep] = useState(0);
@@ -72,7 +75,7 @@ const CommunityCreatorPanel = ({
   const next = () => {
     if (uploadingImage) return;
     if (!communityName.trim()) {
-      setNameError("Escribe el nombre de la comunidad");
+      setNameError(t("communityForm.nameRequired"));
       nameRef.current?.focus();
       return;
     }
@@ -104,7 +107,7 @@ const CommunityCreatorPanel = ({
     }
     if (creatingCommunity) return;
     if (!place) {
-      setError("Elige el lugar de la comunidad.");
+      setError(t("communityForm.placeRequired"));
       return;
     }
     setError(null);
@@ -116,16 +119,16 @@ const CommunityCreatorPanel = ({
         place: toPlaceBody(place),
       });
     } catch (err) {
-      setError(err?.message || "No se pudo crear la comunidad");
+      setError(err?.message || t("communityForm.createError"));
     }
   };
 
   return (
-    <div className="community-creator-page" aria-label="Crear comunidad">
-      <PageHeader title="Crear comunidad" onBack={handleBack} backDisabled={creatingCommunity} backLabel="Volver" />
+    <div className="community-creator-page" aria-label={t("communities.create")}>
+      <PageHeader title={t("communities.create")} onBack={handleBack} backDisabled={creatingCommunity} backLabel={t("events.back")} />
 
       <form className="community-creator-form" onSubmit={handleSubmit} noValidate ref={formRef}>
-        <StepBars steps={STEPS} current={step} onSelect={selectStep} />
+        <StepBars steps={STEPS.map((key) => t(`communityForm.steps.${key}`))} current={step} onSelect={selectStep} />
 
         {step === 0 ? (
           <>
@@ -137,9 +140,9 @@ const CommunityCreatorPanel = ({
               }}
               onUploadingChange={setUploadingImage}
               purpose={MEDIA_PURPOSE.COMMUNITY_COVER}
-              label="Imagen de la comunidad"
-              chooseLabel="Elegir imagen"
-              changeLabel="Cambiar imagen"
+              label={t("communityForm.image")}
+              chooseLabel={t("communityForm.chooseImage")}
+              changeLabel={t("communityForm.changeImage")}
               tapToChoose
               emptyIcon={<FaMountain />}
             />
@@ -148,7 +151,7 @@ const CommunityCreatorPanel = ({
               <Input
                 ref={nameRef}
                 id="community-name-input"
-                label="Nombre de la comunidad"
+                label={t("communityForm.name")}
                 value={communityName}
                 onChange={(event) => {
                   setCommunityName(event.target.value);
@@ -156,17 +159,17 @@ const CommunityCreatorPanel = ({
                 }}
                 error={nameError}
                 maxLength={80}
-                placeholder="Ej.: Trail Girls Madrid"
+                placeholder={t("communityForm.namePlaceholder")}
                 autoFocus
               />
               <Input
                 as="textarea"
                 id="community-description-input"
-                label="Descripción (opcional)"
+                label={t("communityForm.descriptionOptional")}
                 value={communityDescription}
                 onChange={(event) => setCommunityDescription(event.target.value)}
                 maxLength={500}
-                placeholder="Cuéntanos de qué va la comunidad…"
+                placeholder={t("communityForm.descriptionPlaceholder")}
                 rows="4"
               />
             </SectionCard>
@@ -178,7 +181,7 @@ const CommunityCreatorPanel = ({
             </SectionCard>
 
             {place && nearby === null && (
-              <div aria-label="Buscando comunidades cerca">
+              <div aria-label={t("communityForm.lookingNearby")}>
                 <Skeleton width="60%" height="1rem" />
               </div>
             )}
@@ -190,9 +193,9 @@ const CommunityCreatorPanel = ({
           <FormError message={error} />
           {/* Different keys: if React reused «Siguiente» as the submit button, the same tap would also create it */}
           {step === 0 ? (
-            <Button key="next" type="button" onClick={next} disabled={uploadingImage}>Siguiente</Button>
+            <Button key="next" type="button" onClick={next} disabled={uploadingImage}>{t("eventForm.next")}</Button>
           ) : (
-            <Button key="submit" type="submit" loading={creatingCommunity}>Crear comunidad</Button>
+            <Button key="submit" type="submit" loading={creatingCommunity}>{t("communities.create")}</Button>
           )}
         </StepActions>
       </form>

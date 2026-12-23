@@ -77,10 +77,10 @@ function CommunityProfile() {
   if (error || !community) {
     return (
       <div className="community-profile-page">
-        <PageHeader title="Comunidad" onBack={goBack} />
+        <PageHeader title={t("community.title")} onBack={goBack} />
         {offline
           ? <ConnectionNotice title={t("offline.community")} onRetry={refetch} />
-          : <FormError message={error || "Comunidad no encontrada"} />}
+          : <FormError message={error || t("community.notFound")} />}
       </div>
     );
   }
@@ -97,14 +97,14 @@ function CommunityProfile() {
         actions={(
           <>
             {hasSettings && (
-              <button type="button" onClick={() => navigate(communityPath(community, "/settings"))} aria-label="Ir a ajustes de comunidad" title="Ajustes de la comunidad">
+              <button type="button" onClick={() => navigate(communityPath(community, "/settings"))} aria-label={t("community.settingsLabel")} title={t("community.settings")}>
                 <FiSettings aria-hidden="true" />
               </button>
             )}
             {community.role !== "OWNER" && (
               <ReportMenu
                 menuTitle={community.name}
-                actionLabel="Denunciar comunidad"
+                actionLabel={t("community.report")}
                 targetType="COMMUNITY"
                 target={community.slug || community.name}
               />
@@ -113,18 +113,18 @@ function CommunityProfile() {
         )}
       />
 
-      <section className="pf-top" aria-label="Datos de la comunidad">
+      <section className="pf-top" aria-label={t("community.data")}>
         <Avatar src={community.imageUrl} name={community.name} size="xl" />
         <div className="pf-stats">
           {/* T65b (D-053.5): the members open from here, on their own screen */}
-          <button type="button" className="pf-stat" onClick={() => navigate(communityPath(community, "/members"))} aria-label="Ver miembros">
+          <button type="button" className="pf-stat" onClick={() => navigate(communityPath(community, "/members"))} aria-label={t("community.seeMembers")}>
             <span className="pf-stat__count">{community.memberCount || 0}</span>
-            <span className="pf-stat__label">Miembros</span>
+            <span className="pf-stat__label">{t("community.membersTitle")}</span>
           </button>
           <div className="pf-stat">
             <span className="pf-stat__count">{eventsCount}</span>
             {/* T114 (C-2): it counts the upcoming ones only, so the past ones below do not contradict it */}
-            <span className="pf-stat__label">Próximas</span>
+            <span className="pf-stat__label">{t("community.upcoming")}</span>
           </div>
         </div>
       </section>
@@ -133,11 +133,11 @@ function CommunityProfile() {
         <p className="pf-name">
           {community.name}
           {community.verified && <VerifiedBadge />}
-          {community.role === "OWNER" && <span className="pf-role-label">Eres capitana</span>}
+          {community.role === "OWNER" && <span className="pf-role-label">{t("community.youCaptain")}</span>}
         </p>
         {community.description && <p className="pf-bio">{community.description}</p>}
         <CommunityLocation community={community} />
-        {community.visibility === "PRIVATE" && <p className="pf-meta">Comunidad privada</p>}
+        {community.visibility === "PRIVATE" && <p className="pf-meta">{t("community.private")}</p>}
       </div>
 
       <CommunityCaptains community={community} />
@@ -153,15 +153,15 @@ function CommunityProfile() {
           <CommunityJoinButton
             communityId={community.id}
             role={community.role}
-            joinLabel="Unirse"
-            memberLabel="Miembro"
+            joinLabel={t("home.join")}
+            memberLabel={t("home.member")}
             onToggle={handleToggleCommunity}
           />
         )}
         {/* T114 (C-4): what a captain does most, with the community already chosen in the form */}
         {canManage && (
           <Button variant="secondary" onClick={() => navigate(`/events/new?community=${encodeURIComponent(community.id)}`)}>
-            Crear quedada
+            {t("eventEditor.create")}
           </Button>
         )}
       </div>

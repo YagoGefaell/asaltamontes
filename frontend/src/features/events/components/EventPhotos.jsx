@@ -10,12 +10,14 @@ import {
   EVENT_PHOTOS_MAX, EVENT_PHOTOS_PAGE_SIZE, addEventPhotoRequest, deleteEventPhotoRequest, getEventPhotosRequest,
 } from '../services/eventPhotos.service.js'
 import './EventPhotos.css'
+import { useTranslation } from 'react-i18next'
 
 /**
  * T89b (P5): the photos of an event, only for whoever went (`myAttended`). She adds hers (up to 10), removes hers (or
  * any, as who marks the attendance) and opens «Compartir recuerdo», the card to save and share. A photo never says who uploaded it.
  */
 export default function EventPhotos({ event }) {
+  const { t } = useTranslation()
   const went = event.myAttended === true
   const canModerate = Boolean(event.canMarkAttendance)
   const inputRef = useRef(null)
@@ -107,7 +109,7 @@ export default function EventPhotos({ event }) {
     const files = Array.from(e.target.files || [])
     e.target.value = ''
     setError('')
-    if (files.length > room) setError(`Máximo ${EVENT_PHOTOS_MAX} fotos tuyas por quedada`)
+    if (files.length > room) setError(t('events.photos.max', { max: EVENT_PHOTOS_MAX }))
     files.slice(0, Math.max(room, 0)).forEach((file) => {
       const invalid = validateImageFile(file)
       if (invalid) setError(invalid)
@@ -141,19 +143,19 @@ export default function EventPhotos({ event }) {
 
   return (
     <section className="event-detail__section event-photos" aria-labelledby="event-photos-title">
-      <h2 id="event-photos-title" className="event-detail__section-title">Fotos</h2>
+      <h2 id="event-photos-title" className="event-detail__section-title">{t('events.photos.title')}</h2>
       {(photos.length > 0 || uploading > 0) && (
         <ul className="event-photos__grid">
           {Array.from({ length: uploading }, (_, index) => (
-            <li key={`uploading-${index}`} className="event-photos__item event-photos__item--pending" role="progressbar" aria-label="Subiendo foto" />
+            <li key={`uploading-${index}`} className="event-photos__item event-photos__item--pending" role="progressbar" aria-label={t('events.photos.uploading')} />
           ))}
           {photos.map((photo) => (
             <li key={photo.id} className="event-photos__item">
-              <Link to={memoryPath(photo)} className="event-photos__open" aria-label="Compartir recuerdo con esta foto">
+              <Link to={memoryPath(photo)} className="event-photos__open" aria-label={t('events.photos.memoryWith')}>
                 <img src={photo.urls?.thumb || photo.urls?.medium} alt="" loading="lazy" />
               </Link>
               {(photo.mine || canModerate) && (
-                <button type="button" className="event-photos__remove" onClick={() => setDeleting(photo)} aria-label="Borrar foto">
+                <button type="button" className="event-photos__remove" onClick={() => setDeleting(photo)} aria-label={t('events.photos.delete')}>
                   <span aria-hidden="true"><FaTimes /></span>
                 </button>
               )}
@@ -165,24 +167,24 @@ export default function EventPhotos({ event }) {
         // Not LoadMore: its observer would ask again and again while the end is in view
         <div className="event-photos__more-error">
           <FormError message={moreError} />
-          <Button variant="ghost" onClick={loadMore} loading={loadingMore}>Reintentar</Button>
+          <Button variant="ghost" onClick={loadMore} loading={loadingMore}>{t('offline.retry')}</Button>
         </div>
       ) : (
         <LoadMore hasMore={hasMore} loading={loadingMore} onLoadMore={loadMore} />
       )}
       <input ref={inputRef} type="file" accept="image/*" multiple hidden data-testid="event-photos-input" onChange={handleFiles} />
       <div className="event-photos__actions">
-        <Button variant="secondary" onClick={() => inputRef.current?.click()} disabled={room <= 0}>Añadir fotos</Button>
-        <Link to={memoryPath(null)} className="btn secondary medium event-photos__memory">Compartir recuerdo</Link>
+        <Button variant="secondary" onClick={() => inputRef.current?.click()} disabled={room <= 0}>{t('events.photos.add')}</Button>
+        <Link to={memoryPath(null)} className="btn secondary medium event-photos__memory">{t('events.photos.memory')}</Link>
       </div>
       <FormError message={error} />
 
       <ConfirmSheet
         open={Boolean(deleting)}
-        title="Borrar foto"
-        message="Se borrará de la quedada. No se puede deshacer."
-        confirmLabel="Borrar"
-        cancelLabel="Volver"
+        title={t('events.photos.delete')}
+        message={t('events.photos.deleteText')}
+        confirmLabel={t('events.photos.deleteConfirm')}
+        cancelLabel={t('events.back')}
         destructive
         loading={deleteBusy}
         error={deleteError}

@@ -10,20 +10,19 @@ export function formatWait(seconds) {
   return wait('days', Math.ceil(seconds / 86400))
 }
 
-/** Clear Spanish message for the errors of the community screens (T19b): 403, 404, 429 and the rest. */
-export function communityErrorMessage(error, fallback = 'No se pudo completar la acción.') {
+/** Clear message for the errors of the community screens (T19b): 403, 404, 429 and the rest, in the active language (T131). */
+export function communityErrorMessage(error, fallback) {
+  const t = (key, values) => i18n.t(`communityErrors.${key}`, values)
   const status = error?.status
   if (status === 429) {
     const wait = formatWait(error.retryAfter)
-    return wait
-      ? `Has hecho esta solicitud hace poco. Podrás volver a intentarlo en ${wait}.`
-      : 'Has hecho esta solicitud hace poco. Inténtalo de nuevo más tarde.'
+    return wait ? t('tooManyWait', { wait }) : t('tooMany')
   }
-  if (status === 403) return error.message || 'No tienes permiso para hacer esto.'
-  if (status === 404) return 'Esto ya no existe o no tienes permiso para gestionarlo. Recarga la página.'
-  if (status === 401) return 'Tu sesión ha caducado. Vuelve a iniciar sesión.'
-  if (error?.code === 'NETWORK_ERROR' || error?.code === 'TIMEOUT') return 'Sin conexión con el servidor. Inténtalo de nuevo.'
-  return error?.message || fallback
+  if (status === 403) return error.message || t('forbidden')
+  if (status === 404) return t('notFound')
+  if (status === 401) return t('session')
+  if (error?.code === 'NETWORK_ERROR' || error?.code === 'TIMEOUT') return t('offline')
+  return error?.message || fallback || t('fallback')
 }
 
 /** Staff = owner or moderator. */

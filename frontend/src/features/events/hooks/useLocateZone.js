@@ -2,13 +2,12 @@ import { useState } from 'react'
 import { zoneAt } from '../services/places.service.js'
 import { setHomeZoneRequest } from '../../users/services/users.service.js'
 import { useAuth } from '../../auth/hooks/useAuth.js'
+import i18n from '../../../i18n/index.js'
 
 export const canLocate = () => typeof window !== 'undefined' && window.isSecureContext && 'geolocation' in navigator
 
-const LOCATE_ERRORS = {
-  1: 'Has denegado el permiso de ubicación. Puedes escribir tu zona en Editar perfil.',
-  default: 'No se ha podido saber tu zona. Puedes escribirla en Editar perfil.',
-}
+// 1: permission denied; read when shown, so it follows the active language (T131)
+const locateError = (code) => i18n.t(code === 1 ? 'events.locateZone.denied' : 'events.locateZone.error')
 
 function currentPosition() {
   return new Promise((resolve, reject) => {
@@ -33,12 +32,12 @@ export function useLocateZone(onSaved) {
     try {
       const coords = await currentPosition()
       const zone = await zoneAt({ latitude: coords.latitude, longitude: coords.longitude })
-      if (!zone) throw new Error(LOCATE_ERRORS.default)
+      if (!zone) throw new Error(locateError())
       const me = await setHomeZoneRequest(zone)
       setCurrentUser?.((previous) => (previous ? { ...previous, city: me?.city ?? zone.city, homeZone: me?.homeZone ?? zone } : previous))
       onSaved?.()
     } catch (err) {
-      setError(LOCATE_ERRORS[err?.code] || LOCATE_ERRORS.default)
+      setError(locateError(err?.code))
     } finally {
       setLocating(false)
     }

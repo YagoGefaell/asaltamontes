@@ -7,6 +7,7 @@ import { ConversationsContext } from '../../features/messages/hooks/conversation
 import { getRecommendedCommunitiesRequest } from '../../features/communities/services/communities.service'
 import { getFeedRequest } from '../../features/posts/services/posts.service'
 import { getRecommendedUsersRequest } from '../../features/users/services/users.service'
+import i18n from '../../i18n/index.js'
 
 vi.mock('../../features/communities/services/communities.service', () => ({
   getRecommendedCommunitiesRequest: vi.fn(),
@@ -145,6 +146,20 @@ describe('Home content', () => {
     expect(document.querySelectorAll('.home-rail')).toHaveLength(2)
     expect(screen.getByRole('heading', { name: 'Usuarias para seguir' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Comunidades recomendadas' })).toBeTruthy()
+  })
+
+  it('speaks English when the interface is in English (T131)', async () => {
+    i18n.changeLanguage('en')
+    getRecommendedUsersRequest.mockResolvedValue({ items: [{ username: 'cris', fullName: 'Cris Gil', isFollowing: false }], nextBefore: null })
+    getRecommendedCommunitiesRequest.mockResolvedValue({ items: [
+      { id: 'c2', name: 'Valkirias', slug: 'valkirias', city: null, memberCount: 3, role: null },
+    ], nextBefore: null })
+    getFeedRequest.mockResolvedValue({ items: posts(0, 11), nextBefore: null })
+    renderHome({ messages: 2 })
+    expect(await screen.findByRole('heading', { name: 'People to follow' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Recommended communities' })).toBeTruthy()
+    expect(screen.getByText('3 members')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Messages, 2 unread' })).toBeTruthy()
   })
 })
 
