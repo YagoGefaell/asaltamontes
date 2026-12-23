@@ -169,7 +169,7 @@ function CreateEvent() {
   }
 
   return (
-    <div className="event-detail">
+    <div className="event-detail event-editor">
       <Header title="Crear quedada" beforeLeave={keepDraft} />
       {copy === 'loading' ? (
         <div className="event-detail--loading">
@@ -282,7 +282,7 @@ function EditEvent({ id }) {
   }
 
   return (
-    <div className="event-detail">
+    <div className="event-detail event-editor">
       <Header
         title={event?.status === 'DRAFT' ? 'Editar borrador' : 'Editar quedada'}
         beforeLeave={() => onLeaveRef.current?.()}

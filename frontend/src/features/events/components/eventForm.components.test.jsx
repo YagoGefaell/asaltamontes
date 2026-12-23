@@ -258,7 +258,7 @@ describe('EventForm', () => {
     setStart('2999-01-02T09:30')
     await goToStep(2)
     fireEvent.click(screen.getByText('mapa'))
-    expect(screen.getByText('40.50000, -3.70000')).toBeInTheDocument()
+    expect(screen.getByText('Punto marcado en el mapa')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ title: 'Rodaje', latitude: 40.5, longitude: -3.7 }))
   })
@@ -278,7 +278,7 @@ describe('EventForm', () => {
     fireEvent.click(option)
     expect(field).toHaveValue('Centro Comercial Vialia')
     expect(screen.getByLabelText('Ciudad')).toHaveValue('Vigo')
-    expect(screen.getByText('42.23380, -8.71140')).toBeInTheDocument()
+    expect(screen.getByText('Punto marcado en el mapa')).toBeInTheDocument()
     expect(screen.getByText('mapa centrado en 42.2338, -8.7114')).toBeInTheDocument()
     expect(screen.queryByRole('listbox')).toBeNull()
 
@@ -349,7 +349,7 @@ describe('EventForm', () => {
       await renderForm()
       await goToStep(2)
       fireEvent.click(screen.getByRole('button', { name: 'Usar mi ubicación' }))
-      expect(screen.getByText('42.23457, -8.71235')).toBeInTheDocument()
+      expect(screen.getByText('Punto marcado en el mapa')).toBeInTheDocument()
       expect(screen.getByText('mapa centrado en 42.234568, -8.712346')).toBeInTheDocument()
     })
 
@@ -379,11 +379,14 @@ describe('EventForm', () => {
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }))
   })
 
-  it('removes the point', async () => {
+  it('says the point is marked, without coordinates, and removes it (T125)', async () => {
     await renderForm({ initial: { ...EMPTY_FORM, latitude: 40.5, longitude: -3.7 } })
     await goToStep(2)
+    expect(screen.getByText('Punto marcado en el mapa')).toBeInTheDocument()
+    expect(screen.queryByText(/40\.5\d*, -3\.7/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Quitar punto' }))
-    expect(screen.queryByText('40.50000, -3.70000')).not.toBeInTheDocument()
+    expect(screen.queryByText('Punto marcado en el mapa')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Quitar punto' })).toBeNull()
   })
 
   it('each way of organizing sets the community and who signs it, with one tap (T73)', async () => {
@@ -674,7 +677,7 @@ describe('EventForm', () => {
       fireEvent.click(screen.getByRole('button', { name: /Último: Castrelos/ }))
       expect(screen.getByRole('combobox', { name: 'Lugar' })).toHaveValue('Castrelos')
       expect(screen.getByLabelText('Ciudad')).toHaveValue('Vigo')
-      expect(screen.getByText('42.21000, -8.73000')).toBeInTheDocument()
+      expect(screen.getByText('Punto marcado en el mapa')).toBeInTheDocument()
       // Already there: the chip goes
       expect(screen.queryByRole('button', { name: /Último:/ })).toBeNull()
     })
