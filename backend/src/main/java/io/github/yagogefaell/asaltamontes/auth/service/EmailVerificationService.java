@@ -11,6 +11,7 @@ import io.github.yagogefaell.asaltamontes.auth.domain.AccountTokenPurpose;
 import io.github.yagogefaell.asaltamontes.auth.repository.RefreshSessionRepository;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.MailProperties;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.MailSender;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.OutgoingEmail;
@@ -51,7 +52,7 @@ public class EmailVerificationService {
             }
             String token = tokens.issue(user, AccountTokenPurpose.VERIFY_EMAIL, properties.getTokenTtl());
             String link = baseUrl() + "/verify-email?token=" + token;
-            mailSender.send(AccountEmails.verifyEmail(user.getEmail(), link, properties.getTokenTtl().toHours()));
+            mailSender.send(AccountEmails.verifyEmail(user.getEmail(), link, properties.getTokenTtl().toHours(), AccountEmails.localeOf(user)));
         } catch (RuntimeException e) {
             log.warn("Could not prepare the verification email for user {}: {}", user.getId(), e.getClass().getSimpleName());
         }
@@ -60,7 +61,7 @@ public class EmailVerificationService {
     /** "Resend" from the banner: limited per user (cooldown and hourly cap). */
     public void resend(UserAccount user) {
         if (Boolean.TRUE.equals(user.getIsVerified())) {
-            throw new ConflictException("Tu email ya está verificado");
+            throw new ConflictException(MessageKey.of("auth.email.alreadyVerified"));
         }
         limiter.verificationEmail(user.getId());
         send(user, false);
@@ -70,7 +71,7 @@ public class EmailVerificationService {
     @Transactional
     public void verify(String token) {
         Long userId = tokens.consume(token, AccountTokenPurpose.VERIFY_EMAIL)
-                .orElseThrow(() -> new BadRequestException("El enlace no es válido o ha caducado"));
+                .orElseThrow(() -> new BadRequestException(MessageKey.of("auth.link.invalid")));
         userRepository.findById(userId).ifPresent(user -> user.setIsVerified(true));
     }
 
@@ -99,7 +100,7 @@ public class EmailVerificationService {
             tokens.invalidate(user.getId(), purpose);
         }
         // To the address Google has just proven: if she had signed up in good faith, she learns why her password is gone
-        mailSender.send(AccountEmails.accountClaimedWithGoogle(user.getEmail()));
+        mailSender.send(AccountEmails.accountClaimedWithGoogle(user.getEmail(), AccountEmails.localeOf(user)));
         // Never the address: the id is enough to follow it in the logs
         log.info("Unverified account {} claimed through Google: password removed, sessions revoked", user.getId());
         return true;

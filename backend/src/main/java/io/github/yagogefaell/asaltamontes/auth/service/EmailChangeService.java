@@ -12,6 +12,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.MultipleFieldConflictException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.MailProperties;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.MailSender;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
@@ -41,22 +42,22 @@ public class EmailChangeService {
         limiter.emailChangeRequest(user.getId());
 
         if (user.getPassword() == null) {
-            throw new ConflictException("Tu cuenta entra con Google y no tiene contraseña: no se puede cambiar el email desde aquí");
+            throw new ConflictException(MessageKey.of("auth.email.change.googleOnly"));
         }
         if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
-            throw new ForbiddenException("La contraseña no es correcta");
+            throw new ForbiddenException(MessageKey.of("auth.password.wrong"));
         }
         String newEmail = rawNewEmail.trim();
         if (newEmail.equalsIgnoreCase(user.getEmail())) {
-            throw new MultipleFieldConflictException(Map.of("newEmail", "Ese ya es tu email"));
+            throw MultipleFieldConflictException.of("newEmail", MessageKey.of("auth.email.change.same"));
         }
         if (userRepository.existsByEmailIgnoreCase(newEmail)) {
-            throw new MultipleFieldConflictException(Map.of("newEmail", "Email ya registrado"));
+            throw MultipleFieldConflictException.of("newEmail", MessageKey.of("validation.email.taken"));
         }
         UserActionLimiter.EmailPermit permit = limiter.mayEmail(newEmail, false);
         if (permit == UserActionLimiter.EmailPermit.ADDRESS_LIMIT) {
             // Cannot be used to flood a third party's inbox (BUG-084)
-            throw new ConflictException("Se han enviado ya demasiados correos a ese email. Prueba más tarde");
+            throw new ConflictException(MessageKey.of("auth.email.change.tooMany"));
         }
         if (permit == UserActionLimiter.EmailPermit.SILENT_LIMIT) {
             // Source or whole-app cap: same answer as when it goes out, so the cap is not revealed
@@ -65,8 +66,8 @@ public class EmailChangeService {
 
         String token = tokens.issue(user, AccountTokenPurpose.CHANGE_EMAIL, verificationProperties.getTokenTtl(), newEmail);
         String link = baseUrl() + "/confirm-email-change?token=" + token;
-        mailSender.send(AccountEmails.confirmNewEmail(newEmail, link, verificationProperties.getTokenTtl().toHours()));
-        mailSender.send(AccountEmails.emailChangeRequested(user.getEmail(), AccountEmails.mask(newEmail)));
+        mailSender.send(AccountEmails.confirmNewEmail(newEmail, link, verificationProperties.getTokenTtl().toHours(), AccountEmails.localeOf(user)));
+        mailSender.send(AccountEmails.emailChangeRequested(user.getEmail(), AccountEmails.mask(newEmail), AccountEmails.localeOf(user)));
     }
 
     /** Applies the pending change. Every failure is the same 400. The new address counts as verified: the link proves it. */
@@ -92,11 +93,11 @@ public class EmailChangeService {
         tokens.invalidate(user.getId(), AccountTokenPurpose.RESET_PASSWORD);
         tokens.invalidate(user.getId(), AccountTokenPurpose.VERIFY_EMAIL);
 
-        mailSender.send(AccountEmails.emailChanged(oldEmail, AccountEmails.mask(newEmail)));
+        mailSender.send(AccountEmails.emailChanged(oldEmail, AccountEmails.mask(newEmail), AccountEmails.localeOf(user)));
     }
 
     private static BadRequestException invalidLink() {
-        return new BadRequestException("El enlace no es válido o ha caducado");
+        return new BadRequestException(MessageKey.of("auth.link.invalid"));
     }
 
     private String baseUrl() {

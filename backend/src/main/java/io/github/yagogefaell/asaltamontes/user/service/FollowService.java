@@ -14,6 +14,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.SelfFollowException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.UserNotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.domain.UserFollow;
 import io.github.yagogefaell.asaltamontes.user.dto.FollowRequestDto;
@@ -169,7 +170,7 @@ public class FollowService {
             throw new UserNotFoundException(other.getUsername());
         }
         if (blockService.hasBlocked(requesterId, other.getId())) {
-            throw new ForbiddenException("Desbloquea a esta usuaria para poder seguirla");
+            throw new ForbiddenException(MessageKey.of("user.follow.blocked"));
         }
     }
 

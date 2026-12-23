@@ -1,5 +1,6 @@
 import { API_CONFIG } from '../config/constants.js'
 import { getAccessToken } from '../features/auth/services/auth-token.js'
+import { currentLanguage } from '../i18n/index.js'
 
 class ApiClient {
   constructor(enableAutoRefresh = true, baseURL = API_CONFIG.BASE_URL) {
@@ -38,6 +39,8 @@ class ApiClient {
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
+        // T131c: the server writes its errors in the language of the interface
+        'Accept-Language': currentLanguage(),
         ...authHeader,
         ...extraHeaders,
       },

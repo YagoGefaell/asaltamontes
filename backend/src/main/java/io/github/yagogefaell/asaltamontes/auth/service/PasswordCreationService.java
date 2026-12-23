@@ -16,6 +16,7 @@ import io.github.yagogefaell.asaltamontes.auth.repository.RefreshSessionReposito
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.MultipleFieldConflictException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.MailSender;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
 import io.github.yagogefaell.asaltamontes.push.repository.PushDeviceRepository;
@@ -64,7 +65,7 @@ public class PasswordCreationService {
         // Counted before anything is checked, so it cannot be used to probe codes
         limiter.passwordCreation(principal.getId());
         if (!request.password().equals(request.confirmPassword())) {
-            throw new MultipleFieldConflictException(Map.of("confirmPassword", "Las contraseñas no coinciden"));
+            throw MultipleFieldConflictException.of("confirmPassword", MessageKey.of("validation.password.mismatch"));
         }
         UserAccount user = load(principal);
         if (user.getPassword() != null) {
@@ -82,7 +83,7 @@ public class PasswordCreationService {
             pushDevices.deleteAllOf(user.getId());
             // A reset link asked for before has no password to reset; nothing else is pending for a Google-only account
             tokens.invalidate(user.getId(), AccountTokenPurpose.RESET_PASSWORD);
-            mailSender.send(AccountEmails.passwordCreated(user.getEmail()));
+            mailSender.send(AccountEmails.passwordCreated(user.getEmail(), AccountEmails.localeOf(user)));
         });
     }
 

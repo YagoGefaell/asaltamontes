@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Size;
 
 /** T24g: the new password of a Google-only account and the code of the Google re-authentication that proves it is her. */
 public record CreatePasswordRequest(
-    @NotBlank(message = "Contraseña requerida")
+    @NotBlank(message = "{validation.password.required}")
     @Size(min = PASSWORD_MIN, max = PASSWORD_MAX, message = PASSWORD_SIZE_MESSAGE)
     String password,
 

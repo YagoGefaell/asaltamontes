@@ -364,4 +364,23 @@ class PushDispatcherIT extends AbstractIntegrationTest {
         assertThat(deviceRows(first)).isZero();
         assertThat(deviceRows(second)).isZero();
     }
+
+    /** T131c: in the language she saved in Ajustes → Idioma; without one, Spanish. */
+    @Test
+    void theTextGoesInTheLanguageSavedByEachRecipient() throws Exception {
+        UserAccount ana = testData.createUser();
+        UserAccount bea = testData.createUser();
+        UserAccount cris = testData.createUser();
+        jdbc.update("UPDATE user_profiles SET locale = 'en' WHERE user_id = ?", bea.getId());
+        String beaDevice = device(bea);
+        String crisDevice = device(cris);
+
+        mockMvc.perform(post("/api/users/follow/{u}", bea.getUsername()).with(auth.bearer(ana))).andExpect(status().isOk());
+        mockMvc.perform(post("/api/users/follow/{u}", cris.getUsername()).with(auth.bearer(ana))).andExpect(status().isOk());
+        awaitPush(beaDevice, 1);
+        awaitPush(crisDevice, 1);
+
+        assertThat(pushes.sentTo(beaDevice).get(0).body()).isEqualTo("started following you");
+        assertThat(pushes.sentTo(crisDevice).get(0).body()).isEqualTo("ha empezado a seguirte");
+    }
 }

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiClient, isConnectionError } from './api-client.js'
 import { clearAccessToken, setAccessToken } from '../features/auth/services/auth-token.js'
 import { refreshTokenRequest } from '../features/auth/services/auth.service.js'
+import { setLanguage } from '../i18n/index.js'
 
 vi.mock('../features/auth/services/auth.service.js', () => ({
   refreshTokenRequest: vi.fn(),
@@ -58,6 +59,19 @@ describe('ApiClient', () => {
     expect(headers.Authorization).toBe('Bearer token-123')
     expect(headers['Content-Type']).toBe('application/json')
     expect(headers['X-A']).toBe('1')
+  })
+
+  // T131c: the server answers its errors in the language of the interface
+  it('sends the active language as Accept-Language', async () => {
+    fetchMock.mockImplementation(async () => jsonResponse(200, {}))
+
+    await client.get('/x')
+    setLanguage('en')
+    await client.get('/x')
+    setLanguage('es')
+
+    expect(fetchMock.mock.calls[0][1].headers['Accept-Language']).toBe('es')
+    expect(fetchMock.mock.calls[1][1].headers['Accept-Language']).toBe('en')
   })
 
   it('lets the caller replace Accept and still sends the token', async () => {

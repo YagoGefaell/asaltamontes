@@ -2,12 +2,14 @@ package io.github.yagogefaell.asaltamontes.push.service;
 
 import java.time.Duration;
 import java.time.Instant;
+import io.github.yagogefaell.asaltamontes.common.i18n.ServerMessages;
 import io.github.yagogefaell.asaltamontes.notification.domain.NotificationType;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -139,8 +141,9 @@ public class PushDispatcher {
         String name = blank(message.senderFullName()) ? message.senderUsername() : message.senderFullName();
         String groupName = group ? (String) chat.get(0).get("group_name") : null;
         String chatName = group && groupName == null ? "" : groupName;
-        PushMessage withPreview = content.forChatMessage(message.conversationId(), chatName, name, message.content(), true);
-        PushMessage withoutPreview = content.forChatMessage(message.conversationId(), chatName, name, message.content(), false);
+        // T131c: in the language of each recipient, built once per language and preview setting
+        Map<String, PushMessage> built = new HashMap<>();
+        Map<Long, Locale> locales = new HashMap<>();
 
         // Decided once per recipient, the first time one of her devices shows up: her devices may span two pages
         Map<Long, Boolean> pushes = new HashMap<>();
@@ -158,11 +161,15 @@ public class PushDispatcher {
                     .collect(Collectors.toCollection(HashSet::new));
             if (!fresh.isEmpty()) {
                 decideChatRecipients(fresh, senderId, message.conversationId(), community, pushes, showPreview);
+                loadLocales(fresh, locales);
             }
             List<Outgoing> outgoing = new ArrayList<>();
             for (PushDevice device : page) {
                 if (pushes.get(device.getUserId())) {
-                    outgoing.add(new Outgoing(device, showPreview.getOrDefault(device.getUserId(), true) ? withPreview : withoutPreview));
+                    boolean preview = showPreview.getOrDefault(device.getUserId(), true);
+                    Locale locale = locales.getOrDefault(device.getUserId(), ServerMessages.DEFAULT);
+                    outgoing.add(new Outgoing(device, built.computeIfAbsent(locale.toLanguageTag() + "|" + preview,
+                            k -> content.forChatMessage(message.conversationId(), chatName, name, message.content(), preview, locale))));
                 }
             }
             send(outgoing, "chat", run);
@@ -173,6 +180,15 @@ public class PushDispatcher {
         }
         if (!anyDevice) {
             telemetry.skipped(Skip.NO_DEVICES, 1);
+        }
+    }
+
+    /** T131c: the language saved by each of them; without one (null), Spanish. */
+    private void loadLocales(Set<Long> userIds, Map<Long, Locale> locales) {
+        for (Map<String, Object> row : jdbc.queryForList(
+                "SELECT user_id, locale FROM user_profiles WHERE locale IS NOT NULL AND user_id = ANY(?)",
+                (Object) userIds.toArray(Long[]::new))) {
+            locales.put(((Number) row.get("user_id")).longValue(), ServerMessages.locale((String) row.get("locale")));
         }
     }
 
@@ -227,6 +243,7 @@ public class PushDispatcher {
         // D-044: hiding the preview is global, not only for chats
         Set<Long> hidePreview = new HashSet<>();
         Map<Long, Boolean> visible = new HashMap<>();
+        Map<Long, Locale> locales = new HashMap<>();
         // T55e: the hourly limit of like pushes is decided once per user and target, not once per device
         Map<String, Boolean> likesAllowed = new HashMap<>();
         Run run = new Run();
@@ -241,6 +258,7 @@ public class PushDispatcher {
                 hidePreview.addAll(jdbc.queryForList(
                         "SELECT user_id FROM push_preferences WHERE show_preview = false AND user_id = ANY(?)", Long.class,
                         (Object) fresh.toArray(Long[]::new)));
+                loadLocales(fresh, locales);
             }
             List<Outgoing> outgoing = new ArrayList<>();
             for (PushDevice device : page) {
@@ -248,8 +266,9 @@ public class PushDispatcher {
                     continue;
                 }
                 boolean showPreview = !hidePreview.contains(device.getUserId());
+                Locale locale = locales.getOrDefault(device.getUserId(), ServerMessages.DEFAULT);
                 for (NotificationDto notification : allowedFor(device.getUserId(), byUser.get(device.getUserId()), likesAllowed)) {
-                    outgoing.add(new Outgoing(device, content.forNotification(notification, showPreview)));
+                    outgoing.add(new Outgoing(device, content.forNotification(notification, showPreview, locale)));
                 }
             }
             send(outgoing, "notification", run);

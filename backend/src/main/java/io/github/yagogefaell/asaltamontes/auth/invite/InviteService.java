@@ -29,6 +29,7 @@ import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidInviteException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.NotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.common.pagination.OpaqueCursor;
 import io.github.yagogefaell.asaltamontes.community.dto.CursorPageDto;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
@@ -158,9 +159,9 @@ public class InviteService {
     @Transactional
     public void revoke(UserAccount actor, UUID publicId) {
         requireAdmin(actor);
-        Long id = codes.findIdByPublicId(publicId).orElseThrow(() -> new NotFoundException("Invitación no encontrada"));
+        Long id = codes.findIdByPublicId(publicId).orElseThrow(() -> new NotFoundException(MessageKey.of("invite.notFound")));
         if (codes.revoke(id, Instant.now()) == 0) {
-            throw new ConflictException("La invitación ya está revocada");
+            throw new ConflictException(MessageKey.of("invite.alreadyRevoked"));
         }
         audit(actor.getId(), AdminAction.INVITE_REVOKED, publicId, null);
     }
@@ -191,7 +192,7 @@ public class InviteService {
 
     private static void requireAdmin(UserAccount actor) {
         if (actor == null || actor.getRole() != UserAccountRole.ADMIN) {
-            throw new ForbiddenException("No tienes permiso para esto");
+            throw new ForbiddenException(MessageKey.of("error.forbiddenShort"));
         }
     }
 

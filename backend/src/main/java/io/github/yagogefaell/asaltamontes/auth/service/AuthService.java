@@ -20,6 +20,7 @@ import io.github.yagogefaell.asaltamontes.auth.dto.RegisterRequest;
 import io.github.yagogefaell.asaltamontes.auth.invite.InviteService;
 import io.github.yagogefaell.asaltamontes.auth.dto.TokenPairs;
 import io.github.yagogefaell.asaltamontes.auth.repository.RefreshSessionRepository;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.push.repository.PushDeviceRepository;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ConflictException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.InvalidGoogleSignupException;
@@ -82,7 +83,7 @@ public class AuthService {
         var payload = googleTokenVerifier.verify(tokenId);
 
         if (!Boolean.TRUE.equals(payload.getEmailVerified())) {
-            throw new InvalidTokenException("El email de Google no está verificado");
+            throw new InvalidTokenException(MessageKey.of("auth.google.emailNotVerified"));
         }
 
         // One transaction only to find the account (+ recover a deleted one) and issue the tokens; nothing is ever created here
@@ -92,7 +93,7 @@ public class AuthService {
                 return GoogleLoginResult.signupRequired(pendingSignup(payload));
             }
             if (user.isSuspended() || !accountDeletionService.recoverIfPending(user)) {
-                throw new InvalidTokenException("No se ha podido iniciar sesión");
+                throw new InvalidTokenException(MessageKey.of("auth.login.failed"));
             }
             // BUG-083: an unverified account with a password may be someone else's pre-registration of her address
             emailVerificationService.claimWithGoogle(user);
@@ -132,7 +133,7 @@ public class AuthService {
         return transactionTemplate.execute(status -> {
             // Serialise per email, then look again: a double click may have just created it (no double redeem)
             if (userService.lockAndFindByEmail(email).isPresent()) {
-                throw new ConflictException("Ya existe una cuenta con este email. Entra con «Continuar con Google»");
+                throw new ConflictException(MessageKey.of("auth.google.emailTaken"));
             }
             Long inviteId = inviteService.redeemIfRequired(request.inviteCode());
             UserAccount user = userService.createGoogleUser(email, request.username(), request.fullName(), picture,
@@ -159,7 +160,7 @@ public class AuthService {
         Claims claims = validateToken(refreshToken);
 
         if (!jwtUtil.isType(claims, JwtUtil.REFRESH_TYPE) || claims.getId() == null) {
-            throw new InvalidTokenException("Token inválido");
+            throw new InvalidTokenException(MessageKey.of("auth.token.invalid"));
         }
 
         // The session row disappears with the user (ON DELETE CASCADE), so this also covers deleted accounts
@@ -167,7 +168,7 @@ public class AuthService {
                 .map(RefreshSession::isActive)
                 .orElse(false);
         if (!sessionActive) {
-            throw new InvalidTokenException("Sesión cerrada o caducada");
+            throw new InvalidTokenException(MessageKey.of("auth.session.expired"));
         }
 
         Long id = jwtUtil.extractId(claims);
@@ -175,7 +176,7 @@ public class AuthService {
         // A suspended account cannot get new access tokens; her sessions are also revoked when she is suspended
         UserAccount account = userService.loadUserById(id);
         if (account.isSuspended() || account.isDeactivated()) {
-            throw new InvalidTokenException("Sesión cerrada o caducada");
+            throw new InvalidTokenException(MessageKey.of("auth.session.expired"));
         }
 
         return jwtUtil.generateAccessToken(id);
@@ -186,14 +187,14 @@ public class AuthService {
         Claims claims = validateToken(accessToken);
 
         if (!jwtUtil.isType(claims, JwtUtil.ACCESS_TYPE)) {
-            throw new InvalidTokenException("Token inválido");
+            throw new InvalidTokenException(MessageKey.of("auth.token.invalid"));
         }
 
         Long id = jwtUtil.extractId(claims);
 
         UserAccount user = loadUserById(id);
         if (user.isSuspended() || user.isDeactivated()) {
-            throw new InvalidTokenException("Token inválido");
+            throw new InvalidTokenException(MessageKey.of("auth.token.invalid"));
         }
         return user;
     }
@@ -201,20 +202,20 @@ public class AuthService {
     private Claims validateToken(String token) {
 
         if (token == null || token.isBlank()) {
-            throw new InvalidTokenException("Token no proporcionado");
+            throw new InvalidTokenException(MessageKey.of("auth.token.missing"));
         }
 
         try {
             Claims claims = jwtUtil.extractAllClaims(token);
 
             if (jwtUtil.isExpired(claims)) {
-                throw new InvalidTokenException("Token expirado");
+                throw new InvalidTokenException(MessageKey.of("auth.token.expired"));
             }
 
             return claims;
 
         } catch (Exception e) {
-            throw new InvalidTokenException("Token inválido");
+            throw new InvalidTokenException(MessageKey.of("auth.token.invalid"));
         }
     }
 

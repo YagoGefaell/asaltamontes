@@ -11,26 +11,26 @@ import jakarta.validation.constraints.Size;
  * and the password. The email comes from the signed token, never from the client.
  */
 public record GoogleSignupCompleteRequest(
-    @NotBlank(message = "La sesión de registro con Google ha caducado. Vuelve a pulsar «Continuar con Google»")
-    @Size(max = 2048, message = "La sesión de registro con Google ha caducado. Vuelve a pulsar «Continuar con Google»")
+    @NotBlank(message = "{auth.google.signupExpired}")
+    @Size(max = 2048, message = "{auth.google.signupExpired}")
     String signupToken,
 
-    @NotBlank(message = "Nombre completo requerido")
+    @NotBlank(message = "{validation.fullName.required}")
     @Size(min = FULL_NAME_MIN, max = FULL_NAME_MAX, message = FULL_NAME_SIZE_MESSAGE)
     @Pattern(regexp = FULL_NAME_PATTERN, message = FULL_NAME_PATTERN_MESSAGE)
     String fullName,
 
-    @NotBlank(message = "Username requerido")
+    @NotBlank(message = "{validation.username.required}")
     @Size(min = USERNAME_MIN, max = USERNAME_MAX, message = USERNAME_SIZE_MESSAGE)
     @Pattern(regexp = USERNAME_PATTERN, message = USERNAME_PATTERN_MESSAGE)
     String username,
 
     /** Required when registration is INVITE_ONLY; the check and its neutral error live in InviteService. */
-    @Size(max = 64, message = "Código no válido o caducado")
+    @Size(max = 64, message = "{auth.invite.invalid}")
     String inviteCode,
 
     /** Version of the terms she ticked; must be the one in force (checked in LegalService). */
-    @Size(max = 32, message = "Versión de los términos no válida")
+    @Size(max = 32, message = "{validation.terms.version}")
     String acceptedTermsVersion
 ) {
 }

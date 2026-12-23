@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.ForbiddenException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.UserNotFoundException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.user.domain.DmPolicy;
 import io.github.yagogefaell.asaltamontes.user.domain.UserAccount;
 import io.github.yagogefaell.asaltamontes.user.dto.BlockedUserDto;
@@ -35,6 +36,7 @@ public class BlockService {
     public static final int MAX_PAGE_SIZE = 50;
 
     /** Deliberately says nothing about who blocked whom or which policy applied. */
+    /** In Spanish; the error goes by its key, {@code user.block.notAllowed} (T131c). */
     public static final String NOT_ALLOWED_MESSAGE = "No puedes interactuar con esta usuaria";
 
     private final UserBlockRepository blockRepository;
@@ -50,7 +52,7 @@ public class BlockService {
         UserAccount blocked = userAccountRepository.findVisibleByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new UserNotFoundException(username));
         if (blocked.getId().equals(blockerId)) {
-            throw new BadRequestException("No puedes bloquearte a ti misma");
+            throw new BadRequestException(MessageKey.of("user.block.self"));
         }
         lockPair(blockerId, blocked.getId());
 
@@ -124,7 +126,7 @@ public class BlockService {
     @Transactional(readOnly = true)
     public void requireNotBlocked(Long a, Long b) {
         if (blockRepository.existsEitherWay(a, b)) {
-            throw new ForbiddenException(NOT_ALLOWED_MESSAGE);
+            throw new ForbiddenException(MessageKey.of("user.block.notAllowed"));
         }
     }
 
@@ -144,7 +146,7 @@ public class BlockService {
                     && userFollowRepository.existsByFollowerIdAndFollowingId(initiatorId, recipientId);
         };
         if (!allowed) {
-            throw new ForbiddenException(NOT_ALLOWED_MESSAGE);
+            throw new ForbiddenException(MessageKey.of("user.block.notAllowed"));
         }
     }
 
@@ -160,7 +162,7 @@ public class BlockService {
             return;
         }
         if (!blockedEitherWayAmong(initiatorId, targetIds).isEmpty()) {
-            throw new ForbiddenException(NOT_ALLOWED_MESSAGE);
+            throw new ForbiddenException(MessageKey.of("user.block.notAllowed"));
         }
         Set<Long> followers = null;
         Set<Long> followed = null;
@@ -184,7 +186,7 @@ public class BlockService {
                 }
             };
             if (!allowed) {
-                throw new ForbiddenException(NOT_ALLOWED_MESSAGE);
+                throw new ForbiddenException(MessageKey.of("user.block.notAllowed"));
             }
         }
     }

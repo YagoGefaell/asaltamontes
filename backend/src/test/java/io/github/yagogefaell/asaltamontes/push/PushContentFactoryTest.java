@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -213,5 +214,34 @@ class PushContentFactoryTest {
         assertThat(throttle.tryAcquireLike(2L, "POST_LIKED:p1", now.plusSeconds(60))).isTrue();
         assertThat(throttle.tryAcquireLike(1L, "POST_LIKED:p1", now.plusSeconds(60 * 60))).isTrue();
     }
-}
 
+    /** T131c: in the language she saved; the routes and what users wrote do not change. */
+    @Test
+    void inEnglish_theTextsAreInEnglish() {
+        Locale en = Locale.forLanguageTag("en");
+        UUID chat = UUID.randomUUID();
+        TargetDto event = new TargetDto(NotificationTargetType.EVENT, UUID.randomUUID().toString());
+
+        assertThat(factory.forChatMessage(chat, null, "Ana García", "secreto", false, en).body()).isEqualTo("New message");
+        assertThat(factory.forChatMessage(chat, "", "Ana García", "hola", true, en).title()).isEqualTo("Group");
+        PushMessage joined = factory.forNotification(notification(NotificationType.EVENT_JOINED, ANA, 3, event,
+                Map.of("title", "Trail del domingo")), true, en);
+        assertThat(joined.title()).isEqualTo("Ana García and 2 more");
+        assertThat(joined.body()).isEqualTo("joined «Trail del domingo»");
+        PushMessage reminder = factory.forNotification(notification(NotificationType.EVENT_REMINDER, null, 1, event,
+                Map.of("title", "Trail", "hoursBefore", 24, "skipWeek", true)), true, en);
+        assertThat(reminder.body()).isEqualTo("Starts in 24 h");
+        assertThat(reminder.action().title()).isEqualTo("Can't make it this week");
+        assertThat(factory.forNotification(notification(NotificationType.EVENT_CANCELLED, null, 1, event, Map.of()), false, en).title())
+                .isEqualTo("Event");
+        assertThat(factory.forNotification(notification(NotificationType.NEW_FOLLOWER, null, 1, null, Map.of()), true, en).title())
+                .isEqualTo("Someone");
+        // Every type has an English text of its own, not the Spanish one
+        for (NotificationType type : NotificationType.values()) {
+            PushMessage es = factory.forNotification(notification(type, ANA, 1, event, Map.of()), false);
+            PushMessage english = factory.forNotification(notification(type, ANA, 1, event, Map.of()), false, en);
+            assertThat(english.url()).as(type.name()).isEqualTo(es.url());
+            assertThat(english.title() + " " + english.body()).as(type.name()).isNotEqualTo(es.title() + " " + es.body());
+        }
+    }
+}

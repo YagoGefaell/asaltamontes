@@ -14,6 +14,7 @@ import io.github.yagogefaell.asaltamontes.auth.domain.AccountTokenPurpose;
 import io.github.yagogefaell.asaltamontes.auth.repository.RefreshSessionRepository;
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
 import io.github.yagogefaell.asaltamontes.common.exceptions.MultipleFieldConflictException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.MailProperties;
 import io.github.yagogefaell.asaltamontes.infrastructure.mail.MailSender;
 import io.github.yagogefaell.asaltamontes.infrastructure.ratelimit.UserActionLimiter;
@@ -57,12 +58,12 @@ public class PasswordResetService {
         }
         try {
             if (user.getPassword() == null) {
-                mailSender.send(AccountEmails.resetPasswordGoogleOnly(user.getEmail()));
+                mailSender.send(AccountEmails.resetPasswordGoogleOnly(user.getEmail(), AccountEmails.localeOf(user)));
                 return;
             }
             String token = tokens.issue(user, AccountTokenPurpose.RESET_PASSWORD, TOKEN_TTL);
             String link = baseUrl() + "/reset-password?token=" + token;
-            mailSender.send(AccountEmails.resetPassword(user.getEmail(), link, TOKEN_TTL.toMinutes()));
+            mailSender.send(AccountEmails.resetPassword(user.getEmail(), link, TOKEN_TTL.toMinutes(), AccountEmails.localeOf(user)));
         } catch (RuntimeException e) {
             log.warn("Could not prepare the password reset email for user {}: {}", user.getId(), e.getClass().getSimpleName());
         }
@@ -72,12 +73,12 @@ public class PasswordResetService {
     @Transactional
     public void reset(String token, String password, String confirmPassword) {
         if (!password.equals(confirmPassword)) {
-            throw new MultipleFieldConflictException(Map.of("confirmPassword", "Las contraseñas no coinciden"));
+            throw MultipleFieldConflictException.of("confirmPassword", MessageKey.of("validation.password.mismatch"));
         }
         Long userId = tokens.consume(token, AccountTokenPurpose.RESET_PASSWORD)
-                .orElseThrow(() -> new BadRequestException("El enlace no es válido o ha caducado"));
+                .orElseThrow(() -> new BadRequestException(MessageKey.of("auth.link.invalid")));
         UserAccount user = userRepository.findById(userId)
-                .orElseThrow(() -> new BadRequestException("El enlace no es válido o ha caducado"));
+                .orElseThrow(() -> new BadRequestException(MessageKey.of("auth.link.invalid")));
 
         user.setPasswordHash(passwordEncoder.encode(password));
         // She has just proven she controls the mailbox (also closes BUG-083 for whoever pre-registered her address)
@@ -88,7 +89,7 @@ public class PasswordResetService {
         // A change of email still pending was requested with the old password: it no longer stands
         tokens.invalidate(userId, AccountTokenPurpose.CHANGE_EMAIL);
 
-        mailSender.send(AccountEmails.passwordChanged(user.getEmail()));
+        mailSender.send(AccountEmails.passwordChanged(user.getEmail(), AccountEmails.localeOf(user)));
     }
 
     private String baseUrl() {

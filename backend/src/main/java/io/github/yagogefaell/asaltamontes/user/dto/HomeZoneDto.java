@@ -16,20 +16,20 @@ import jakarta.validation.constraints.Size;
  * minutes of CPU (security review of T59a).
  */
 public record HomeZoneDto(
-    @NotBlank(message = "La ciudad es obligatoria")
-    @Size(min = 2, max = 50, message = "La ciudad debe tener entre 2 y 50 caracteres")
+    @NotBlank(message = "{validation.city.required}")
+    @Size(min = 2, max = 50, message = "{validation.homeZone.city.size}")
     String city,
 
-    @NotNull(message = "La latitud es obligatoria")
-    @DecimalMin(value = "-90", message = "La latitud no es válida")
-    @DecimalMax(value = "90", message = "La latitud no es válida")
-    @Digits(integer = 3, fraction = 20, message = "La latitud no es válida")
+    @NotNull(message = "{validation.latitude.required}")
+    @DecimalMin(value = "-90", message = "{validation.latitude.invalid}")
+    @DecimalMax(value = "90", message = "{validation.latitude.invalid}")
+    @Digits(integer = 3, fraction = 20, message = "{validation.latitude.invalid}")
     BigDecimal latitude,
 
-    @NotNull(message = "La longitud es obligatoria")
-    @DecimalMin(value = "-180", message = "La longitud no es válida")
-    @DecimalMax(value = "180", message = "La longitud no es válida")
-    @Digits(integer = 3, fraction = 20, message = "La longitud no es válida")
+    @NotNull(message = "{validation.longitude.required}")
+    @DecimalMin(value = "-180", message = "{validation.longitude.invalid}")
+    @DecimalMax(value = "180", message = "{validation.longitude.invalid}")
+    @Digits(integer = 3, fraction = 20, message = "{validation.longitude.invalid}")
     BigDecimal longitude
 ) {
 

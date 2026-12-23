@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import io.github.yagogefaell.asaltamontes.common.exceptions.BadRequestException;
+import io.github.yagogefaell.asaltamontes.common.i18n.MessageKey;
 import io.github.yagogefaell.asaltamontes.common.pagination.SortWhitelist;
 import io.github.yagogefaell.asaltamontes.event.domain.EventVisibility;
 import io.github.yagogefaell.asaltamontes.media.domain.MediaPurpose;
@@ -191,7 +192,7 @@ public class UserService implements UserDetailsService {
             return;
         }
         if (visibility != EventVisibility.PUBLIC && !visibility.isPersonal()) {
-            throw new BadRequestException("Tus quedadas pueden ser para todas, tus seguidoras o tus amigas");
+            throw new BadRequestException(MessageKey.of("user.eventVisibility.invalid"));
         }
         profile.setEventVisibility(visibility);
         eventPublisher.publishEvent(new PersonalEventVisibilityChanged(profile.getUserId(), visibility));
