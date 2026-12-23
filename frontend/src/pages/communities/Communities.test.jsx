@@ -103,7 +103,7 @@ describe('Communities: tus comunidades (T29i)', () => {
       community({ id: 'c2', name: 'Trail Lugo', slug: 'trail-lugo', memberCount: 1 }),
     ]))
     renderPage()
-    expect(await screen.findByRole('link', { name: /Trail Vigo/ })).toHaveTextContent('Next event')
+    expect(await screen.findByRole('link', { name: /Trail Vigo/ })).toHaveTextContent('Next meetup')
     expect(screen.getByRole('link', { name: /Trail Lugo/ })).toHaveTextContent('1 member')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Communities')
     expect(screen.getByRole('link', { name: 'Create community' })).toHaveAttribute('href', '/communities/new')
