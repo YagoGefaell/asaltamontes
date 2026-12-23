@@ -9,13 +9,14 @@ import { requestVerificationRequest } from "../../../features/communities/servic
 import { cooldownActive, useVerificationRequest } from "../../../features/communities/hooks/useVerificationRequest";
 import { communityErrorMessage } from "../../../features/communities/utils/communityErrors";
 import "./CommunityModeration.css";
+import { intlLocale } from "../../../i18n/locale.js";
 
 const REASON_MAX = 1000;
 const LINK_MAX = 300;
 const WEB_LINK = /^https?:\/\/\S+$/i;
 
 const formatDate = (iso) =>
-  new Date(iso).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+  new Date(iso).toLocaleDateString(intlLocale(), { day: "numeric", month: "long", year: "numeric" });
 
 /** Owner only: ask for the «Verificada» seal and follow the request (T33b). */
 export default function CommunityVerification({ community }) {

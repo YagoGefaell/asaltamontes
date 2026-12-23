@@ -16,6 +16,7 @@ import { AuthContext } from '../../auth/hooks/auth.context'
 import { useAuth } from '../../auth/hooks/useAuth.js'
 import { UserProfileProvider } from './UserProfileProvider.jsx'
 import { useUserProfile } from './useUserProfile.js'
+import i18n, { LANGUAGE_KEY } from '../../../i18n/index.js'
 
 const ana = { username: 'ana', fullName: 'Ana', followingCount: 3 }
 
@@ -57,5 +58,21 @@ describe('UserProfileProvider.updateUserProfile', () => {
 
     await expect(result.current.profile.updateUserProfile({ username: 'eva' })).rejects.toBe(refused)
     expect(result.current.auth.currentUser).toEqual(ana)
+  })
+})
+
+describe('language of her account (T131)', () => {
+  it('the language she chose on another device wins over this browser', async () => {
+    getMeRequest.mockResolvedValue({ ...ana, locale: 'en' })
+    renderBoth()
+    await waitFor(() => expect(i18n.language).toBe('en'))
+    expect(window.localStorage.getItem(LANGUAGE_KEY)).toBe('en')
+  })
+
+  it('without a chosen language this device keeps its own', async () => {
+    getMeRequest.mockResolvedValue({ ...ana, locale: null })
+    const { result } = renderBoth()
+    await waitFor(() => expect(result.current.profile.userProfile).toEqual({ ...ana, locale: null }))
+    expect(i18n.language).toBe('es')
   })
 })

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useGoogleEntry } from "../../features/auth/hooks/useGoogleEntry.js";
 import { keepReturnTo } from "../../features/auth/returnTo.js";
@@ -10,6 +11,7 @@ import CookieNotice from "../../features/legal/CookieNotice.jsx";
 import "./Access.css";
 
 const Access = () => {
+  const { t } = useTranslation();
   const enterWithGoogle = useGoogleEntry();
   const navigate = useNavigate();
   // The address she opened without a session goes on to the login or the sign-up (BUG-140)
@@ -23,9 +25,7 @@ const Access = () => {
     <div className="access-container has-legal-footer">
       <header className="access-header">
         <h1 className="access-title">Asaltamontes Female</h1>
-        <p className="access-subtitle">
-          Conecta, comparte y crece con otras mujeres como tú.
-        </p>
+        <p className="access-subtitle">{t("access.subtitle")}</p>
       </header>
 
       <div className="access-illustration">
@@ -40,19 +40,19 @@ const Access = () => {
           className="btn-primary"
           onClick={() => navigate("/login", { state })}
         >
-          Iniciar sesión
+          {t("common.login")}
         </button>
         <button
           className="btn-secondary"
           onClick={() => navigate("/register", { state })}
         >
-          Crear cuenta
+          {t("common.createAccount")}
         </button>
       </div>
       {isGoogleLoginEnabled() && (
         <>
           <div className="login-divider">
-            <span>o</span>
+            <span>{t("common.or")}</span>
           </div>
           <div className="google-login-wrapper">
             <GoogleLoginButton onLoginSuccess={enterWithGoogle} onError={handleGoogleError} />

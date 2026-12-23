@@ -2,6 +2,7 @@ import "./SettingsMenu.css";
 import "./PrivacySettings.css";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useUserProfile } from "../../features/users/hooks/useUserProfile";
 import { SettingsGroup, SettingsOption } from "../../shared/ui/SettingsRows";
 import FormError from "../../shared/forms/FormError";
@@ -9,6 +10,7 @@ import { DM_POLICY_OPTIONS } from "./dmPolicyOptions";
 
 /** Ajustes → Privacidad → Quién puede escribirme: choosing saves and goes back to Privacidad with the new value. */
 export default function DmPolicySettings() {
+  const { t } = useTranslation();
   const { userProfile, updateUserProfile } = useUserProfile();
   const navigate = useNavigate();
   const [error, setError] = useState("");
@@ -25,21 +27,21 @@ export default function DmPolicySettings() {
     const updated = await updateUserProfile({ dmPolicy: value }).catch(() => null);
     setSaving(false);
     if (updated) navigate("/settings/privacy");
-    else setError("No se ha podido guardar la preferencia");
+    else setError(t("common.saveError"));
   };
 
   return (
     <div className="settings-menu">
-      <p className="privacy-hint">Solo afecta a los chats nuevos: los que ya tienes siguen funcionando.</p>
+      <p className="privacy-hint">{t("settings.dmPolicy.hint")}</p>
       <FormError message={error} />
       <SettingsGroup>
-        {DM_POLICY_OPTIONS.map((option) => (
+        {DM_POLICY_OPTIONS.map((value) => (
           <SettingsOption
-            key={option.value}
-            label={option.label}
-            selected={option.value === current}
+            key={value}
+            label={t(`settings.dmPolicy.${value}`)}
+            selected={value === current}
             disabled={saving}
-            onSelect={() => choose(option.value)}
+            onSelect={() => choose(value)}
           />
         ))}
       </SettingsGroup>

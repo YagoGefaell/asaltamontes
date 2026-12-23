@@ -1,3 +1,4 @@
+import { Trans } from "react-i18next";
 import FormError from "../../shared/forms/FormError.jsx";
 import "./Legal.css";
 
@@ -5,9 +6,8 @@ import "./Legal.css";
  * Unticked checkbox that gates sign-up (email and Google). The links open in a new tab so the form keeps what she typed.
  */
 export default function TermsCheckbox({ checked, onChange, error }) {
-  const link = (slug, text) => (
-    <a href={`/legal/${slug}`} target="_blank" rel="noopener noreferrer">{text}</a>
-  );
+  // Trans fills each link with its text from the dictionary
+  const link = (slug) => <a href={`/legal/${slug}`} target="_blank" rel="noopener noreferrer" />;
 
   return (
     <div className="terms-check">
@@ -19,8 +19,10 @@ export default function TermsCheckbox({ checked, onChange, error }) {
           aria-invalid={error ? "true" : undefined}
         />
         <span>
-          Tengo al menos 16 años, acepto los {link("terminos", "términos de uso")} y las{" "}
-          {link("normas", "normas de la comunidad")}, y he leído la {link("privacidad", "política de privacidad")}.
+          <Trans
+            i18nKey="legal.terms"
+            components={{ terms: link("terminos"), rules: link("normas"), privacy: link("privacidad") }}
+          />
         </span>
       </label>
       <FormError message={error} />

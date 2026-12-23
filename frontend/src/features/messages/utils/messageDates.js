@@ -1,4 +1,5 @@
-// Date helpers for the chat. They use the viewer's own locale and time zone (D-019: no Spain assumptions).
+import { intlLocale } from '../../../i18n/locale.js'
+// Date helpers for the chat. They use the interface language (T131) and the viewer's own time zone (D-019).
 
 /** The backend sends LocalDateTime-like strings in UTC: add "Z" when there is no offset. */
 export function parseMessageDate(dateLike) {
@@ -14,7 +15,7 @@ export function parseMessageDate(dateLike) {
 export function formatMessageTime(dateLike) {
   const date = parseMessageDate(dateLike);
   if (!date) return "";
-  return new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(date);
+  return new Intl.DateTimeFormat(intlLocale(), { hour: "2-digit", minute: "2-digit" }).format(date);
 }
 
 function startOfDay(date) {
@@ -36,7 +37,7 @@ export function formatDayLabel(dateLike, now = new Date()) {
 
   const options = { weekday: "long", day: "numeric", month: "long" };
   if (date.getFullYear() !== now.getFullYear()) options.year = "numeric";
-  return new Intl.DateTimeFormat(undefined, options).format(date);
+  return new Intl.DateTimeFormat(intlLocale(), options).format(date);
 }
 
 /** Time for today's messages, "Ayer", the weekday within the last week, a short date otherwise (chat list). */
@@ -47,9 +48,9 @@ export function formatChatListTime(dateLike, now = new Date()) {
   const dayDiff = Math.round((startOfDay(now).getTime() - startOfDay(date).getTime()) / 86400000);
   if (dayDiff <= 0) return formatMessageTime(dateLike);
   if (dayDiff === 1) return "Ayer";
-  if (dayDiff < 7) return new Intl.DateTimeFormat(undefined, { weekday: "short" }).format(date);
+  if (dayDiff < 7) return new Intl.DateTimeFormat(intlLocale(), { weekday: "short" }).format(date);
 
   const options = { day: "numeric", month: "short" };
   if (date.getFullYear() !== now.getFullYear()) options.year = "2-digit";
-  return new Intl.DateTimeFormat(undefined, options).format(date);
+  return new Intl.DateTimeFormat(intlLocale(), options).format(date);
 }

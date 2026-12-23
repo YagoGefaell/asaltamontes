@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { resetPasswordRequest } from "../../features/auth/services/auth.service.js";
 import Button from "../../shared/forms/Button";
@@ -7,11 +8,9 @@ import Input from "../../shared/forms/Input";
 import { validators } from "../../utils/validation.js";
 import "./VerifyEmail.css";
 
-const INVALID_LINK = "El enlace no es válido o ha caducado. Pide uno nuevo.";
-const MISMATCH = "Las contraseñas no coinciden";
-
 /** Destination of the emailed reset link (T24b2): public, the token is the proof. */
 export default function ResetPassword() {
+  const { t } = useTranslation();
   const [params] = useSearchParams();
   const token = params.get("token");
   const navigate = useNavigate();
@@ -28,7 +27,7 @@ export default function ResetPassword() {
     setError("");
     const errors = {
       password: validators.password(password) || "",
-      confirmPassword: password !== confirmPassword ? MISMATCH : "",
+      confirmPassword: password !== confirmPassword ? t("validation.passwordMismatch") : "",
     };
     setFieldErrors(errors);
     if (errors.password || errors.confirmPassword) return;
@@ -40,11 +39,11 @@ export default function ResetPassword() {
       if (requestError.status === 400) {
         setLinkFailed(true);
       } else if (requestError.status === 409) {
-        setFieldErrors({ confirmPassword: MISMATCH });
+        setFieldErrors({ confirmPassword: t("validation.passwordMismatch") });
       } else if (requestError.status === 429) {
-        setError("Demasiados intentos. Inténtalo de nuevo en unos minutos.");
+        setError(t("resetPassword.tooManyAttempts"));
       } else {
-        setError("No se ha podido cambiar la contraseña. Inténtalo de nuevo.");
+        setError(t("resetPassword.error"));
       }
     } finally {
       setSending(false);
@@ -54,9 +53,9 @@ export default function ResetPassword() {
   if (done) {
     return (
       <div className="verify-email">
-        <h1 className="verify-email__title">Contraseña cambiada</h1>
-        <p className="verify-email__text">Ya puedes iniciar sesión con tu contraseña nueva.</p>
-        <Button onClick={() => navigate("/login", { replace: true })}>Iniciar sesión</Button>
+        <h1 className="verify-email__title">{t("resetPassword.doneTitle")}</h1>
+        <p className="verify-email__text">{t("resetPassword.doneText")}</p>
+        <Button onClick={() => navigate("/login", { replace: true })}>{t("common.login")}</Button>
       </div>
     );
   }
@@ -64,19 +63,19 @@ export default function ResetPassword() {
   if (linkFailed) {
     return (
       <div className="verify-email">
-        <h1 className="verify-email__title">Enlace no válido</h1>
-        <FormError message={INVALID_LINK} />
-        <Button onClick={() => navigate("/forgot-password", { replace: true })}>Pedir un enlace nuevo</Button>
+        <h1 className="verify-email__title">{t("resetPassword.invalidTitle")}</h1>
+        <FormError message={t("resetPassword.invalidLink")} />
+        <Button onClick={() => navigate("/forgot-password", { replace: true })}>{t("resetPassword.newLink")}</Button>
       </div>
     );
   }
 
   return (
     <div className="verify-email">
-      <h1 className="verify-email__title">Elige una contraseña nueva</h1>
+      <h1 className="verify-email__title">{t("resetPassword.title")}</h1>
       <form className="form" onSubmit={handleSubmit} noValidate>
         <Input
-          label="Contraseña nueva"
+          label={t("resetPassword.newPassword")}
           id="reset-password"
           type="password"
           autoComplete="new-password"
@@ -87,7 +86,7 @@ export default function ResetPassword() {
           required
         />
         <Input
-          label="Repite la contraseña"
+          label={t("resetPassword.repeatPassword")}
           id="reset-confirm-password"
           type="password"
           autoComplete="new-password"
@@ -98,9 +97,9 @@ export default function ResetPassword() {
           required
         />
         <FormError message={error} />
-        <Button type="submit" loading={sending}>Cambiar contraseña</Button>
+        <Button type="submit" loading={sending}>{t("resetPassword.submit")}</Button>
       </form>
-      <Link to="/login" className="verify-email__link">Volver a iniciar sesión</Link>
+      <Link to="/login" className="verify-email__link">{t("common.backToLogin")}</Link>
     </div>
   );
 }

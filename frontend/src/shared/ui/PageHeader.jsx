@@ -1,4 +1,5 @@
 import { FiChevronLeft } from "react-icons/fi";
+import { useTranslation } from "react-i18next";
 import "./PageHeader.css";
 
 /**
@@ -8,11 +9,12 @@ import "./PageHeader.css";
  * cuando hace falta algo más que texto (p. ej. avatar + nombre en el chat).
  * `leadingActions`: iconos a la izquierda del título, en lugar de la flecha atrás (p. ej. el `+` de Inicio).
  */
-export default function PageHeader({ title, children, onBack, backLabel = "Volver atrás", backDisabled = false, leadingActions, actions, className = "" }) {
+export default function PageHeader({ title, children, onBack, backLabel, backDisabled = false, leadingActions, actions, className = "" }) {
+  const { t } = useTranslation();
   return (
     <header className={["page-header", className].filter(Boolean).join(" ")}>
       {onBack && (
-        <button type="button" className="page-header__back" onClick={onBack} disabled={backDisabled} aria-label={backLabel}>
+        <button type="button" className="page-header__back" onClick={onBack} disabled={backDisabled} aria-label={backLabel ?? t("common.back")}>
           <FiChevronLeft aria-hidden="true" />
         </button>
       )}

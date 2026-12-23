@@ -11,6 +11,7 @@ import { removePushDevice, renewPushDevice, thisPushDeviceId } from "../../featu
 import { SettingsAction, SettingsGroup, SettingsItem, SettingsLink, SettingsToggle } from "../../shared/ui/SettingsRows";
 import FormError from "../../shared/forms/FormError";
 import RowsSkeleton from "../../shared/ui/RowsSkeleton";
+import { intlLocale } from "../../i18n/locale.js";
 
 const GROUPS = [
   { title: "Personas", types: ["NEW_FOLLOWER", "FOLLOW_REQUEST", "FOLLOW_REQUEST_APPROVED"] },
@@ -33,7 +34,7 @@ function lastUsed(device) {
   const date = new Date(device.lastUsedAt);
   return Number.isNaN(date.getTime())
     ? ""
-    : `Último uso: ${date.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })}`;
+    : `Último uso: ${date.toLocaleDateString(intlLocale(), { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
 /** Ajustes → Notificaciones: permiso de este dispositivo, qué notificaciones, vista previa y dispositivos (T18, T42d). */

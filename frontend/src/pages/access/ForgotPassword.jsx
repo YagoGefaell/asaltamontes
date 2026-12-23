@@ -1,23 +1,26 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { forgotPasswordRequest } from "../../features/auth/services/auth.service.js";
 import Button from "../../shared/forms/Button";
 import FormError from "../../shared/forms/FormError";
 import Input from "../../shared/forms/Input";
 import { validators } from "../../utils/validation.js";
+import i18n from "../../i18n/index.js";
 import "./VerifyEmail.css";
 
 function requestError(error) {
   if (error.status === 429) {
     return error.retryAfter > 60
-      ? `Has pedido muchos enlaces. Inténtalo de nuevo en ${Math.ceil(error.retryAfter / 60)} min.`
-      : "Espera un momento antes de pedir otro enlace.";
+      ? i18n.t("common.tooManyLinks", { minutes: Math.ceil(error.retryAfter / 60) })
+      : i18n.t("common.waitForLink");
   }
-  return "No se ha podido enviar el enlace. Inténtalo de nuevo.";
+  return i18n.t("common.linkError");
 }
 
 /** «¿Olvidaste tu contraseña?» (T24b2). The answer is the same whether or not the address has an account. */
 export default function ForgotPassword() {
+  const { t } = useTranslation();
   const [email, setEmail] = useState("");
   const [fieldError, setFieldError] = useState("");
   const [error, setError] = useState("");
@@ -45,36 +48,33 @@ export default function ForgotPassword() {
   if (sent) {
     return (
       <div className="verify-email">
-        <h1 className="verify-email__title">Revisa tu correo</h1>
-        <p className="verify-email__text">
-          Si hay una cuenta con ese email, te hemos enviado un enlace para elegir una contraseña nueva.
-          Es válido durante 30 minutos.
-        </p>
-        <Link to="/login" className="verify-email__link">Volver a iniciar sesión</Link>
+        <h1 className="verify-email__title">{t("forgotPassword.sentTitle")}</h1>
+        <p className="verify-email__text">{t("forgotPassword.sentText")}</p>
+        <Link to="/login" className="verify-email__link">{t("common.backToLogin")}</Link>
       </div>
     );
   }
 
   return (
     <div className="verify-email">
-      <h1 className="verify-email__title">Recupera tu contraseña</h1>
-      <p className="verify-email__text">Escribe tu email y te enviaremos un enlace para elegir una nueva.</p>
+      <h1 className="verify-email__title">{t("forgotPassword.title")}</h1>
+      <p className="verify-email__text">{t("forgotPassword.text")}</p>
       <form className="form" onSubmit={handleSubmit} noValidate>
         <Input
-          label="Email"
+          label={t("common.email")}
           id="forgot-email"
           type="email"
           autoComplete="email"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="email@example.com"
+          placeholder={t("common.emailPlaceholder")}
           error={fieldError}
           required
         />
         <FormError message={error} />
-        <Button type="submit" loading={sending}>Enviar enlace</Button>
+        <Button type="submit" loading={sending}>{t("common.sendLink")}</Button>
       </form>
-      <Link to="/login" className="verify-email__link">Volver a iniciar sesión</Link>
+      <Link to="/login" className="verify-email__link">{t("common.backToLogin")}</Link>
     </div>
   );
 }

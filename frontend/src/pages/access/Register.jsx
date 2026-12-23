@@ -8,6 +8,7 @@ import { GoogleLoginButton } from '../../shared/components/GoogleLoginButton.jsx
 import { isGoogleLoginEnabled } from '../../shared/components/googleLogin.js';
 import Input from "../../shared/forms/Input.jsx";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useRegistrationMode } from "../../features/auth/hooks/useRegistrationMode.js";
 import { isInviteError, isTermsError } from "../../features/auth/services/auth.service.js";
 import { REGISTER_RULES, validateForm } from "../../utils/validation.js";
@@ -17,10 +18,7 @@ import CookieNotice from "../../features/legal/CookieNotice.jsx";
 import { TERMS_VERSION } from "../../features/legal/legalDocuments.js";
 import "./Register.css";
 
-// One neutral message for every cause (missing, expired, used up, revoked): it must not reveal which
-const INVITE_INVALID_MESSAGE = "Código no válido o caducado";
-const INVITE_REQUIRED_MESSAGE = "Escribe tu código de invitación para crear la cuenta.";
-const TERMS_MESSAGE = "Para crear la cuenta tienes que aceptar los términos y la política de privacidad.";
+// One neutral message for every cause (missing, expired, used up, revoked): it must not reveal which (register.inviteInvalid)
 
 // First time with Google (BUG-112): Access, Login and the button below send her here with the pending sign-up in
 // the router state, and she gets the same form without the Google button. Without that state (direct visit, or
@@ -34,6 +32,7 @@ const Register = () => {
 };
 
 const PasswordRegister = ({ googleExpired, routerState }) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { register } = useAuth();
   const enterWithGoogle = useGoogleEntry();
@@ -65,7 +64,7 @@ const PasswordRegister = ({ googleExpired, routerState }) => {
   // Returns false (and says why) when the mode needs a code and there is none
   const checkInvite = () => {
     if (mode === "INVITE_ONLY" && !cleanCode()) {
-      setInviteError(INVITE_REQUIRED_MESSAGE);
+      setInviteError(t("register.inviteRequired"));
       return false;
     }
     return true;
@@ -74,7 +73,7 @@ const PasswordRegister = ({ googleExpired, routerState }) => {
   // Returns false (and says why) while the terms are not ticked
   const checkTerms = () => {
     if (!termsAccepted) {
-      setTermsError(TERMS_MESSAGE);
+      setTermsError(t("register.termsRequired"));
       return false;
     }
     return true;
@@ -96,9 +95,9 @@ const PasswordRegister = ({ googleExpired, routerState }) => {
       navigate(returnTo(routerState));
     } catch (err) {
       if (isInviteError(err)) {
-        setInviteError(INVITE_INVALID_MESSAGE);
+        setInviteError(t("register.inviteInvalid"));
       } else if (isTermsError(err)) {
-        setTermsError(err.message || TERMS_MESSAGE);
+        setTermsError(err.message || t("register.termsRequired"));
       } else if (err.errors) {
         setFieldErrors({
           fullName: err.errors.fullName || "",
@@ -109,7 +108,7 @@ const PasswordRegister = ({ googleExpired, routerState }) => {
         });
       } else {
         // Error genérico
-        const errorMsg = err.message || "Error al registrarse";
+        const errorMsg = err.message || t("register.error");
         if (err.status === 409 || errorMsg.includes("ya existe")) {
           setFieldErrors(errors => ({ ...errors, username: errorMsg }));
         } else {
@@ -132,12 +131,12 @@ const PasswordRegister = ({ googleExpired, routerState }) => {
 
   return (
     <div className="register-container has-legal-footer">
-      <h2 className="register-title">Crear cuenta</h2>
-      <p className="register-subtitle">Únete a Asaltamontes Female 💖</p>
+      <h2 className="register-title">{t("common.createAccount")}</h2>
+      <p className="register-subtitle">{t("register.subtitle")}</p>
 
       {googleExpired && (
         <p className="register-google-notice" role="status">
-          La sesión con Google ha caducado. Vuelve a pulsar «Continuar con Google» para seguir.
+          {t("register.googleExpired")}
         </p>
       )}
 
@@ -145,10 +144,10 @@ const PasswordRegister = ({ googleExpired, routerState }) => {
         <div className="register-invite">
           <Input
             id="invite-code"
-            label="Código de invitación"
+            label={t("register.inviteLabel")}
             value={inviteCode}
             onChange={(e) => { setInviteCode(e.target.value); setInviteError(""); }}
-            placeholder="Tu código"
+            placeholder={t("register.invitePlaceholder")}
             error={inviteError}
             autoComplete="off"
             autoCapitalize="characters"
@@ -177,7 +176,7 @@ const PasswordRegister = ({ googleExpired, routerState }) => {
       {isGoogleLoginEnabled() && (
         <>
           <div className="login-divider">
-            <span>o</span>
+            <span>{t("common.or")}</span>
           </div>
           <div className="google-login-wrapper">
             <GoogleLoginButton onLoginSuccess={handleGoogleSignup} />
@@ -186,8 +185,8 @@ const PasswordRegister = ({ googleExpired, routerState }) => {
       )}
       {googleError && <p className="register-google-error" role="alert">{googleError}</p>}
       <p className="register-login">
-        ¿Ya tienes cuenta?{" "}
-        <Link to="/login" state={keepReturnTo(routerState)}>Iniciar sesión</Link>
+        {t("register.haveAccount")}{" "}
+        <Link to="/login" state={keepReturnTo(routerState)}>{t("common.login")}</Link>
       </p>
       <CookieNotice />
       <LegalLinks />

@@ -67,6 +67,7 @@ import ReportPage from "../pages/report/ReportPage.jsx";
 import EditProfile from "../pages/settings/EditProfile.jsx";
 import PrivacySettings from "../pages/settings/PrivacySettings.jsx";
 import DmPolicySettings from "../pages/settings/DmPolicySettings.jsx";
+import LanguageSettings from "../pages/settings/LanguageSettings.jsx";
 import EventVisibilitySettings from "../pages/settings/EventVisibilitySettings.jsx";
 import BlockedUsers from "../pages/settings/BlockedUsers.jsx";
 import NotificationSettings from "../pages/settings/NotificationSettings.jsx";
@@ -205,7 +206,7 @@ export function AppRouter() {
         <Route
           path="/settings"
           element={
-            <SettingsPage title="Ajustes" backTo="/me">
+            <SettingsPage titleKey="settings.titles.settings" backTo="/me">
               <SettingsMenu />
             </SettingsPage>
           }
@@ -214,7 +215,7 @@ export function AppRouter() {
         <Route
           path="/settings/profile"
           element={
-            <SettingsPage title="Editar perfil" backTo="/settings">
+            <SettingsPage titleKey="settings.titles.profile" backTo="/settings">
               <EditProfile />
             </SettingsPage>
           }
@@ -223,8 +224,17 @@ export function AppRouter() {
         <Route
           path="/settings/privacy"
           element={
-            <SettingsPage title="Privacidad" backTo="/settings">
+            <SettingsPage titleKey="settings.titles.privacy" backTo="/settings">
               <PrivacySettings />
+            </SettingsPage>
+          }
+        />
+
+        <Route
+          path="/settings/language"
+          element={
+            <SettingsPage titleKey="settings.titles.language" backTo="/settings">
+              <LanguageSettings />
             </SettingsPage>
           }
         />
@@ -232,7 +242,7 @@ export function AppRouter() {
         <Route
           path="/settings/privacy/messages"
           element={
-            <SettingsPage title="Quién puede escribirme" backTo="/settings/privacy">
+            <SettingsPage titleKey="settings.titles.dmPolicy" backTo="/settings/privacy">
               <DmPolicySettings />
             </SettingsPage>
           }
@@ -241,7 +251,7 @@ export function AppRouter() {
         <Route
           path="/settings/privacy/events"
           element={
-            <SettingsPage title="Quién ve mis quedadas" backTo="/settings/privacy">
+            <SettingsPage titleKey="settings.titles.eventVisibility" backTo="/settings/privacy">
               <EventVisibilitySettings />
             </SettingsPage>
           }
@@ -250,7 +260,7 @@ export function AppRouter() {
         <Route
           path="/settings/privacy/blocked"
           element={
-            <SettingsPage title="Usuarias bloqueadas" backTo="/settings/privacy">
+            <SettingsPage titleKey="settings.titles.blocked" backTo="/settings/privacy">
               <BlockedUsers />
             </SettingsPage>
           }
@@ -259,7 +269,7 @@ export function AppRouter() {
         <Route
           path="/settings/security"
           element={
-            <SettingsPage title="Seguridad" backTo="/settings">
+            <SettingsPage titleKey="settings.titles.security" backTo="/settings">
               <SecuritySettings />
             </SettingsPage>
           }
@@ -268,7 +278,7 @@ export function AppRouter() {
         <Route
           path="/settings/email"
           element={
-            <SettingsPage title="Cambiar email" backTo="/settings/security">
+            <SettingsPage titleKey="settings.titles.changeEmail" backTo="/settings/security">
               <ChangeEmail />
             </SettingsPage>
           }
@@ -277,7 +287,7 @@ export function AppRouter() {
         <Route
           path="/settings/password"
           element={
-            <SettingsPage title="Cambiar contraseña" backTo="/settings/security">
+            <SettingsPage titleKey="settings.titles.changePassword" backTo="/settings/security">
               <ChangePassword />
             </SettingsPage>
           }
@@ -286,7 +296,7 @@ export function AppRouter() {
         <Route
           path="/settings/password/create"
           element={
-            <SettingsPage title="Crear contraseña" backTo="/settings/security">
+            <SettingsPage titleKey="settings.titles.createPassword" backTo="/settings/security">
               <CreatePassword />
             </SettingsPage>
           }
@@ -295,7 +305,7 @@ export function AppRouter() {
         <Route
           path="/settings/export"
           element={
-            <SettingsPage title="Descargar mis datos" backTo="/settings/security">
+            <SettingsPage titleKey="settings.titles.export" backTo="/settings/security">
               <ExportData />
             </SettingsPage>
           }
@@ -304,7 +314,7 @@ export function AppRouter() {
         <Route
           path="/settings/delete-account"
           element={
-            <SettingsPage title="Eliminar cuenta" backTo="/settings/security">
+            <SettingsPage titleKey="settings.titles.deleteAccount" backTo="/settings/security">
               <DeleteAccount />
             </SettingsPage>
           }
@@ -313,7 +323,7 @@ export function AppRouter() {
         <Route
           path="/settings/delete-account/google-return"
           element={
-            <SettingsPage title="Eliminar cuenta" backTo="/settings/delete-account">
+            <SettingsPage titleKey="settings.titles.deleteAccount" backTo="/settings/delete-account">
               <DeleteAccountGoogleReturn />
             </SettingsPage>
           }
@@ -322,7 +332,7 @@ export function AppRouter() {
         <Route
           path="/settings/verify-email"
           element={
-            <SettingsPage title="Verificar email" backTo="/settings">
+            <SettingsPage titleKey="settings.titles.verifyEmail" backTo="/settings">
               <VerifyEmailSettings />
             </SettingsPage>
           }
@@ -331,7 +341,7 @@ export function AppRouter() {
         <Route
           path="/settings/notifications"
           element={
-            <SettingsPage title="Notificaciones" backTo="/settings">
+            <SettingsPage titleKey="settings.titles.notifications" backTo="/settings">
               <NotificationSettings />
             </SettingsPage>
           }
@@ -340,7 +350,7 @@ export function AppRouter() {
         <Route
           path="/settings/notifications/check"
           element={
-            <SettingsPage title="Comprobar los avisos" backTo="/settings/notifications">
+            <SettingsPage titleKey="settings.titles.pushCheck" backTo="/settings/notifications">
               <PushCheckSettings />
             </SettingsPage>
           }
@@ -349,7 +359,7 @@ export function AppRouter() {
         <Route
           path="/settings/feedback"
           element={
-            <SettingsPage title="Enviar feedback" backTo="/settings">
+            <SettingsPage titleKey="settings.titles.feedback" backTo="/settings">
               <FeedbackSettings />
             </SettingsPage>
           }
@@ -358,7 +368,7 @@ export function AppRouter() {
         <Route
           path="/settings/version"
           element={
-            <SettingsPage title="Versión de la app" backTo="/settings">
+            <SettingsPage titleKey="settings.titles.version" backTo="/settings">
               <AppVersionRow />
             </SettingsPage>
           }
@@ -367,7 +377,7 @@ export function AppRouter() {
         <Route
           path="/settings/legal"
           element={
-            <SettingsPage title="Legal y normas" backTo="/settings">
+            <SettingsPage titleKey="settings.titles.legal" backTo="/settings">
               <LegalSettings />
             </SettingsPage>
           }
@@ -376,7 +386,7 @@ export function AppRouter() {
         <Route
           path="/settings/install"
           element={
-            <SettingsPage title="Instalar app" backTo="/settings">
+            <SettingsPage titleKey="settings.titles.install" backTo="/settings">
               <InstallSettings />
             </SettingsPage>
           }

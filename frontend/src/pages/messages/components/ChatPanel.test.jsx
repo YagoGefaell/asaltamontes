@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ChatPane from './ChatPanel.jsx'
 import { groupSubtitle } from '../../../features/messages/utils/groupSubtitle'
+import { intlLocale } from '../../../i18n/locale.js'
 
 function renderPanel(props = {}) {
   return render(
@@ -156,13 +157,13 @@ describe('ChatPanel', () => {
     expect(screen.getByRole('button', { name: 'Enviar mensaje' })).toBeEnabled()
   })
 
-  it("formats message times with the viewer's locale and time zone, not a fixed one (BUG-063, D-019)", () => {
+  it("formats message times in the interface language and the viewer's time zone, not a fixed one (BUG-063, D-019, D-084)", () => {
     const spy = vi.spyOn(Intl, 'DateTimeFormat')
     renderPanel({ currentMessages: [{ id: 1, content: 'hola', senderUsername: 'bea', sentAt: '2026-10-23T13:30:00Z' }] })
 
     expect(spy).toHaveBeenCalled()
     for (const [locale, options] of spy.mock.calls) {
-      expect(locale).toBeUndefined()
+      expect(locale).toBe(intlLocale())
       expect(options).not.toHaveProperty('timeZone')
     }
     spy.mockRestore()

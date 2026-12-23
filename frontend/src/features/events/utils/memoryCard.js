@@ -1,4 +1,5 @@
 import { EVENT_TYPES } from './eventFormat.js'
+import { intlLocale } from '../../../i18n/locale.js'
 
 /**
  * T89b (P5, brief D-2): the «Recuerdo» card, a story-sized image (1080×1920) drawn in the browser. Its text comes only
@@ -7,14 +8,13 @@ import { EVENT_TYPES } from './eventFormat.js'
 export const CARD_WIDTH = 1080
 export const CARD_HEIGHT = 1920
 
-const LOCALE = 'es-ES'
 const MARGIN = 88
 const TEXT_WIDTH = CARD_WIDTH - 2 * MARGIN
 const WHITE = 'white'
 const SOFT = 'rgba(255, 255, 255, 0.82)'
 
 function inZone(iso, timeZone, options) {
-  const format = (zone) => new Intl.DateTimeFormat(LOCALE, { ...options, timeZone: zone }).format(new Date(iso))
+  const format = (zone) => new Intl.DateTimeFormat(intlLocale(), { ...options, timeZone: zone }).format(new Date(iso))
   try {
     return format(timeZone || undefined)
   } catch {
@@ -25,7 +25,7 @@ function inZone(iso, timeZone, options) {
 /** The texts of the card, in drawing order. Pure, so the content is tested without a canvas. */
 export function memoryCardText(memory, origin = window.location.origin) {
   const distance = memory.distanceKm != null
-    ? `${Number(memory.distanceKm).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} km`
+    ? `${Number(memory.distanceKm).toLocaleString(intlLocale(), { maximumFractionDigits: 1 })} km`
     : null
   const count = Number(memory.attendeeCount) || 0
   const next = memory.next

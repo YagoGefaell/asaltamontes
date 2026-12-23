@@ -1,5 +1,6 @@
 import "./PrivacySettings.css";
 import { useCallback, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { getBlockedUsersRequest, unblockUserRequest } from "../../features/users/services/users.service";
 import Avatar from "../../shared/ui/Avatar";
 import FormError from "../../shared/forms/FormError";
@@ -7,6 +8,7 @@ import RowsSkeleton from "../../shared/ui/RowsSkeleton";
 
 /** Ajustes → Privacidad → Usuarias bloqueadas. */
 export default function BlockedUsers() {
+  const { t } = useTranslation();
   const [error, setError] = useState("");
   const [blocked, setBlocked] = useState([]);
   const [hasMore, setHasMore] = useState(false);
@@ -46,20 +48,20 @@ export default function BlockedUsers() {
     <div className="privacy-settings">
       <FormError message={error} />
       {loading && blocked.length === 0 && (
-        <RowsSkeleton count={3} avatar={32} lines={1} action="end" flush label="Cargando usuarias bloqueadas" />
+        <RowsSkeleton count={3} avatar={32} lines={1} action="end" flush label={t("settings.blocked.loading")} />
       )}
-      {!loading && blocked.length === 0 && <p className="privacy-hint">No has bloqueado a nadie.</p>}
+      {!loading && blocked.length === 0 && <p className="privacy-hint">{t("settings.blocked.empty")}</p>}
       <ul className="blocked-list">
         {blocked.map((user) => (
           <li key={user.username}>
             <Avatar src={user.profilePictureUrl} name={user.fullName || user.username} size="sm" />
             <span className="blocked-name">@{user.username}</span>
-            <button type="button" onClick={() => handleUnblock(user.username)}>Desbloquear</button>
+            <button type="button" onClick={() => handleUnblock(user.username)}>{t("settings.blocked.unblock")}</button>
           </li>
         ))}
       </ul>
       {hasMore && (
-        <button type="button" disabled={loading} onClick={() => load(page + 1)}>Ver más</button>
+        <button type="button" disabled={loading} onClick={() => load(page + 1)}>{t("common.seeMore")}</button>
       )}
     </div>
   );

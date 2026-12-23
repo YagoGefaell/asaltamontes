@@ -1,6 +1,6 @@
 # T131 — Cambiar el idioma de la aplicación (español e inglés, base para más)
 
-- **Estado:** pendiente (🔍 preguntas abiertas para Yago abajo)
+- **Estado:** en curso (T131a hecha)
 - **Fase:** 7 — idiomas
 - **Depende de:** — (mejor después del bloque 6: T124–T128 tocan textos de las mismas pantallas)
 - **Rama sugerida:** `feat/T131a-i18n-base`, `feat/T131b-i18n-screens`, `feat/T131c-i18n-server`
@@ -17,7 +17,8 @@ Pedido por Yago el 2026-12-22: poder cambiar el idioma de la aplicación, con al
 - **Usuaria:** `user/domain/UserAccount.java` / `UserProfile.java`. Sin campo de idioma.
 - **Textos legales** (`features/legal/legalDocuments.js`, `infoDocuments.js`, `TERMS_VERSION`): en español con valor jurídico.
 
-## Decisión propuesta (D-084, sustituye a D-011 solo en lo de la interfaz)
+## Decisión (D-084, sustituye a D-011 solo en lo de la interfaz)
+Yago mergeó la ficha (#588) sin responder a las preguntas: se aplica la propuesta y queda como D-084 en `DECISIONS.md`.
 1. La interfaz admite varios idiomas; **español** es el idioma por defecto y el de referencia (los textos nuevos se escriben primero en español). Código, identificadores, commits y `docs/ai/` siguen como en D-011.
 2. Idiomas de esta tarea: **español e inglés**. Más idiomas, cuando Yago los pida, como un archivo de traducción más.
 3. **Idioma inicial:** el del navegador si es uno de los admitidos; si no, español. La elección en Ajustes manda sobre el navegador y se guarda en la cuenta (para que el servidor escriba push y correos en ese idioma) y en `localStorage` (para las pantallas sin sesión).
@@ -33,8 +34,14 @@ Pedido por Yago el 2026-12-22: poder cambiar el idioma de la aplicación, con al
 - Persistencia en la cuenta: migración Flyway (`/new-migration`) con `user_profile.locale varchar(8) not null default 'es'` (o en `user_account`, lo que encaje con el resto de preferencias); `GET /api/users/me` lo devuelve y el endpoint de ajustes existente lo cambia (validar contra la lista de admitidos). Sin endpoint nuevo si el de preferencias ya vale.
 - Pantallas traducidas en esta PR: navegación (barra inferior, cabeceras), acceso (login, registro, recuperar contraseña), Ajustes y `validation.js`.
 - Un test o script que falle si una clave existe en `es.json` y no en `en.json` (o al revés).
+- **Hecho en T131a (cómo quedó):**
+  - `frontend/src/i18n/index.js` (init, `LANGUAGES`, `setLanguage`, idioma inicial), `i18n/locale.js` (`intlLocale()`: `es-ES` / `en-GB`, día antes que mes y reloj de 24 h), `i18n/i18n.test.js` (claves y variables iguales en los dos diccionarios). Los dos diccionarios van en el bundle (son pequeños; la carga perezosa, si crecen).
+  - Columna `user_profiles.locale` **nullable** (V72), no `not null default 'es'`: con un valor por defecto, cada cuenta existente impondría el español a quien tiene el navegador en inglés. `null` = no ha elegido: cada dispositivo sigue a su navegador y el servidor (T131c) usará español. Lista de admitidos en `user/domain/SupportedLocales.java`; otro valor es 400 («Idioma no disponible»). Sin CHECK en BD, para que añadir un idioma no sea una migración. También sale en la exportación de datos.
+  - Traducido: barra inferior y hoja «Crear», `PageHeader` y `SettingsLayout` (atrás), títulos de todas las pantallas de Ajustes, acceso (`Access`, `Login`, `Register`, `ForgotPassword`, `ResetPassword`, formularios, aviso de cookies, enlaces legales y casilla de términos), `validation.js`, `Button` (cargando) e `Input` (mostrar contraseña), y de Ajustes: menú, Idioma, Privacidad (y sus tres pantallas), Seguridad, Cambiar email, Cambiar contraseña y Descargar mis datos. En la página legal, una línea en inglés dice que el texto solo está en español.
+  - Fechas y números: `intlLocale()` sustituye los `es-ES` fijos y el locale del navegador en eventos, mensajes, comunidades, Ajustes y cuenta eliminada. Quedan fuera `EventForm.jsx` (PR #590 abierta) y el panel de administración (fuera de alcance).
 ### T131b — Resto de pantallas (frontend)
 - Inicio, Quedadas (lista, calendario, ficha, crear/editar), Mensajes (incluidas solicitudes), Comunidades, Perfil, Buscar/Explorar, Notificaciones (`notificationText.js`), avisos y estados vacíos.
+- Lo que T131a dejó de Ajustes y acceso: Editar perfil, Notificaciones (y Comprobar los avisos), Crear contraseña, Eliminar cuenta (y la vuelta de Google), Verificar email (`VerifyEmailPanel`, `VerifyEmail`, `VerifyEmailRequired`), Instalar app, Versión de la app, Enviar feedback, `RegisterFromGoogle`, `ConfirmEmailChange`, `AccountDeleted`, y el `es` fijo de `EventForm.jsx`.
 - Puede dividirse en varias PRs por dominio si pasa de ~1 día. El panel de administración queda fuera.
 ### T131c — Servidor
 - Errores para la usuaria: `MessageSource` de Spring con `messages_es.properties` / `messages_en.properties` y `Accept-Language` (el front lo envía desde `lib/api-client.js` con el idioma activo). Las excepciones de dominio pasan una clave en lugar del texto; el manejador global resuelve el texto. Hacerlo por dominios, sin tocar el diseño de la autenticación (D-012): en `auth` solo cambia de dónde sale el texto; el mensaje de acceso sigue sin distinguir usuaria inexistente de contraseña mala (pasar `security-reviewer`).
@@ -65,7 +72,7 @@ Pedido por Yago el 2026-12-22: poder cambiar el idioma de la aplicación, con al
 - T131c: IT de un error de dominio con `Accept-Language: en` y sin cabecera (español); test de `PushContentFactory` en inglés.
 - `/ui-review` de Ajustes → Idioma y de las pantallas tocadas en inglés, 390 y 360 px, claro y oscuro.
 
-## Preguntas abiertas para Yago
+## Preguntas para Yago (sin respuesta al mergear #588: se aplicó la propuesta)
 1. ¿Español e inglés bastan para «los básicos», o quieres también **gallego** desde el principio (la demo está en Santiago)?
 2. ¿Te vale `i18next` como dependencia, o prefieres el `t()` propio sin librerías?
 3. ¿Los textos legales se quedan en español con un aviso en inglés (propuesta) o hace falta traducirlos ya?

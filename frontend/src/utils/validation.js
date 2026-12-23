@@ -2,15 +2,19 @@
  * Validation utility functions
  */
 import { VALIDATION } from '../config/constants.js'
+import i18n from '../i18n/index.js'
+
+// Read at call time, so the message is in the language active when she submits (T131)
+const t = (key, values) => i18n.t(`validation.${key}`, values)
 
 export const validators = {
   /**
    * Validate email format
    */
   email: (email) => {
-    if (!email) return 'Escribe tu email'
+    if (!email) return t('emailRequired')
     if (!VALIDATION.EMAIL.PATTERN.test(email)) {
-      return 'Formato de email inválido'
+      return t('emailInvalid')
     }
     return null
   },
@@ -19,12 +23,12 @@ export const validators = {
    * Validate username
    */
   username: (username) => {
-    if (!username) return 'Escribe tu nombre de usuaria'
+    if (!username) return t('usernameRequired')
     if (username.length < VALIDATION.USERNAME.MIN_LENGTH || username.length > VALIDATION.USERNAME.MAX_LENGTH) {
-      return `Debe tener entre ${VALIDATION.USERNAME.MIN_LENGTH} y ${VALIDATION.USERNAME.MAX_LENGTH} caracteres`
+      return t('length', { min: VALIDATION.USERNAME.MIN_LENGTH, max: VALIDATION.USERNAME.MAX_LENGTH })
     }
     if (!VALIDATION.USERNAME.PATTERN.test(username)) {
-      return 'Solo letras, números, puntos y guiones bajos, sin punto al principio ni al final'
+      return t('usernamePattern')
     }
     return null
   },
@@ -33,9 +37,9 @@ export const validators = {
    * Validate password
    */
   password: (password) => {
-    if (!password) return 'Escribe tu contraseña'
+    if (!password) return t('passwordRequired')
     if (password.length < VALIDATION.PASSWORD.MIN_LENGTH || password.length > VALIDATION.PASSWORD.MAX_LENGTH) {
-      return `Debe tener entre ${VALIDATION.PASSWORD.MIN_LENGTH} y ${VALIDATION.PASSWORD.MAX_LENGTH} caracteres`
+      return t('length', { min: VALIDATION.PASSWORD.MIN_LENGTH, max: VALIDATION.PASSWORD.MAX_LENGTH })
     }
     return null
   },
@@ -44,9 +48,9 @@ export const validators = {
    * Validate password confirmation
    */
   confirmPassword: (password, confirmPassword) => {
-    if (!confirmPassword) return 'Repite tu contraseña'
+    if (!confirmPassword) return t('confirmPasswordRequired')
     if (password !== confirmPassword) {
-      return 'Las contraseñas no coinciden'
+      return t('passwordMismatch')
     }
     return null
   },
@@ -56,7 +60,7 @@ export const validators = {
    */
   required: (value) => {
     if (!value || (typeof value === 'string' && !value.trim())) {
-      return 'Este campo es requerido'
+      return t('required')
     }
     return null
   },
@@ -66,7 +70,7 @@ export const validators = {
    */
   requiredField: (value, fieldName) => {
     if (!value || (typeof value === 'string' && !value.trim())) {
-      return `${fieldName} es requerido`
+      return t('requiredField', { field: fieldName })
     }
     return null
   },
@@ -75,13 +79,13 @@ export const validators = {
    * Validate full name
    */
   fullName: (fullName) => {
-    if (!fullName || !fullName.trim()) return 'Escribe tu nombre completo'
+    if (!fullName || !fullName.trim()) return t('fullNameRequired')
     const name = fullName.trim()
     if (name.length < VALIDATION.FULL_NAME.MIN_LENGTH || name.length > VALIDATION.FULL_NAME.MAX_LENGTH) {
-      return `Debe tener entre ${VALIDATION.FULL_NAME.MIN_LENGTH} y ${VALIDATION.FULL_NAME.MAX_LENGTH} caracteres`
+      return t('length', { min: VALIDATION.FULL_NAME.MIN_LENGTH, max: VALIDATION.FULL_NAME.MAX_LENGTH })
     }
     if (!VALIDATION.FULL_NAME.PATTERN.test(name)) {
-      return 'Solo letras, espacios, guiones y apóstrofos'
+      return t('fullNamePattern')
     }
     return null
   },

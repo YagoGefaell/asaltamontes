@@ -1,3 +1,4 @@
+import { intlLocale } from '../../../i18n/locale.js'
 // Types of the brief (Q-7, T57a), each with the line that explains it in the form
 export const EVENT_TYPES = {
   MEETUP: 'Salida abierta',
@@ -43,10 +44,9 @@ export function formatPaceRange(min, max) {
 
 const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
-// Dates and numbers follow the locale of the browser (no Spain assumptions, D-019); `locale` is for tests
-const browserLocale = () => (typeof navigator !== 'undefined' && navigator.languages?.[0]) || undefined
+// Dates and numbers follow the interface language (T131, D-084; the zone is still the browser's, D-019); `locale` is for tests
 
-function formatIn(date, timeZone, options, locale = browserLocale()) {
+function formatIn(date, timeZone, options, locale = intlLocale()) {
   const opts = { ...options }
   if (timeZone) opts.timeZone = timeZone
   try {
@@ -173,7 +173,7 @@ export function formatViewerDateTime(iso, timeZone, locale, viewerZone = browser
 }
 
 // Distances are stored in SI (km, m) and only formatted here, with the viewer's number format
-export function formatDistance(distanceKm, elevationGainM, locale = browserLocale()) {
+export function formatDistance(distanceKm, elevationGainM, locale = intlLocale()) {
   const parts = []
   if (distanceKm != null) parts.push(`${Number(distanceKm).toLocaleString(locale, { maximumFractionDigits: 1 })} km`)
   if (elevationGainM != null) parts.push(`${Number(elevationGainM).toLocaleString(locale)} m+`)

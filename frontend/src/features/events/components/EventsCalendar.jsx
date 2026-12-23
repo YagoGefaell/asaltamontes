@@ -12,6 +12,7 @@ import {
   bucketByDay, buildMonthGrid, currentMonth, defaultDay, madridDayKey, monthLabel, monthPrefix, shiftDayKey, shiftMonth,
 } from '../utils/calendar.js'
 import './EventsCalendar.css'
+import { intlLocale } from "../../../i18n/locale.js";
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const MAX_DOTS = 3
@@ -19,7 +20,7 @@ const SWIPE_PX = 50
 
 function dayTitle(key) {
   const [y, m, d] = key.split('-').map(Number)
-  return new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
+  return new Intl.DateTimeFormat(intlLocale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d)))
 }
 
 /** The title over the cards of the chosen day, with «Hoy» or «Mañana» in front (Yago, PR 463: «Es mañana» goes here, not in the feed). */

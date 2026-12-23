@@ -71,7 +71,8 @@ try {
       hasTouch: true,
       colorScheme: vp.colorScheme,
       reducedMotion: 'reduce',
-      locale: 'es-ES',
+      // The browser language decides the interface one when she has not chosen one (T131): SHOTS_LOCALE=en-GB for English
+      locale: process.env.SHOTS_LOCALE || 'es-ES',
       storageState,
     })
     const page = await context.newPage()

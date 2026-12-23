@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Button from "../../shared/forms/Button.jsx";
 import "./Legal.css";
 
@@ -17,6 +18,7 @@ function wasSeen() {
 
 /** Informative notice (only technical cookies are used, so there is nothing to consent to). A bar fixed at the bottom, over the screen, until she closes it. */
 export default function CookieNotice() {
+  const { t } = useTranslation();
   const [visible, setVisible] = useState(() => !wasSeen());
   if (!visible) return null;
 
@@ -30,12 +32,12 @@ export default function CookieNotice() {
   };
 
   return (
-    <aside className="cookie-notice" aria-label="Aviso de cookies">
+    <aside className="cookie-notice" aria-label={t("legal.cookieNotice")}>
       <p>
-        Solo usamos cookies técnicas.{" "}
-        <Link to="/legal/cookies">Más información</Link>
+        {t("legal.cookieText")}{" "}
+        <Link to="/legal/cookies">{t("legal.cookieMore")}</Link>
       </p>
-      <Button variant="outline" size="small" onClick={close}>Entendido</Button>
+      <Button variant="outline" size="small" onClick={close}>{t("legal.cookieOk")}</Button>
     </aside>
   );
 }
