@@ -3,11 +3,13 @@ import "./CommunityProfileDetail.css";
 import { useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { FiSettings } from "react-icons/fi";
+import { useTranslation } from "react-i18next";
 import CommunityJoinButton from "../../shared/components/CommunityJoinButton";
 import Loading from "../../shared/components/Loading";
 import Button from "../../shared/forms/Button";
 import FormError from "../../shared/forms/FormError";
 import PageHeader from "../../shared/ui/PageHeader";
+import ConnectionNotice from "../../shared/ui/ConnectionNotice";
 import Avatar from "../../shared/ui/Avatar";
 import { VerifiedBadge } from "../../shared/ui/VerifiedBadge";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
@@ -29,7 +31,8 @@ function CommunityProfile() {
   const navigate = useNavigate();
   const goBack = useBack("/communities");
   const { currentUser } = useAuth();
-  const { community, setCommunity, loading, error } = useCommunityDetail(slug);
+  const { t } = useTranslation();
+  const { community, setCommunity, loading, error, offline, refetch } = useCommunityDetail(slug);
   // Shared by the "Próximas" counter, «Próxima quedada» and the list, so it is requested once
   const eventsSection = useSearchSection(
     (page) => getCommunityEventsRequest(community.slug || community.name, { page, size: 10 }),
@@ -75,7 +78,9 @@ function CommunityProfile() {
     return (
       <div className="community-profile-page">
         <PageHeader title="Comunidad" onBack={goBack} />
-        <FormError message={error || "Comunidad no encontrada"} />
+        {offline
+          ? <ConnectionNotice title={t("offline.community")} onRetry={refetch} />
+          : <FormError message={error || "Comunidad no encontrada"} />}
       </div>
     );
   }

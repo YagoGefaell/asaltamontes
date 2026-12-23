@@ -13,7 +13,7 @@ import Loading from "../../shared/components/Loading";
 import Avatar from "../../shared/ui/Avatar";
 import PageHeader from "../../shared/ui/PageHeader";
 import { OverflowMenu, PopoverMenuItem } from "../../shared/ui/PopoverMenu";
-import { ProfileEventsSection, ProfileCommunitiesSection, ProfilePostsSection } from "./ProfileSections";
+import { ProfileEventsSection, ProfileCommunitiesSection, ProfilePostsSection, ProfileSectionsGroup } from "./ProfileSections";
 import FormError from "../../shared/forms/FormError";
 import { reportPath } from "../../features/reports/utils/reportPath";
 import { blockUserRequest, unblockUserRequest } from "../../features/users/services/users.service";
@@ -263,7 +263,7 @@ function Profile({
 
       {(isOwnProfile || !isBlockedByMe) && !isLocked && (
         // D-079 (T97): sections one under the other, no tabs: Quedadas · Comunidades · (Logros, Q3) · Publicaciones
-        <>
+        <ProfileSectionsGroup enabled={isOwnProfile}>
           <ProfileEventsSection
             username={username}
             isOwn={isOwnProfile}
@@ -272,7 +272,7 @@ function Profile({
           />
           <ProfileCommunitiesSection username={username} isOwn={isOwnProfile} />
           <ProfilePostsSection username={username} isOwn={isOwnProfile} />
-        </>
+        </ProfileSectionsGroup>
       )}
     </div>
   );

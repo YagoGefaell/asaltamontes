@@ -39,6 +39,20 @@ describe('CommunityMembers (T65b)', () => {
     )
     expect(screen.getByText('Comunidad no encontrada')).toBeInTheDocument()
   })
+
+  it('without network loading the community, the connection notice retries it (T127)', () => {
+    const refetch = vi.fn()
+    useCommunityDetail.mockReturnValue({ community: null, loading: false, error: 'No internet connection', offline: true, refetch })
+    render(
+      <MemoryRouter initialEntries={['/communities/cabras/members']}>
+        <Routes><Route path="/communities/:slug/members" element={<CommunityMembers />} /></Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('No se ha podido cargar la lista de miembros')).toBeInTheDocument()
+    expect(screen.queryByText('No internet connection')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(refetch).toHaveBeenCalled()
+  })
 })
 
 describe('CommunityMembersList', () => {
@@ -73,5 +87,25 @@ describe('CommunityMembersList', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Cargar más' }))
     expect(await screen.findByText('bea')).toBeInTheDocument()
     expect(getCommunityMembersPageRequest).toHaveBeenLastCalledWith('c1', 1)
+  })
+})
+
+describe('CommunityMembersList without network (T127)', () => {
+  it('shows the connection notice and retries the list', async () => {
+    getCommunityMembersPageRequest
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce({ items: [{ username: 'ana' }], hasMore: false })
+    renderIn(<CommunityMembersList community={community} />)
+    expect(await screen.findByText('No se ha podido cargar la lista de miembros')).toBeInTheDocument()
+    expect(screen.queryByText('Failed to fetch')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('ana')).toBeInTheDocument()
+  })
+
+  it('a server refusal keeps its text (T127)', async () => {
+    getCommunityMembersPageRequest.mockRejectedValueOnce(Object.assign(new Error('No tienes acceso'), { status: 403 }))
+    renderIn(<CommunityMembersList community={community} />)
+    expect(await screen.findByText('No tienes acceso')).toBeInTheDocument()
+    expect(screen.queryByText('Revisa tu conexión e inténtalo de nuevo.')).toBeNull()
   })
 })

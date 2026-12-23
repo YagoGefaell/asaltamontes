@@ -1,6 +1,7 @@
 import "./Communities.css";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { FaChevronRight } from "react-icons/fa";
 import { FiPlus, FiSearch } from "react-icons/fi";
 import { useSearchSection } from "../../features/search/hooks/useSearchSection";
@@ -22,6 +23,7 @@ import EmptyNote from "../../shared/ui/EmptyNote";
 import Avatar from "../../shared/ui/Avatar";
 import CommunityName from "../../shared/ui/VerifiedBadge";
 import Skeleton from "../../shared/ui/Skeleton";
+import ConnectionNotice from "../../shared/ui/ConnectionNotice";
 import LoadMore from "../../shared/ui/LoadMore";
 import { intlLocale } from "../../i18n/locale.js";
 
@@ -157,6 +159,7 @@ function Suggestions({ city }) {
 }
 
 const Communities = () => {
+  const { t } = useTranslation();
   const { userProfile } = useUserProfile();
   const mine = useSearchSection(useCallback((page) => getMyCommunitiesRequest({ page }), []), "mine");
   const [pending, setPending] = useState({ toApprove: [], mine: [] });
@@ -208,7 +211,10 @@ const Communities = () => {
           </ul>
         )}
 
-        {!mine.loading && mineFailed && (
+        {!mine.loading && mineFailed && mine.offline && (
+          <ConnectionNotice title={t("offline.communities")} onRetry={mine.retry} />
+        )}
+        {!mine.loading && mineFailed && !mine.offline && (
           <div className="communities-error" role="alert">
             <p>{mine.error}</p>
             <Button variant="secondary" onClick={mine.retry}>Reintentar</Button>

@@ -1,10 +1,12 @@
 import "../profile/Profile.css";
 import { useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Button from "../../shared/forms/Button";
 import FormError from "../../shared/forms/FormError";
 import EmptyNote from "../../shared/ui/EmptyNote";
 import PageHeader from "../../shared/ui/PageHeader";
+import ConnectionNotice from "../../shared/ui/ConnectionNotice";
 import SearchField from "../../shared/ui/SearchField";
 import Skeleton from "../../shared/ui/Skeleton";
 import UserCard from "../../shared/ui/UserCard";
@@ -29,8 +31,9 @@ function MemberRows() {
 /** Members of a community in UserCard rows, paged; only members get the list (BUG-066). */
 export function CommunityMembersList({ community }) {
   const isMember = Boolean(community.role);
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
-  const { items, loading, loadingMore, hasMore, error, loadMore, retry } = useSearchSection(
+  const { items, loading, loadingMore, hasMore, error, offline, loadMore, retry } = useSearchSection(
     (page) => getCommunityMembersPageRequest(community.id, page),
     `community-members:${community.id}`,
     isMember,
@@ -59,7 +62,10 @@ export function CommunityMembersList({ community }) {
         </div>
       )}
       {isMember && loading && <MemberRows />}
-      {isMember && !loading && failed && (
+      {isMember && !loading && failed && offline && (
+        <ConnectionNotice title={t("offline.members")} onRetry={retry} />
+      )}
+      {isMember && !loading && failed && !offline && (
         <div className="pf-error" role="alert">
           <p>{error}</p>
           <Button variant="outline" size="small" onClick={retry}>Reintentar</Button>
@@ -86,13 +92,15 @@ export function CommunityMembersList({ community }) {
 export default function CommunityMembers() {
   const { slug } = useParams();
   const goBack = useBack(communityPath({ slug }));
-  const { community, loading, error } = useCommunityDetail(slug);
+  const { t } = useTranslation();
+  const { community, loading, error, offline, refetch } = useCommunityDetail(slug);
 
   return (
     <div className="profile-page community-members-page">
       <PageHeader title="Miembros" onBack={goBack} />
       {loading && <MemberRows />}
-      {!loading && (error || !community) && <FormError message={error || "Comunidad no encontrada"} />}
+      {!loading && offline && <ConnectionNotice title={t("offline.members")} onRetry={refetch} />}
+      {!loading && !offline && (error || !community) && <FormError message={error || "Comunidad no encontrada"} />}
       {!loading && community && <CommunityMembersList community={community} />}
     </div>
   );

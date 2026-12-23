@@ -68,6 +68,17 @@ describe('Communities: tus comunidades (T29i)', () => {
     expect(await screen.findByText('Trail Vigo')).toBeInTheDocument()
   })
 
+  it('without network shows the connection notice and retries (T127)', async () => {
+    getMyCommunitiesRequest.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    renderPage()
+    expect(await screen.findByText('No se han podido cargar tus comunidades')).toBeInTheDocument()
+    expect(screen.getByText('Revisa tu conexión e inténtalo de nuevo.')).toBeInTheDocument()
+    expect(screen.queryByText('Failed to fetch')).toBeNull()
+    getMyCommunitiesRequest.mockResolvedValueOnce(page([community()]))
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(await screen.findByText('Trail Vigo')).toBeInTheDocument()
+  })
+
   it('lists each community with its next meetup, or its members, and no chat (T65c)', async () => {
     getMyCommunitiesRequest.mockResolvedValue(page([
       community({ nextEvent: { id: 'e1', title: 'Tirada larga', startsAt: '2030-05-04T08:00:00Z', timezone: 'Europe/Madrid' } }),

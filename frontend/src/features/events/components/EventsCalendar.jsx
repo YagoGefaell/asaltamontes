@@ -5,7 +5,9 @@ import { useAuth } from '../../auth/hooks/useAuth.js'
 import { isMine } from '../utils/eventFormat.js'
 import EventCard from './EventCard.jsx'
 import { EVENT_ORIGINS } from '../utils/eventOrigins.js'
+import { useTranslation } from 'react-i18next'
 import EmptyState from '../../../shared/ui/EmptyState.jsx'
+import ConnectionNotice from '../../../shared/ui/ConnectionNotice.jsx'
 import EmptyNote from '../../../shared/ui/EmptyNote.jsx'
 import Skeleton from '../../../shared/ui/Skeleton.jsx'
 import {
@@ -53,7 +55,8 @@ export default function EventsCalendar({ now }) {
   const [month, setMonth] = useState(() => currentMonth(now ?? new Date()))
   const [picked, setPicked] = useState(null) // 'YYYY-MM-DD' she tapped, only valid inside the month shown
   const touchX = useRef(null)
-  const { events, loading, error, setEvents } = useMonthEvents(month, false)
+  const { t } = useTranslation()
+  const { events, loading, error, offline, setEvents, retry } = useMonthEvents(month, false)
 
   const prefix = monthPrefix(month)
   const buckets = useMemo(() => bucketByDay(events), [events])
@@ -128,7 +131,8 @@ export default function EventsCalendar({ now }) {
       <div className="events-calendar__events">
         <DayTitle dayKey={selected} today={today} />
         {loading && <Skeleton height="104px" />}
-        {!loading && error && <EmptyState title="No se han podido cargar las quedadas" description={error} />}
+        {!loading && error && offline && <ConnectionNotice title={t('offline.events')} onRetry={retry} />}
+        {!loading && error && !offline && <EmptyState title="No se han podido cargar las quedadas" description={error} />}
         {!loading && !error && dayEvents.length === 0 && <DayEmpty monthEmpty={events.length === 0} past={selected < today} />}
         {!loading && dayEvents.map((event) => <EventCard key={event.id} event={event} grouped onChange={replaceEvent} origin={EVENT_ORIGINS.EVENTS} />)}
       </div>

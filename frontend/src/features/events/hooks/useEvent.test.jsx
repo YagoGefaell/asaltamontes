@@ -60,3 +60,17 @@ describe('useEvent', () => {
     expect(result.current.error).toBeNull()
   })
 })
+
+describe('useEvent offline (T127)', () => {
+  it('keeps whether the error was the connection, not only its text', async () => {
+    getEventRequest.mockRejectedValueOnce(Object.assign(new Error('Request timeout'), { code: 'TIMEOUT' }))
+      .mockRejectedValueOnce(Object.assign(new Error('No existe'), { status: 404 }))
+    const { result } = renderHook(() => useEvent('a'))
+    await act(async () => {})
+    expect(result.current.offline).toBe(true)
+    await act(() => result.current.refetch())
+    expect(result.current.error).toBe('No existe')
+    expect(result.current.offline).toBe(false)
+  })
+})
+

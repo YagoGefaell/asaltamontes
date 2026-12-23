@@ -824,5 +824,16 @@
     "members_one": "{{count}} miembro",
     "members_other": "{{count}} miembros",
     "loadError": "No se ha podido cargar"
+  },
+  "offline": {
+    "description": "Revisa tu conexión e inténtalo de nuevo.",
+    "retry": "Reintentar",
+    "home": "No se ha podido cargar el inicio",
+    "events": "No se han podido cargar las quedadas",
+    "communities": "No se han podido cargar tus comunidades",
+    "community": "No se ha podido cargar la comunidad",
+    "members": "No se ha podido cargar la lista de miembros",
+    "profile": "No se ha podido cargar tu perfil",
+    "event": "No se ha podido cargar la quedada"
   }
 }

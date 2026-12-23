@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiClient } from './api-client.js'
+import { ApiClient, isConnectionError } from './api-client.js'
 import { clearAccessToken, setAccessToken } from '../features/auth/services/auth-token.js'
 import { refreshTokenRequest } from '../features/auth/services/auth.service.js'
 
@@ -183,5 +183,39 @@ describe('ApiClient', () => {
     const config = fetchMock.mock.calls[0][1]
     expect(config.headers.Authorization).toBe('Bearer tok')
     expect(config.responseType).toBeUndefined()
+  })
+})
+
+// T127: a request without an answer is recognised by its type or code, never by its text (each browser writes its own)
+describe('isConnectionError', () => {
+  let client
+
+  beforeEach(() => {
+    clearAccessToken()
+    client = new ApiClient(true, 'http://api.test')
+  })
+
+  it.each(['Failed to fetch', 'Load failed', 'NetworkError when attempting to fetch resource.'])(
+    'marks the browser TypeError «%s» as NETWORK_ERROR',
+    async (text) => {
+      vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError(text)))
+      const error = await client.get('/api/x').catch((e) => e)
+      expect(error.code).toBe('NETWORK_ERROR')
+      expect(isConnectionError(error)).toBe(true)
+    },
+  )
+
+  it('recognises the timeout and the offline error by their code', () => {
+    expect(isConnectionError(Object.assign(new Error('Request timeout'), { code: 'TIMEOUT' }))).toBe(true)
+    expect(isConnectionError(Object.assign(new Error('No internet connection'), { code: 'NETWORK_ERROR' }))).toBe(true)
+  })
+
+  it('does not take a server answer for a connection problem', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(404, { detail: 'No existe' })))
+    const error = await client.get('/api/x').catch((e) => e)
+    expect(isConnectionError(error)).toBe(false)
+    expect(isConnectionError(Object.assign(new Error('Acceso denegado'), { status: 403 }))).toBe(false)
+    expect(isConnectionError(new Error('Something else'))).toBe(false)
+    expect(isConnectionError(null)).toBe(false)
   })
 })

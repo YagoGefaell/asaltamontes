@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const get = vi.fn()
-vi.mock('../../../lib/api-client.js', () => ({
+vi.mock('../../../lib/api-client.js', async (importOriginal) => ({
+  ...(await importOriginal()),
   apiClient: { get: (...args) => get(...args) },
 }))
 

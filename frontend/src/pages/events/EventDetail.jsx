@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { FaRegMap } from 'react-icons/fa'
 import { FiChevronDown } from 'react-icons/fi'
 import { useAuth } from '../../features/auth/hooks/useAuth.js'
@@ -241,6 +242,7 @@ function EventTitle({ title }) {
 }
 
 export default function EventDetail() {
+  const { t } = useTranslation()
   const { id } = useParams()
   const navigate = useNavigate()
   const goBack = useBack('/events')
@@ -251,7 +253,7 @@ export default function EventDetail() {
   const week = searchParams.get('week')
   // T69a: where she came from (the link's router state), measured on the first load and with her «Voy»; OTHER without one
   const [origin] = useState(() => location.state?.origin || EVENT_ORIGINS.OTHER)
-  const { event, setEvent, loading, error, refetch } = useEvent(id, { origin })
+  const { event, setEvent, loading, error, offline, refetch } = useEvent(id, { origin })
   // T64a (UX-8): right after publishing, the final card and «Compartir por WhatsApp» on top. Only that first time: the
   // mark is taken out of the history entry, so going back to it or reloading shows the plain event
   const [justPublished] = useState(() => Boolean(location.state?.published))
@@ -288,12 +290,13 @@ export default function EventDetail() {
   if (error || !event) {
     return (
       <div className="event-detail">
+        {/* The connection notice (T127) keeps its second button, «Ver quedadas» */}
         <EmptyState
-          title="No se ha podido cargar la quedada"
-          description={error || 'Puede que no exista o que no tengas acceso.'}
+          title={t('offline.event')}
+          description={offline ? t('offline.description') : error || 'Puede que no exista o que no tengas acceso.'}
           action={
             <>
-              <Button variant="outline" onClick={refetch}>Reintentar</Button>
+              <Button variant="outline" onClick={refetch}>{t('offline.retry')}</Button>
               <Button variant="ghost" onClick={() => navigate('/events')}>Ver quedadas</Button>
             </>
           }
