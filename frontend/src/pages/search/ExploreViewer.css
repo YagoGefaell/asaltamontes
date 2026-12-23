@@ -1,5 +1,8 @@
 /* T53c: posts on the page background (no box, T29av), one under another, like Home */
 .explore-viewer {
+  width: 100%;
+  max-width: 600px; /* T128 */
+  margin-inline: auto;
   min-height: 100dvh;
   background: var(--background);
 }

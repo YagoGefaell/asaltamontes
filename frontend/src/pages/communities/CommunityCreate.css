@@ -5,6 +5,8 @@
   display: flex;
   flex-direction: column;
   width: 100%;
+  max-width: 600px; /* T128 */
+  margin-inline: auto;
   height: 100%;
   /* At least the screen (dvh: without the browser bars or the keyboard), so the form can push its button down */
   min-height: 100vh;

@@ -1,6 +1,6 @@
 # T128 — Ordenador: la misma columna central en todas las pantallas
 
-- **Estado:** pendiente
+- **Estado:** hecho
 - **Fase:** Arreglos de interfaz aprobados · 3. Lo ocasional
 - **Depende de:** — (mejor después de T124, T125 y T126: tocan los mismos contenedores)
 - **Rama sugerida:** `fix/T128-desktop-central-column`
@@ -28,13 +28,13 @@ Aprobado por Yago sobre maquetas el 2026-12-21. Líneas de código de `main` en 
 - Administración y Mensajes.
 
 ## Criterios de aceptación
-- [ ] A 1440 px ninguna de esas pantallas pasa de 600 px de ancho.
-- [ ] El mapa se dibuja bien en su nuevo tamaño, sin zonas grises.
-- [ ] A 390 px no cambia nada.
-- [ ] Editar quedada comprobada a la vista (se midió, pero sin captura del cambio).
-- [ ] Sin cambios en el logo, los colores de marca, la barra inferior ni el fondo negro del modo oscuro. Solo componentes, iconos y variables que ya existen.
-- [ ] Textos en español, en femenino, cortos y sin jerga.
-- [ ] A 390 y 360 px, en claro y en oscuro: zonas táctiles de 44 px, contraste de texto de 4,5 y nada que se salga a lo ancho. Pasa `/ui-review` antes de abrir la PR.
+- [x] A 1440 px ninguna de esas pantallas pasa de 600 px de ancho.
+- [x] El mapa se dibuja bien en su nuevo tamaño, sin zonas grises.
+- [x] A 390 px no cambia nada.
+- [x] Editar quedada comprobada a la vista (se midió, pero sin captura del cambio).
+- [x] Sin cambios en el logo, los colores de marca, la barra inferior ni el fondo negro del modo oscuro. Solo componentes, iconos y variables que ya existen.
+- [x] Textos en español, en femenino, cortos y sin jerga.
+- [x] A 390 y 360 px, en claro y en oscuro: zonas táctiles de 44 px, contraste de texto de 4,5 y nada que se salga a lo ancho. Pasa `/ui-review` antes de abrir la PR.
 
 ## Tests requeridos
 - Sin lógica nueva. En la PR, capturas a 1440 px de cada pantalla además de las de móvil.

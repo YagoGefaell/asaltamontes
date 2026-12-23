@@ -1,4 +1,7 @@
 .events-page {
+  width: 100%;
+  max-width: 600px; /* T128 */
+  margin-inline: auto;
   background: var(--background);
   min-height: 100vh;
   min-height: 100dvh;
